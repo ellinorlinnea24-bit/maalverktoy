@@ -17,7 +17,7 @@ import (
 //
 // Ho er den einaste kjelda me hava som segjer kva *same ordet* heiter i alle
 // dei nordiske maali paa ein gong: kvart islenskt uppslag ber jamningarne
-// sine paa nynorsk, bokmaal, dansk, svensk, føroysk og finsk, lagde inn av
+// sine paa nynorsk, bokmaal, dansk, svensk og føroysk, lagde inn av
 // leksikografar og ikkje maskinumsette.
 //
 // Det gjev tvo søk, og me gjera baae:
@@ -35,10 +35,11 @@ const islexAPI = "https://islex.arnastofnun.is/django/api/flettur_v4/"
 const islexMaksTreff = 6
 
 // islexMaal er dei maali ISLEX set upp mot islensk, i den rekkjefylgdi dei
-// tyda for oss: nynorsk fyrst, so grannemaali, finsk sist.
+// tyda for oss: nynorsk fyrst, so grannemaali.
 // Rekkjefylgdi er den same som i bøygningstabellen — nynorsk, bokmaal,
 // svensk, dansk — so dei tvo tabellarne kann lesast loddrett mot einannan.
-// Føroysk og finsk kjem etterpaa; deim hev me ikkje elles.
+// Føroysk kjem sist; honom hev me ikkje elles.
+//
 // teg er koden API-en brukar, kode er den ISO-koden nedlastingi brukar.
 // Dei tvo er ikkje dei same, og det er verdt aa hava baae her heller enn
 // eit umsetjingskart ein stad til: «NO-N» og «nno» er same maalet.
@@ -48,8 +49,13 @@ var islexMaal = []struct{ teg, kode, namn string }{
 	{"SE", "swe", "svensk"},
 	{"DA", "dan", "dansk"},
 	{"FO", "fao", "føroysk"},
-	{"FI", "fin", "finsk"},
 }
+
+// Finsk er med i ISLEX, men ikkje her. Det er ikkje eit nordisk maal —
+// det er finsk-ugrisk, og hev korkje same ordtilfanget, same bøygningi
+// eller same røterne. Ei finsk jamning kann segja kva ordet *tyder*, men
+// aldri noko um kvar det kjem fraa eller korleis det bøygjer seg, og det
+// er det me spyrja um. Ho tok berre plass i tabellen.
 
 type islexTreff struct {
 	Count   int           `json:"count"`
