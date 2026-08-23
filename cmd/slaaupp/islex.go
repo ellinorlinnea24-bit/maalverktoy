@@ -39,13 +39,16 @@ const islexMaksTreff = 6
 // Rekkjefylgdi er den same som i bøygningstabellen — nynorsk, bokmaal,
 // svensk, dansk — so dei tvo tabellarne kann lesast loddrett mot einannan.
 // Føroysk og finsk kjem etterpaa; deim hev me ikkje elles.
-var islexMaal = []struct{ teg, namn string }{
-	{"NO-N", "nynorsk"},
-	{"NO-B", "bokmål"},
-	{"SE", "svensk"},
-	{"DA", "dansk"},
-	{"FO", "føroysk"},
-	{"FI", "finsk"},
+// teg er koden API-en brukar, kode er den ISO-koden nedlastingi brukar.
+// Dei tvo er ikkje dei same, og det er verdt aa hava baae her heller enn
+// eit umsetjingskart ein stad til: «NO-N» og «nno» er same maalet.
+var islexMaal = []struct{ teg, kode, namn string }{
+	{"NO-N", "nno", "nynorsk"},
+	{"NO-B", "nob", "bokmål"},
+	{"SE", "swe", "svensk"},
+	{"DA", "dan", "dansk"},
+	{"FO", "fao", "føroysk"},
+	{"FI", "fin", "finsk"},
 }
 
 type islexTreff struct {
@@ -77,11 +80,40 @@ type islexItem struct {
 // etter maalet. Difor kann ho binda spaltorne i hop: ei rad per maal, med
 // same tydingi tvers yver.
 type Jamning struct {
-	Fletta string        `json:"fletta"`
-	Ofl    string        `json:"ofl,omitempty"`
-	Klassa string        `json:"klassa,omitempty"`
-	Merke  string        `json:"merke,omitempty"`
-	Maal   []Jamningsrad `json:"maal"`
+	Fletta string `json:"fletta"`
+	Ofl    string `json:"ofl,omitempty"`
+	Klassa string `json:"klassa,omitempty"`
+	Merke  string `json:"merke,omitempty"`
+	Flid   int    `json:"flid,omitempty"`
+
+	// Tydingar er ei blokk per tyding. Dette er den einaste staden i
+	// verktøyet der me *veit* kva som er det same ordet paa tvers av
+	// maali: ISLEX heng jamningarne inni kvar tyding, so «hús» vert
+	// «mannvirki: hus» og «hylki: hylster» og ikkje ei røys.
+	//
+	// Ho er tom naar svaret kom fraa API-en, som er flat. Sjaa
+	// islexbase.go.
+	Tydingar []Jamningstyding `json:"tydingar,omitempty"`
+
+	// Maal er den flate visingi: eitt maal, alle ordi. Naar Tydingar er
+	// fyllt, er ho ei *avleiding* av deim og ikkje ei sjølvstendig
+	// kjelda, so dei tvo kunna ikkje koma i utakt.
+	Maal []Jamningsrad `json:"maal"`
+}
+
+// Jamningstyding er ei einskild tyding med alle maali sine.
+type Jamningstyding struct {
+	Tekst string          `json:"tekst,omitempty"`
+	Merke string          `json:"merke,omitempty"`
+	Maal  []Jamningsrad   `json:"maal"`
+	Doeme []Jamningsdoeme `json:"doeme,omitempty"`
+}
+
+// Jamningsdoeme er same setningi i alle maali. ISLEX er det einaste
+// parallellkorpuset me hava paa seks nordiske maal.
+type Jamningsdoeme struct {
+	Isl  string        `json:"isl,omitempty"`
+	Maal []Jamningsrad `json:"maal,omitempty"`
 }
 
 type Jamningsrad struct {
@@ -140,9 +172,21 @@ func islexJamning(f islexFletta, ord, merke string) Jamning {
 }
 
 func sokIslex(ctx context.Context, ord string) (Svar, error) {
-	// Basen fyrst. Hev me alt ein artikkel der ordet stend som islenskt
-	// uppslagsord eller som ei jamning, er spursmaalet svara, og me
-	// treng ikkje spyrja tenaren i det heile.
+	// Den nedlasta basen fyrst. Han hev heile ISLEX paa disk, med
+	// tydingsnøstingi i behald, og svarar paa under hundre millisekund.
+	// API-en er berre eit fall-attende for den som ikkje hev bygt honom.
+	if b, ja := finnIslexBase(); ja {
+		svar, err := islexFraaNedlastingi(b, ord)
+		if err == nil {
+			return svar, nil
+		}
+		// Ein øydelagd base skal ikkje gjera uppslaget stumt — me segja
+		// fraa og gaa yver til nettet.
+		fmt.Fprintln(os.Stderr, dim("islex: basen svara ikkje ("+err.Error()+"), spyr tenaren"))
+	}
+
+	// Buffra API-svar fyrst. Hev me alt ein artikkel der ordet stend som
+	// islenskt uppslagsord eller som ei jamning, er spursmaalet svara.
 	//
 	// Ein artikkel som berre inneheld ordet i ei samansetning held ikkje
 	// — det kann finnast eit betre treff me ikkje hev sét endaa.

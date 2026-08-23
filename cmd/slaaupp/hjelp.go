@@ -71,6 +71,39 @@ func heimStig(s string) string {
 // Aasen skriv namnord med stor fyrstebokstav, brukaren gjer det sjeldan.
 func jamnt(a, b string) bool { return strings.EqualFold(a, b) }
 
+// skrivemaatar gjev dei skrivemaatarne eit ord kann ha hjaa ei kjelda som
+// ikkje deler skrivemaaten vaar.
+//
+// Me skriva landsmaal med «aa» — verktøyet heiter slaaupp — men ordbøkerne
+// skriva «å». Slær ein upp «aake» i ei bok som kjenner «åke», fær ein
+// ingen ting, og det er ikkje av di ordet vantar.
+//
+// Fyrste verdien er alltid ordet slik det vart skrive. Me byta ikkje ut,
+// me leggja til: «aa» kann vera tvo bokstavar som høyra i hop («aake») og
+// det kann vera tvo som ikkje gjer det («haandsaag» er greidt, men
+// samansetningar kann bera ein «a» i fugi). Difor spyrja me paa baae.
+func skrivemaatar(ord string) []string {
+	ut := []string{ord}
+	for _, bytt := range []struct{ fraa, til string }{
+		{"aa", "å"}, {"Aa", "Å"}, {"AA", "Å"},
+	} {
+		if strings.Contains(ord, bytt.fraa) {
+			if n := strings.ReplaceAll(ord, bytt.fraa, bytt.til); !finst(ut, n) {
+				ut = append(ut, n)
+			}
+		}
+	}
+	// Andre vegen med: den som skriv «håke» skal ogso finna «haake».
+	for _, bytt := range []struct{ fraa, til string }{{"å", "aa"}, {"Å", "Aa"}} {
+		if strings.Contains(ord, bytt.fraa) {
+			if n := strings.ReplaceAll(ord, bytt.fraa, bytt.til); !finst(ut, n) {
+				ut = append(ut, n)
+			}
+		}
+	}
+	return ut
+}
+
 // avkort kuttar ei lang tydingslina, so eitt uppslag ikkje tek yver skjermen.
 func avkort(s string, grense int) string {
 	s = strings.Join(strings.Fields(s), " ")
