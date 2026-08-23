@@ -412,6 +412,12 @@ func islexSvarAvBasen(alle []islexArtikkel, ord string) Svar {
 			sedd[a.Flid] = true
 			svar.Bolkar = append(svar.Bolkar, islexBolkAv(a, ord, merke[vil]))
 			svar.Jamningar = append(svar.Jamningar, islexJamningAv(a, ord, merke[vil]))
+			// Berre ekte treff fylla kolonnorne. Ei samansetning
+			// («tilfang» i «ordtilfang») segjer noko um eit anna ord,
+			// og skal ikkje setja lemmaet i den svenske spalta.
+			if vil >= 2 {
+				svar.Uppslag = append(svar.Uppslag, islexUppslag(a, ord)...)
+			}
 			if svar.Lenkja == "" {
 				svar.Lenkja = fmt.Sprintf("https://islex.arnastofnun.is/is/ord/%d", a.Flid)
 			}
@@ -484,6 +490,111 @@ func islexJamningAv(a islexArtikkel, ord, merke string) Jamning {
 	// og ikkje kjelda, so dei tvo kunna ikkje koma i utakt.
 	j.Maal = islexSamlerader(j.Tydingar, a, ord)
 	return j
+}
+
+// islexUppslag gjev eitt uppslag per maal, so jamningarne fylla
+// kolonnorne i matrisa.
+//
+// Fyrr gjorde ISLEX berre tvo ting: ein tekstbolk og ei jamningstavla ved
+// sida av. Han la aldri eit einaste uppslag i matrisa. Difor stod det
+// aldri eit svensk «åka» i den svenske spalta naar ein slo upp eit ord
+// ISLEX kjende, og føroysk og finsk — dei tvo maali ingi onnor kjelda
+// vaar hev — kom ikkje fram nokon stad i tabellen.
+//
+// Det er ogso dette som gjorde lemmaet under maalnamnet i kolonnehovudet
+// meiningslaust: stod det ikkje noko anna der enn ordet ein skreiv, hadde
+// det ingen ting aa fortelja.
+func islexUppslag(a islexArtikkel, ord string) []Uppslag {
+	klassa := islexOrdklassa(a.Ordklasse)
+	if klassa == klasseUkjend {
+		return nil
+	}
+
+	// Tydingi som ber ordet vaart er den som skal setja lemmaet. Finn me
+	// henne ikkje, tek me den fyrste.
+	beste := islexBesteTyding(a, ord)
+	if beste == nil {
+		return nil
+	}
+
+	var ut []Uppslag
+	legg := func(maal, lemma string) {
+		if lemma == "" {
+			return
+		}
+		u := nyttUppslag(maal, "ISLEX", lemma, klassa, maalRang(maal))
+		for _, t := range a.Tydingar {
+			if t.Tekst != "" {
+				u.leggTyding(t.Tekst)
+			}
+		}
+		// Dømi er den same setningi i alle maali — det einaste
+		// parallellkorpuset me hava.
+		for _, d := range beste.Doeme {
+			if maal == "islandsk" {
+				u.leggDoeme(d.Isl)
+			} else if s := d.Jamningar[islexKodeFor(maal)]; s != "" {
+				u.leggDoeme(s)
+			}
+		}
+		ut = append(ut, *u)
+	}
+
+	legg("islandsk", a.Ord)
+	for _, m := range islexMaal {
+		former := islexFormerFor(*beste, m.kode)
+		if len(former) > 0 {
+			legg(m.namn, former[0])
+		}
+	}
+	return ut
+}
+
+// islexBesteTyding finn den tydingi som ber ordet me slo upp.
+func islexBesteTyding(a islexArtikkel, ord string) *islexTyding {
+	var laage []string
+	for _, s := range skrivemaatar(ord) {
+		laage = append(laage, strings.ToLower(s))
+	}
+	for i := range a.Tydingar {
+		for _, m := range islexMaal {
+			for _, f := range islexFormerFor(a.Tydingar[i], m.kode) {
+				l := strings.ToLower(f)
+				for _, v := range laage {
+					if l == v {
+						return &a.Tydingar[i]
+					}
+				}
+			}
+		}
+	}
+	if len(a.Tydingar) > 0 {
+		return &a.Tydingar[0]
+	}
+	return nil
+}
+
+// islexKodeFor gjev ISO-koden til eit maalnamn.
+func islexKodeFor(namn string) string {
+	for _, m := range islexMaal {
+		if m.namn == namn {
+			return m.kode
+		}
+	}
+	return ""
+}
+
+// islexOrdklassa tyder ordklassa nedlastingi skriv.
+func islexOrdklassa(o string) ordklassa {
+	switch strings.ToLower(strings.TrimSpace(o)) {
+	case "noun":
+		return klasseNamnord
+	case "verb":
+		return klasseGjerningord
+	case "adjective", "adj":
+		return klasseKjenneord
+	}
+	return klasseUkjend
 }
 
 // islexFormerFor gjev alle formene ei tyding hev i eit maal —

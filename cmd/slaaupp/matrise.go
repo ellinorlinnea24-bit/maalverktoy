@@ -274,7 +274,8 @@ type Matrise struct {
 const jamfoerVanleg = "Aasen"
 
 // jamfoerbare er dei maali ein kann ankra samanlikningi i.
-var jamfoerbare = []string{"Aasen", "nynorsk", "bokmål", "NAOB", "svensk", "dansk", "islandsk"}
+var jamfoerbare = []string{"Aasen", "nynorsk", "bokmål", "NAOB", "svensk", "dansk",
+	"islandsk", "føroysk", "finsk"}
 
 // byggMatriser slær saman uppslagi og set upp ei matrise per ordklassa.
 func byggMatriser(ord, jamfor string, alle []Uppslag) []Matrise {
