@@ -1,0 +1,520 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"regexp"
+	"sort"
+	"strings"
+)
+
+// NAOB — Det Norske Akademis ordbok — er det store historiske verket for
+// bokmaal og riksmaal, motstykket til SAOB og ODS. Han gjev tydingar med
+// litterære sitat, aarstal og verk, og ei etymologi som Bokmaalsordboka
+// ikkje hev rom til.
+//
+// Sida er server-teikna HTML utan botsperra, og robots.txt segjer
+// «Allow: /» med berre /nulltreff/ stengt. Difor hentar me henne beint,
+// eitt uppslag um gongen, og legg svaret i buffermappa so det same ordet
+// aldri vert henta tvo gonger.
+const naobURL = "https://naob.no/ordbok/"
+
+// naobMaks* held utskrifti i taum. Artikkelen um «hus» hev 27 tydingar og
+// 105 sitat; det er meir enn nokon vil lesa i ein tabell.
+const (
+	naobMaksTydingar = 8
+	naobMaksSitat    = 4
+)
+
+type naobArtikkel struct {
+	Ord       string
+	Ordklasse string
+	Norm      string // «MODERAT BOKMÅL» og liknande
+	Kjoen     string
+	Uttale    string
+	Etymologi string
+	Boying    string
+	Homograf  int
+	Boyingar  map[string]string // merkelapp -> form, frå bøygningsskjemaet
+	Tydingar  []string
+	Sitat     []Sitat
+	Uttrykk   []string
+}
+
+// sokNaob hentar og tolkar NAOB-artikkelen.
+func sokNaob(ctx context.Context, ord string) (Svar, error) {
+	raatt, funne, err := naobHent(ctx, ord)
+	if err != nil {
+		return Svar{}, err
+	}
+	if !funne {
+		return Svar{Merknad: "ikkje funne"}, nil
+	}
+
+	artiklar := []naobArtikkel{naobTolk(raatt, ord)}
+
+	// Hev ordet fleire homografar, gjev naob.no ei trefflista i staden
+	// for ein artikkel, og dei ekte artiklarne ligg under «dag_1»,
+	// «dag_2». Daa lyt me fylgja lenkjone.
+	if len(artiklar[0].Tydingar) == 0 && artiklar[0].Etymologi == "" {
+		artiklar = artiklar[:0]
+		for i, sti := range naobHomografar(raatt, ord) {
+			if i >= 3 {
+				break
+			}
+			h, funne, err := naobHent(ctx, sti)
+			if err != nil || !funne {
+				continue
+			}
+			del := naobTolk(h, ord)
+			del.Homograf = i + 1
+			if len(del.Tydingar) > 0 || del.Etymologi != "" {
+				artiklar = append(artiklar, del)
+			}
+		}
+	}
+	if len(artiklar) == 0 {
+		return Svar{Merknad: "ikkje funne"}, nil
+	}
+
+	var svar Svar
+	for _, a := range artiklar {
+		svar.Bolkar = append(svar.Bolkar, naobBolk(a))
+		if u := naobUppslag(a); u != nil {
+			u.Homograf = a.Homograf
+			svar.Uppslag = append(svar.Uppslag, *u)
+		}
+	}
+	return svar, nil
+}
+
+// naobHomografar finn lenkjone til dei nummererte artiklarne paa ei
+// trefflista: «dag_1», «dag_2».
+func naobHomografar(h, ord string) []string {
+	mynster := regexp.MustCompile(`/ordbok/(` + regexp.QuoteMeta(ord) + `_\d+)`)
+	sedd := map[string]bool{}
+	var ut []string
+	for _, m := range mynster.FindAllStringSubmatch(h, -1) {
+		if !sedd[m[1]] {
+			sedd[m[1]] = true
+			ut = append(ut, m[1])
+		}
+	}
+	sort.Strings(ut)
+	return ut
+}
+
+func naobBolk(a naobArtikkel) Bolk {
+	b := Bolk{Yverskrift: a.Ord}
+	if a.Homograf > 0 {
+		b.Yverskrift += homografMerke(a.Homograf)
+	}
+	var merke []string
+	if a.Ordklasse != "" {
+		merke = append(merke, a.Ordklasse)
+	}
+	if a.Kjoen != "" {
+		merke = append(merke, a.Kjoen)
+	}
+	if a.Boying != "" {
+		merke = append(merke, a.Boying)
+	}
+	if len(merke) > 0 {
+		b.Yverskrift += "  " + dim(strings.Join(merke, ", "))
+	}
+	if a.Uttale != "" {
+		b.Linor = append(b.Linor, dim("uttala:  ")+a.Uttale)
+	}
+	if a.Etymologi != "" {
+		b.Linor = append(b.Linor, dim("upphav:  ")+a.Etymologi)
+	}
+	for i, t := range a.Tydingar {
+		if i >= naobMaksTydingar {
+			b.Linor = append(b.Linor, dim("… og "+talPaa(len(a.Tydingar)-i, "tyding", "tydingar")+" til"))
+			break
+		}
+		b.Linor = append(b.Linor, fmt.Sprintf("%d. %s", i+1, avkort(t, 260)))
+	}
+	for i, s := range a.Sitat {
+		if i >= naobMaksSitat {
+			b.Linor = append(b.Linor, "   "+dim("… og "+talPaa(len(a.Sitat)-i, "sitat", "sitat")+" til"))
+			break
+		}
+		b.Linor = append(b.Linor, "   "+dim("· ")+avkort(s.Tekst, 190)+dim(sitatKjelda(s)))
+	}
+	for i, u := range a.Uttrykk {
+		if i >= 6 {
+			break
+		}
+		b.Linor = append(b.Linor, "   "+dim("uttrykk: ")+avkort(u, 160))
+	}
+
+	return b
+}
+
+// naobUppslag legg NAOB inn i bokmaalskolonna. Han deler kolonna med
+// Bokmaalsordboka: ho gjev formerne, han gjev tydingsdjupna og sitati.
+func naobUppslag(a naobArtikkel) *Uppslag {
+	var klassa ordklassa
+	switch {
+	case strings.HasPrefix(a.Ordklasse, "substantiv"):
+		klassa = klasseNamnord
+	case strings.HasPrefix(a.Ordklasse, "verb"):
+		klassa = klasseGjerningord
+	case strings.HasPrefix(a.Ordklasse, "adjektiv"):
+		klassa = klasseKjenneord
+	default:
+		return nil
+	}
+
+	u := nyttUppslag("NAOB", "NAOB", a.Ord, klassa, rangNaob)
+	u.Kjoen = a.Kjoen
+	// Grunnformi stend ikkje i skjemaet — ho er sjølve uppslagsordet.
+	switch klassa {
+	case klasseNamnord:
+		u.legg(eintUb, a.Ord)
+	case klasseGjerningord:
+		u.legg(infinitiv, a.Ord)
+	case klasseKjenneord:
+		u.legg(positiv, a.Ord)
+	}
+	for merkelapp, form := range a.Boyingar {
+		for _, f := range strings.Split(form, ",") {
+			u.legg(naobSlot(merkelapp), strings.TrimSpace(f))
+		}
+	}
+	u.leggUpphav(a.Etymologi)
+	for _, t := range a.Tydingar {
+		u.leggTyding(t)
+	}
+	for _, s := range a.Sitat {
+		u.leggSitat(s)
+		u.leggDoeme(s.Tekst)
+	}
+	if u.tomt() {
+		return nil
+	}
+	return u
+}
+
+// naobHent hentar sida, or buffermappa naar ho ligg der.
+func naobHent(ctx context.Context, ord string) (string, bool, error) {
+	stig, err := bufferFil("naob", ord)
+	if err == nil {
+		if b, lesFeil := osLes(stig); lesFeil == nil {
+			return string(b), len(b) > 0, nil
+		}
+	}
+
+	req, byggFeil := http.NewRequestWithContext(ctx, http.MethodGet, naobURL+url.PathEscape(ord), nil)
+	if byggFeil != nil {
+		return "", false, byggFeil
+	}
+	req.Header.Set("User-Agent", nettNamn)
+	req.Header.Set("Accept", "text/html")
+
+	resp, nettFeil := http.DefaultClient.Do(req)
+	if nettFeil != nil {
+		return "", false, fmt.Errorf("nettfeil: %w", nettFeil)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode == http.StatusNotFound {
+		if stig != "" {
+			osSkriv(stig, nil) // hugs at ordet ikkje finst
+		}
+		return "", false, nil
+	}
+	if resp.StatusCode != http.StatusOK {
+		return "", false, fmt.Errorf("naob.no svara %s", resp.Status)
+	}
+
+	raatt, lesFeil := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
+	if lesFeil != nil {
+		return "", false, lesFeil
+	}
+	if stig != "" {
+		osSkriv(stig, raatt)
+	}
+	return string(raatt), true, nil
+}
+
+// ---- tolkingi ----
+
+var (
+	naobOverskrift = regexp.MustCompile(`(?is)<[a-z0-9]+[^>]*class="[^"]*\boverskrift\b[^"]*"[^>]*>(.*?)</[a-z0-9]+>`)
+	naobKlasseRe   = func(k string) *regexp.Regexp {
+		return regexp.MustCompile(`(?is)<(div|span|p)[^>]*class="[^"]*\b` + k + `\b[^"]*"[^>]*>`)
+	}
+)
+
+// naobTolk plukkar artikkelen frå sida.
+func naobTolk(h, ord string) naobArtikkel {
+	a := naobArtikkel{Ord: ord}
+
+	// Ordklassa og normnivået stend i hovudet, fyre fyrste yverskrifti.
+	hovud := h
+	if i := strings.Index(h, "UTTALE"); i > 0 {
+		hovud = h[:i]
+	} else if i := strings.Index(h, "ETYMOLOGI"); i > 0 {
+		hovud = h[:i]
+	}
+	flat := reinsHTML(hovud)
+	for _, k := range []string{"substantiv", "verb", "adjektiv", "adverb", "pronomen", "preposisjon"} {
+		if strings.Contains(flat, k) {
+			a.Ordklasse = k
+			break
+		}
+	}
+	// Kjønnet lyt heita det same som hjaa dei hine kjeldorne, elles stend
+	// «inkjekjøn · nøytrum» i cella og segjer det same tvo gonger.
+	for raatt, vaart := range map[string]string{
+		"nøytrum":     "inkjekjøn",
+		"hankjønn":    "hankjøn",
+		"hunkjønn":    "hokjøn",
+		"felleskjønn": "hankjøn/hokjøn",
+	} {
+		if strings.Contains(flat, raatt) {
+			a.Kjoen = vaart
+			break
+		}
+	}
+
+	// Seksjonane er merkte med yverskrifter i store bokstavar.
+	a.Boyingar = naobBoyingar(h)
+	a.Uttale = naobSeksjon(h, "UTTALE")
+	a.Etymologi = naobSeksjon(h, "ETYMOLOGI")
+
+	for _, t := range naobInnhald(h, "betydning") {
+		// Ei tyding hjaa NAOB er sett saman av fleire esker etter kvarandre,
+		// ikkje av ei:
+		//
+		//	<div class="betydningsskiller inline-eske">mest i forbindelse med nektelse</div>
+		//	<div class="inline-eske">ha bruk for</div>
+		//	<div class="inline-eske">; <a>trenge</a></div>
+		//
+		// Den fyrste er bruksmerket, dei hine er sjølve forklaringi. Tek
+		// ein berre den fyrste, sit ein att med merkelappen og misser
+		// tydingi — som er det ein slo upp for.
+		//
+		// Sitati ligg i same eska, i ein sitatseksjon. Dei skal ikkje med
+		// her; dei er bruk, ikkje tyding.
+		hovud := t
+		for _, etter := range []string{"sitatseksjon", "eksempel", "uttrykk"} {
+			if i := strings.Index(hovud, etter); i > 0 {
+				hovud = hovud[:i]
+			}
+		}
+		var delar []string
+		for _, b := range naobInnhald(hovud, "inline-eske") {
+			d := reinsHTML(b)
+			// Ei eske inni ei anna gjev same teksti tvo gonger.
+			if d == "" || (len(delar) > 0 && strings.Contains(delar[len(delar)-1], d)) {
+				continue
+			}
+			delar = append(delar, d)
+		}
+		if len(delar) == 0 {
+			continue
+		}
+		tyding := strings.Join(delar, " ")
+		for _, teikn := range []string{";", ",", ":"} {
+			tyding = strings.ReplaceAll(tyding, " "+teikn, teikn)
+		}
+		if !strings.HasPrefix(tyding, "|") {
+			a.Tydingar = append(a.Tydingar, strings.TrimSpace(tyding))
+		}
+	}
+	a.Sitat = naobSitat(h)
+	for _, s := range naobInnhald(h, "uttrykk") {
+		if t := reinsHTML(s); t != "" && len([]rune(t)) < 120 {
+			a.Uttrykk = append(a.Uttrykk, t)
+		}
+	}
+	return a
+}
+
+// naobSeksjon gjev teksti millom ei yverskrift og den neste.
+func naobSeksjon(h, namn string) string {
+	plassar := naobOverskrift.FindAllStringSubmatchIndex(h, -1)
+	for i, p := range plassar {
+		if !strings.EqualFold(strings.TrimSpace(reinsHTML(h[p[2]:p[3]])), namn) {
+			continue
+		}
+		slutt := len(h)
+		if i+1 < len(plassar) {
+			slutt = plassar[i+1][0]
+		}
+		return avkort(reinsHTML(h[p[1]:slutt]), 260)
+	}
+	return ""
+}
+
+// naobInnhald gjev innhaldet i kvart element med den gjevne klassa.
+// Han fylgjer nøstingi, so ei betydning med inline-esker inni seg kjem
+// heil ut.
+func naobInnhald(h, klasse string) []string {
+	re := naobKlasseRe(klasse)
+	var ut []string
+	frå := 0
+	for {
+		m := re.FindStringIndex(h[frå:])
+		if m == nil {
+			return ut
+		}
+		start := frå + m[0]
+		innStart := frå + m[1]
+		tag := strings.ToLower(regexp.MustCompile(`(?i)^<([a-z0-9]+)`).FindStringSubmatch(h[start:])[1])
+		if slutt, ok := naobLukk(h, innStart, tag); ok {
+			ut = append(ut, h[innStart:slutt])
+			frå = slutt
+			continue
+		}
+		frå = innStart
+	}
+}
+
+// naobLukk finn den avsluttande merkelappen som høyrer til, med nøsting.
+func naobLukk(h string, frå int, tag string) (int, bool) {
+	opna := regexp.MustCompile(`(?i)<` + tag + `[\s>]`)
+	stengd := regexp.MustCompile(`(?i)</` + tag + `\s*>`)
+	djupn := 1
+	i := frå
+	for i < len(h) {
+		o := opna.FindStringIndex(h[i:])
+		s := stengd.FindStringIndex(h[i:])
+		if s == nil {
+			return 0, false
+		}
+		if o != nil && o[0] < s[0] {
+			djupn++
+			i += o[1]
+			continue
+		}
+		djupn--
+		if djupn == 0 {
+			return i + s[0], true
+		}
+		i += s[1]
+	}
+	return 0, false
+}
+
+// naobBoyingSkjema plukkar par av merkelapp og form or bøygningsskjemaet.
+var naobBoyingSkjema = regexp.MustCompile(
+	`(?is)boeyningsform-ledetekst[^"]*"[^>]*>(.*?)</div>\s*<div class="table-body-cell[^"]*"[^>]*>(.*?)</div>`)
+
+// naobBoyingar les skjemaet. NAOB fører berre dei formerne som ikkje kann
+// reknast ut — hovudformer, som hjaa Aasen — so eit namnord gjev bunden
+// eintal og ubunden fleirtal, og eit verb preteritum og partisipp.
+func naobBoyingar(h string) map[string]string {
+	ut := map[string]string{}
+	for _, m := range naobBoyingSkjema.FindAllStringSubmatch(h, -1) {
+		merkelapp := strings.ToLower(reinsHTML(m[1]))
+		form := reinsHTML(m[2])
+		if merkelapp == "" || form == "" || merkelapp == "genus" {
+			continue
+		}
+		ut[merkelapp] = form
+	}
+	return ut
+}
+
+// naobSlot omset merkelappane i skjemaet til slottane i matrisa.
+func naobSlot(merkelapp string) slot {
+	switch merkelapp {
+	case "ubestemt form entall":
+		return eintUb
+	case "bestemt form entall":
+		return eintBu
+	case "ubestemt form flertall":
+		return fleirUb
+	case "bestemt form flertall":
+		return fleirBu
+	case "presens":
+		return presens
+	case "preteritum":
+		return preteritum
+	case "perfektum partisipp":
+		return perfPart
+	case "imperativ":
+		return imperativ
+	case "komparativ":
+		return komparativ
+	case "superlativ":
+		return superlativ
+	}
+	// «ubestemt artikkel», «verbalsubstantiv», «nøytrum», «flertall» hjaa
+	// kjenneordi — dei hava ingi rad i matrisa, og skal ikkje tvingast inn.
+	return slotUkjend
+}
+
+// naobSitatLi finn kvart <li> i sitatseksjonen.
+var (
+	naobSitatLi    = regexp.MustCompile(`(?is)<li[^>]*>(.*?)</li>`)
+	naobSitatTekst = regexp.MustCompile(`(?is)<div[^>]*class="[^"]*\bsitat\b[^"]*"[^>]*>(.*?)</div>`)
+	naobVerk       = regexp.MustCompile(`(?is)<a[^>]*class="[^"]*\bverk\b[^"]*"[^>]*>(.*?)</a>`)
+	naobAar        = regexp.MustCompile(`(?is)<span[^>]*class="[^"]*\baar\b[^"]*"[^>]*>(.*?)</span>`)
+	naobFyrsteSpan = regexp.MustCompile(`(?is)<span[^>]*>(.*?)</span>`)
+)
+
+// naobSitat plukkar sitati med forfattar, verk og aarstal.
+//
+// Kvart sitat stend i eit <li> med teksti fyrst og kjelda etter, i ei
+// parentes: forfattaren i eit namnlaust span, verket i ein <a class="verk">
+// og aarstalet i <span class="aar">.
+func naobSitat(h string) []Sitat {
+	i := strings.Index(h, "sitatseksjon")
+	if i < 0 {
+		return nil
+	}
+	var ut []Sitat
+	for _, m := range naobSitatLi.FindAllStringSubmatch(h[i:], -1) {
+		li := m[1]
+		tm := naobSitatTekst.FindStringSubmatch(li)
+		if tm == nil {
+			continue
+		}
+		s := Sitat{Tekst: reinsHTML(tm[1]), Slag: "sitat"}
+		if s.Tekst == "" {
+			continue
+		}
+		if v := naobVerk.FindStringSubmatch(li); v != nil {
+			s.Verk = reinsHTML(v[1])
+		}
+		if aa := naobAar.FindStringSubmatch(li); aa != nil {
+			s.Aar = reinsHTML(aa[1])
+		}
+		// Forfattaren er det fyrste spanet etter sjølve sitatet.
+		if etter := li[len(tm[0])+strings.Index(li, tm[0]):]; etter != "" {
+			if f := naobFyrsteSpan.FindStringSubmatch(etter); f != nil {
+				if n := reinsHTML(f[1]); n != "" && n != s.Aar {
+					s.Forfattar = n
+				}
+			}
+		}
+		ut = append(ut, s)
+	}
+	return ut
+}
+
+// sitatKjelda skriv kjelda etter eit sitat: « — Ibsen, Kongs-Emnerne 1863».
+func sitatKjelda(s Sitat) string {
+	var b []string
+	if s.Forfattar != "" {
+		b = append(b, s.Forfattar)
+	}
+	if s.Verk != "" {
+		b = append(b, s.Verk)
+	}
+	if s.Aar != "" {
+		b = append(b, s.Aar)
+	}
+	if len(b) == 0 {
+		return ""
+	}
+	return "  — " + strings.Join(b, ", ")
+}

@@ -1,0 +1,446 @@
+package main
+
+import (
+	"context"
+	"embed"
+	"encoding/json"
+	"fmt"
+	"html/template"
+	"log"
+	"net/http"
+	"net/url"
+	"regexp"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+)
+
+//go:embed web
+var webFiler embed.FS
+
+// Tenaren er den same soknaden som i terminalen — same kjeldor, same
+// tabell — berre teikna som HTML.
+//
+// Uppslaget kjem som ein hendingsstraum og ikkje som eitt svar: sida fær
+// ei melding for kvar kjelda som svarar, so ho kann syna kva ho ventar
+// paa. Difor treng ho ikkje noko rammeverk — femti liner rein JS gjer
+// det htmx gjorde, og litt til.
+func køyrTenar(adresse string, tid time.Duration) error {
+	// Ingen ANSI-fargar i HTML. Kjeldorne bakar merkingi inn i strengerne
+	// naar dei byggja bolkarne sine, so dette lyt setjast fyrr fyrste kall.
+	tty = false
+
+	mal, err := template.New("").Funcs(template.FuncMap{
+		"lenkja": lenkja,
+		// revers snur ei liste. Upphavskjeda er lagra med næraste
+		// forfaderen fyrst, men skal teiknast med den eldste ytst.
+		"revers": func(v []Rotsteg) []Rotsteg {
+			ut := make([]Rotsteg, len(v))
+			for i, s := range v {
+				ut[len(v)-1-i] = s
+			}
+			return ut
+		},
+		"joina": func(v []string) string { return strings.Join(v, " · ") },
+		// formene deler ei bøygningsrute i dei einskilde formerne, so
+		// kvar av dei kann faa si eigi lina. Spaltebreiddi vert daa den
+		// lengste formi og ikkje summen av deim — sjaa Formrad.
+		"formene": func(s string) []string {
+			s = strings.ReplaceAll(s, " / ", " · ")
+			var ut []string
+			for _, f := range strings.Split(s, " · ") {
+				if f = strings.TrimSpace(f); f != "" {
+					ut = append(ut, f)
+				}
+			}
+			return ut
+		},
+	}).ParseFS(webFiler, "web/*.html")
+	if err != nil {
+		return err
+	}
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		if err := mal.ExecuteTemplate(w, "sida.html", nil); err != nil {
+			log.Println("mal:", err)
+		}
+	})
+
+	mux.HandleFunc("GET /sok", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+
+		ord := strings.TrimSpace(r.URL.Query().Get("ord"))
+		if ord == "" {
+			return // tomt felt gjev tomt svar, ikkje ei feilmelding
+		}
+
+		utanNett := r.URL.Query().Get("utan-nett") != ""
+		jamfor := strings.TrimSpace(r.URL.Query().Get("jamfor"))
+		valde, err := veljKjeldor("", utanNett)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+
+		ctx, stogg := context.WithTimeout(r.Context(), tid)
+		defer stogg()
+
+		svar := spyrAlle(ctx, valde, ord)
+		andreUmgangen(ctx, valde, svar, ord)
+		norroentUmgangen(ctx, valde, svar, ord)
+
+		matriser := byggMatriser(ord, jamfor, sankaUppslag(svar))
+		upphav := byggEtymologiar(ctx, ord, svar)
+		sitat := sankaSitat(svar)
+		var jamningar []Jamning
+		for i := range svar {
+			jamningar = append(jamningar, svar[i].Jamningar...)
+		}
+		if err := mal.ExecuteTemplate(w, "svar.html", sidedata{
+			Ord:      ord,
+			Bolkar:   byggKlassebolkar(upphav, matriser, sitat, jamningar),
+			Matriser: matriser,
+			Upphav:   upphav,
+			Sitat:    sitat,
+			Svar:     svar,
+		}); err != nil {
+			log.Println("mal:", err)
+		}
+	})
+
+	// Straumen segjer kva me ventar paa medan me ventar.
+	//
+	// Eit uppslag tek tvo til tri sekund, og eit hjul som snurrar fortel
+	// ikkje kvifor. Her fær sida ei melding for kvar kjelda som svarar,
+	// med tidi henne tok, og ei til naar andre umgangen tek til. Daa ser
+	// ein med ein gong kven som held dei hine att.
+	mux.HandleFunc("GET /strom", func(w http.ResponseWriter, r *http.Request) {
+		ord := strings.TrimSpace(r.URL.Query().Get("ord"))
+		if ord == "" {
+			http.Error(w, "inkje ord", http.StatusBadRequest)
+			return
+		}
+		spylar, kann := w.(http.Flusher)
+		if !kann {
+			http.Error(w, "tenaren kann ikkje strøyma", http.StatusInternalServerError)
+			return
+		}
+
+		utanNett := r.URL.Query().Get("utan-nett") != ""
+		jamfor := strings.TrimSpace(r.URL.Query().Get("jamfor"))
+		valde, err := veljKjeldor("", utanNett)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.Header().Set("Cache-Control", "no-cache")
+		w.Header().Set("Connection", "keep-alive")
+
+		var laas sync.Mutex
+		send := func(slag string, kropp any) {
+			raatt, feil := json.Marshal(kropp)
+			if feil != nil {
+				return
+			}
+			laas.Lock()
+			defer laas.Unlock()
+			fmt.Fprintf(w, "event: %s\ndata: %s\n\n", slag, raatt)
+			spylar.Flush()
+		}
+
+		type melding struct {
+			Namn   string `json:"namn"`
+			Tittel string `json:"tittel"`
+			Ms     int64  `json:"ms,omitempty"`
+			Treff  bool   `json:"treff"`
+			Feil   string `json:"feil,omitempty"`
+		}
+		var byrjing []melding
+		for _, k := range valde {
+			byrjing = append(byrjing, melding{Namn: k.namn, Tittel: k.tittel})
+		}
+		send("byrja", byrjing)
+
+		ctx, stogg := context.WithTimeout(r.Context(), tid)
+		defer stogg()
+
+		svar := spyrAlleMed(ctx, valde, ord, func(s Svar) {
+			send("kjelda", melding{
+				Namn: s.Kjelde, Tittel: s.Tittel, Ms: s.Millisekund,
+				Treff: len(s.Bolkar) > 0, Feil: s.Feil,
+			})
+		})
+
+		send("steg", "slær upp att under grunnformerne")
+		andreUmgangen(ctx, valde, svar, ord)
+		norroentUmgangen(ctx, valde, svar, ord)
+
+		send("steg", "set saman sida")
+		matriser := byggMatriser(ord, jamfor, sankaUppslag(svar))
+		upphav := byggEtymologiar(ctx, ord, svar)
+		sitat := sankaSitat(svar)
+		var jamningar []Jamning
+		for i := range svar {
+			jamningar = append(jamningar, svar[i].Jamningar...)
+		}
+		var bygg strings.Builder
+		if feil := mal.ExecuteTemplate(&bygg, "svar.html", sidedata{
+			Ord:      ord,
+			Bolkar:   byggKlassebolkar(upphav, matriser, sitat, jamningar),
+			Matriser: matriser,
+			Upphav:   upphav,
+			Sitat:    sitat,
+			Svar:     svar,
+		}); feil != nil {
+			log.Println("mal:", feil)
+			send("steg", "det gjekk gale: "+feil.Error())
+			return
+		}
+		send("ferdig", bygg.String())
+	})
+
+	tenar := &http.Server{
+		Addr:              adresse,
+		Handler:           mux,
+		ReadHeaderTimeout: 10 * time.Second,
+	}
+	fmt.Printf("slaaupp lyder paa http://%s\n", adresse)
+	return tenar.ListenAndServe()
+}
+
+// urlRe finn nakne nettadressor i ei lina — dei danske artikkellenkjone
+// er skrivne som rein tekst, og paa ei nettsida skal dei kunna klikkast.
+var urlRe = regexp.MustCompile(`https?://[^\s<>"]+`)
+
+// lenkja gjer nettadressor um til <a>. Alt anna vert rømt fyrst, so ei
+// ordboksglosa med « < » i seg ikkje kann verta til merking.
+func lenkja(s string) template.HTML {
+	var b strings.Builder
+	sist := 0
+	for _, p := range urlRe.FindAllStringIndex(s, -1) {
+		b.WriteString(tilvisingar(s[sist:p[0]]))
+		adr := s[p[0]:p[1]]
+		b.WriteString(`<a href="` + template.HTMLEscapeString(adr) + `" rel="noreferrer">`)
+		b.WriteString(template.HTMLEscapeString(adr) + `</a>`)
+		sist = p[1]
+	}
+	b.WriteString(tilvisingar(s[sist:]))
+	return template.HTML(b.String())
+}
+
+// tilvisingar gjer krysstilvisingarne i ordboksteksti til peikarar ein
+// kann klikka paa, og merkjer dei kodarne me ikkje kann tyda.
+//
+// «sm o s I behov» og «jamfør bo» er det same slaget utsegn: dei segja at
+// dette ordet heng i hop med eit anna. Det er ei *lenkja*, og ei lenkja
+// skal sjaa ut som ei lenkja — ikkje som tri bokstavar midt i ei setning.
+// Kva «sm» tyder veit me ikkje, og det skal me ikkje lata som heller: han
+// stend att som ein kode, med hjelperaad um at me ikkje kjenner honom.
+func tilvisingar(s string) string {
+	var b strings.Builder
+	sist := 0
+	for _, p := range tilvisingRe.FindAllStringSubmatchIndex(s, -1) {
+		b.WriteString(kodemerk(s[sist:p[0]]))
+		formel := s[p[2]:p[3]]
+		ord := strings.TrimSpace(s[p[4]:p[5]])
+		reint := ord
+		for _, h := range []string{"III ", "II ", "I "} {
+			reint = strings.TrimPrefix(reint, h)
+		}
+		b.WriteString(`<span class="tilvis">` + kodemerk(formel) +
+			` <a href="/?ord=` + template.HTMLEscapeString(url.QueryEscape(reint)) + `">` +
+			template.HTMLEscapeString(ord) + `</a></span>`)
+		sist = p[1]
+	}
+	b.WriteString(kodemerk(s[sist:]))
+	return b.String()
+}
+
+// kodemerk rømer teksti og set <abbr> kring dei stutte kodarne me ikkje
+// kann tyda, so lesaren ser at det er ein kode og ikkje eit ord.
+func kodemerk(s string) string {
+	rømt := template.HTMLEscapeString(s)
+	return ukjendKode.ReplaceAllString(rømt,
+		`$1<abbr class="kode" title="forkorting me ikkje kann tyda">$2</abbr>$3`)
+}
+
+// sidedata er det malarne fær aa arbeida med.
+type sidedata struct {
+	Ord      string
+	Bolkar   []Klassebolk
+	Matriser []Matrise
+	Upphav   []Etymologi
+	Sitat    []Sitat
+	Svar     []Svar
+}
+
+// Klassebolk er alt sida hev aa segja um ordet i éi ordklassa.
+//
+// Upphavet og bøygningi høyra i hop. Det er same ordet dei tala um, og
+// stend dei kvar for seg — fyrst alle upphavi, so alle bøygningarne — lyt
+// lesaren halda ordklassa i hovudet medan han flyt yver sida. Difor ein
+// bolk per ordklassa, med si eigi farga og si eigi ramma.
+type Klassebolk struct {
+	Klassa    string
+	Upphav    Etymologi
+	Matrise   *Matrise
+	Sitat     []Sitat
+	Jamningar []Jamning
+}
+
+// Kjoen gjev kjønsmerket for bolken, um bolken er kjønsdelt.
+func (b Klassebolk) Kjoen() *Kjoensmerke {
+	_, kjoen, funne := strings.Cut(b.Klassa, " · ")
+	if !funne {
+		return nil
+	}
+	if m, ja := merkeFor(kjoen); ja {
+		return &m
+	}
+	return nil
+}
+
+// Ordklassa er bolknamnet utan kjønet — det stend i merket.
+func (b Klassebolk) Ordklassa() string {
+	namn, _, _ := strings.Cut(b.Klassa, " · ")
+	return namn
+}
+
+// Tidslinje gjev sitati i bolken ordna etter aarstal, eldst fyrst. Dei
+// udaterte stend sist — dei kann ikkje plasserast, men dei er like fullt
+// bruksdøme.
+func (b Klassebolk) Tidslinje() []Sitat {
+	ut := append([]Sitat(nil), b.Sitat...)
+	sort.SliceStable(ut, func(i, j int) bool {
+		ai, aj := ut[i].Aar, ut[j].Aar
+		if (ai == "") != (aj == "") {
+			return aj == ""
+		}
+		return ai < aj
+	})
+	return ut
+}
+
+// byggKlassebolkar samlar upphav og matrisor under kvar si ordklassa.
+func byggKlassebolkar(upphav []Etymologi, matriser []Matrise, sitat []Sitat, jamningar []Jamning) []Klassebolk {
+	var orden []string
+	sedd := map[string]bool{}
+	leggTil := func(k string) {
+		if !sedd[k] {
+			sedd[k], orden = true, append(orden, k)
+		}
+	}
+	for _, m := range matriser {
+		leggTil(m.Klasse)
+	}
+	for _, e := range upphav {
+		leggTil(e.Klassa)
+	}
+
+	// Er det berre éi ordklassa, hev etymologien ikkje fenge namn — daa
+	// høyrer han til den einaste bolken som finst.
+	if len(upphav) == 1 && upphav[0].Klassa == "" && len(orden) > 0 {
+		if orden[0] == "" && len(orden) > 1 {
+			orden = orden[1:]
+		}
+		upphav[0].Klassa = orden[0]
+	}
+
+	var ut []Klassebolk
+	for _, k := range orden {
+		if k == "" {
+			continue
+		}
+		b := Klassebolk{Klassa: k}
+		for i := range matriser {
+			if matriser[i].Klasse == k {
+				b.Matrise = &matriser[i]
+				break
+			}
+		}
+		for _, e := range upphav {
+			if e.Klassa == k {
+				b.Upphav = e
+				break
+			}
+		}
+		ut = append(ut, b)
+	}
+
+	// Sitati fylgja ordklassa si. Dei som ikkje veit kva klassa dei høyra
+	// til — og det er dei fleste, av di faa kjeldor segja det — stend i
+	// den fyrste bolken heller enn aa verta gjentekne i kvar.
+	for _, j := range jamningar {
+		lagt := false
+		for i := range ut {
+			if ut[i].Klassa == j.Klassa {
+				ut[i].Jamningar, lagt = append(ut[i].Jamningar, j), true
+				break
+			}
+		}
+		if !lagt && len(ut) > 0 {
+			ut[0].Jamningar = append(ut[0].Jamningar, j)
+		}
+	}
+
+	for _, c := range sitat {
+		lagt := false
+		for i := range ut {
+			if ut[i].Klassa == c.Klassa {
+				ut[i].Sitat, lagt = append(ut[i].Sitat, c), true
+				break
+			}
+		}
+		if !lagt && len(ut) > 0 {
+			ut[0].Sitat = append(ut[0].Sitat, c)
+		}
+	}
+
+	// Jamningarne inn i same tabellen som bøygningi, so maali stend i
+	// same spaltone.
+	for i := range ut {
+		sameinJamningar(ut[i].Matrise, ut[i].Jamningar)
+	}
+	return ut
+}
+
+// Framheva gjev sitatet som skal standa stort yver uppslaget.
+func (s sidedata) Framheva() *Sitat {
+	if c, ja := veljSitat(s.Sitat); ja {
+		return &c
+	}
+	return nil
+}
+
+// SitatEtterMaal grupperer sitati, so malen slepp aa telja sjølv.
+func (s sidedata) SitatEtterMaal() []sitatbolk {
+	var ut []sitatbolk
+	for _, c := range s.Sitat {
+		if len(ut) == 0 || ut[len(ut)-1].Maal != c.Maal {
+			ut = append(ut, sitatbolk{Maal: c.Maal})
+		}
+		ut[len(ut)-1].Sitat = append(ut[len(ut)-1].Sitat, c)
+	}
+	return ut
+}
+
+type sitatbolk struct {
+	Maal  string
+	Sitat []Sitat
+}
+
+// Funne segjer um noko som helst vart funne — daa slepp malen aa telja
+// sjølv.
+func (s sidedata) Funne() bool {
+	for _, v := range s.Svar {
+		if len(v.Bolkar) > 0 {
+			return true
+		}
+	}
+	return false
+}
