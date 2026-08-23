@@ -66,12 +66,55 @@ const (
 	genFleirUb
 	genFleirBu
 
-	// gjerningord
+	// gjerningord — dei fem fyrste er dei formerne dei moderne norske
+	// maali hava, og dei er samanlikningsradene: alle maali fylla deim.
 	infinitiv
 	presens
 	preteritum
 	perfPart
 	imperativ
+
+	// Norrønt og islandsk bøygja verbet i person og tal, og hava ein
+	// konjunktiv (viðtengingarháttur) attaat. Slottane under er for deim.
+	//
+	// Dei stend *under* samanlikningsradene og ikkje i staden for deim:
+	// norsk hev éi notidsform, islandsk hev seks, og skulle dei seks
+	// taka yver radi, kunde ein ikkje lenger lesa «gjeng» mot «gengur»
+	// vassrett. Difor fyller islandsk baade «presens» (med 3. eintal,
+	// den formi som svarar til den norske) og heile paradigmet under.
+	//
+	// Som med kasusradene til namnordi: dei koma berre fram naar noko
+	// fyller deim, so ein norsk tabell ser ut som fyrr.
+	supinum
+	presPart
+
+	pres1Eint
+	pres2Eint
+	pres3Eint
+	pres1Fleir
+	pres2Fleir
+	pres3Fleir
+
+	pret1Eint
+	pret2Eint
+	pret3Eint
+	pret1Fleir
+	pret2Fleir
+	pret3Fleir
+
+	konjPres1Eint
+	konjPres2Eint
+	konjPres3Eint
+	konjPres1Fleir
+	konjPres2Fleir
+	konjPres3Fleir
+
+	konjPret1Eint
+	konjPret2Eint
+	konjPret3Eint
+	konjPret1Fleir
+	konjPret2Fleir
+	konjPret3Fleir
 
 	// kjenneord
 	positiv
@@ -102,6 +145,39 @@ var slotNamn = map[slot]string{
 	preteritum: "preteritum",
 	perfPart:   "perfektum partisipp",
 	imperativ:  "imperativ",
+	supinum:    "supinum",
+	presPart:   "presens partisipp",
+
+	// Personformerne stend med pronomeni attaat. Det er soleis eit
+	// paradigme vert lært, og det er lettare aa lesa enn «1. eint.».
+	pres1Eint:  "notid  eg",
+	pres2Eint:  "notid  du",
+	pres3Eint:  "notid  han",
+	pres1Fleir: "notid  me",
+	pres2Fleir: "notid  de",
+	pres3Fleir: "notid  dei",
+
+	pret1Eint:  "fortid  eg",
+	pret2Eint:  "fortid  du",
+	pret3Eint:  "fortid  han",
+	pret1Fleir: "fortid  me",
+	pret2Fleir: "fortid  de",
+	pret3Fleir: "fortid  dei",
+
+	konjPres1Eint:  "konj. notid  eg",
+	konjPres2Eint:  "konj. notid  du",
+	konjPres3Eint:  "konj. notid  han",
+	konjPres1Fleir: "konj. notid  me",
+	konjPres2Fleir: "konj. notid  de",
+	konjPres3Fleir: "konj. notid  dei",
+
+	konjPret1Eint:  "konj. fortid  eg",
+	konjPret2Eint:  "konj. fortid  du",
+	konjPret3Eint:  "konj. fortid  han",
+	konjPret1Fleir: "konj. fortid  me",
+	konjPret2Fleir: "konj. fortid  de",
+	konjPret3Fleir: "konj. fortid  dei",
+
 	positiv:    "positiv",
 	komparativ: "komparativ",
 	superlativ: "superlativ",
@@ -116,7 +192,16 @@ var slotRekkja = map[ordklassa][]slot{
 		datEintUb, datEintBu, datFleirUb, datFleirBu,
 		genEintUb, genEintBu, genFleirUb, genFleirBu,
 	},
-	klasseGjerningord: {infinitiv, presens, preteritum, perfPart, imperativ},
+	klasseGjerningord: {
+		infinitiv, presens, preteritum, perfPart, imperativ,
+		supinum, presPart,
+		pres1Eint, pres2Eint, pres3Eint, pres1Fleir, pres2Fleir, pres3Fleir,
+		pret1Eint, pret2Eint, pret3Eint, pret1Fleir, pret2Fleir, pret3Fleir,
+		konjPres1Eint, konjPres2Eint, konjPres3Eint,
+		konjPres1Fleir, konjPres2Fleir, konjPres3Fleir,
+		konjPret1Eint, konjPret2Eint, konjPret3Eint,
+		konjPret1Fleir, konjPret2Fleir, konjPret3Fleir,
+	},
 	klasseKjenneord:   {positiv, komparativ, superlativ},
 }
 

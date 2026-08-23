@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -105,12 +106,12 @@ func sokWiktionary(ctx context.Context, ord string) (Svar, error) {
 	// (bøygningstabellane), og svaret vert lagt i buffermappa.
 	var upphav map[string]string
 	var fleireUpphav map[string]bool
-	var former map[string]map[slot][]string
+	var former map[string]map[ordklassa]map[slot][]string
 	var formkjoen map[string]string
 	sida, sidaFeil := wiktionaryParse(ctx, ord)
 	if sidaFeil == nil {
 		upphav, fleireUpphav = wiktionaryEtymologi(sida)
-		former, formkjoen = wiktionaryFormer(sida)
+		former, formkjoen = wiktionaryFormer(sida, ord)
 	}
 	// Etymologien gjeld eitt ord, ikkje ei sida. «Gås» er ein fugl paa
 	// svensk og dansk, men ogso presens passiv av «gå» — og upphavet til
@@ -129,13 +130,16 @@ func sokWiktionary(ctx context.Context, ord string) (Svar, error) {
 				svar.Bolkar = append(svar.Bolkar, b)
 			}
 			if u := wiktionaryUppslag(maal, ord, a); u != nil {
-				if fm, ja := wiktionaryFormmaal[maal]; ja && u.Klassa == klasseNamnord {
-					for s, v := range former[fm.maal] {
+				// Formerne fylgja ordklassa. Fyrr fekk berre namnordi
+				// deim, og daa fekk verbet ingen ting medan namnordet
+				// fekk alt — partisippbøygningi med.
+				if fm, ja := wiktionaryFormmaal[maal]; ja {
+					for s, v := range former[fm.maal][u.Klassa] {
 						for _, f := range v {
 							u.legg(s, f)
 						}
 					}
-					if u.Kjoen == "" {
+					if u.Kjoen == "" && u.Klassa == klasseNamnord {
 						u.Kjoen = formkjoen[fm.maal]
 					}
 				}
@@ -577,35 +581,143 @@ var (
 	wikCeller  = regexp.MustCompile(`(?is)<t([hd])([^>]*)>(.*?)</t[hd]>`)
 	wikColspan = regexp.MustCompile(`(?i)colspan\s*=\s*"?(\d+)`)
 	wikSeksjon = regexp.MustCompile(`(?is)<h2[^>]*\bid="([^"]+)"`)
+
+	// Yverskrift *eller* tabell, i den rekkjefylgdi dei stend paa sida.
+	// Eitt uttrykk for baae, so me sjaa kva tabell som kjem etter kva
+	// yverskrift utan aa slaa upp stader mot kvarandre.
+	wikYverOgTabell = regexp.MustCompile(`(?is)<h[34][^>]*\bid="([^"]+)"` +
+		`|<table[^>]*class="[^"]*\binflection-table\b[^"]*"[^>]*>(.*?)</table>`)
+	// «Verb_2» -> «Verb». Lauparnummeret skil fleire bolkar med same
+	// ordklassa paa same sida.
+	wikNummerhale = regexp.MustCompile(`_\d+$`)
 )
 
 // wiktionaryFormer hentar den teikna sida og les bøygningstabellane for
 // dei maali me visa i matrisa.
-func wiktionaryFormer(kropp *wiktionarySida) (map[string]map[slot][]string, map[string]string) {
-	ut := map[string]map[slot][]string{}
+// Formerne vert lagde etter ordklassa, ikkje berre etter maal.
+//
+// Fyrr slo me alle tabellarne i ein maalbolk i hop til éi lista. Det
+// gjekk godt so lenge sida hadde ein tabell, og gale so snart ho hadde
+// fleire. Sida for «ganga» hev tri under den islenske verb-yverskrifti:
+// sjølve bøygningi, midmyndi, og — dette er den vonde — kjenneordsbøygningi
+// av perfektum partisippen. Den siste er kasus × tal, akkurat som eit
+// namnord, so ho tolkast som eit namnordsparadigme og «genginn · gengin ·
+// gengið» hamna under «eintal ubunde» i namnordstabellen.
+//
+// Wiktionary segjer sjølv kva kvar tabell høyrer til: yverskrifti fyre
+// honom er «Verb_2», «Noun_7», «Adjective_3». Me lesa henne og leggja
+// formerne der dei høyra heime.
+func wiktionaryFormer(kropp *wiktionarySida, ord string) (map[string]map[ordklassa]map[slot][]string, map[string]string) {
+	ut := map[string]map[ordklassa]map[slot][]string{}
 	kjoen := map[string]string{}
 	for maal, bolk := range wiktionarySeksjonar(kropp.Parse.Text) {
 		m, vil := wiktionaryFormmaal[maal]
 		if !vil {
 			continue
 		}
-		for _, tab := range wikTabell.FindAllStringSubmatch(bolk, -1) {
-			former, k := wiktionaryTabell(tab[1])
+		for _, t := range wiktionaryTabellar(bolk) {
+			var former map[slot][]string
+			var k string
+			if t.klassa == klasseGjerningord {
+				former = wiktionaryVerbtabell(t.kropp)
+				// Midmyndi (miðmynd) stend som ein eigen tabell under
+				// same yverskrifti, og er eit anna ord: «gangast», ikkje
+				// «ganga». Slær me deim i hop, fær me «geng · gengst» i
+				// kvar rad og tvo paradigme lagde uppaa einannan.
+				//
+				// Infinitiven i tabellen segjer kva ord han bøygjer.
+				if !verbtabellenHoeyrerTil(former, ord) {
+					continue
+				}
+			} else {
+				former, k = wiktionaryTabell(t.kropp)
+			}
 			if len(former) == 0 {
 				continue
 			}
-			if k != "" && kjoen[m.maal] == "" {
+			// Kjønnet skal berre koma frå ein namnordstabell. Ein
+			// partisipptabell ber «masculine, feminine, neuter» i
+			// kolonnorne og segjer ingen ting um kjønnet til ordet.
+			if k != "" && t.klassa == klasseNamnord && kjoen[m.maal] == "" {
 				kjoen[m.maal] = k
 			}
 			if ut[m.maal] == nil {
-				ut[m.maal] = map[slot][]string{}
+				ut[m.maal] = map[ordklassa]map[slot][]string{}
+			}
+			if ut[m.maal][t.klassa] == nil {
+				ut[m.maal][t.klassa] = map[slot][]string{}
 			}
 			for s, v := range former {
-				ut[m.maal][s] = append(ut[m.maal][s], v...)
+				ut[m.maal][t.klassa][s] = append(ut[m.maal][t.klassa][s], v...)
 			}
 		}
 	}
 	return ut, kjoen
+}
+
+// wiktionaryTabellar finn bøygningstabellane i ein maalbolk, kvar med
+// ordklassa han stend under.
+//
+// Yverskriftene er «<h3 id="Verb_2">» og «<h4 id="Noun_7">» — namnet med
+// eit lauparnummer bak. Me ganga gjenom bolken i rekkjefylgd og halda
+// styr paa kva yverskrift me sist gjekk forbi.
+func wiktionaryTabellar(bolk string) []wikTabellbit {
+	var ut []wikTabellbit
+	no := klasseUkjend
+	for _, p := range wikYverOgTabell.FindAllStringSubmatchIndex(bolk, -1) {
+		// Undergruppe 1 er yverskrifts-id-en, 2 er tabellkroppen.
+		if p[2] >= 0 {
+			// Berre ordklasse-yverskrifter skifta kva me stend i.
+			//
+			// Tabellen stend ikkje alltid beint under «Noun» — han
+			// stend gjerne under ei eigi «Declension»- eller
+			// «Conjugation»-yverskrift eit steg ned. Nullstilte me paa
+			// kvar yverskrift, ville me kasta nettopp dei tabellarne me
+			// er ute etter: paa «hús» stend paradigmet under
+			// «Declension_3», og bøygningi vart burte.
+			if k := wiktionaryKlassa(wikNummerhale.ReplaceAllString(bolk[p[2]:p[3]], "")); k != klasseUkjend {
+				no = k
+			}
+			continue
+		}
+		if p[4] >= 0 && no != klasseUkjend {
+			ut = append(ut, wikTabellbit{klassa: no, kropp: bolk[p[4]:p[5]]})
+		}
+	}
+	return ut
+}
+
+type wikTabellbit struct {
+	klassa ordklassa
+	kropp  string
+}
+
+// verbtabellenHoeyrerTil segjer um tabellen bøygjer det ordet me slo upp.
+//
+// Infinitiven stend fyrst i tabellen, med infinitivsmerket framfyre: «að
+// ganga», «at ganga», «å gange». Tek me merket burt og det som stend att
+// ikkje er ordet vaart, bøygjer tabellen eit anna ord — midmyndi
+// «gangast», eller eit avleidt verb — og skal ikkje leggjast i radene
+// til dette ordet.
+//
+// Finn me ingen infinitiv, lata me tabellen sleppa gjenom. Det er betre
+// aa visa ei form for mykje enn aa missa heile paradigmet av di
+// Wiktionary skreiv tabellen annleis enn me venta.
+func verbtabellenHoeyrerTil(former map[slot][]string, ord string) bool {
+	inf := former[infinitiv]
+	if len(inf) == 0 {
+		return true
+	}
+	for _, i := range inf {
+		reint := i
+		for _, merke := range []string{"að ", "at ", "å ", "aa "} {
+			reint = strings.TrimPrefix(reint, merke)
+		}
+		if jamnt(strings.TrimSpace(reint), ord) {
+			return true
+		}
+	}
+	return false
 }
 
 // wiktionarySeksjonar deler den teikna sida paa maal-yverskrifterne.
@@ -725,6 +837,225 @@ func inneheld(v []string, s string) bool {
 		}
 	}
 	return false
+}
+
+// wiktionaryVerbtabell les ein islensk eller norrøn bøygningstabell.
+//
+// Tabellen er bygd annleis enn namnordstabellen. Fyrst stend dei formerne
+// som ikkje bøygjast i person:
+//
+//	infinitive nafnháttur | að ganga
+//	supine sagnbót        | gengið
+//	present participle    | gangandi
+//
+// So kjem sjølve paradigmet, med tvo yverskriftsrader: fyrst maaten
+// (indicative | subjunctive), so tidi under kvar (present | past). Under
+// der stend ei rad per person, med pronomenet i fyrste eller andre cella:
+//
+//	singular | ég              | geng   | gekk   | gangi  | gengi
+//	         | þú              | gengur | gekkst | gangir | gengir
+//	         | hann, hún, það  | gengur | gekk   | gangi  | gengi
+//
+// «singular»-cella stend berre paa den fyrste radi i kvar bolk, so talet
+// lyt hugsast fraa rad til rad.
+func wiktionaryVerbtabell(tab string) map[slot][]string {
+	ut := map[slot][]string{}
+	legg := func(s slot, f string) {
+		for _, del := range strings.Split(f, ",") {
+			d := strings.TrimSpace(reinsHTML(del))
+			// Wiktionary skriv merknader i parentes attaat formerne.
+			if i := strings.Index(d, "("); i > 0 {
+				d = strings.TrimSpace(d[:i])
+			}
+			// Fotnotemerket er eit tal limt til formi: «gangiði1».
+			// Ingi norrøn eller islensk form endar paa siffer.
+			d = strings.TrimRight(d, "0123456789")
+			if d != "" && d != "—" && d != "-" && !finst(ut[s], d) {
+				ut[s] = append(ut[s], d)
+			}
+		}
+	}
+
+	// spaltor er kva slot-rekkja kvar talkolonna svarar til, sett fraa
+	// dei tvo yverskriftsradene.
+	var maatar []string
+	var spaltor []struct{ maate, tid string }
+	bydande := false
+	fleir := false
+
+	for _, r := range wikRadar.FindAllStringSubmatch(tab, -1) {
+		var celler []string
+		var spenn []int
+		for _, c := range wikCeller.FindAllStringSubmatch(r[1], -1) {
+			n := 1
+			if m := wikColspan.FindStringSubmatch(c[2]); m != nil {
+				if v, err := strconv.Atoi(m[1]); err == nil && v >= 1 && v <= 16 {
+					n = v
+				}
+			}
+			celler = append(celler, strings.ToLower(strings.TrimSpace(reinsHTML(c[3]))))
+			spenn = append(spenn, n)
+		}
+		if len(celler) == 0 {
+			continue
+		}
+
+		// Dei personlause formerne: merkelapp i fyrste cella, form i andre.
+		if len(celler) >= 2 {
+			ferdig := true
+			switch {
+			case strings.Contains(celler[0], "infinitive"):
+				legg(infinitiv, celler[1])
+			case strings.Contains(celler[0], "supine"):
+				legg(supinum, celler[1])
+			case strings.Contains(celler[0], "present participle"):
+				legg(presPart, celler[1])
+			case strings.Contains(celler[0], "past participle"):
+				legg(perfPart, celler[1])
+			case strings.Contains(celler[0], "imperative"):
+				legg(imperativ, celler[1])
+			default:
+				ferdig = false
+			}
+			if ferdig {
+				continue
+			}
+		}
+
+		// Bydemaaten stend nedst i same tabellen, under ei eigi
+		// yverskrift, og brukar same rutenettet. Utan dette hamnar
+		// «gakk» i notidsspalta av di spaltone fraa fyrre bolken
+		// stend att.
+		if inneheld(celler, "imperative") {
+			maatar, spaltor, bydande = nil, nil, true
+			continue
+		}
+
+		// Yverskrift 1: maaten.
+		if inneheld(celler, "indicative") {
+			maatar, bydande = nil, false
+			for i, c := range celler {
+				if strings.Contains(c, "indicative") || strings.Contains(c, "subjunctive") {
+					for j := 0; j < spenn[i]; j++ {
+						maatar = append(maatar, c)
+					}
+				}
+			}
+			continue
+		}
+		if bydande {
+			rest := celler
+			if strings.Contains(celler[0], "singular") || strings.Contains(celler[0], "plural") {
+				rest = celler[1:]
+			}
+			if len(rest) >= 2 {
+				legg(imperativ, rest[1])
+			}
+			continue
+		}
+		// Yverskrift 2: tidi under kvar maate.
+		if maatar != nil && inneheld(celler, "present") && inneheld(celler, "past") {
+			spaltor = nil
+			i := 0
+			for _, c := range celler {
+				if !strings.Contains(c, "present") && !strings.Contains(c, "past") {
+					continue
+				}
+				if i < len(maatar) {
+					spaltor = append(spaltor, struct{ maate, tid string }{maatar[i], c})
+				}
+				i++
+			}
+			continue
+		}
+		if spaltor == nil {
+			continue
+		}
+
+		// Kropsrad. «singular»/«plural» stend berre paa fyrste radi i
+		// bolken, so me hugsa talet.
+		rest := celler
+		if strings.Contains(celler[0], "singular") {
+			fleir, rest = false, celler[1:]
+		} else if strings.Contains(celler[0], "plural") {
+			fleir, rest = true, celler[1:]
+		}
+		if len(rest) < 2 {
+			continue
+		}
+		person := wiktionaryPerson(rest[0])
+		if person == 0 {
+			continue
+		}
+		for i, f := range rest[1:] {
+			if i >= len(spaltor) || f == "" {
+				continue
+			}
+			if s := verbslot(spaltor[i].maate, spaltor[i].tid, person, fleir); s != slotUkjend {
+				legg(s, f)
+				// Samanlikningsradi med: 3. eintal er den formi som
+				// svarar til den eine norske notids- eller fortidsformi,
+				// so «gjeng» og «gengur» kann lesast vassrett.
+				if person == 3 && !fleir && !strings.Contains(spaltor[i].maate, "subjunctive") {
+					if strings.Contains(spaltor[i].tid, "present") {
+						legg(presens, f)
+					} else {
+						legg(preteritum, f)
+					}
+				}
+			}
+		}
+	}
+	return ut
+}
+
+// wiktionaryPerson les personen or pronomencella: «ég» er fyrste person,
+// «þú» andre, «hann, hún, það» tridje. Norrønt skriv «ek», «þú», «hann».
+func wiktionaryPerson(c string) int {
+	c = strings.TrimSpace(c)
+	switch {
+	case strings.HasPrefix(c, "ég"), strings.HasPrefix(c, "ek"),
+		strings.HasPrefix(c, "við"), strings.HasPrefix(c, "vér"),
+		strings.HasPrefix(c, "vit"), strings.Contains(c, "first"):
+		return 1
+	case strings.HasPrefix(c, "þú"), strings.HasPrefix(c, "þið"),
+		strings.HasPrefix(c, "þér"), strings.HasPrefix(c, "þit"),
+		strings.Contains(c, "second"):
+		return 2
+	case strings.HasPrefix(c, "hann"), strings.HasPrefix(c, "þeir"),
+		strings.HasPrefix(c, "hún"), strings.HasPrefix(c, "það"),
+		strings.Contains(c, "third"):
+		return 3
+	}
+	return 0
+}
+
+// verbslot set maate, tid, person og tal saman til ein slot.
+func verbslot(maate, tid string, person int, fleir bool) slot {
+	konj := strings.Contains(maate, "subjunctive")
+	notid := strings.Contains(tid, "present")
+
+	var rekkja [6]slot
+	switch {
+	case !konj && notid:
+		rekkja = [6]slot{pres1Eint, pres2Eint, pres3Eint, pres1Fleir, pres2Fleir, pres3Fleir}
+	case !konj && !notid:
+		rekkja = [6]slot{pret1Eint, pret2Eint, pret3Eint, pret1Fleir, pret2Fleir, pret3Fleir}
+	case konj && notid:
+		rekkja = [6]slot{konjPres1Eint, konjPres2Eint, konjPres3Eint,
+			konjPres1Fleir, konjPres2Fleir, konjPres3Fleir}
+	default:
+		rekkja = [6]slot{konjPret1Eint, konjPret2Eint, konjPret3Eint,
+			konjPret1Fleir, konjPret2Fleir, konjPret3Fleir}
+	}
+	if person < 1 || person > 3 {
+		return slotUkjend
+	}
+	i := person - 1
+	if fleir {
+		i += 3
+	}
+	return rekkja[i]
 }
 
 // wiktionarySlot set kasus, tal og artikkel saman til ein slot.
