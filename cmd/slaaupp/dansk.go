@@ -64,7 +64,7 @@ type danskArtikkel struct {
 const ddoSidemappe = "ddo"
 
 var (
-	ddoOpprinn = regexp.MustCompile(`(?is)Oprindelse(.{0,1400})`)
+	ddoOpprinn = regexp.MustCompile(`(?is)Oprindelse(.{0,1000})`)
 	ddoStopp   = []string{"Betydninger", "Betydning og brug", "Faste udtryk",
 		"Ordforbindelser", "Se også", "Synonymer", "Bøjning", "Udtale"}
 )
