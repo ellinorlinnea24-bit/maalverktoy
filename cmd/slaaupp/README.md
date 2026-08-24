@@ -46,6 +46,7 @@ slaaupp tilfang
 | `svenska` | SAOL og Svensk ordbok | `svenska.se/api` | ja |
 | `dansk` | DDO, DanNet og ODS | `korpus.dsl.dk`, DanNet (lokal kopi) | fyrste gong |
 | `islex` | ISLEX — islensk-nordisk ordbok, jamningar paa nynorsk, bokmaal, dansk, svensk, føroysk og finsk | `islex.arnastofnun.is` | ja |
+| `sprotin` | Føroysk orðabók — heilt kasusparadigme, nummererte tydingar og bruksdøme | `sprotin.fo` | ja |
 | `wiktionary` | nordiske og germanske maal | `en.wiktionary.org` | ja |
 
 Aasen stend fyrst av di han er domar. Ordbanken kodar statsnynorsk — han er

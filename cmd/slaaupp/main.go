@@ -106,6 +106,10 @@ var kjeldor = []kjelde{
 	{namn: "svenska", tittel: "Svenska Akademien", nett: true, sok: sokSvenska},
 	{namn: "dansk", tittel: "Danske ordbøker", nett: false, sok: sokDansk},
 	{namn: "islex", tittel: "ISLEX — nordisk jamning", nett: true, sok: sokIslex},
+	// Sprotin er den einaste kjelda som gjev føroysk som eit *maal* og
+	// ikkje som ei jamning: heile kasusparadigmet, nummererte tydingar
+	// og bruksdøme. ISLEX gav oss ordet; Sprotin gjev oss artikkelen.
+	{namn: "sprotin", tittel: "Føroysk orðabók (Sprotin)", nett: true, sok: sokSprotin},
 	{namn: "wiktionary", tittel: "Wiktionary", nett: true, sok: sokWiktionary},
 }
 
