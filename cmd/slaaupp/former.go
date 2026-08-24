@@ -284,10 +284,10 @@ func teiknMatrise(m Matrise) []string {
 // bruk, og dei stend uavkorta under kvar kjelda lenger nede. Ei matrisa
 // som ogso ber tri tydingsrader og tvo dømerader vert tvo skjermar lang,
 // og daa ser ein ikkje det ho var laga for: formerne, side um side.
-func formTabell(ord, jamfor string, alle []Uppslag) []string {
+func formTabell(ord, jamfor string, alle []Uppslag, knippen []Knippe) []string {
 	var ut []string
 	framand := false
-	for _, m := range byggMatriser(ord, jamfor, alle) {
+	for _, m := range byggMatriser(ord, jamfor, alle, knippen) {
 		m.Radar = m.Boygningsradar()
 		if len(m.Radar) == 0 {
 			continue

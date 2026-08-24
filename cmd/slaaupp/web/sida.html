@@ -618,6 +618,25 @@
   .tomt, .feilmelding { color: var(--blekk-lys); font-size: .82rem; font-style: italic; }
   .feilmelding { color: var(--raud); }
   a { color: var(--stempel); text-underline-offset: 2px; }
+
+  /* ---- knippet: éi tavla per ord, ikkje per ordklassa ---- */
+  .knippe { margin: 1.2rem 0 0; }
+  .knippe + .knippe { border-top: 1px solid var(--kant); padding-top: 1rem; }
+  .knippetittel {
+    display: flex; align-items: baseline; gap: .5rem;
+    font-size: .95rem; font-weight: 600; margin: 0 0 .5rem;
+  }
+  .knippemaal {
+    font-size: .7rem; font-weight: 400; letter-spacing: .04em;
+    text-transform: lowercase; opacity: .65;
+  }
+  .knippeord { font-style: italic; }
+  .knippekjelda { font-size: .7rem; font-weight: 400; opacity: .5; }
+  .ingenankring, .aaleine {
+    font-size: .75rem; opacity: .6; margin: 0 0 .5rem;
+    border-left: 2px solid var(--kant); padding-left: .5rem;
+  }
+  .uankra-knippe .knippetittel { opacity: .7; }
 </style>
 </head>
 <body>

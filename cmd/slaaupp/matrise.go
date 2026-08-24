@@ -298,6 +298,20 @@ type Matrise struct {
 	// Daa er tabellen ei ordgrein og ikkje ei jamføring, og skal syna
 	// seg fram som det.
 	Aaleine bool `json:"aaleine,omitempty"`
+
+	// Knippe er det ordet tabellen handlar um. Han er tom naar ingen
+	// ISLEX-artikkel kjennest ved lemmaet — sjaa knippe.go.
+	Knippe *Knippe `json:"knippe,omitempty"`
+}
+
+// Tittel er namnet paa tabellen: kva ord han handlar um, ikkje berre kva
+// ordklassa. Er knippet ankra, stend det islandske uppslagsordet der, av
+// di det er *det* som skil dei tvo «bok»-ordi fraa kvarandre.
+func (m Matrise) Tittel() string {
+	if m.Knippe == nil || m.Knippe.Uankra || m.Knippe.Islemma == "" {
+		return ""
+	}
+	return m.Knippe.Islemma
 }
 
 // Jamføringsmaalet er det maalet samanlikningi er ankra i.
@@ -313,8 +327,14 @@ const jamfoerVanleg = "Aasen"
 var jamfoerbare = []string{"Aasen", "nynorsk", "bokmål", "NAOB", "svensk", "dansk",
 	"islandsk", "føroysk"}
 
-// byggMatriser slær saman uppslagi og set upp ei matrise per ordklassa.
-func byggMatriser(ord, jamfor string, alle []Uppslag) []Matrise {
+// byggMatriser slær saman uppslagi og set upp ei matrise per ord.
+//
+// Per *ord*, ikkje per ordklassa. Det var ordklassa fyrr, og daa hamna
+// tvo ulike ord i same rutenettet so snart dei var av same slaget: slo
+// ein upp «bog» med dansk som jamføringsmaal, stod boki, skrifti og
+// bogen paa dyret i ein og same tabellen, og tabellen sa dermed at dei
+// var eitt ord med mange former. Knippet skil deim — sjaa knippe.go.
+func byggMatriser(ord, jamfor string, alle []Uppslag, knippen []Knippe) []Matrise {
 	if jamfor == "" {
 		jamfor = jamfoerVanleg
 	}
@@ -329,8 +349,9 @@ func byggMatriser(ord, jamfor string, alle []Uppslag) []Matrise {
 	//
 	// Kjønet er med i nykelen naar det skil tvo ord — sjaa bolkinndeling.
 	type nykel struct {
-		maal string
-		bolk string
+		knippe int
+		maal   string
+		bolk   string
 	}
 	iBolk := bolkinndeling(alle)
 	samla := map[nykel]*Uppslag{}
@@ -350,7 +371,7 @@ func byggMatriser(ord, jamfor string, alle []Uppslag) []Matrise {
 		if u.Maal == "norrønt" {
 			continue
 		}
-		n := nykel{u.Maal, iBolk(u)}
+		n := nykel{u.Knippe, u.Maal, iBolk(u)}
 		f := samla[n]
 		if f == nil {
 			kopi := u
@@ -400,27 +421,77 @@ func byggMatriser(ord, jamfor string, alle []Uppslag) []Matrise {
 		}
 	}
 
-	// Steg 2: ei matrise per bolk.
-	etterBolk := map[string][]*Uppslag{}
-	var bolkar []string
-	for _, n := range orden {
-		if _, sedd := etterBolk[n.bolk]; !sedd {
-			bolkar = append(bolkar, n.bolk)
-		}
-		etterBolk[n.bolk] = append(etterBolk[n.bolk], samla[n])
+	// Steg 2: ei matrise per knippe og bolk.
+	//
+	// Rekkjefylgdi er knippi fyrst, i den rekkja ISLEX gav deim, og dei
+	// uankra uppslagi sist. Det brukaren skreiv er det fyrste knippet,
+	// so det han leita etter stend øvst.
+	type bolknykel struct {
+		knippe int
+		bolk   string
 	}
+	etterBolk := map[bolknykel][]*Uppslag{}
+	var bolkar []bolknykel
+	for _, n := range orden {
+		b := bolknykel{n.knippe, n.bolk}
+		if _, sedd := etterBolk[b]; !sedd {
+			bolkar = append(bolkar, b)
+		}
+		etterBolk[b] = append(etterBolk[b], samla[n])
+	}
+	rang := knippeRang(knippen)
+	sort.SliceStable(bolkar, func(i, j int) bool {
+		return rang(bolkar[i].knippe) < rang(bolkar[j].knippe)
+	})
 
 	var ut []Matrise
 	for _, b := range bolkar {
 		rader := etterBolk[b]
-		if m, ok := éiMatrise(rader[0].Klassa, rader); ok {
-			m.Klasse = b
-			m.Utelatne = siktSpaltor(&m, ord)
-			merkFramande(&m, rader, ord, jamfor)
-			ut = append(ut, m)
+		m, ok := éiMatrise(rader[0].Klassa, rader)
+		if !ok {
+			continue
 		}
+		m.Klasse = b.bolk
+		m.Knippe = finnKnippeMed(knippen, b.knippe)
+		// Siktingi tek burt spaltor med eit anna lemma enn fleirtalet.
+		// Inne i eit knippe er det gale: ulike lemma er *poenget* der —
+		// det danske «bog» og det nynorske «bok» er same ordet, og
+		// ISLEX hev alt sagt det. Berre der ingen hev sagt noko.
+		if m.Knippe == nil || m.Knippe.Uankra {
+			m.Utelatne = siktSpaltor(&m, ord)
+		}
+		merkFramande(&m, rader, ord, jamfor)
+		ut = append(ut, m)
 	}
 	return ut
+}
+
+// knippeRang gjev sorteringsverdet til eit knippe: den rekkja ISLEX gav
+// deim, og dei uankra uppslagi sist.
+func knippeRang(knippen []Knippe) func(int) int {
+	rang := map[int]int{}
+	for i, k := range knippen {
+		if k.Flid != 0 {
+			rang[k.Flid] = i
+		}
+	}
+	return func(flid int) int {
+		if r, ja := rang[flid]; ja {
+			return r
+		}
+		return len(knippen) + 1
+	}
+}
+
+// finnKnippeMed hentar knippet med dette nummeret. Nil naar uppslagi ikkje
+// er ankra i noko knippe.
+func finnKnippeMed(knippen []Knippe, flid int) *Knippe {
+	for i := range knippen {
+		if knippen[i].Flid == flid {
+			return &knippen[i]
+		}
+	}
+	return nil
 }
 
 // siktSpaltor tek ut dei spaltone som handlar um eit anna uppslagsord.

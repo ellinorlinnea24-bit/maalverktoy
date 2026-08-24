@@ -109,12 +109,24 @@
   {{end}}
   {{end}}
 
+  {{$bolk := .}}
+  {{range .Matriser}}
+  <div class="knippe{{if .Knippe}}{{if .Knippe.Uankra}} uankra-knippe{{end}}{{end}}">
+    {{if .Tittel}}
+    <h3 class="knippetittel">
+      <span class="knippemaal">islandsk</span><span class="knippeord">{{.Tittel}}</span>
+      <span class="knippekjelda">ISLEX skil ordi paa den islandske sida</span>
+    </h3>
+    {{else if .Knippe}}{{if .Knippe.Uankra}}
+    <p class="ingenankring">ISLEX kjenner ikkje ordet — spaltone stend her av di dei vert skrivne likt, ikkje av di nokon hev sagt at dei er same ordet</p>
+    {{end}}{{end}}
+
   <div class="klasserad">
     <div class="brukspalte">
-      {{if or .Tidslinje (and .Matrise .Matrise.Bruk)}}
+      {{if .Bruk}}
       <h3 class="bolktittel">bruk</h3>
       {{end}}
-      {{with .Matrise}}
+      {{with .}}
       {{if .Aaleine}}<p class="aaleine">berre éi kjelda kjenner ordet her — dette er ei ordgrein, ikkje ei jamføring</p>{{end}}
       {{range .Bruk}}
       <div class="brukmaal">
@@ -131,23 +143,9 @@
       </div>
       {{end}}
       {{end}}
-
-      {{if .Tidslinje}}
-      <ol class="tidslinja">
-        {{range .Tidslinje}}
-        <li>
-          <span class="aar">{{if .Aar}}{{.Aar}}{{else}}—{{end}}</span>
-          <span class="sitattekst">«{{.Tekst}}»</span>
-          {{if or .Forfattar .Verk .Maal}}
-          <span class="sitatkjelde">{{.Forfattar}}{{if and .Forfattar .Verk}}, {{end}}{{.Verk}}{{if and (or .Forfattar .Verk) .Maal}} · {{end}}{{.Maal}}</span>
-          {{end}}
-        </li>
-        {{end}}
-      </ol>
-      {{end}}
     </div>
 
-    {{with .Matrise}}
+    {{with .}}
     {{if .Boygningsradar}}
     <div class="boygning">
       <div class="ramma">
@@ -193,6 +191,27 @@
     {{end}}
     {{end}}
   </div>
+  </div>
+  {{end}}
+
+  {{with $bolk.Tidslinje}}
+  <div class="klasserad">
+    <div class="brukspalte">
+      <h3 class="bolktittel">tidslinja</h3>
+      <ol class="tidslinja">
+        {{range .}}
+        <li>
+          <span class="aar">{{if .Aar}}{{.Aar}}{{else}}—{{end}}</span>
+          <span class="sitattekst">«{{.Tekst}}»</span>
+          {{if or .Forfattar .Verk .Maal}}
+          <span class="sitatkjelde">{{.Forfattar}}{{if and .Forfattar .Verk}}, {{end}}{{.Verk}}{{if and (or .Forfattar .Verk) .Maal}} · {{end}}{{.Maal}}</span>
+          {{end}}
+        </li>
+        {{end}}
+      </ol>
+    </div>
+  </div>
+  {{end}}
 
 </section>
 {{end}}

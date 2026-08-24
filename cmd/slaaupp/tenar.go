@@ -94,7 +94,7 @@ func køyrTenar(adresse string, tid time.Duration) error {
 		knippeUmgangen(ctx, valde, svar, ord, knippen)
 		norroentUmgangen(ctx, valde, svar, ord)
 
-		matriser := byggMatriser(ord, jamfor, sankaUppslag(svar))
+		matriser := byggMatriser(ord, jamfor, sankaUppslag(svar), knippen)
 		upphav := byggEtymologiar(ctx, ord, svar)
 		sitat := sankaSitat(svar)
 		var jamningar []Jamning
@@ -186,7 +186,7 @@ func køyrTenar(adresse string, tid time.Duration) error {
 		norroentUmgangen(ctx, valde, svar, ord)
 
 		send("steg", "set saman sida")
-		matriser := byggMatriser(ord, jamfor, sankaUppslag(svar))
+		matriser := byggMatriser(ord, jamfor, sankaUppslag(svar), knippen)
 		upphav := byggEtymologiar(ctx, ord, svar)
 		sitat := sankaSitat(svar)
 		var jamningar []Jamning
@@ -291,11 +291,23 @@ type sidedata struct {
 // lesaren halda ordklassa i hovudet medan han flyt yver sida. Difor ein
 // bolk per ordklassa, med si eigi farga og si eigi ramma.
 type Klassebolk struct {
-	Klassa    string
-	Upphav    Etymologi
-	Matrise   *Matrise
+	Klassa string
+	Upphav Etymologi
+	// Matriser er ei tavla per *ord* i klassa, ikkje ei per klassa.
+	// Ordklassa held ikkje som skiljemerke: «bog» er tri ord, og tvo av
+	// deim er namnord. Sjaa knippe.go.
+	Matriser  []*Matrise
 	Sitat     []Sitat
 	Jamningar []Jamning
+}
+
+// Matrise gjev den fyrste tavla i bolken. Kjøns- og bøygningsmerket paa
+// yverskrifti vert lese or henne.
+func (b Klassebolk) Matrise() *Matrise {
+	if len(b.Matriser) == 0 {
+		return nil
+	}
+	return b.Matriser[0]
 }
 
 // Kjoen gjev kjønsmerket for bolken, um bolken er kjønsdelt.
@@ -306,7 +318,7 @@ func (b Klassebolk) Kjoen() *Kjoensmerke {
 		// daa stend det i tabellen i staden for i tittelen. Men merket
 		// skal fram like fullt: eit namnord *hev* eit kjøn, og lesaren
 		// skal sjaa det utan aa leita etter ei rad.
-		kjoen = kjoenAvMatrise(b.Matrise)
+		kjoen = kjoenAvMatrise(b.Matrise())
 		if kjoen == "" {
 			return nil
 		}
@@ -318,10 +330,10 @@ func (b Klassebolk) Kjoen() *Kjoensmerke {
 	// Ljodparet og tonelaget vert lesne ut or bøygningi i bolken, ikkje
 	// slegne upp i eit bord: ei ordbok som ikkje segjer kjønet fær
 	// klassa si like vel, so lenge ho gjev formerne.
-	if b.Matrise != nil {
-		m.Ljodpar = ljodparAvMatrise(*b.Matrise, kjoen)
-		if tonelagSkil(kjoen) && len(b.Matrise.Kolonnor) > 0 {
-			if t, ja := tonelagAv(b.Matrise.Kolonnor[0].Lemma); ja {
+	if fyrste := b.Matrise(); fyrste != nil {
+		m.Ljodpar = ljodparAvMatrise(*fyrste, kjoen)
+		if tonelagSkil(kjoen) && len(fyrste.Kolonnor) > 0 {
+			if t, ja := tonelagAv(fyrste.Kolonnor[0].Lemma); ja {
 				m.Tone = &t
 			}
 		}
@@ -487,8 +499,7 @@ func byggKlassebolkar(upphav []Etymologi, matriser []Matrise, sitat []Sitat, jam
 		b := Klassebolk{Klassa: k}
 		for i := range matriser {
 			if matriser[i].Klasse == k {
-				b.Matrise = &matriser[i]
-				break
+				b.Matriser = append(b.Matriser, &matriser[i])
 			}
 		}
 		for _, e := range upphav {
@@ -532,7 +543,7 @@ func byggKlassebolkar(upphav []Etymologi, matriser []Matrise, sitat []Sitat, jam
 	// Jamningarne inn i same tabellen som bøygningi, so maali stend i
 	// same spaltone.
 	for i := range ut {
-		sameinJamningar(ut[i].Matrise, ut[i].Jamningar)
+		sameinJamningar(ut[i].Matrise(), ut[i].Jamningar)
 	}
 	return ut
 }

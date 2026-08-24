@@ -170,7 +170,7 @@ func main() {
 	norroentUmgangen(ctx, valde, svar, ord)
 	heile := time.Since(byrja)
 
-	tabell := formTabell(ord, *jamfor, sankaUppslag(svar))
+	tabell := formTabell(ord, *jamfor, sankaUppslag(svar), knippen)
 
 	switch {
 	case *somJSON:
