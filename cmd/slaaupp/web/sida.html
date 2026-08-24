@@ -139,14 +139,15 @@
     transform-origin: 8.5px 8.5px;
     transition: transform .55s cubic-bezier(.34, 1.4, .5, 1);
   }
-  .tverr { opacity: 0; transition: opacity .35s ease .2s; }
+  .tverr, .odd { opacity: 0; transition: opacity .35s ease .2s; }
   /* Ned med tverrstrek: ♀ */
   .merket[data-kjoen="hokjøn"] .glas { transform: rotate(45deg); }
   .merket[data-kjoen="hokjøn"] .tverr { opacity: 1; }
   /* Ned utan tverrstrek: ⚲ */
   .merket[data-kjoen="inkjekjøn"] .glas { transform: rotate(45deg); }
-  /* Upp til høgre: ♂ */
+  /* Upp til høgre med odd: ♂ */
   .merket[data-kjoen="hankjøn"] .glas { transform: rotate(-90deg); }
+  .merket[data-kjoen="hankjøn"] .odd { opacity: 1; }
   /* Baae: ⚥ */
   .merket[data-kjoen="samkjøn"] .glas { transform: rotate(45deg); }
   .merket[data-kjoen="samkjøn"] .tverr { opacity: 1; }
@@ -782,10 +783,12 @@
   /* Lina brotnar heller enn ho klypper. Mynsteret er det verktøyet
      finst for; det skal ikkje falla ut or biletet for aa spara ei lina. */
   .upislex {
-    align-items: flex-end; gap: .35rem; flex-wrap: wrap;
-    border-bottom: 1px solid var(--strek); padding-bottom: 0;
+    display: flex; align-items: flex-end; gap: .35rem; flex-wrap: wrap;
+    margin: 0 0 0 auto; align-self: flex-end; padding-bottom: 0;
+    max-width: 60%; justify-content: flex-end;
   }
-  .upislex .kjeldenamn, .upislex .pil { padding-bottom: .26rem; }
+  .upislex:empty { display: none; }
+  .upislex .kjeldenamn, .upislex .pil { padding-bottom: .3rem; }
   .upislex .faner { margin-left: 0; padding-left: 0; }
   .upislex .fane {
     font-size: .74rem; letter-spacing: 0; text-transform: none;
@@ -1342,6 +1345,7 @@
           <circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
           <line class="skaft" x1="12.6" y1="12.6" x2="18" y2="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
           <line class="tverr" x1="13.3" y1="17.3" x2="17.3" y2="13.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          <polyline class="odd" points="14.4,18 18,18 18,14.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
         </g>
       </svg>
     </span>
@@ -1376,6 +1380,9 @@
          stend her og ikkje inne i svaret, av di svaret vert skrivi paa
          nytt for kvart uppslag medan lina skal staa still. -->
     <p class="upklassa"></p>
+    <!-- Fanone gjeng upp paa søkjelina og hugsar høgre kanten. Ordet er
+         høgt; lina hev romet alt, og fanone tek ikkje ei lina til. -->
+    <p class="upislex"></p>
   </div>
 
   <div id="svar"></div>
@@ -1655,7 +1662,7 @@
   }
 
   function teiknIsfaner(up, knippe) {
-    var isl = up.querySelector(".upislex");
+    var isl = document.querySelector(".upislex");
     if (!isl) return;
     var alle = alleKnippe();
     if (!alle.length) { isl.innerHTML = ""; return; }
