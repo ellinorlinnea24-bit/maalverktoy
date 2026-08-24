@@ -53,17 +53,21 @@ type Sjolvljodpar struct {
 	// Ending er endingarne sjølve, til aa skriva ut: «-en · -ar».
 	EintalEnding   string `json:"eintal_ending,omitempty"`
 	FleirtalEnding string `json:"fleirtal_ending,omitempty"`
-	// BundeFleirtal er den bundne fleirtalsformi, slik ordboki skreiv
-	// henne, heil.
+	// Bunde fleirtal er ikkje ein del av Aasens firdeling — han skil paa
+	// dei tvo yver — men lesaren leitar etter det, og eit mynster som
+	// endar midt i bøygningi ser ut som eit hol.
 	//
-	// Ho er ikkje ein del av Aasens firdeling — han skil paa dei tvo
-	// yver — men lesaren leitar etter henne, og eit mynster som endar
-	// midt i bøygningi ser ut som eit hol. Ho stend heil og ikkje som
-	// ending, av di endingi ikkje let seg skilja reint ut: «bøkene» hev
-	// korkje «bok» eller «bøker» i seg utan at noko brotnar. Skulde me
-	// laga ei ending or henne, laut me rekna, og daa stod det eit tal
-	// paa skjermen som ingi ordbok hev sagt. Formi er lesi, ikkje rekna.
-	BundeFleirtal string `json:"bunde_fleirtal,omitempty"`
+	// Det stend som ending naar stomnen staar: «hatt, hattane» → -ane.
+	// Det er inga rekning — endingi er det som stend att naar det ordet
+	// *ordboki sjølv* gav som grunnform er teki av framanfraa.
+	//
+	// Held ikkje stomnen, stend heile ordet: «bok, bøkene» hev korkje
+	// «bok» eller «bøker» i seg utan at noko brotnar, og ei ending me
+	// hadde skore ut med kniven, hadde vori vaar og ikkje ordboki si.
+	// Det er nettupp der ordet er ulikt seg sjølv at lesaren treng aa
+	// sjaa det heilt.
+	BundeFleirtalEnding string `json:"bunde_fleirtal_ending,omitempty"`
+	BundeFleirtal       string `json:"bunde_fleirtal,omitempty"`
 }
 
 // Ljodslot er éi ending med sjølvljoden sin peika ut.
@@ -103,10 +107,15 @@ func (s Sjolvljodpar) Slott() []Ljodslot {
 	if l, ja := del("ubunde fleirtal", "fl. ub.", s.FleirtalEnding, s.Fleirtal, true); ja {
 		ut = append(ut, l)
 	}
-	if s.BundeFleirtal != "" {
+	if s.BundeFleirtalEnding != "" {
 		ut = append(ut, Ljodslot{
 			Namn: "bunde fleirtal", Stutt: "fl. bu.",
-			Etter: s.BundeFleirtal, Heil: true,
+			Etter: s.BundeFleirtalEnding,
+		})
+	} else if s.BundeFleirtal != "" {
+		ut = append(ut, Ljodslot{
+			Namn:  "bunde fleirtal — ordet skifter stomn",
+			Stutt: "fl. bu.", Etter: s.BundeFleirtal, Heil: true,
 		})
 	}
 	return ut
@@ -279,11 +288,15 @@ func sjolvljodparAv(u *Uppslag) Sjolvljodpar {
 		}
 	}
 	if bf := fyrsteForm(u, fleirBu); bf != "" {
-		// Formi vert lesi som ho stend. Me reknar henne ikkje um til ei
-		// ending: «bøkene» hev korkje «bok» eller «bøker» i seg utan at
-		// noko brotnar, og ei ending me hadde skore ut med kniven, hadde
-		// vori vaar og ikkje ordboki si.
-		s.BundeFleirtal = bf
+		// Staar stomnen, er endingi det som stend att naar han er teki
+		// av framanfraa — «hatt, hattane» → -ane. Skifter han, stend
+		// heile ordet: «bøkene» byrjar ikkje paa «bok», og daa finst det
+		// ingi ending aa taka utan aa skjera i ordet sjølv.
+		if e, ja := endingEtter(grunn, bf); ja {
+			s.BundeFleirtalEnding = e
+		} else {
+			s.BundeFleirtal = bf
+		}
 		// Inkjekjønet hev inkje ubunde fleirtalsmerke i det heile
 		// («Hus/Hus»), og det tome romet er sjølve merket. Daa ber den
 		// bundne formi klassa: «Husi».
@@ -300,6 +313,20 @@ func sjolvljodparAv(u *Uppslag) Sjolvljodpar {
 		}
 	}
 	return s
+}
+
+// endingEtter gjev det som stend att av formi naar stomnen er teki av
+// framanfraa, og segjer fraa um han i det heile stend der.
+//
+// Dette er ei prøva og ikkje ei rekning: anten byrjar den bundne formi
+// paa det ordet ordboki gav som grunnform, eller so gjer ho det ikkje.
+// «hattane» byrjar paa «hatt»; «bøkene» byrjar ikkje paa «bok».
+func endingEtter(grunn, form string) (string, bool) {
+	g, f := strings.ToLower(grunn), strings.ToLower(form)
+	if g == "" || len(f) <= len(g) || !strings.HasPrefix(f, g) {
+		return "", false
+	}
+	return form[len(grunn):], true
 }
 
 // fyrsteForm gjev den fyrste formi i ein slot, eller tomt.

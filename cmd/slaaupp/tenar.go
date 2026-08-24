@@ -480,7 +480,11 @@ func ljodparAvMatrise(m Matrise, kjoen string) Sjolvljodpar {
 		if m.Jamfor != "" && m.Kolonnor[i].Maal == m.Jamfor && anker.Tom() {
 			anker = p
 		}
-		if fyllnad(p) > fyllnad(best) {
+		// Reserven lyt vera same maalet. «hatt» hev ingi form hjaa
+		// Aasen, og den fullaste spalta var daa den islandske: det stod
+		// «-inn, -ar, hattarnir» yver eit norskt ord. Ei ending fraa eit
+		// anna maal er ikkje ei ending i dette.
+		if sameMaal(m.Jamfor, m.Kolonnor[i].Maal) && fyllnad(p) > fyllnad(best) {
 			best = p
 		}
 	}
@@ -489,6 +493,14 @@ func ljodparAvMatrise(m Matrise, kjoen string) Sjolvljodpar {
 	// det kjønet, og *ikkje* av ei anna spalta: ei ending fraa
 	// statsnynorsken i landsmaalslina er ikkje landsmaal.
 	if !anker.Tom() {
+		// Bunde fleirtal er ikkje ein del av Aasens firdeling, og
+		// ankerspalta hev det sjeldan. Det kann difor koma fraa ei onnor
+		// spalta i same maalet — det er ei ordbok som hev sagt det, og
+		// ikkje me som hev rekna det ut.
+		if anker.BundeFleirtalEnding == "" && anker.BundeFleirtal == "" {
+			anker.BundeFleirtalEnding = best.BundeFleirtalEnding
+			anker.BundeFleirtal = best.BundeFleirtal
+		}
 		if anker.FleirtalEnding == "" || anker.EintalEnding == "" {
 			norm := normLjodpar(kjoen, normlemma(m))
 			if anker.EintalEnding == "" {
@@ -509,6 +521,29 @@ func ljodparAvMatrise(m Matrise, kjoen string) Sjolvljodpar {
 	return Sjolvljodpar{}
 }
 
+// maalfamilie samlar normerne som er same maalet. Landsmaal, nynorsk,
+// bokmaal og riksmaal er fire normer yver *eitt* maal — dei skil seg i
+// bøygning, ikkje i kva maal dei er — og ei form fraa den eine er
+// framleis norsk. Svensk er det ikkje.
+var maalfamilie = map[string]string{
+	"Aasen": "norsk", "landsmål": "norsk", "nynorsk": "norsk",
+	"bokmål": "norsk", "NAOB": "norsk", "riksmål": "norsk",
+}
+
+func sameMaal(a, b string) bool {
+	if a == "" {
+		return true
+	}
+	fa, fb := maalfamilie[a], maalfamilie[b]
+	if fa == "" {
+		fa = a
+	}
+	if fb == "" {
+		fb = b
+	}
+	return fa == fb
+}
+
 // fyllnad tel kor mange slottar paret hev fyllt.
 //
 // Me tek den fullaste lesingi og ikkje den fyrste. Spaltone hava ikkje
@@ -518,7 +553,8 @@ func ljodparAvMatrise(m Matrise, kjoen string) Sjolvljodpar {
 // rekkja.
 func fyllnad(p Sjolvljodpar) int {
 	n := 0
-	for _, v := range []string{p.EintalEnding, p.FleirtalEnding, p.BundeFleirtal} {
+	for _, v := range []string{p.EintalEnding, p.FleirtalEnding,
+		p.BundeFleirtalEnding + p.BundeFleirtal} {
 		if v != "" {
 			n++
 		}
