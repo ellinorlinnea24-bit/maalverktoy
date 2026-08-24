@@ -102,7 +102,7 @@
      honom. Høgdi hans er ikkje fast — feltet bryt lina paa smale
      glas — so ho vert maald og skrivi hit av skriptet. Verdet her er
      det me tek til med fyrr fyrste maalingi. */
-  :root { --hovudhogd: 3.2rem; }
+  :root { --hovudhogd: 3.2rem; --uppslaghogd: 0px; }
   .hovud {
     position: sticky; top: 0; z-index: 20;
     display: flex; gap: 1rem; align-items: baseline; flex-wrap: wrap;
@@ -296,6 +296,62 @@
   .kjeldelenkje:hover { text-decoration: underline; }
   .kjeldelenkje .ut { opacity: .45; font-size: .8em; }
 
+  /* ---- uppslaget: der ein les ----
+     Nettet er registeret. Det syner kva tydingar som finst og lèt deim
+     jamførast, men det er ikkje lesande: ti spaltor med klipte kort er
+     ei innhaldslista, ikkje ein artikkel. Uppslaget er artikkelen. Det
+     stend millom søkjefeltet og bokheiti — det fyrste ein ser, og det
+     som vert verande naar ein leitar seg nedyver i nettet. */
+  .uppslag {
+    position: sticky; top: var(--hovudhogd); z-index: 12;
+    margin: 0 0 .3rem; padding: .5rem 0 .55rem;
+    background: var(--ark); border-bottom: 1px solid var(--strek);
+  }
+  .upphovud {
+    display: flex; align-items: baseline; gap: .7rem;
+    padding-bottom: .28rem;
+  }
+  .upord { font-size: 1.24rem; font-weight: 700; letter-spacing: -.01em; }
+  /* Kvar teksti kjem fraa skal alltid standa. Ei tyding utan bok er
+     ikkje eit uppslag, det er ein paastand. */
+  .upkjelda {
+    font-size: .66rem; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--blekk-lys);
+  }
+  .upkjelda a { color: inherit; }
+  .upfald {
+    margin-left: auto; padding: 0 .35rem; border: 1px solid var(--strek);
+    border-radius: .2rem; background: none; color: var(--blekk-lys);
+    font: inherit; font-size: .7rem; line-height: 1.4; cursor: pointer;
+  }
+  .upkropp {
+    max-height: 30vh; overflow: auto; overscroll-behavior: contain;
+    display: flex; flex-direction: column; gap: .3rem;
+  }
+  .uppslag.falda .upkropp { display: none; }
+  .uppslag.falda .upfald { transform: rotate(-90deg); }
+  .upkval {
+    align-self: flex-start; margin: 0; padding: .1rem .4rem;
+    background: color-mix(in srgb, var(--kl, var(--stempel)) 14%, transparent);
+    border-left: 2px solid color-mix(in srgb, var(--kl, var(--stempel)) 55%, transparent);
+    font-size: .68rem; color: color-mix(in srgb, var(--kl, var(--stempel)) 78%, var(--blekk));
+  }
+  .uptyding { margin: 0; font-size: .98rem; line-height: 1.45; max-width: 52rem; }
+  .upbruk {
+    margin: 0; font-size: .82rem; line-height: 1.4; max-width: 52rem;
+    color: var(--blekk-lys);
+  }
+  .upliste { margin: .1rem 0 0; padding: 0; list-style: none; max-width: 52rem; }
+  .upliste li {
+    padding: .2rem 0 .2rem .6rem; font-size: .82rem; line-height: 1.4;
+    border-left: 2px solid var(--ramme);
+  }
+  .upliste li + li { margin-top: .16rem; }
+  .upliste li.sitat { font-style: italic; cursor: help; }
+  .uptom { margin: 0; font-size: .82rem; color: var(--blekk-svakt); }
+  /* Kortet ein les stend fram i nettet, so ein ser kvar ein er. */
+  .kort.vald { border-color: var(--stempel); box-shadow: inset 3px 0 0 var(--stempel); }
+
   /* ---- tydingsnettet ----
      Ei spalta per ordbok, vassrett. Radi er usamstilt til nokon hev
      sagt kva som svarar til kva, og daa er det ingi rad-line: det er
@@ -320,7 +376,7 @@
   }
   .tydingsnett th:first-child, .tydingsnett td:first-child { border-left: 0; }
   .tydingsnett thead th {
-    position: sticky; top: var(--hovudhogd); z-index: 3;
+    position: sticky; top: calc(var(--hovudhogd) + var(--uppslaghogd)); z-index: 3;
     background: var(--ark);
     box-shadow: 0 1px 0 var(--blekk-lys);
     white-space: nowrap; vertical-align: bottom;
@@ -426,7 +482,7 @@
   .boygning { margin-top: 1.1rem; }
   .lagtittel {
     display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap;
-    margin: 0 0 .3rem; padding-bottom: .18rem;
+    margin: 0 0 .3rem calc(-1rem - 3px - .7rem); padding-bottom: .18rem;
     border-bottom: 2px solid color-mix(in srgb, var(--kl, var(--stempel)) 40%, var(--strek));
     font-size: .68rem; letter-spacing: .16em; text-transform: uppercase;
     color: var(--kl, var(--blekk-lys)); font-weight: 700;
@@ -438,7 +494,12 @@
   /* Radnamni heng heilt ut or klassebolken, paa venstre sida av
      kantlina. Dei er ei sida-liste til tabellen og ikkje ei fyrste
      spalta i honom — og daa vinn formerne den breiddi dei tok. */
-  .boygning .ramma { margin-left: calc(-.7rem - 3px); }
+  /* Radnamni skal ut *forbi* kantlina i klassebolken, ikkje berre fram
+     til henne. Innrykket er tri ting lagde i hop: hovudrandi paa sida
+     (1rem), kantlina i bolken (3px) og innrykket etter henne (.7rem).
+     Alle tri lyt dragast fraa, elles stend namni framleis inne i
+     bolken og eter breidd formerne skulde havt. */
+  .boygning .ramma { margin-left: calc(-1rem - 3px - .7rem); }
   .boygning .tabell th[scope=row], .boygning .tabell .hjørne { padding-left: 0; }
 
   .bjamfor { color: var(--blekk-svakt); font-size: .92em; }
@@ -799,6 +860,126 @@
   <div id="svar"></div>
 </main>
 <script>
+  // ---- uppslaget ----
+  //
+  // Nettet er registeret og uppslaget er boki. Teksti finst berre éin
+  // stad — inne i kortet — og vert flutt hit naar kortet vert valt.
+  // Skreiv me henne tvo gonger, vilde dei tvo gaa fraa kvarandre.
+  function vis(kort) {
+    var up = document.querySelector(".uppslag");
+    if (!up || !kort) return;
+    var fyrre = document.querySelector(".kort.vald");
+    if (fyrre) fyrre.classList.remove("vald");
+    kort.classList.add("vald");
+
+    // Kvar kortet stend: boki, artikkelen og nummeret.
+    var td = kort.closest("td"), tabell = kort.closest("table");
+    var stad = "";
+    if (td && tabell) {
+      var i = [].indexOf.call(td.parentNode.children, td);
+      var th = tabell.tHead.rows[0].cells[i];
+      if (th) {
+        var lenkja = th.querySelector("a");
+        var bok = th.querySelector(".nmerke");
+        stad = lenkja
+          ? '<a href="' + lenkja.getAttribute("href") + '" rel="noreferrer">' +
+            th.getAttribute("title") + " ↗</a>"
+          : (th.getAttribute("title") || (bok ? bok.textContent : ""));
+      }
+    }
+    var art = kort.closest(".artikkel");
+    var rom = art ? art.querySelector(".romartal") : null;
+    if (rom) stad += " · artikkel " + rom.textContent.trim();
+    var nr = kort.querySelector(".knr");
+    if (nr) stad += " · " + nr.textContent.trim();
+
+    var ord = document.querySelector('input[type=search]');
+    up.querySelector(".upord").textContent = ord ? ord.value.trim() : "";
+    up.querySelector(".upkjelda").innerHTML = stad;
+
+    var kropp = up.querySelector(".upkropp");
+    kropp.innerHTML = "";
+    function legg(tag, klasse, tekst) {
+      if (!tekst) return;
+      var e = document.createElement(tag);
+      e.className = klasse; e.textContent = tekst;
+      kropp.appendChild(e); return e;
+    }
+    var kval = kort.querySelector(".kvalband");
+    if (kval) legg("p", "upkval", kval.textContent.trim());
+
+    var lapptekst = kort.querySelector(".lapptekst");
+    if (lapptekst) {
+      // Nummeret og fagmerki stend i «kvar det kjem fraa»; tydingi
+      // sjølv skal lesast utan deim.
+      var reint = lapptekst.cloneNode(true);
+      [].forEach.call(reint.querySelectorAll(".knr, .fagmerke"), function (x) {
+        x.parentNode.removeChild(x);
+      });
+      var fag = [].map.call(kort.querySelectorAll(".fagmerke"), function (x) {
+        return x.textContent.trim();
+      });
+      var p = legg("p", "uptyding", reint.textContent.trim());
+      if (p && fag.length) {
+        var m = document.createElement("span");
+        m.className = "upkval"; m.style.marginRight = ".4em";
+        m.textContent = fag.join(", ");
+        p.insertBefore(m, p.firstChild);
+      }
+    }
+    var kr = kort.querySelector(".kropp");
+    if (kr) legg("p", "upbruk", kr.textContent.trim());
+
+    var heilt = kort.querySelector(".heilt");
+    if (heilt) {
+      var linor = heilt.querySelectorAll(".bjamfor, .bdoeme, .bsitat, .bmerknad");
+      if (linor.length) {
+        var ul = document.createElement("ul");
+        ul.className = "upliste";
+        [].forEach.call(linor, function (x) {
+          var li = document.createElement("li");
+          li.textContent = x.textContent.trim();
+          if (x.classList.contains("bsitat")) {
+            li.className = "sitat";
+            if (x.getAttribute("title")) li.title = x.getAttribute("title");
+          }
+          ul.appendChild(li);
+        });
+        kropp.appendChild(ul);
+      }
+    }
+    if (!kropp.children.length) legg("p", "uptom", "ordboki gjev ingi tyding her.");
+    up.hidden = false;
+    maalUppslag();
+  }
+
+  // Fyrste kortet i det fyrste knippet er det ein les fyrst. Er ikkje
+  // noko valt, stend uppslaget tomt, og daa er sida eit register utan
+  // bok.
+  function veljFyrste() {
+    var up = document.querySelector(".uppslag");
+    if (!up) return;
+    var kort = document.querySelector(".kort");
+    if (kort) vis(kort);
+    else { up.hidden = true; maalUppslag(); }
+  }
+
+  document.addEventListener("click", function (e) {
+    var f = e.target.closest(".upfald");
+    if (!f) return;
+    var up = f.closest(".uppslag");
+    var falda = up.classList.toggle("falda");
+    f.setAttribute("aria-expanded", falda ? "false" : "true");
+    maalUppslag();
+  });
+
+  function maalUppslag() {
+    var up = document.querySelector(".uppslag");
+    document.documentElement.style.setProperty(
+      "--uppslaghogd",
+      up && !up.hidden ? up.getBoundingClientRect().height + "px" : "0px");
+  }
+
   // Bokheiti i nettet er festa under hovudet, og hovudet er ikkje
   // like høgt paa alle glas. Utan maalingi gøymer søkjefeltet
   // bokheiti — og daa veit ein ikkje kva spalta ein les.
@@ -814,18 +995,21 @@
     else window.addEventListener("resize", maal);
   })();
 
+  // Sida kann koma ferdig utfyllt fraa tenaren (?ord=…). Daa er det
+  // ingen straum som segjer fraa naar ho er klar.
+  veljFyrste();
+  window.addEventListener("resize", maalUppslag);
+
   // Lange celler er klipte til tvo linor; eit klikk foldar dei ut.
   document.addEventListener("click", function (e) {
     var k = e.target.closest(".klipp");
     if (k) k.classList.toggle("open");
 
-    // Ein lapp er berre dei fyrste ordi. Klikket hentar resten.
+    // Eit klikk paa eit kort er eit val, ikkje ei utfalding. Teksti
+    // skal lesast i uppslaget yver, ikkje pressast inn i ei spalta som
+    // er ein tiandepart av glaset breid.
     var l = e.target.closest(".lapp");
-    if (l) {
-      var kort = l.parentNode, heilt = kort.querySelector(".heilt");
-      var open = kort.classList.toggle("open");
-      if (heilt) heilt.hidden = !open;
-    }
+    if (l) vis(l.parentNode);
   });
 
   // Uppslaget kjem som ein straum, ikkje som eitt svar.
@@ -853,7 +1037,7 @@
     function slaaUpp() {
       var ord = felt.value.trim();
       if (straum) { straum.close(); straum = null; }
-      if (!ord) { maal.innerHTML = ''; return; }
+      if (!ord) { maal.innerHTML = ''; veljFyrste(); return; }
 
       var adr = '/strom?ord=' + encodeURIComponent(ord) +
                 (brytar && brytar.checked ? '&utan-nett=1' : '') +
@@ -879,6 +1063,7 @@
       });
       straum.addEventListener('ferdig', function (e) {
         maal.innerHTML = JSON.parse(e.data);
+        veljFyrste();
         straum.close(); straum = null;
       });
       straum.onerror = function () {

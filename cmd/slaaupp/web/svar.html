@@ -1,4 +1,18 @@
 {{define "svar.html"}}
+{{if .Funne}}
+<!-- Uppslaget. Nettet under er registeret — det ein leitar i; dette er
+     boki — det ein les. Skalet stend tomt her og vert fyllt av skriptet
+     naar ein vel eit kort, so teksti berre finst éin stad. -->
+<section class="uppslag" aria-live="polite" hidden>
+  <div class="upphovud">
+    <span class="upord"></span>
+    <span class="upkjelda"></span>
+    <button class="upfald" type="button" aria-expanded="true" title="fald uppslaget att">▾</button>
+  </div>
+  <div class="upkropp"></div>
+</section>
+{{end}}
+
 {{with .Framheva}}
 <figure class="framheva">
   <blockquote>«{{.Tekst}}»</blockquote>

@@ -806,8 +806,12 @@ var bruksmerke = map[string]bool{
 }
 
 // tilvisingsord opnar den delen av ei tyding som peikar burt paa andre ord.
+// «som etterledd i ord som balltre, hespetre» stod her fyrr. Det er
+// ikkje ei tilvising: ordboki peikar ikkje burt paa eit anna ord, ho
+// segjer kva ordet tyder naar det stend sist i ei samansetjing. Det er
+// ei tyding, med sitt eige nummer og sine eigne døme, og skal lesast
+// som ei.
 var tilvisingsord = []string{
-	"som etterledd i ord som", "som fyrsteledd i ord som", "som førsteledd i ord som",
 	"jamfør", "jamfor", "jfr", "jf.", "sjå", "sjaa", "see ", "smh med",
 	"samanheng med", "sammenheng med", "motsett", "motsatt", "mots.",
 }
@@ -1673,7 +1677,12 @@ type Nettkort struct {
 // Tydingsnett byggjer nettet or spaltone i matrisa.
 func (m Matrise) Tydingsnett() *Tydingsnett {
 	type kjeldespalte struct {
-		sp   Nettspalte
+		sp Nettspalte
+		// rang er kva plass spalta hev. Han er *kolonneplassen i
+		// matrisa*, ikkje maalrangen: bøygningstabellen under fylgjer
+		// kolonnorne slik dei stend, og dei tvo tabellane skal ha same
+		// rekkja. Sorterte me etter maalet, fekk tvo bøker paa same
+		// maalet same rangen, og daa avgjorde tilfellet.
 		rang int
 		kort []Nettkort
 	}
@@ -1686,7 +1695,7 @@ func (m Matrise) Tydingsnett() *Tydingsnett {
 	// Same tyding i same artikkel i same boki er same tydingi.
 	sedd := map[[3]string]bool{}
 
-	for _, k := range m.Kolonnor {
+	for ki, k := range m.Kolonnor {
 		for _, t := range k.Tydingar {
 			if strings.TrimSpace(t.Tekst) == "" && len(t.Doeme) == 0 {
 				continue
@@ -1712,7 +1721,7 @@ func (m Matrise) Tydingsnett() *Tydingsnett {
 						// «NAOB» skal hamna i NAOB.
 						Lenkja: nettlenkje(kjelda, k.Maal, k.Lemma),
 					},
-					rang: maalRang(k.Maal),
+					rang: ki*1000 + len(orden),
 				}
 				sett[kjelda] = s
 				orden = append(orden, kjelda)
@@ -1827,7 +1836,19 @@ func tydingsdelar(t Tyding) (string, string) {
 		}
 		return tekst, ""
 	}
-	return strings.TrimSpace(t.Bitar[0]), strings.TrimSpace(strings.Join(t.Bitar[1:], " · "))
+	// Ein bit som alt er teken inn i tilvisingi skal ikkje standa i
+	// kroppen med. «jamfør slektstre, stamtre» er ein bit *og* ei
+	// tilvising, og stod difor tvo gonger paa kortet.
+	var kropp []string
+	jamfor := strings.TrimSpace(t.Jamfor)
+	for _, b := range t.Bitar[1:] {
+		b = strings.TrimSpace(b)
+		if b == "" || (jamfor != "" && strings.Contains(jamfor, b)) {
+			continue
+		}
+		kropp = append(kropp, b)
+	}
+	return strings.TrimSpace(t.Bitar[0]), strings.Join(kropp, " · ")
 }
 
 // kjeldelapp gjev den stutte lappen for ei ordbok.
