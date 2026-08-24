@@ -80,6 +80,16 @@
     --ae-urie: #4a4a4a; --ae-anna: #6e6656;
   }
 
+  /* hidden-merket skal alltid vinna.
+     Nettlesaren gjev [hidden] display:none gjenom si eigi stilbok, og
+     ei kvar klassa med display: flex slaar henne. Daa stod skuffa med
+     raateksti open yver heile sida fraa fyrste augneblinken, og
+     ingen ting anna var aa sjaa. Uppslaget og dokka hadde same feilen;
+     dei stod berre alltid opne, so han synte seg ikkje.
+     Dette er den eine staden i stilarket der !important er rett: det
+     er ikkje ein farge eller ei breidd, det er «finst eller finst ikkje». */
+  [hidden] { display: none !important; }
+
   *, *::before, *::after { box-sizing: border-box; }
 
   body {
