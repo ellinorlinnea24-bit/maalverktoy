@@ -28,6 +28,16 @@ type Tyding struct {
 	Kvalifikator []string `json:"kvalifikator,omitempty"`
 	// Tekst er sjølve tydingi, utan merke og utan tilvising.
 	Tekst string `json:"tekst"`
+	// Bitar er tydingi slik ordboki skreiv henne, stykke for stykke.
+	//
+	// Ordbokene skriv ikkje éi setning men fleire, og skiljet millom
+	// deim er ikkje pynt: «samanhefta eller innbundne ark med tekst» og
+	// «som etterledd i ord som barnebok, ordbok» er tvo ulike ting um
+	// same ordet. Fyrr limte me deim i hop med eit mellomrom, og daa
+	// stod det «… bilete på som etterledd i ord som barnebok», som ikkje
+	// er ei setning i det heile. Fyrste biten er det ordet tyder; dei
+	// hine er korleis det vert nytta.
+	Bitar []string `json:"bitar,omitempty"`
 	// Jamfor er den delen som peikar burt paa andre ord.
 	Jamfor string `json:"jamfor,omitempty"`
 	// Doeme er hennar eigne bruksdøme, ikkje ei felles liste.
@@ -72,7 +82,7 @@ func (t Tyding) tom() bool {
 // dømi til henne.
 func nyTyding(raa string, doeme ...string) Tyding {
 	b := reinsTyding(raa)
-	t := Tyding{Merke: b.Merke, Tekst: b.Tekst, Jamfor: b.Jamfor}
+	t := Tyding{Merke: b.Merke, Kvalifikator: b.Kvalifikator, Tekst: b.Tekst, Jamfor: b.Jamfor}
 	for _, d := range doeme {
 		t.leggDoeme(d)
 	}

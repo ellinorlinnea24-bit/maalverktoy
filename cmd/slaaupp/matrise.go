@@ -781,9 +781,10 @@ type Brukspalte struct {
 // Skilde frå kvarandre kann merki verta smaa lappar, tydingi standa aaleine
 // i full skrift, og tilvisingarne dempast — same innhaldet paa mindre plass.
 type Brukstyding struct {
-	Merke  []string `json:"merke,omitempty"`
-	Tekst  string   `json:"tekst"`
-	Jamfor string   `json:"jamfor,omitempty"`
+	Merke        []string `json:"merke,omitempty"`
+	Kvalifikator []string `json:"kvalifikator,omitempty"`
+	Tekst        string   `json:"tekst"`
+	Jamfor       string   `json:"jamfor,omitempty"`
 }
 
 // bruksmerke er dei innleiande merkelappane ordbøkerne set framfyre ei
@@ -835,6 +836,22 @@ func reinsTyding(raa string) Brukstyding {
 		t.Tekst = strings.TrimSpace(rest)
 	}
 
+	// So innskrenkingi, um ho stend fyrst og endar paa kolon.
+	//
+	// «brukt som adverb: … », «i bunden form eintal: …», «om eldre
+	// skrifter: …» er ikkje tydingar; dei segja naar tydingi gjeld.
+	// Kolonet er ordboki si eigi grensa, og me fylgjer henne.
+	//
+	// Men berre naar innskrenkingi byrjar med eit av dei ordi ei
+	// innskrenking byrjar med. «finnes, eksistere om person:» byrjar
+	// med tydingi, og daa skal ho ikkje rivast i tvo. Og «som etterledd
+	// i ord som lommebok» hev ikkje kolon i det heile — det *er* tydingi,
+	// og skal standa som ho.
+	if k, rest, ja := skiljKvalifikator(t.Tekst); ja {
+		t.Kvalifikator = append(t.Kvalifikator, k)
+		t.Tekst = rest
+	}
+
 	// Tilvisingarne sist.
 	laag := strings.ToLower(t.Tekst)
 	kutt := -1
@@ -851,6 +868,38 @@ func reinsTyding(raa string) Brukstyding {
 		t.Tekst, t.Jamfor = t.Jamfor, ""
 	}
 	return t
+}
+
+// kvalifikatorbyrjing er dei ordi ei innskrenking byrjar med. Lista er
+// stengd med vilje: eit kolon midt i ei tyding skal ikkje riva henne.
+var kvalifikatorbyrjing = []string{
+	"brukt ", "i ", "om ", "med ", "mest ", "ofte ", "oftast ", "helst ",
+	"særlig ", "serleg ", "serl ", "især ", "bare ", "berre ", "etter ",
+	"berre i ", "vanl ", "vanleg ", "gjerne ", "stundom ",
+}
+
+// kvalifikatormaks er kor lang ei innskrenking fær vera. Er ho lengre,
+// er det truleg tydingi sjølv med eit kolon i.
+const kvalifikatormaks = 60
+
+// skiljKvalifikator tek innskrenkingi av framfyre tydingi.
+func skiljKvalifikator(tekst string) (string, string, bool) {
+	i := strings.Index(tekst, ":")
+	if i <= 0 || i > kvalifikatormaks {
+		return "", tekst, false
+	}
+	fyre := strings.TrimSpace(tekst[:i])
+	etter := strings.TrimSpace(tekst[i+1:])
+	if etter == "" || strings.ContainsAny(fyre, ".;") {
+		return "", tekst, false
+	}
+	laag := strings.ToLower(fyre) + " "
+	for _, b := range kvalifikatorbyrjing {
+		if strings.HasPrefix(laag, b) {
+			return fyre, etter, true
+		}
+	}
+	return "", tekst, false
 }
 
 // formkjeldor er dei kjeldorne som berre gjeva bøygning, ikkje tyding.
@@ -1599,12 +1648,12 @@ type Nettartikkel struct {
 // lappen, og heile teksti naar ein klikkar.
 type Nettkort struct {
 	Nr string `json:"nr,omitempty"`
-	// Lapp er dei fyrste ordi i tydingi, klipte. Han er ikkje eit
-	// samandrag og skal ikkje lesast som eit: ingen hev skrive honom.
-	// Klipt segjer um han er kutta, so lesaren ser skilnaden paa ei
-	// stutt tyding og ei avstytt.
-	Lapp  string `json:"lapp"`
-	Klipt bool   `json:"klipt,omitempty"`
+	// Lapp er det ordboki set fyrst: sjølve tydingi. Han er ikkje
+	// klipt her — flata klypper honom, og daa ser ein at det er klipt.
+	Lapp string `json:"lapp"`
+	// Kropp er resten av det ordboki skreiv: korleis ordet vert nytta.
+	// Han stend under lappen, ikkje inni honom.
+	Kropp string `json:"kropp,omitempty"`
 
 	Merke []string `json:"merke,omitempty"`
 	// Kvalifikator er innskrenkingi i full setning. Ho stend som eit
@@ -1673,9 +1722,9 @@ func (m Matrise) Tydingsnett() *Tydingsnett {
 				continue
 			}
 			sedd[nykel] = true
-			lapp, klipt := tydingslapp(t)
+			lapp, kropp := tydingsdelar(t)
 			s.kort = append(s.kort, Nettkort{
-				Nr: t.Nr, Lapp: lapp, Klipt: klipt,
+				Nr: t.Nr, Lapp: lapp, Kropp: kropp,
 				homograf:     t.Homograf,
 				Merke:        t.Merke,
 				Kvalifikator: t.Kvalifikator,
@@ -1764,36 +1813,21 @@ func romartal(n int) string {
 	return ut
 }
 
-// lappmaks er kor langt eit klipt lappord fær vera. Kort nok til at ti
-// spaltor fær plass, langt nok til at ein kjenner att tydingi.
-const lappmaks = 30
-
-// tydingslapp tek dei fyrste ordi or ei tyding.
+// tydingsdelar deler tydingi i det ho tyder og korleis ho vert nytta.
 //
-// Dette er ikkje eit samandrag. Ordbøkerne skriva kjernen fyrst og
-// utgreidingi etterpaa, so dei fyrste ordi *plar* vera det ordet tyder —
-// men ingen hev lova det, og difor stend det ein prikk etter naar
-// teksti er kutta. Ein ekte lapp er noko ein redaktør skriv.
-func tydingslapp(t Tyding) (string, bool) {
-	s := strings.TrimSpace(t.Tekst)
-	if s == "" && len(t.Doeme) > 0 {
-		s = strings.TrimSpace(t.Doeme[0])
+// Ordbøkerne set kjernen fyrst og bruken etterpaa, kvar i sin bit. Fyrste
+// biten er lappen — det ein les naar ein leitar. Resten er kroppen — det
+// ein les naar ein hev funne. Kjem tydingi utan bitar, er heile teksti
+// lappen; daa hev ordboki ikkje sagt at det er tvo ting.
+func tydingsdelar(t Tyding) (string, string) {
+	if len(t.Bitar) < 2 {
+		tekst := strings.TrimSpace(t.Tekst)
+		if tekst == "" && len(t.Doeme) > 0 {
+			tekst = strings.TrimSpace(t.Doeme[0])
+		}
+		return tekst, ""
 	}
-	klipt := false
-	// Fyrste leden: ordbøkerne skilja kjernen fraa utgreidingi med
-	// komma eller semikolon.
-	if i := strings.IndexAny(s, ";:"); i > 0 {
-		s, klipt = s[:i], true
-	}
-	if len(s) <= lappmaks {
-		return s, klipt
-	}
-	// Kutt paa ordskilet, ikkje midt i eit ord.
-	kutt := s[:lappmaks]
-	if i := strings.LastIndexByte(kutt, ' '); i > 8 {
-		kutt = kutt[:i]
-	}
-	return strings.TrimRight(kutt, " ,"), true
+	return strings.TrimSpace(t.Bitar[0]), strings.TrimSpace(strings.Join(t.Bitar[1:], " · "))
 }
 
 // kjeldelapp gjev den stutte lappen for ei ordbok.

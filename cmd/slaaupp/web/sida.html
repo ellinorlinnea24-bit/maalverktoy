@@ -90,9 +90,19 @@
     opacity: .035;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
   }
-  main { position: relative; z-index: 1; max-width: 74rem; margin: 0 auto; padding: 0 1.1rem; }
+  /* Sida er ei jamføring, ikkje ein artikkel. Ei spalta paa 74rem
+     midt i eit vidt skjermbilete let ti ordbøker slaast um plassen
+     medan tridjeparten av glaset stend tomt. */
+  main { position: relative; z-index: 1; max-width: none; margin: 0; padding: 0 1rem; }
+  /* Lesetekst skal likevel ikkje verta ei einaste lang lina. */
+  .framheva, .tomt, .aaleine, .ingenankring, .bmerknad, .lagmerknad { max-width: 46rem; }
 
   /* ---- hovudet: merket og søkjefeltet paa same lina ---- */
+  /* Hovudet er festa i toppen, og bokheiti i nettet er festa under
+     honom. Høgdi hans er ikkje fast — feltet bryt lina paa smale
+     glas — so ho vert maald og skrivi hit av skriptet. Verdet her er
+     det me tek til med fyrr fyrste maalingi. */
+  :root { --hovudhogd: 3.2rem; }
   .hovud {
     position: sticky; top: 0; z-index: 20;
     display: flex; gap: 1rem; align-items: baseline; flex-wrap: wrap;
@@ -289,25 +299,30 @@
   /* ---- tydingsnettet ----
      Ei spalta per ordbok, vassrett. Radi er usamstilt til nokon hev
      sagt kva som svarar til kva, og daa er det ingi rad-line: det er
-     *spaltone* som er sagde, ikkje radene. Difor ligg strekane
-     loddrett her og ikkje vassrett.
+     *spaltone* som er sagde, ikkje radene.
 
-     Nettet hev si eigi rulleflata med hovudet festa. Bokheiti lyt vera
-     synlege heile vegen ned — utan deim veit ein ikkje kva ein les. */
-  .nettramma {
-    margin-top: .55rem; border: 1px solid var(--kant);
-    max-height: min(78vh, 56rem); overflow: auto; overscroll-behavior: contain;
+     Nettet hev ingi eigi rulleflata. Ei rulleflata inni sida gjev tvo
+     rullestenger og eit hovud som berre fylgjer den eine av deim;
+     bokheiti skal fylgja lesaren, ikkje ei eska. Difor ligg breiddi i
+     spaltone (table-layout: fixed) og hovudet er festa til glaset. */
+  .nett { margin-top: .55rem; }
+  .tydingsnett {
+    width: 100%; border-collapse: separate; border-spacing: 0;
   }
-  .tydingsnett { width: 100%; border-collapse: separate; border-spacing: 0; }
+  /* min-width paa ruta, ikkje paa tabellen: med faa ordbøker breider
+     tabellen seg yver glaset, med mange vert han breidare enn glaset og
+     sida rullar vassrett. Talet paa ordbøker treng daa ikkje vera kjent
+     i stilarket. */
   .tydingsnett th, .tydingsnett td {
-    vertical-align: top; text-align: left;
-    min-width: 12rem; padding: .4rem .45rem;
-    border-left: 1px solid var(--ramme);
+    vertical-align: top; text-align: left; min-width: 9.5rem;
+    padding: .4rem .45rem; border-left: 1px solid var(--ramme);
+    overflow-wrap: break-word;
   }
   .tydingsnett th:first-child, .tydingsnett td:first-child { border-left: 0; }
   .tydingsnett thead th {
-    position: sticky; top: 0; z-index: 2;
-    background: var(--ark); border-bottom: 1px solid var(--blekk-lys);
+    position: sticky; top: var(--hovudhogd); z-index: 3;
+    background: var(--ark);
+    box-shadow: 0 1px 0 var(--blekk-lys);
     white-space: nowrap; vertical-align: bottom;
   }
   .nmerke {
@@ -333,7 +348,7 @@
   .artikkel { display: flex; flex-direction: column; gap: .26rem; }
   .artikkel + .artikkel { margin-top: .5rem; }
   .artikkel.fleire {
-    padding: .3rem 0 .3rem .55rem;
+    padding: .3rem 0 .3rem .5rem;
     border-left: 2px solid color-mix(in srgb, var(--kl, var(--stempel)) 45%, transparent);
   }
   .romartal {
@@ -358,15 +373,29 @@
     color: color-mix(in srgb, var(--kl, var(--stempel)) 78%, var(--blekk));
   }
   .lapp {
-    display: block; width: 100%; text-align: left;
-    padding: .28rem .4rem; border: 0; background: none;
-    font: inherit; font-size: .74rem; line-height: 1.3;
-    color: inherit; cursor: pointer;
+    display: flex; flex-direction: column; gap: .18rem;
+    width: 100%; text-align: left;
+    padding: .3rem .4rem; border: 0; background: none;
+    font: inherit; color: inherit; cursor: pointer;
   }
+  /* Lappen er kva ordet tyder; kroppen er korleis det vert nytta.
+     Baae vert klipte, men kvar for seg — daa ser ein at det er tvo
+     ting, og kor mykje som stend att av kvar. */
+  .lapptekst {
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+    overflow: hidden; font-size: .78rem; line-height: 1.3;
+  }
+  .kropp {
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden; padding-top: .16rem;
+    border-top: 1px dotted var(--ramme);
+    font-size: .7rem; line-height: 1.3; color: var(--blekk-lys);
+  }
+  .kort.open .lapptekst, .kort.open .kropp { -webkit-line-clamp: unset; }
   .lapp:hover { background: color-mix(in srgb, var(--strek) 26%, transparent); }
   .lapp:focus-visible { outline: 2px solid var(--stempel); outline-offset: -2px; }
   .kort.open { border-color: var(--stempel); }
-  .kort.open > .lapp { font-weight: 600; }
+  .kort.open .lapptekst { font-weight: 600; }
   .kort.uankra { border-style: dashed; }
   .knr {
     margin-right: .35em; font-variant-numeric: tabular-nums;
@@ -380,24 +409,24 @@
     font-size: .58rem; letter-spacing: .05em; text-transform: uppercase;
     color: var(--blekk-lys); vertical-align: .08em;
   }
-  /* Prikken segjer at teksti er kutta. Ei stutt tyding og ei avstytt
-     ser elles like ut, og det er tvo ulike ting. */
-  .klipt { color: var(--stempel); }
   .heilt {
-    padding: .3rem .45rem .4rem; border-top: 1px solid var(--ramme);
-    background: var(--ark); font-size: .75rem; line-height: 1.35;
+    border-top: 1px solid var(--ramme);
+    background: var(--ark); font-size: .73rem; line-height: 1.35;
   }
-  .ktekst { margin: 0; }
+  /* Kvart døme fær si eigi lina med ein strek yver. Utan skilet renn
+     fem døme i hop til eitt avsnitt ein ikkje kann telja. */
+  .heilt > * { margin: 0; padding: .26rem .45rem; }
+  .heilt > * + * { border-top: 1px dotted var(--ramme); }
   /* Kjelda til eit sitat stend i title-en, ikkje paa skjermen. */
   .bsitat { cursor: help; }
 
   /* Bøygningi er eit anna lag enn tydingane. Tydingane yver treng ikkje
      fylgja same mynsteret — ei stipla lina er for lite til aa segja
      det, so laget fær si eigi yverskrift og sin eigen bakgrunn. */
-  .boygning { margin-top: 1.1rem; margin-left: -.7rem; }
+  .boygning { margin-top: 1.1rem; }
   .lagtittel {
     display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap;
-    margin: 0 0 .3rem .7rem; padding-bottom: .18rem;
+    margin: 0 0 .3rem; padding-bottom: .18rem;
     border-bottom: 2px solid color-mix(in srgb, var(--kl, var(--stempel)) 40%, var(--strek));
     font-size: .68rem; letter-spacing: .16em; text-transform: uppercase;
     color: var(--kl, var(--blekk-lys)); font-weight: 700;
@@ -406,8 +435,10 @@
     font-size: .62rem; letter-spacing: .02em; text-transform: none;
     font-weight: 400; color: var(--blekk-svakt);
   }
-  /* Radnamni heng ut paa venstre sida av kantlina i klassebolken, so
-     dei vert ei sida-liste og ikkje ei fyrste spalta i tabellen. */
+  /* Radnamni heng heilt ut or klassebolken, paa venstre sida av
+     kantlina. Dei er ei sida-liste til tabellen og ikkje ei fyrste
+     spalta i honom — og daa vinn formerne den breiddi dei tok. */
+  .boygning .ramma { margin-left: calc(-.7rem - 3px); }
   .boygning .tabell th[scope=row], .boygning .tabell .hjørne { padding-left: 0; }
 
   .bjamfor { color: var(--blekk-svakt); font-size: .92em; }
@@ -768,6 +799,21 @@
   <div id="svar"></div>
 </main>
 <script>
+  // Bokheiti i nettet er festa under hovudet, og hovudet er ikkje
+  // like høgt paa alle glas. Utan maalingi gøymer søkjefeltet
+  // bokheiti — og daa veit ein ikkje kva spalta ein les.
+  (function () {
+    var hovud = document.querySelector(".hovud");
+    if (!hovud) return;
+    function maal() {
+      document.documentElement.style.setProperty(
+        "--hovudhogd", hovud.getBoundingClientRect().height + "px");
+    }
+    maal();
+    if (window.ResizeObserver) new ResizeObserver(maal).observe(hovud);
+    else window.addEventListener("resize", maal);
+  })();
+
   // Lange celler er klipte til tvo linor; eit klikk foldar dei ut.
   document.addEventListener("click", function (e) {
     var k = e.target.closest(".klipp");

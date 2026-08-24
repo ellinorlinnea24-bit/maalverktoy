@@ -186,6 +186,9 @@ func sokOrdbokapi(ctx context.Context, ord string) (Svar, error) {
 				continue
 			}
 			ny := nyTyding(strings.Join(bitar, " "), doeme...)
+			if len(bitar) > 1 {
+				ny.Bitar = bitar
+			}
 			ny.Nr = fmt.Sprint(len(tydingar) + 1)
 			tydingar = append(tydingar, ny)
 		}
