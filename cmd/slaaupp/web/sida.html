@@ -135,7 +135,8 @@
      ein annan farge; det er det som gjer at ein veit kvar ein er utan
      aa leita. Feltet *er* yverskrifti her, og skal sjaa ut som ho. */
   input[type=search] {
-    flex: 1 1 12rem; min-width: 0; padding: 0 .1rem .1rem;
+    flex: 0 0 auto; width: 6ch; min-width: 2ch; max-width: 100%;
+    padding: 0 .1rem .1rem;
     font: inherit; font-size: clamp(1.9rem, 4.4vw, 2.9rem);
     font-weight: 700; letter-spacing: -.018em; line-height: 1.05;
     /* Fargen paa ordet er kjønet hans, ikkje ein pynt: raudt hokjøn,
@@ -149,6 +150,24 @@
     border-bottom: 2px solid transparent;
   }
   input[type=search]::placeholder { color: var(--blekk-svakt); font-style: italic; }
+  /* Maalaren ber same skrifti som feltet og er utanfyre biletet. Han er
+     det som gjer at feltet veit kor breidt ordet er. */
+  .maalar {
+    position: absolute; visibility: hidden; white-space: pre;
+    font: inherit; font-size: clamp(1.9rem, 4.4vw, 2.9rem);
+    font-weight: 700; letter-spacing: -.018em;
+  }
+  /* Endingarne les seg som ein del av uppslagslina, ikkje som eit felt
+     ved sida av: same grunnlina, mindre skrift, ikkje til aa skriva i. */
+  .endingar {
+    align-self: baseline; margin-left: .1rem;
+    font-size: 1.05rem; font-weight: 400; letter-spacing: 0;
+    color: var(--blekk-lys); white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .endingar:empty { display: none; }
+  .endingar b { font-weight: 700; color: var(--ordfarge, var(--stempel)); }
+  .endingar .heil { font-style: italic; }
   input[type=search]:focus { outline: 0; border-bottom-color: var(--stempel); }
   input[type=search]:focus-visible { outline: 2px solid var(--stempel); outline-offset: 3px; }
   label.brytar {
@@ -482,11 +501,13 @@
      merke, og ordet stend i feltet. Det er ikkje ei yverskrift yver
      svaret. */
   .upklassa {
-    display: flex; align-items: baseline; gap: .5rem .7rem; flex-wrap: wrap;
-    margin: 0; align-self: center;
+    display: flex; align-items: baseline; gap: .5rem; flex-wrap: wrap;
+    margin: 0 0 0 auto; align-self: center;
     font-size: .78rem; letter-spacing: .1em;
     text-transform: uppercase; color: var(--blekk-lys); font-weight: 700;
   }
+  /* Slottane stend no etter ordet; her er det berre bobla att. */
+  .upklassa .ljodpar { display: none; }
   .upklassa:empty { display: none; }
   /* Det islandske ordet er ikkje ei tyding men ein nykel: det er han
      som segjer at «bog» og «bok» er same ordet. Difor stend han her,
@@ -559,8 +580,10 @@
      nytta. Same forma, tynnare farge. */
   .upkval.bruk {
     background: none; border: 1px dashed color-mix(in srgb, var(--kl, var(--stempel)) 40%, transparent);
-    color: var(--blekk-lys);
+    color: var(--blekk-lys); max-width: 100%; white-space: normal;
   }
+  .upbrukslina { margin: .2rem 0 0; }
+  .upbrukslina:empty { display: none; }
   /* Kvar teksti kjem fraa skal alltid staa. Ei tyding utan bok er
      ikkje eit uppslag, det er ein paastand. */
   .upkjelda {
@@ -1295,6 +1318,12 @@
     <form class="leit" onsubmit="return false">
       <input type="search" name="ord" autofocus autocomplete="off"
              aria-label="ord å slå upp" placeholder="bok, boki, skriva, tilfang …">
+      <!-- Endingarne stend rett etter ordet, slik dei stend etter
+           uppslagsordet i ei ordbok: «bok -i, -er, -ene». Feltet vert
+           breidt som teksti si, so dei fylgjer ordet og ikkje kanten.
+           Maalaren er ein usynleg tvilling med same skrifti. -->
+      <span class="endingar" aria-hidden="true"></span>
+      <span class="maalar" aria-hidden="true"></span>
       <label class="brytar">
         <input type="checkbox" name="utan-nett" value="1"> berre lokale kjeldor
       </label>
@@ -1349,12 +1378,20 @@
       kv.textContent = kval.textContent.trim();
       p.appendChild(kv);
     }
-    var kr = kort.querySelector(".kropp");
-    if (kr && kr.textContent.trim()) {
-      var b = document.createElement("span");
-      b.className = "upkval bruk";
-      b.textContent = kr.textContent.trim();
-      p.appendChild(b);
+    // Bruksnota fær si eigi lina. Ho er ikkje ei innskrenking av
+    // tydingi men eit tillegg til henne — «som etterledd i ord som
+    // barnebok, ordbok» — og inne i tydingslina las ho seg som um ho
+    // var ein del av setningi.
+    var brukslina = up.querySelector(".upbrukslina");
+    if (brukslina) {
+      brukslina.innerHTML = "";
+      var kr = kort.querySelector(".kropp");
+      if (kr && kr.textContent.trim()) {
+        var b = document.createElement("span");
+        b.className = "upkval bruk";
+        b.textContent = kr.textContent.trim();
+        brukslina.appendChild(b);
+      }
     }
     if (lapptekst) {
       var reint = lapptekst.cloneNode(true);
@@ -1378,6 +1415,7 @@
                  (bolk && bolk.querySelector(".klassetittel")) || null;
     var kl = document.querySelector(".upklassa");
     if (kl) kl.innerHTML = tittel ? tittel.innerHTML : "";
+    settEndingar(tittel);
     if (bolk) up.setAttribute("data-klassa", bolk.getAttribute("data-klassa") || "");
     settOrdfarge(bolk, tittel);
 
@@ -1411,6 +1449,47 @@
     fyllDoeme(kort);
     fyllDokk(kort);
     maalUppslag();
+  }
+
+  // settEndingar skriv endingarne rett etter ordet, slik dei stend
+  // etter uppslagsordet i ei ordbok: «bok -i, -er, -ene».
+  //
+  // Dei stod fyrr som eit merke ved sida av feltet, med namnet paa kvar
+  // slot skrivi ut. Ei ordbok gjer ikkje det — ho set endingarne etter
+  // ordet, i rekkja, og lesaren veit kva rekkja tyder. Namni fylgjer
+  // som title, so ein kann faa deim naar ein vil.
+  function settEndingar(tittel) {
+    var ut = document.querySelector(".endingar");
+    if (!ut) return;
+    ut.innerHTML = "";
+    var slott = tittel ? tittel.querySelectorAll(".slot") : [];
+    var bitar = [];
+    [].forEach.call(slott, function (s) {
+      var e = s.querySelector(".slotending");
+      if (!e) return;
+      var heil = e.textContent.charAt(0) !== "-";
+      bitar.push('<span class="' + (heil ? "heil" : "") + '" title="' +
+        (s.getAttribute("title") || "") + '">' + e.innerHTML + "</span>");
+    });
+    if (bitar.length) ut.innerHTML = bitar.join(", ");
+    // Breiddi lyt maalast etter at ordet stend i feltet. Ved sidelasting
+    // er feltet endaa tomt, og daa maaler ein plassrudaren i staden —
+    // «bok, boki, skriva, tilfang …» er sju gonger so langt som «bok».
+    maalFeltet();
+  }
+
+  // Feltet er breidt som ordet i det. Utan det stod endingarne langt ute
+  // til høgre, og lina las seg ikkje som ei uppslagslina.
+  function maalFeltet() {
+    var felt = document.querySelector('input[type=search]');
+    var maalar = document.querySelector(".maalar");
+    if (!felt || !maalar) return;
+    var t = felt.value || felt.getAttribute("placeholder") || "";
+    maalar.textContent = t;
+    // Slingringsmunet er for skrivemerket og for polstringi: er breiddi
+    // knapp, rullar feltet teksti sidevegs og fyrste bokstaven kverv.
+    var b = maalar.getBoundingClientRect().width;
+    felt.style.width = Math.max(b + 18, 32) + "px";
   }
 
   // settOrdfarge gjev uppslagsordet fargen til kjønet sitt.
@@ -1853,6 +1932,7 @@
     tidslinja = [];
     if (up) up.hidden = true;
     if (dokk) dokk.hidden = true;
+    settEndingar(null);
     maalUppslag();
   }
 
@@ -2080,6 +2160,15 @@
       rom.appendChild(l);
     });
   }
+
+  (function () {
+    var felt = document.querySelector('input[type=search]');
+    if (felt) {
+      felt.addEventListener("input", maalFeltet);
+      window.addEventListener("resize", maalFeltet);
+    }
+    maalFeltet();
+  })();
 
   // Sida kann koma ferdig utfyllt fraa tenaren (?ord=…). Daa er det
   // ingen straum som segjer fraa naar ho er klar.
