@@ -5,6 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>slaaupp</title>
 <style>
+  /* EB Garamond, same fila som resten av skrivc nyttar. Ho ligg her og
+     ikkje paa maskini: verktøyet skal sjaa likt ut same kvar det gjeng,
+     og det skal gaa utan nett. Vekti er variabel, 400–800, so det er
+     éi fil for heile spennet. */
+  @font-face {
+    font-family: "Garamond"; src: url("garamond.woff2") format("woff2");
+    font-weight: 400 800; font-style: normal; font-display: swap;
+  }
+  @font-face {
+    font-family: "Garamond"; src: url("garamond-kursiv.woff2") format("woff2");
+    font-weight: 400 800; font-style: italic; font-display: swap;
+  }
+
   /* ------------------------------------------------------------------
      Arket er Norsk Ordbog, Christiania 1873: tette spalter, hengjande
      innrykk, sperra kapitélar til dei grammatiske merki, og hårfine
@@ -95,13 +108,16 @@
   body {
     margin: 0; padding: 0 0 calc(var(--dokkhogd) + 1.6rem);
     background: var(--ark); color: var(--blekk);
-    /* Antikva. Pagella og P052 er dei frie Palatino-snitti og ligg paa
-       maskini; Palatino-namni etter deim er for dei som hev honom
-       under sitt eige namn, og Georgia er naudløysingi. Ei antikva
-       med skrivne former og opne bogar les som ei ordbok og ikkje som
-       ei nettsida. */
-    font: 400 16px/1.4 "TeX Gyre Pagella", P052, "Palatino Linotype",
-          Palatino, "Book Antiqua", "Iowan Old Style", Georgia, serif;
+    /* Garamond fyrst — det er den antikvaen ordbøkerne er sette i, med
+       liti x-høgd og høg kontrast. Han ligg ikkje paa kvar maskina;
+       maaler ein glyfbreidder mot ei skrift som ikkje finst, er han
+       ikkje her. Pagella (det frie Palatino-snittet) er difor
+       reserven: han er den næraste av dei som ligg her — humanistisk
+       og kalligrafisk, ikkje ei brei skulebok-antikva. */
+    font: 400 16px/1.4 Garamond, "EB Garamond", "Adobe Garamond Pro",
+          "Garamond Premier Pro", "Cormorant Garamond", "Sorts Mill Goudy",
+          "TeX Gyre Pagella", P052, "Palatino Linotype", Palatino,
+          "Book Antiqua", Georgia, serif;
     text-rendering: optimizeLegibility;
   }
   /* Kornet i papiret: tri prosent synleg. Det skal kjennast, ikkje sjaast. */
@@ -136,7 +152,7 @@
     color: var(--ordfarge, var(--raud));
     transition: color .5s ease;
   }
-  .merket svg { width: 1.45rem; height: 1.45rem; display: block; overflow: visible; }
+  .merket svg { width: 1.9rem; height: 1.9rem; display: block; overflow: visible; }
   /* Vridingi gjeng um midten av ringen, so ringen stend stille og berre
      staven flyt paa plass. */
   .glas {
@@ -155,8 +171,15 @@
   /* Baae: ⚥ */
   .merket[data-kjoen="samkjøn"] .glas { transform: rotate(45deg); }
   .merket[data-kjoen="samkjøn"] .tverr { opacity: 1; }
+  /* Skriv ein i feltet, er ein ute etter eit nytt ord, og teiknet vrid
+     seg attende til glaset. Det er same rørsla den andre vegen: fraa
+     svar til spursmaal. */
+  .hovud:focus-within .merket .glas { transform: none; }
+  .hovud:focus-within .merket .tverr,
+  .hovud:focus-within .merket .odd { opacity: 0; transition-delay: 0s; }
+  .hovud:focus-within .merket { color: var(--blekk-lys); }
   @media (prefers-reduced-motion: reduce) {
-    .glas, .tverr, .merket { transition: none; }
+    .glas, .tverr, .odd, .merket { transition: none; }
   }
   form.leit { display: flex; gap: .8rem; align-items: baseline; flex: 1 1 20rem; flex-wrap: wrap; }
   /* Ordet er yverskrifti paa sida, ikkje eit felt ein fyller ut.
@@ -166,7 +189,7 @@
   input[type=search] {
     flex: 0 0 auto; width: 6ch; min-width: 2ch; max-width: 100%;
     padding: 0 .1rem .1rem;
-    font: inherit; font-size: clamp(1.9rem, 4.4vw, 2.9rem);
+    font: inherit; font-size: clamp(2.3rem, 5.4vw, 3.6rem);
     font-weight: 700; letter-spacing: -.018em; line-height: 1.05;
     /* Fargen paa ordet er kjønet hans, ikkje ein pynt: raudt hokjøn,
        blaatt hankjøn, graatt inkjekjøn, grønt gjerningord — og ljosare
@@ -183,14 +206,14 @@
      det som gjer at feltet veit kor breidt ordet er. */
   .maalar {
     position: absolute; visibility: hidden; white-space: pre;
-    font: inherit; font-size: clamp(1.9rem, 4.4vw, 2.9rem);
+    font: inherit; font-size: clamp(2.3rem, 5.4vw, 3.6rem);
     font-weight: 700; letter-spacing: -.018em;
   }
   /* Endingarne les seg som ein del av uppslagslina, ikkje som eit felt
      ved sida av: same grunnlina, mindre skrift, ikkje til aa skriva i. */
   .endingar {
-    align-self: baseline; margin-left: .1rem;
-    font-size: 1.05rem; font-weight: 400; letter-spacing: 0;
+    align-self: baseline; margin-left: .15rem;
+    font-size: 1.3rem; font-weight: 400; letter-spacing: 0;
     color: var(--blekk-lys); white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
@@ -478,7 +501,7 @@
   }
   .framheva blockquote::before {
     content: "\00AB"; position: absolute; left: 0; top: 0;
-    font-family: "TeX Gyre Pagella", P052, Palatino, Georgia, serif;
+    font-family: Garamond, "EB Garamond", "TeX Gyre Pagella", P052, Palatino, Georgia, serif;
     font-size: 1.4rem; line-height: 1; color: var(--strek);
   }
   .framheva figcaption {
@@ -544,7 +567,7 @@
   }
   .upislex:empty { display: none; }
   .upislex .kjeldenamn {
-    font-size: .6rem; letter-spacing: .14em; text-transform: uppercase;
+    font-size: .68rem; letter-spacing: .14em; text-transform: uppercase;
     color: var(--blekk-lys); font-weight: 700;
   }
   .upislex .pil { color: var(--blekk-svakt); }
@@ -624,7 +647,6 @@
   .upphavsrom { min-width: 0; font-size: .76rem; line-height: 1.4; }
   /* Yverskrifti stend i dokktittelen no. */
   .upphavstittel { display: none; }
-  .upphavsrom .lekk, .upphavsrom .rot { display: block; }
   /* Kjeda er ei nedstiging, ikkje ei rad.
      Ho laag fyrr som ei flytande rad som brekte der eska tilfeldigvis
      slutta, og pili kunde verta staaande aaleine sist paa ei lina. No
@@ -643,10 +665,16 @@
   .upphavsrom .lekk, .upphavsrom .rot {
     display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem;
     padding: .3rem .4rem .34rem .45rem;
-    background: color-mix(in srgb, var(--blekk) 4%, transparent);
-    border: 1px solid var(--ramme); border-radius: .28rem;
-    box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--ark) 70%, transparent);
+    background: color-mix(in srgb, var(--blekk) 9%, transparent);
+    border: 1px solid var(--strek); border-radius: .28rem;
   }
+  /* Maalnamnet og ordet var sett i den same bleike graa som alt anna
+     dempa paa sida. Her er dei innhaldet, ikkje utstyret. */
+  .upphavsrom .rotmerke { color: var(--blekk); opacity: .75; }
+  .upphavsrom .eldreord, .upphavsrom .rotord {
+    color: var(--blekk); font-weight: 600;
+  }
+  .upphavsrom .rotkjeldor { color: var(--blekk-lys); }
   /* Ei eska inni ei anna byrjar paa ei ny lina og fyller breiddi. */
   .upphavsrom .lekk .lekk, .upphavsrom .lekk .rot,
   .upphavsrom .rot .lekk, .upphavsrom .rot .rot {
@@ -654,8 +682,10 @@
   }
   /* Roti er den innste eska — ordet me kom av. Ho ber kjønsfargen. */
   .upphavsrom .rot {
-    border-color: color-mix(in srgb, var(--ordfarge, var(--stempel)) 40%, var(--ramme));
+    background: color-mix(in srgb, var(--blekk) 13%, transparent);
+    border-color: color-mix(in srgb, var(--ordfarge, var(--stempel)) 70%, var(--strek));
   }
+  .upphavsrom .rot > .rotord { color: var(--ordfarge, var(--stempel)); font-weight: 700; }
   .upphavsrom .kjedepil { display: none; }
   /* Ordet i kvart lag lenkjer til Wiktionary. Dei gamle formerne stend
      ingen annan stad me kann naa. */
@@ -801,8 +831,8 @@
   .upislex .kjeldenamn, .upislex .pil { padding-bottom: calc(.3rem + 3px); }
   .upislex .faner { margin-left: 0; padding-left: 0; }
   .upislex .fane {
-    font-size: .74rem; letter-spacing: 0; text-transform: none;
-    font-style: italic; font-weight: 600; padding: .16rem .6rem .18rem;
+    font-size: .88rem; letter-spacing: 0; text-transform: none;
+    font-style: italic; font-weight: 600; padding: .2rem .7rem .22rem;
   }
   .upislex .fane {
     margin-bottom: 0; border-bottom: 3px solid var(--strek);
@@ -1175,25 +1205,12 @@
   .dit .pil { color: var(--stempel); font-weight: 700; }
   .umaal { color: var(--blekk-lys); font-variant: small-caps; letter-spacing: .04em; }
 
-  /* ================= SITATET ================= */
-  /* Sitatet stend fyrst og er det einaste som fær pusta. Hermeteikni
-     er norske — « » — og dei stend i teksti, ikkje i stilarket, so dei
-     fylgja med naar ein merkjer av og kopierer. */
-  .framheva {
-    margin: 0; padding: .7rem 0 .6rem;
-    border-bottom: 1px solid var(--strek);
-  }
-  .framheva blockquote {
-    margin: 0; padding: 0; border: 0;
-    font-size: clamp(1.15rem, 2.7vw, 1.62rem); line-height: 1.22;
-    letter-spacing: -.006em; text-wrap: balance; max-width: 42ch;
-    text-indent: -.42em;
-  }
-  .framheva figcaption {
-    margin-top: .3rem; color: var(--blekk-lys); font-size: .76rem;
-    font-variant: small-caps; letter-spacing: .05em;
-  }
-  .framheva cite { font-style: italic; font-variant: normal; }
+  /* ================= SITATET =================
+     Reglane for sitatet stend lenger uppe, hjaa tidslinja det høyrer
+     til. Her laag ein eldre bolk som gjenteik dei same veljarane og
+     difor vann: han sette skrifti til 1,6rem i ei eska som er ti rem
+     høg, med negativt fyrsteinnrykk og fri lengd. Daa rann teksti yver
+     kjelda under og vart klipt av kanten. */
 
   /* ================= TABELLAR =================
      Ein tabell her spør alltid det same: eitt namn i hyrna, eitt maal per
@@ -1246,7 +1263,7 @@
   }
   /* Radnamnet: kva rada spør um. */
   .tabell tbody th[scope=row] {
-    font-family: "TeX Gyre Pagella", P052, Palatino, Georgia, serif; font-weight: 400;
+    font-family: Garamond, "EB Garamond", "TeX Gyre Pagella", P052, Palatino, Georgia, serif; font-weight: 400;
     font-variant: small-caps; letter-spacing: .05em;
     color: var(--blekk-lys); white-space: nowrap;
     padding-right: .8rem; border-right: 1px solid var(--strek);
@@ -1356,7 +1373,10 @@
          eit pyntegrep — det er same figuren, og han segjer kva ordet er
          naar han hev stogga. -->
     <span class="merket" title="slaaupp" aria-label="slaaupp">
-      <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+      <!-- Ruta er lagd um ringen og ikkje um heile figuren: auga ser
+           ringen som midten, medan skaftet stikk ut til ei sida. Med
+           ruta um figuren hadde teiknet stade skakt attmed ordet. -->
+      <svg viewBox="-3.5 -3.5 24 24" aria-hidden="true" focusable="false">
         <g class="glas">
           <circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
           <line class="skaft" x1="12.6" y1="12.6" x2="18" y2="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>

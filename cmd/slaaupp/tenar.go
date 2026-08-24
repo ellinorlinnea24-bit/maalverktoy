@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"html/template"
+	"io/fs"
 	"log"
 	"net/http"
 	"net/url"
@@ -62,6 +63,25 @@ func køyrTenar(adresse string, tid time.Duration) error {
 	}
 
 	mux := http.NewServeMux()
+
+	// Skriftfilone. Sida hev berre teikna malar til no, so det fanst
+	// ingen ting som serverte ei fil — og skrifti kom aldri fram.
+	// Filone ligg i same embed-treet som malarne og fylgjer difor
+	// binæren; verktøyet skal sjaa likt ut same kvar det gjeng, og gaa
+	// utan nett.
+	filer, err := fs.Sub(webFiler, "web")
+	if err != nil {
+		return err
+	}
+	for _, namn := range []string{"garamond.woff2", "garamond-kursiv.woff2"} {
+		fil := namn
+		mux.HandleFunc("GET /"+fil, func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "font/woff2")
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+			http.ServeFileFS(w, r, filer, fil)
+		})
+	}
+
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		if err := mal.ExecuteTemplate(w, "sida.html", nil); err != nil {
