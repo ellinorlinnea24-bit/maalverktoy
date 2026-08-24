@@ -388,6 +388,19 @@
      her, med aaret stort, og lina under syner kvar i tidi ein er.
      Rullar ein nedyver i nettet, gjeng ein frametter i tidi. */
   .tidsband { display: flex; flex-direction: column; gap: .3rem; }
+  .tidstopp { display: flex; align-items: baseline; gap: .5rem; }
+  .tidsbla {
+    display: flex; align-items: center; gap: .18rem; margin-left: auto;
+    font-variant-numeric: tabular-nums;
+  }
+  .tidssteg {
+    padding: 0 .3rem; border: 1px solid var(--strek); border-radius: .2rem;
+    background: var(--ark); color: var(--blekk-lys);
+    font: inherit; font-size: .8rem; line-height: 1.1; cursor: pointer;
+  }
+  .tidssteg:hover:not(:disabled) { color: var(--stempel); border-color: var(--stempel); }
+  .tidssteg:disabled { opacity: .3; cursor: default; }
+  .tidstal { font-size: .56rem; color: var(--blekk-svakt); }
   .tidsaar {
     font-size: 1.5rem; font-weight: 700; line-height: 1;
     letter-spacing: -.01em; font-variant-numeric: tabular-nums;
@@ -591,19 +604,32 @@
      bøygningi til. Same tavla, ulike hundreaar. Kantlinone er der heile
      tidi og skifter berre farge, so ingen ting skuvar seg naar ein
      byter fana. */
-  .faner { display: flex; gap: .1rem; margin-left: auto; }
+  /* Fanone skal sjaa ut som faner: eit blad som ligg attum arket, med
+     ei lina som gjeng heilt rundt utan aa lata seg att i botnen. Den
+     valde fana hev ingi botnlina — ho er same flata som det som stend
+     under, og det er nettupp det som gjer at ho ser vald ut. Dei hine
+     ligg eit hakk lægre og litt mørkare, som blad i ei mappa. */
+  .faner {
+    display: flex; align-items: flex-end; gap: .12rem;
+    margin-left: auto; padding-left: .6rem;
+  }
   .fane {
-    padding: .16rem .5rem; margin-bottom: -1px;
-    border: 1px solid transparent; border-bottom-color: var(--strek);
-    border-radius: .2rem .2rem 0 0;
-    background: none; color: var(--blekk-lys);
+    position: relative; z-index: 0;
+    padding: .2rem .6rem .22rem; margin-bottom: -1px;
+    border: 1px solid var(--strek); border-bottom-color: var(--strek);
+    border-radius: .3rem .3rem 0 0;
+    background: color-mix(in srgb, var(--blekk) 7%, var(--ark));
+    color: var(--blekk-lys);
     font: inherit; font-size: .58rem; letter-spacing: .1em;
     text-transform: uppercase; font-weight: 700; cursor: pointer;
+    box-shadow: inset 0 -3px 4px -3px color-mix(in srgb, var(--blekk) 30%, transparent);
   }
-  .fane:hover { color: var(--blekk); }
+  .fane:hover { color: var(--blekk); background: color-mix(in srgb, var(--blekk) 4%, var(--ark)); }
   .fane[aria-selected="true"] {
-    border-color: var(--strek); border-bottom-color: var(--ark);
+    z-index: 1; padding-bottom: .3rem;
+    border-bottom-color: transparent;
     background: var(--ark); color: var(--stempel);
+    box-shadow: none;
   }
   .fane:focus-visible { outline: 2px solid var(--stempel); outline-offset: -2px; }
   .faneord { text-transform: none; letter-spacing: 0; font-style: italic; }
@@ -614,26 +640,23 @@
      Stod dei under kvarandre, laut ein rulla gjenom det eine for aa
      naa det andre, og det saag ut som éi lang lista. Éi sida per
      artikkel, og fanone segjer kor mange det er. */
-  .upislex .faner { margin-left: 0; }
+  /* ISLEX-fanone er same slaget, men dei stend paa ei lina av seg
+     sjølv og lyt difor ha ei botnlina aa liggja paa. */
+  .upislex {
+    align-items: flex-end; gap: .35rem;
+    border-bottom: 1px solid var(--strek); padding-bottom: 0;
+  }
+  .upislex .kjeldenamn, .upislex .pil { padding-bottom: .26rem; }
+  .upislex .faner { margin-left: 0; padding-left: 0; }
   .upislex .fane {
-    border-bottom-color: transparent; margin-bottom: 0;
     font-size: .74rem; letter-spacing: 0; text-transform: none;
-    font-style: italic; font-weight: 600; padding: .1rem .45rem;
+    font-style: italic; font-weight: 600; padding: .16rem .6rem .18rem;
   }
-  .upislex .fane[aria-selected="true"] {
-    border-color: var(--strek); background: none; color: var(--stempel);
-  }
+  .upislex .fane[aria-selected="true"] { padding-bottom: .26rem; }
+  .upislex .isut { align-self: center; padding-bottom: .2rem; }
   .isut { margin-left: .2rem; color: var(--blekk-lys); text-decoration: none; }
 
   /* ---- skuffa med raateksti ---- */
-  .altopna {
-    position: absolute; top: .2rem; right: 2.6rem;
-    padding: .1rem .5rem; border: 1px solid var(--strek); border-radius: .2rem;
-    background: var(--ark); color: var(--blekk-lys);
-    font: inherit; font-size: .6rem; letter-spacing: .1em;
-    text-transform: uppercase; cursor: pointer;
-  }
-  .altopna:hover { color: var(--blekk); }
   .altskuff {
     position: fixed; inset: 0; z-index: 40;
     display: flex; flex-direction: column;
@@ -1254,7 +1277,7 @@
     // Upphavet: same ordet, same bolken — naar det finst der.
     var rom = document.querySelector(".upphavsrom");
     if (rom) {
-      var kjeda = finnUpphav(bolk, tittel);
+      var kjeda = finnUpphav(bolk, tittel, spaltelemma(kort));
       rom.innerHTML = "";
       if (kjeda) {
         var h = document.createElement("p");
@@ -1387,7 +1410,24 @@
   // til sist den fyrste som finst. Er dei tvo delte ulikt, skal me
   // heller syna eit upphav som *kann* vera rett enn ingen ting — men
   // kjønet stend i lina, so lesaren ser kva det gjeld.
-  function finnUpphav(bolk, tittel) {
+  function finnUpphav(bolk, tittel, lemma) {
+    // Ordet fyrst, kjønet etterpaa.
+    //
+    // Ein bolk ber alle røterne i ordklassa, og dei treng ikkje vera
+    // røter til det same ordet: «behov» drog med seg «trong» gjenom
+    // ISLEX, og daa stod «norrønt þröng» som upphavet til behov. Det er
+    // det ikkje. Bær ei rot namnet paa det ordet spalta syner, er det
+    // hennar me vil ha.
+    if (bolk && lemma) {
+      var etterOrd = bolk.querySelectorAll('.upphav[data-ord]');
+      for (var n = 0; n < etterOrd.length; n++) {
+        var o = (etterOrd[n].getAttribute("data-ord") || "").trim().toLowerCase();
+        if (o && o === lemma.trim().toLowerCase()) {
+          var t0 = etterOrd[n].querySelector(".rotkjeda");
+          if (t0) return t0;
+        }
+      }
+    }
     // Ein bolk kann bera fleire røter, ei for kvart kjøn. Er kjønet
     // kjent, skal me taka hans og ikkje den fyrste som ligg der.
     var kj = tittel ? tittel.querySelector(".kjoennamn") : null;
@@ -1426,6 +1466,16 @@
       }
     }
     return document.querySelector(".upphav .rotkjeda");
+  }
+
+  // spaltelemma gjev ordet slik spalta kortet stend i skriv det.
+  function spaltelemma(kort) {
+    var td = kort.closest("td"), tabell = kort.closest("table");
+    if (!td || !tabell || !tabell.tHead) return "";
+    var i = [].indexOf.call(td.parentNode.children, td);
+    var th = tabell.tHead.rows[0].cells[i];
+    var l = th ? th.querySelector(".nlemma") : null;
+    return l ? l.textContent.replace("↗", "").trim() : "";
   }
 
   // kvarFraa byggjer lina som segjer kvar tydingi kjem fraa: boki,
@@ -1533,7 +1583,12 @@
     var namn = kj ? kj.textContent.trim() : "";
     var blokk = null;
     var alle = bolk.querySelectorAll(".upphav");
-    for (var i = 0; i < alle.length && namn; i++) {
+    var lem = spaltelemma(kort);
+    for (var n = 0; n < alle.length && lem; n++) {
+      var o = (alle[n].getAttribute("data-ord") || "").trim().toLowerCase();
+      if (o && o === lem.trim().toLowerCase()) blokk = alle[n];
+    }
+    for (var i = 0; i < alle.length && namn && !blokk; i++) {
       if ((alle[i].getAttribute("data-kjoen") || "").trim() === namn) blokk = alle[i];
     }
     if (!blokk) blokk = alle[0];
@@ -1726,7 +1781,24 @@
     return t.replace(/^[«"\u201C]\s*/, "").replace(/\s*[»"\u201D]$/, "");
   }
 
+  // Sitati skal kunna bladast i. Rullingi tek deg gjenom tidi av seg
+  // sjølv, men vil ein sjaa det neste utan aa flytta seg, skal ein
+  // kunna det — og eit sitat ein likad skal ein finna att.
+  var tidsnr = 0;
+
+  function blaknappar(i, n) {
+    if (n < 2) return "";
+    return '<span class="tidsbla">' +
+      '<button class="tidssteg" type="button" data-steg="-1"' +
+        (i <= 0 ? " disabled" : "") + ' title="fyrre sitatet">‹</button>' +
+      '<span class="tidstal">' + (i + 1) + "/" + n + "</span>" +
+      '<button class="tidssteg" type="button" data-steg="1"' +
+        (i >= n - 1 ? " disabled" : "") + ' title="neste sitatet">›</button>' +
+      "</span>";
+  }
+
   function visTid(i) {
+    tidsnr = i;
     var fig = document.querySelector(".framheva");
     if (!fig) return;
     if (!tidslinja.length) {
@@ -1735,8 +1807,10 @@
         fig.innerHTML = '<p class="tidstom">ingi sitat til denne tydingi.</p>';
         return;
       }
-      var u = udaterte[Math.max(0, Math.min(udaterte.length - 1, i))];
-      fig.innerHTML = '<p class="tidsutan">utan aartal</p>' +
+      var j = Math.max(0, Math.min(udaterte.length - 1, i));
+      var u = udaterte[j];
+      fig.innerHTML = '<div class="tidstopp"><span class="tidsutan">utan aartal</span>' +
+        blaknappar(j, udaterte.length) + "</div>" +
         "<blockquote></blockquote><figcaption></figcaption>";
       fig.querySelector("blockquote").textContent = reinsHermeteikn(u.tekst);
       fig.querySelector("figcaption").textContent = u.kjelde;
@@ -1747,7 +1821,9 @@
     var del = tidslinja.length > 1 ? (i / (tidslinja.length - 1)) * 100 : 50;
     fig.innerHTML =
       '<div class="tidsband">' +
-        '<span class="tidsaar">' + t.aar + "</span>" +
+        '<div class="tidstopp">' +
+          '<span class="tidsaar">' + t.aar + "</span>" + blaknappar(i, tidslinja.length) +
+        "</div>" +
         '<div class="tidsrail"><span class="tidsprikk" style="left:' + del + '%"></span></div>' +
         '<div class="tidsende"><span>' + fyrst + "</span><span>" + sist + "</span></div>" +
       "</div>" +
@@ -1773,6 +1849,13 @@
     visTid(Math.round(del * Math.max(0, n - 1)));
   }
   window.addEventListener("scroll", fylgTidi, { passive: true });
+
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest(".tidssteg");
+    if (!b) return;
+    var n = tidslinja.length ? tidslinja.length : udaterte.length;
+    visTid(Math.max(0, Math.min(n - 1, tidsnr + (+b.getAttribute("data-steg")))));
+  });
 
   // Bokheiti i nettet er festa under hovudet  // Bokheiti i nettet er festa under hovudet, og hovudet er ikkje
   // like høgt paa alle glas. Utan maalingi gøymer søkjefeltet

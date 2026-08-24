@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"sort"
 	"strings"
 	"sync"
 )
@@ -211,10 +212,39 @@ func finnKnippe(ord, jamfor string) ([]Knippe, bool) {
 	if len(ut) == 0 {
 		return []Knippe{uankraKnippe(ord)}, true
 	}
+	// Det ordet ein slo upp skal koma fyrst.
+	//
+	// ISLEX gjev jamgode ord, og eit av deim kann vera eit anna ord i
+	// vaart eige maal: «behov» hev islandsk þröng attaat, og þröng er
+	// «trong» hjaa oss. Kom det knippet fyrst, stod «norrønt þröng» som
+	// upphavet til «behov» — og det er det ikkje. Upphavet til «behov»
+	// er behōf, og det er den sida ein skal sjaa fyrst.
+	sort.SliceStable(ut, func(i, j int) bool {
+		return knippeTreff(ut[i], jamfor, ord) && !knippeTreff(ut[j], jamfor, ord)
+	})
 	if len(ut) > knippeMaks {
 		ut = ut[:knippeMaks]
 	}
 	return ut, true
+}
+
+// knippeTreff segjer um knippet ber sjølve uppslagsordet.
+func knippeTreff(k Knippe, jamfor, ord string) bool {
+	for _, l := range k.Lemma[knippeMaalNamn(jamfor)] {
+		if strings.EqualFold(l, ord) {
+			return true
+		}
+	}
+	// Ikkje alle ord finst i jamføringsmaalet. Er det skrive likt i eit
+	// anna maal, tel det med.
+	for _, lemma := range k.Lemma {
+		for _, l := range lemma {
+			if strings.EqualFold(l, ord) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // knippeAv byggjer knippet or ein ISLEX-artikkel.

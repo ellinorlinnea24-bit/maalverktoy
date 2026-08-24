@@ -247,16 +247,25 @@ func (e Etymologi) Tom() bool { return e.Rot.Tom() && len(e.Linor) == 0 }
 func byggEtymologiar(ctx context.Context, ord string, svar []Svar) []Etymologi {
 	iBolk := bolkinndeling(sankaUppslag(svar))
 
-	sedd := map[string]bool{}
-	var bolkar []string
+	// Nykelen er ordklassa *og* lemmaet, ikkje ordklassa aaleine.
+	//
+	// Ei spalta treng ikkje bera same ordet som spalta attmed: ISLEX
+	// bind «behov» og «trong» i hop av di dei svarar til same islandske
+	// ordet. Dei tvo hava kvar si rot — behōf og þröng — og delte dei
+	// bolk, vann den fyrste. Daa stod «norrønt þröng» som upphavet til
+	// «behov», som er beinveges gale. Same ord, same rot; ulike ord,
+	// ulike røter.
+	type nykel struct{ bolk, lemma string }
+	sedd := map[nykel]bool{}
+	var bolkar []nykel
 	for i := range svar {
 		for _, u := range svar[i].Uppslag {
-			b := iBolk(u)
-			if u.upphavTekst() == "" || sedd[b] {
+			n := nykel{iBolk(u), strings.ToLower(u.Lemma)}
+			if u.upphavTekst() == "" || sedd[n] {
 				continue
 			}
-			sedd[b] = true
-			bolkar = append(bolkar, b)
+			sedd[n] = true
+			bolkar = append(bolkar, n)
 		}
 	}
 	if len(bolkar) < 2 {
@@ -269,11 +278,14 @@ func byggEtymologiar(ctx context.Context, ord string, svar []Svar) []Etymologi {
 
 	var ut []Etymologi
 	for _, b := range bolkar {
-		e := byggEtymologi(ctx, ord, svar, func(u Uppslag) bool { return iBolk(u) == b })
+		nb := b
+		e := byggEtymologi(ctx, nb.lemma, svar, func(u Uppslag) bool {
+			return iBolk(u) == nb.bolk && strings.EqualFold(u.Lemma, nb.lemma)
+		})
 		if e.Tom() {
 			continue
 		}
-		e.Klassa = b
+		e.Klassa, e.Ord = nb.bolk, nb.lemma
 		ut = append(ut, e)
 	}
 	return ut

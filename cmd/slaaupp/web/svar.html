@@ -42,7 +42,6 @@
       <div class="dokkinnhald"></div>
     </section>
   </div>
-  <button class="altopna" type="button" title="alt kvar einaste kjelda gav, ubearbeidt">alt frå kvar kjelda</button>
 </aside>
 
 <!-- Skuffa. Ho dekkjer heile sida naar ho er open, av di det ho held er
@@ -76,7 +75,7 @@
 
   {{range .Upphav}}
   {{if not .Tom}}
-  <div class="upphav" data-kjoen="{{.Kjoen}}">
+  <div class="upphav" data-kjoen="{{.Kjoen}}" data-ord="{{.Ord}}">
     <div class="upphavsgrid">
       <div class="upphavsvenstre">
       <h3 class="bolktittel">upphav{{if .BerreWiktionary}} <span class="wikt">berre Wiktionary</span>{{end}}</h3>
@@ -169,7 +168,7 @@
     <p class="ingenankring">ISLEX kjenner ikkje ordet — spaltone stend her av di dei vert skrivne likt, ikkje av di nokon hev sagt at dei er same ordet</p>
     {{end}}{{end}}
 
-  {{if .Aaleine}}<p class="aaleine">berre éi kjelda kjenner ordet her — dette er ei ordgrein, ikkje ei jamføring</p>{{end}}
+  {{if .Aaleine}}<p class="aaleine">Berre éi ordbok fører dette ordet. Det stend her fordi det finst, ikkje fordi noko er samanlikna.</p>{{end}}
 
   {{with .Tydingsnett}}
   <div class="nett">
