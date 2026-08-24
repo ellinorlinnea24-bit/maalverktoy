@@ -137,6 +137,27 @@ func (u *Uppslag) leggTydingMed(tekst string, doeme ...string) *Tyding {
 	return &u.Tydingar[len(u.Tydingar)-1]
 }
 
+// leggHeilTyding legg ei ferdig tyding inn med alt ho ber: nummeret,
+// merki, dømi, sitati og — viktigast — kven som sa henne.
+func (u *Uppslag) leggHeilTyding(t Tyding) {
+	if t.tom() {
+		return
+	}
+	if t.Kjelde == "" {
+		t.Kjelde = u.Kjelde
+	}
+	if i := finnTyding(u.Tydingar, t.Tekst); i >= 0 && u.Tydingar[i].Kjelde == t.Kjelde {
+		for _, d := range t.Doeme {
+			u.Tydingar[i].leggDoeme(d)
+		}
+		for _, c := range t.Sitat {
+			u.Tydingar[i].Sitat = append(u.Tydingar[i].Sitat, c)
+		}
+		return
+	}
+	u.Tydingar = append(u.Tydingar, t)
+}
+
 func (u *Uppslag) leggDoeme(d string) {
 	if d = strings.TrimSpace(d); d != "" && !finst(u.Doeme, d) {
 		u.Doeme = append(u.Doeme, d)
@@ -371,7 +392,17 @@ func byggMatriser(ord, jamfor string, alle []Uppslag, knippen []Knippe) []Matris
 		if u.Maal == "norrønt" {
 			continue
 		}
-		n := nykel{u.Knippe, u.Maal, iBolk(u)}
+		// Kjønet deler bolken berre naar ingen hev sagt at det er eitt
+		// ord. Inne i eit ankra knippe *hev* ISLEX sagt det, og daa er
+		// ulikt kjøn ei upplysning og ikkje eit skilje: dansk «bog» er
+		// felleskjøn og nynorsk «bok» hokjøn, og nett den skilnaden er
+		// det ein kjem for aa sjaa. Delte me paa honom, stod dei tvo i
+		// kvar si tavla og kunde ikkje jamførast.
+		bolk := iBolk(u)
+		if u.Knippe != 0 {
+			bolk = u.Klassa.namn()
+		}
+		n := nykel{u.Knippe, u.Maal, bolk}
 		f := samla[n]
 		if f == nil {
 			kopi := u
@@ -389,7 +420,13 @@ func byggMatriser(ord, jamfor string, alle []Uppslag, knippen []Knippe) []Matris
 			}
 		}
 		for _, t := range u.Tydingar {
-			f.leggTydingMed(t.full(), t.Doeme...)
+			// Heile tydingi, ikkje berre teksti. Fyrr gjekk ho gjenom
+			// leggTydingMed, og der fekk ho kjelda til *kolonna* — so
+			// snart tvo ordbøker var fletta, visste ingi tyding kven
+			// som hadde sagt henne, og merket vart ei røys som «ISLEX ·
+			// Norsk ordbank ← ISLEX skrift · Nynorskordboka ← …».
+			// Nummeret og sitati fylgja med av same grunnen.
+			f.leggHeilTyding(t)
 		}
 		for _, d := range u.Doeme {
 			f.leggDoeme(d)
@@ -1491,4 +1528,216 @@ func erMedia(kjelda string) bool {
 		}
 	}
 	return false
+}
+
+// ---- tydingsnettet ----
+
+// Tydingsnett er tydingarne stilte upp vassrett: ei spalta per ordbok,
+// og ei rad per tyding redaksjonen hev sagt at høyrer i hop.
+//
+// Fyrre freistnaden stabla tydingarne loddrett og ordna deim etter
+// nummeret ordboki gav. Det var ei lygn. NAOB si fjorde tyding ligg
+// nære Norsk Ordbok si andre og Nynorskordboka si fyrste; talet «4»
+// hev ingen ting med talet «2» aa gjera. Ordbøkerne nummererer kvar
+// for seg, og ingen av deim veit um dei hine.
+//
+// Kven som er samd med kven er difor ikkje noko denne koden kann rekna
+// ut. Det er ei *avgjerd*, og ho lyt takast av eit menneskje og lagrast.
+// Til det er gjort, ligg alle tydingarne i den usamstilte radi — kvar
+// ordbok i si spalta, jamsides, utan at nokon paastend noko um kva som
+// svarar til kva. Tomrommet er ærlegt, og det er arbeidsplanen med:
+// samstillingi er det redaksjonen skal gjera, ikkje det maskini gjeng
+// og gjetar seg til.
+type Tydingsnett struct {
+	Spaltor []Nettspalte `json:"spaltor"`
+	Rader   []Nettrad    `json:"rader"`
+}
+
+// Nettspalte er ei ordbok — ikkje eit maal. Bokmålsordboka og NAOB
+// segja ulike ting um same ordet i same maalet, og det er nettupp den
+// skilnaden ein vil sjaa.
+type Nettspalte struct {
+	Merke  string `json:"merke"` // «NAOB», «DDO»
+	Kjelda string `json:"kjelda"`
+	Maal   string `json:"maal"`
+	Lemma  string `json:"lemma,omitempty"`
+	Lenkja string `json:"lenkja,omitempty"`
+}
+
+// Nettrad er ei tyding i den nye ordboki, med dei gamle tydingarne som
+// redaksjonen hev lagt under henne. Ruter[i] høyrer til Spaltor[i].
+type Nettrad struct {
+	Lapp string `json:"lapp,omitempty"`
+	// Usamstilt segjer at ingen hev sagt kva desse tydingarne svarar
+	// til. Daa stend dei berre side um side, og radi lyg ikkje.
+	Usamstilt bool         `json:"usamstilt,omitempty"`
+	Ruter     [][]Nettkort `json:"ruter"`
+}
+
+// Nettkort er ei einskild tyding slik ho stend i ruta: fyrst berre
+// lappen, og heile teksti naar ein klikkar.
+type Nettkort struct {
+	Nr string `json:"nr,omitempty"`
+	// Lapp er dei fyrste ordi i tydingi, klipte. Han er ikkje eit
+	// samandrag og skal ikkje lesast som eit: ingen hev skrive honom.
+	// Klipt segjer um han er kutta, so lesaren ser skilnaden paa ei
+	// stutt tyding og ei avstytt.
+	Lapp  string `json:"lapp"`
+	Klipt bool   `json:"klipt,omitempty"`
+	// Nyartikkel segjer at kortet kjem or ein annan artikkel enn det
+	// fyre. Norsk Ordbok hev tvo «bok»-artiklar, og daa byrjar
+	// nummereringi um att paa 1. Utan eit skil ser rekkja «… 9, 1, 2»
+	// ut som ein feil; med eit skil ser ein at det er tvo ord.
+	Nyartikkel bool `json:"nyartikkel,omitempty"`
+
+	Merke  []string `json:"merke,omitempty"`
+	Tekst  string   `json:"tekst"`
+	Jamfor string   `json:"jamfor,omitempty"`
+	Doeme  []string `json:"doeme,omitempty"`
+	Sitat  []Sitat  `json:"sitat,omitempty"`
+	Uankra bool     `json:"uankra,omitempty"`
+
+	// homograf er artikkelnummeret. Han er berre til aa finna skili
+	// med, og skal ikkje ut i visingi.
+	homograf int
+}
+
+// Tydingsnett byggjer nettet or spaltone i matrisa.
+func (m Matrise) Tydingsnett() *Tydingsnett {
+	type kjeldespalte struct {
+		sp   Nettspalte
+		rang int
+		kort []Nettkort
+	}
+	var orden []string
+	sett := map[string]*kjeldespalte{}
+
+	for _, k := range m.Kolonnor {
+		for _, t := range k.Tydingar {
+			if strings.TrimSpace(t.Tekst) == "" && len(t.Doeme) == 0 {
+				continue
+			}
+			kjelda := t.Kjelde
+			if kjelda == "" {
+				kjelda = utanFormkjeldor(k.Kjelda)
+			}
+			if kjelda == "" {
+				kjelda = k.Maal
+			}
+			s, finst := sett[kjelda]
+			if !finst {
+				s = &kjeldespalte{
+					sp: Nettspalte{
+						Merke: kjeldelapp(kjelda), Kjelda: kjelda,
+						Maal: k.Maal, Lemma: k.Lemma, Lenkja: k.Lenkja,
+					},
+					rang: maalRang(k.Maal),
+				}
+				sett[kjelda] = s
+				orden = append(orden, kjelda)
+			}
+			lapp, klipt := tydingslapp(t)
+			ny := len(s.kort) > 0 && s.kort[len(s.kort)-1].homograf != t.Homograf
+			s.kort = append(s.kort, Nettkort{
+				Nr: t.Nr, Lapp: lapp, Klipt: klipt, Nyartikkel: ny,
+				homograf: t.Homograf,
+				Merke:    t.Merke, Tekst: t.Tekst, Jamfor: t.Jamfor,
+				Doeme: t.Doeme, Sitat: t.Sitat, Uankra: t.Uankra,
+			})
+		}
+	}
+	if len(orden) == 0 {
+		return nil
+	}
+	sort.SliceStable(orden, func(i, j int) bool {
+		return sett[orden[i]].rang < sett[orden[j]].rang
+	})
+
+	n := &Tydingsnett{}
+	rad := Nettrad{Usamstilt: true}
+	for _, namn := range orden {
+		s := sett[namn]
+		n.Spaltor = append(n.Spaltor, s.sp)
+		rad.Ruter = append(rad.Ruter, s.kort)
+	}
+	// Her kjem samstillingi inn naar redaksjonen hev gjort henne: dei
+	// plasserte radene fyrst, og so denne med det som stend att.
+	n.Rader = append(n.Rader, rad)
+	return n
+}
+
+// lappmaks er kor langt eit klipt lappord fær vera. Kort nok til at ti
+// spaltor fær plass, langt nok til at ein kjenner att tydingi.
+const lappmaks = 30
+
+// tydingslapp tek dei fyrste ordi or ei tyding.
+//
+// Dette er ikkje eit samandrag. Ordbøkerne skriva kjernen fyrst og
+// utgreidingi etterpaa, so dei fyrste ordi *plar* vera det ordet tyder —
+// men ingen hev lova det, og difor stend det ein prikk etter naar
+// teksti er kutta. Ein ekte lapp er noko ein redaktør skriv.
+func tydingslapp(t Tyding) (string, bool) {
+	s := strings.TrimSpace(t.Tekst)
+	if s == "" && len(t.Doeme) > 0 {
+		s = strings.TrimSpace(t.Doeme[0])
+	}
+	klipt := false
+	// Fyrste leden: ordbøkerne skilja kjernen fraa utgreidingi med
+	// komma eller semikolon.
+	if i := strings.IndexAny(s, ";:"); i > 0 {
+		s, klipt = s[:i], true
+	}
+	if len(s) <= lappmaks {
+		return s, klipt
+	}
+	// Kutt paa ordskilet, ikkje midt i eit ord.
+	kutt := s[:lappmaks]
+	if i := strings.LastIndexByte(kutt, ' '); i > 8 {
+		kutt = kutt[:i]
+	}
+	return strings.TrimRight(kutt, " ,"), true
+}
+
+// kjeldelapp gjev den stutte lappen for ei ordbok.
+//
+// Namnet paa boki skal standa ein stad, men ikkje ved kvar einaste
+// tyding. Ei lista der «Den Danske Ordbog» stend fem gonger etter
+// kvarandre er fem gonger same upplysningi og ein gong tydingi. Lappen
+// er kort nok til aa lesast som eit merke og ikkje som ord.
+func kjeldelapp(kjelda string) string {
+	k := strings.ToLower(kjelda)
+	switch {
+	case strings.Contains(k, "ordbog 1873"), strings.Contains(k, "aasen"):
+		return "AA"
+	case strings.Contains(k, "nynorskordboka"):
+		return "NN"
+	case strings.Contains(k, "norsk ordbok"):
+		return "NO"
+	case strings.Contains(k, "ordbank"):
+		return "OB"
+	case strings.Contains(k, "bokmålsordboka"):
+		return "BM"
+	case strings.Contains(k, "naob"):
+		return "NAOB"
+	case strings.Contains(k, "dannet"), strings.Contains(k, "danske ordbog"), strings.Contains(k, "ods"):
+		return "DDO"
+	case strings.Contains(k, "saol"):
+		return "SAOL"
+	case strings.Contains(k, "svensk"):
+		return "SO"
+	case strings.Contains(k, "føroysk"), strings.Contains(k, "sprotin"):
+		return "FØ"
+	case strings.Contains(k, "islex"):
+		return "IS"
+	case strings.Contains(k, "wiktionary"):
+		return "WK"
+	case strings.Contains(k, "nasjonalbibliotek"):
+		return "NB"
+	case strings.Contains(k, "mållekken"), strings.Contains(k, "ordlist"):
+		return "ML"
+	}
+	if f := strings.Fields(kjelda); len(f) > 0 && len(f[0]) > 0 {
+		return strings.ToUpper(f[0][:1])
+	}
+	return "?"
 }

@@ -277,43 +277,79 @@
     margin: 0; padding: .12rem .5rem .2rem 0;
     border-bottom: 1px solid var(--blekk-lys);
   }
-  .brukmaal { margin: 0 0 .45rem; padding-left: .6rem; border-left: 2px solid var(--strek); }
-  .bmaal {
-    margin: 0; font-size: .62rem; letter-spacing: .16em; text-transform: uppercase;
-    color: var(--blekk-lys);
-  }
-  .blemma { letter-spacing: 0; text-transform: none; opacity: .75; }
-  .blenkja { text-decoration: none; opacity: .6; }
   /* Verktøyet er ein lesar. Kvar kjelda skal kunna opnast der ho bur. */
   .kjeldelenkje { color: inherit; text-decoration: none; }
   .kjeldelenkje:hover { text-decoration: underline; }
   .kjeldelenkje .ut { opacity: .45; font-size: .8em; }
 
-  .btyding { margin: 0; font-size: .79rem; line-height: 1.3; }
-  .bmerke {
-    display: inline-block; margin-right: .35em; padding: 0 .35em;
-    border: 1px solid var(--strek); border-radius: .8em;
-    font-size: .62rem; letter-spacing: .06em; text-transform: uppercase;
-    color: var(--blekk-lys); vertical-align: .06em;
+  /* ---- tydingsnettet ----
+     Ei spalta per ordbok, vassrett. Kvar rute held lappane til den eine
+     ordboki, stabla. Radi er usamstilt til nokon hev sagt kva som svarar
+     til kva, og daa er det ingi rad-line: spaltone stend jamsides utan
+     aa paastanda noko. Difor ligg strekane loddrett her og ikkje
+     vassrett — det er *spaltone* som er sagde, ikkje radene. */
+  .nettramma { margin-top: .55rem; }
+  .tydingsnett { table-layout: fixed; }
+  .tydingsnett th, .tydingsnett td {
+    vertical-align: top; width: 11rem; padding: .3rem .4rem;
+    border-left: 1px solid var(--ramme); border-bottom: 0;
+  }
+  .tydingsnett th:first-child, .tydingsnett td:first-child { border-left: 0; }
+  .tydingsnett thead th { border-bottom: 1px solid var(--blekk-lys); }
+  .tydingsnett tbody tr.usamstilt td { background: none; }
+  .nmerke {
+    display: inline-block; padding: .02rem .3rem;
+    border: 1px solid var(--strek); border-radius: .25em;
+    font-size: .58rem; letter-spacing: .06em; font-weight: 600;
+    color: var(--blekk-lys); white-space: nowrap;
+  }
+  /* Fargen fylgjer greini, ikkje boki: vestnordisk mot austnordisk er
+     den skilnaden som segjer noko um ordet. */
+  .nmerke[data-maal="Aasen"], .nmerke[data-maal="nynorsk"],
+  .nmerke[data-maal="islandsk"], .nmerke[data-maal="føroysk"],
+  .nmerke[data-maal="norrønt"] { border-color: var(--stempel); color: var(--stempel); }
+  .nlemma {
+    display: block; margin-top: .12rem; font-size: .7rem;
+    letter-spacing: 0; text-transform: none; opacity: .75;
+  }
+
+  .kort { margin-bottom: .22rem; }
+  /* Skilet millom tvo artiklar i same ordboki. Norsk Ordbok hev tvo
+     «bok»-ord, og nummereringi byrjar um att; utan skilet ser det ut
+     som ein feil i staden for tvo ord. */
+  .kort.nyartikkel { margin-top: .4rem; padding-top: .34rem; border-top: 1px dashed var(--strek); }
+  .lapp {
+    display: block; width: 100%; text-align: left;
+    padding: .18rem .3rem; border: 0; border-left: 2px solid var(--ramme);
+    background: none; font: inherit; font-size: .74rem; line-height: 1.25;
+    color: inherit; cursor: pointer;
+  }
+  .lapp:hover { background: color-mix(in srgb, var(--strek) 22%, transparent); }
+  .lapp:focus-visible { outline: 2px solid var(--stempel); outline-offset: 1px; }
+  .kort.open > .lapp { border-left-color: var(--stempel); font-weight: 600; }
+  .kort.uankra > .lapp { border-left-style: dotted; }
+  .knr {
+    margin-right: .3em; font-variant-numeric: tabular-nums;
+    font-size: .68rem; font-weight: 600; color: var(--blekk-lys);
+  }
+  /* Prikken segjer at teksti er kutta. Ei stutt tyding og ei avstytt
+     ser elles like ut, og det er tvo ulike ting. */
+  .klipt { color: var(--stempel); }
+  .heilt {
+    padding: .2rem .3rem .3rem .5rem; margin-left: .1rem;
+    border-left: 2px solid var(--stempel);
+    font-size: .75rem; line-height: 1.3;
+  }
+  .ktekst { margin: 0; }
+  .nettmerknad {
+    margin: .35rem 0 0; font-size: .66rem; line-height: 1.4;
+    color: var(--blekk-lys); max-width: 46rem;
   }
   .bjamfor { color: var(--blekk-svakt); font-size: .92em; }
   .bdoeme { margin: 0; font-size: .75rem; line-height: 1.3; font-style: italic; color: var(--blekk-lys); }
-  /* Ein tydingsbolk held tydingi og dømi hennar i hop. Den vesle
-     innrykkte kanten er bandet gjort synlegt: alt til høgre for henne
-     høyrer til den eine tydingi. */
-  .btydingsbolk { margin: 0 0 .34rem 0; padding-left: .42rem; border-left: 2px solid var(--ramme); }
-  .btydingsbolk .bdoeme { padding-left: .3rem; }
-  .bnr {
-    display: inline-block; min-width: .95em; margin-right: .2rem;
-    font-variant-numeric: tabular-nums; font-size: .68rem;
-    color: var(--blekk-lys); font-weight: 600;
-  }
   .bsitat { margin: .1rem 0 0 0; padding-left: .3rem; font-size: .73rem; line-height: 1.3; color: var(--blekk-lys); }
   .bsitat cite { font-style: italic; }
   .bkjelde { font-size: .66rem; opacity: .8; }
-  /* Ei uankra tyding er ikkje festad til nokon artikkel. Ho er stipla,
-     so lesaren ser at ho høyrer til lemmaet og ikkje til uppslaget. */
-  .btydingsbolk.uankra { border-left-style: dotted; }
   .bmerknad { margin: .12rem 0 0 .3rem; font-size: .64rem; font-style: italic; color: var(--blekk-lys); opacity: .85; }
   .bdoeme.laus { opacity: .8; }
   /* Sidesogone. Ordbøkerne er ikkje alltid samde um kva som ligg attum
@@ -672,6 +708,14 @@
   document.addEventListener("click", function (e) {
     var k = e.target.closest(".klipp");
     if (k) k.classList.toggle("open");
+
+    // Ein lapp er berre dei fyrste ordi. Klikket hentar resten.
+    var l = e.target.closest(".lapp");
+    if (l) {
+      var kort = l.parentNode, heilt = kort.querySelector(".heilt");
+      var open = kort.classList.toggle("open");
+      if (heilt) heilt.hidden = !open;
+    }
   });
 
   // Uppslaget kjem som ein straum, ikkje som eitt svar.

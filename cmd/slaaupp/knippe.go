@@ -125,9 +125,18 @@ func (k Knippe) Fyrste(maal string) string {
 	return ""
 }
 
-// Held segjer um lemmaet høyrer til dette knippet i det maalet. Det er
-// dette som avgjer kva tavla eit uppslag hamnar i.
-func (k Knippe) Held(maal, lemma string) bool {
+// Held segjer um uppslaget høyrer til dette knippet. Det er dette som
+// avgjer kva tavla det hamnar i.
+//
+// Baade lemmaet og ordklassa lyt stemma. Lemmaet aaleine held ikkje:
+// spyr me nynorsk um «skrift» — det ISLEX seier «ritning» heiter — kjem
+// baade namnordet skrift og gjerningsordet skrifta att, og daa stod «taka
+// i skriftemaal» under skrifti i Bibelen. ISLEX segjer kva ordklassa
+// artikkelen er, so det er ingen grunn til aa gjeta.
+func (k Knippe) Held(maal, lemma string, klassa ordklassa) bool {
+	if kl := islexOrdklassa(k.Ordklasse); kl != klasseUkjend && klassa != klasseUkjend && kl != klassa {
+		return false
+	}
 	for _, l := range k.Lemma[knippeMaalNamn(maal)] {
 		if strings.EqualFold(l, lemma) {
 			return true
@@ -276,7 +285,7 @@ func knippeUmgangen(ctx context.Context, valde []kjelde, svar []Svar, ord string
 					continue
 				}
 				vent.Add(1)
-				go func(i, flid int, maal, lemma string) {
+				go func(i, flid int, maal, lemma string, kl ordklassa) {
 					defer vent.Done()
 					nytt, err := valde[i].sok(ctx, lemma)
 					if err != nil {
@@ -291,6 +300,10 @@ func knippeUmgangen(ctx context.Context, valde []kjelde, svar []Svar, ord string
 						if !finst(knippeNormer[maal], u.Maal) {
 							continue
 						}
+						// ... og berre den ordklassa ISLEX sa. Sjaa Held.
+						if kl != klasseUkjend && u.Klassa != klasseUkjend && u.Klassa != kl {
+							continue
+						}
 						u.Knippe = flid
 						u.Kjelde += " ← ISLEX " + lemma
 						hentad = append(hentad, u)
@@ -302,7 +315,7 @@ func knippeUmgangen(ctx context.Context, valde []kjelde, svar []Svar, ord string
 					svar[i].Uppslag = append(svar[i].Uppslag, hentad...)
 					svar[i].Merknad = ""
 					laas.Unlock()
-				}(i, k.Flid, maal, lemma)
+				}(i, k.Flid, maal, lemma, islexOrdklassa(k.Ordklasse))
 			}
 		}
 	}
@@ -323,7 +336,7 @@ func knyt(svar []Svar, knippen []Knippe) {
 				continue
 			}
 			for _, k := range knippen {
-				if k.Flid != 0 && k.Held(u.Maal, u.Lemma) {
+				if k.Flid != 0 && k.Held(u.Maal, u.Lemma, u.Klassa) {
 					u.Knippe = k.Flid
 					break
 				}
