@@ -121,10 +121,19 @@ func main() {
 	berreUpphav := flag.Bool("upphav", false, "skriv berre etymologien, med det norrøne ordet øvst")
 	berreSitat := flag.Bool("sitat", false, "skriv berre sitati, ordna etter maal og aarstal")
 	tenar := flag.String("tenar", "", "køyr som vevtenar paa denne adressa, t.d. :8080")
+	ddoMot := flag.String("ddo-mottak", "", "tak imot DDO-sidor fraa nettlesaren paa denne adressa, t.d. :8123")
 	jamfor := flag.String("jamfor", "Aasen", "kva maal samanlikningi er ankra i — spaltor med anna upphav vert merkte")
 	tid := flag.Duration("tid", 20*time.Second, "tidsgrense for nettkjeldorne")
 	flag.Usage = bruk
 	flag.Parse()
+
+	if *ddoMot != "" {
+		if err := ddoMottak(*ddoMot); err != nil {
+			fmt.Fprintln(os.Stderr, "slaaupp:", err)
+			os.Exit(1)
+		}
+		return
+	}
 
 	if *tenar != "" {
 		if err := køyrTenar(*tenar, *tid); err != nil {

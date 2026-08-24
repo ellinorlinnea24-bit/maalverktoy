@@ -47,6 +47,30 @@ slaaupp tilfang
 | `dansk` | DDO, DanNet og ODS | `korpus.dsl.dk`, DanNet (lokal kopi) | fyrste gong |
 | `islex` | ISLEX — islensk-nordisk ordbok, jamningar paa nynorsk, bokmaal, dansk, svensk, føroysk og finsk | `islex.arnastofnun.is` | ja |
 | `sprotin` | Føroysk orðabók — heilt kasusparadigme, nummererte tydingar og bruksdøme | `sprotin.fo` | ja |
+
+### DDO-upphav: `-ddo-mottak`
+
+Den Danske Ordbog svarar 401 til alt som ikkje er ein nettlesar, so
+«Oprindelse» — det einaste stadet dansk etymologi finst — er utanfor
+rekkjevidd for eit program.
+
+Men verktøyet *er* ein lesar, so me snur det. I staden for at slaaupp
+gjeng ut paa netet, kjem sidone inn:
+
+```sh
+slaaupp -ddo-mottak :8123
+```
+
+Han skriv ut ein JS-snutt. Opna ordnet.dk i nettlesaren, lim snutten inn
+i konsollen, og han hentar sidone med lesaren sine eigne kakor — same
+upphav, so dei fylgja med av seg sjølve — og sender deim til mottaket,
+som legg deim i `~/.cache/slaaupp/ddo/`.
+
+Ingi kake gjeng ut or lesaren, og ingen ting gjeng gjenom ein tridje part.
+
+ordnet.dk byrjar aa svara 202 med ei bot-utfordring naar ein spør for
+tett. Baade snutten og mottaket kjenner det att og nektar aa lagra ei
+side utan «Oprindelse» — ein tom buffer er betre enn ein gal.
 | `wiktionary` | nordiske og germanske maal | `en.wiktionary.org` | ja |
 
 Aasen stend fyrst av di han er domar. Ordbanken kodar statsnynorsk — han er
