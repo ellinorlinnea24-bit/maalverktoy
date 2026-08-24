@@ -591,6 +591,57 @@
   }
   .fane:focus-visible { outline: 2px solid var(--stempel); outline-offset: -2px; }
   .faneord { text-transform: none; letter-spacing: 0; font-style: italic; }
+
+  /* ---- ISLEX-fanone: éi sida per artikkel ----
+     Eit ord kann vera fleire ord. «bok» er tvo paa den islandske sida —
+     bók og ritning — og dei hava ingen ting med kvarandre aa gjera.
+     Stod dei under kvarandre, laut ein rulla gjenom det eine for aa
+     naa det andre, og det saag ut som éi lang lista. Éi sida per
+     artikkel, og fanone segjer kor mange det er. */
+  .upislex .faner { margin-left: 0; }
+  .upislex .fane {
+    border-bottom-color: transparent; margin-bottom: 0;
+    font-size: .74rem; letter-spacing: 0; text-transform: none;
+    font-style: italic; font-weight: 600; padding: .1rem .45rem;
+  }
+  .upislex .fane[aria-selected="true"] {
+    border-color: var(--strek); background: none; color: var(--stempel);
+  }
+  .isut { margin-left: .2rem; color: var(--blekk-lys); text-decoration: none; }
+
+  /* ---- skuffa med raateksti ---- */
+  .altopna {
+    position: absolute; top: .2rem; right: 2.6rem;
+    padding: .1rem .5rem; border: 1px solid var(--strek); border-radius: .2rem;
+    background: var(--ark); color: var(--blekk-lys);
+    font: inherit; font-size: .6rem; letter-spacing: .1em;
+    text-transform: uppercase; cursor: pointer;
+  }
+  .altopna:hover { color: var(--blekk); }
+  .altskuff {
+    position: fixed; inset: 0; z-index: 40;
+    display: flex; flex-direction: column;
+    background: var(--ark);
+  }
+  .altskuffhovud {
+    display: flex; align-items: baseline; gap: 1rem;
+    padding: .6rem 1rem; border-bottom: 3px double var(--strek);
+    font-size: .68rem; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--blekk-lys); font-weight: 700;
+  }
+  .altlat {
+    margin-left: auto; padding: .1rem .5rem;
+    border: 1px solid var(--strek); border-radius: .2rem;
+    background: none; color: var(--blekk-lys); font: inherit;
+    font-size: .6rem; letter-spacing: .1em; text-transform: uppercase;
+    cursor: pointer;
+  }
+  .altlat:hover { color: var(--blekk); }
+  .altskuffrom {
+    flex: 1; min-height: 0; overflow: auto; padding: .8rem 1rem 2rem;
+    column-width: 22rem; column-gap: 2rem;
+  }
+  .altskuffrom .kjelda { break-inside: avoid; margin-bottom: 1rem; }
   .dokkinnhald { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
   .dokk .doeme li {
     padding: .22rem 0 .22rem .55rem; font-size: .82rem; line-height: 1.4;
@@ -1182,22 +1233,7 @@
     // ISLEX er nykelen, ikkje ei tyding: det er det islandske ordet som
     // segjer at «bog» og «bok» er same ordet. Han stod berre som
     // yverskrift yver tavla; her stend han attmed ordet.
-    var knippe = kort.closest(".knippe");
-    var istit = knippe ? knippe.querySelector(".knippetittel .knippeord") : null;
-    var isl = up.querySelector(".upislex");
-    if (isl) {
-      if (istit) {
-        var adr = istit.getAttribute("href");
-        var ord = istit.textContent.trim();
-        isl.innerHTML =
-          '<span class="kjeldenamn">islex</span><span class="pil">→</span>' +
-          (adr ? '<a href="' + adr + '" rel="noreferrer"><span class="isord">' +
-                 ord + "</span> ↗</a>"
-               : '<span class="isord">' + ord + "</span>");
-      } else {
-        isl.innerHTML = "";
-      }
-    }
+    teiknIsfaner(up, kort.closest(".knippe"));
 
     // Upphavet: same ordet, same bolken — naar det finst der.
     var rom = document.querySelector(".upphavsrom");
@@ -1268,6 +1304,61 @@
       e.textContent = ut.join(" ");
       e.title = "samde: " + ut.length;
     });
+  }
+
+  // ---- éi sida per ISLEX-artikkel ----
+  //
+  // Eit ord kann vera fleire ord. «bok» er tvo paa den islandske sida —
+  // bók og ritning — og dei hava ingen ting med kvarandre aa gjera.
+  // Stod dei under kvarandre, laut ein rulla gjenom det eine for aa naa
+  // det andre, og det saag ut som éi lang lista. Fanone segjer kor
+  // mange ord det er, og kvar av deim fær si sida.
+  function alleKnippe() {
+    return [].slice.call(document.querySelectorAll(".knippe"));
+  }
+
+  function knippenamn(k) {
+    var o = k.querySelector(".knippetittel .knippeord");
+    return o ? o.textContent.trim() : "utan ankring";
+  }
+
+  function teiknIsfaner(up, knippe) {
+    var isl = up.querySelector(".upislex");
+    if (!isl) return;
+    var alle = alleKnippe();
+    if (!alle.length) { isl.innerHTML = ""; return; }
+    var no = alle.indexOf(knippe);
+    var h = '<span class="kjeldenamn">islex</span><span class="pil">→</span>' +
+            '<span class="faner" role="tablist">';
+    for (var i = 0; i < alle.length; i++) {
+      h += '<button class="fane" type="button" role="tab" data-sida="' + i +
+           '" aria-selected="' + (i === no) + '">' + knippenamn(alle[i]) + "</button>";
+    }
+    h += "</span>";
+    var lenkja = knippe ? knippe.querySelector(".knippetittel .knippeord") : null;
+    if (lenkja && lenkja.getAttribute("href")) {
+      h += '<a class="isut" href="' + lenkja.getAttribute("href") +
+           '" rel="noreferrer" title="sjaa artikkelen i ISLEX">↗</a>';
+    }
+    isl.innerHTML = h;
+  }
+
+  // visSida syner eitt knippe og gøymer dei hine.
+  function visSida(i) {
+    var alle = alleKnippe();
+    if (!alle.length) return;
+    i = Math.max(0, Math.min(alle.length - 1, i));
+    alle.forEach(function (k, j) { k.hidden = j !== i; });
+    // Ein bolk der alle knippi er gøymde skal ikkje standa att som ei
+    // tom eska med kantlina paa.
+    [].forEach.call(document.querySelectorAll(".klassebolk"), function (b) {
+      var synleg = [].some.call(b.querySelectorAll(".knippe"), function (k) {
+        return !k.hidden;
+      });
+      b.hidden = !synleg;
+    });
+    var kort = alle[i].querySelector(".kort");
+    if (kort) vis(kort);
   }
 
   // finnUpphav leitar upp rotkjeda til ordet.
@@ -1491,7 +1582,7 @@
     var kort = document.querySelector(".kort");
     if (toppsyn) { toppsyn.disconnect(); toppsyn = null; }
     samlaUdaterte();
-    if (kort) { vis(kort); return; }
+    if (kort) { visSida(0); return; }
     tidslinja = [];
     if (up) up.hidden = true;
     if (dokk) dokk.hidden = true;
@@ -1499,11 +1590,30 @@
   }
 
   document.addEventListener("click", function (e) {
-    var b = e.target.closest(".fane");
+    var sida = e.target.closest(".fane[data-sida]");
+    if (sida) { visSida(+sida.getAttribute("data-sida")); return; }
+
+    var b = e.target.closest(".fane[data-fane]");
     if (b) {
       valdFane = b.getAttribute("data-fane");
       var valt = document.querySelector(".kort.vald");
       if (valt) fyllDokk(valt);
+      return;
+    }
+
+    // Skuffa med raateksti fraa kvar kjelda.
+    if (e.target.closest(".altopna")) {
+      var skuff = document.querySelector(".altskuff");
+      var kjelda = document.querySelector(".alt");
+      if (skuff && kjelda) {
+        skuff.querySelector(".altskuffrom").innerHTML = kjelda.innerHTML;
+        skuff.hidden = false;
+      }
+      return;
+    }
+    if (e.target.closest(".altlat")) {
+      var s2 = document.querySelector(".altskuff");
+      if (s2) s2.hidden = true;
       return;
     }
     var f = e.target.closest(".dokkfald");
@@ -1667,6 +1777,11 @@
   // ingen straum som segjer fraa naar ho er klar.
   veljFyrste();
   window.addEventListener("resize", maalUppslag);
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    var s = document.querySelector(".altskuff");
+    if (s && !s.hidden) s.hidden = true;
+  });
 
   // Lange celler er klipte til tvo linor; eit klikk foldar dei ut.
   document.addEventListener("click", function (e) {

@@ -42,7 +42,19 @@
       <div class="dokkinnhald"></div>
     </section>
   </div>
+  <button class="altopna" type="button" title="alt kvar einaste kjelda gav, ubearbeidt">alt frå kvar kjelda</button>
 </aside>
+
+<!-- Skuffa. Ho dekkjer heile sida naar ho er open, av di det ho held er
+     raatekst fraa ti kjeldor — det er ikkje noko ein kikar paa i ei smal
+     spalta, det er noko ein granskar. -->
+<div class="altskuff" hidden>
+  <div class="altskuffhovud">
+    <span>alt frå kvar kjelda</span>
+    <button class="altlat" type="button">lat att ✕</button>
+  </div>
+  <div class="altskuffrom"></div>
+</div>
 {{end}}
 
 
@@ -279,8 +291,7 @@
 </section>
 {{end}}
 
-<details class="alt">
-  <summary>alt frå kvar kjelda</summary>
+<div class="alt" hidden>
   {{range .Svar}}
   <section class="kjelda">
     <h3>
@@ -304,5 +315,5 @@
     {{end}}
   </section>
   {{end}}
-</details>
+</div>
 {{end}}
