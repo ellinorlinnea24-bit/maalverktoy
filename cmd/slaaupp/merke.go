@@ -287,7 +287,13 @@ func sjolvljodparAv(u *Uppslag) Sjolvljodpar {
 		// Inkjekjønet hev inkje ubunde fleirtalsmerke i det heile
 		// («Hus/Hus»), og det tome romet er sjølve merket. Daa ber den
 		// bundne formi klassa: «Husi».
-		if s.Fleirtal == "" {
+		//
+		// Berre inkjekjønet. Hjaa hokjønet er eit tomt fleirtalsrom ikkje
+		// eit merke men eit hol i spalta — Aasen fører «Skrifti» og ikkje
+		// fleirtalet — og daa stod den bundne formi i den ubundne si
+		// plass: «-i, -i». Veit me ikkje kjønet, gjeng me som fyrr.
+		kj := normkjoen(u.Kjoen)
+		if s.Fleirtal == "" && (kj == "" || kj == "inkjekjøn") {
 			if e := endingAv(grunn, bf, endingarFleirBu); e != "" {
 				s.Fleirtal, s.FleirtalEnding = fyrsteSjolvljod(e), e
 			}

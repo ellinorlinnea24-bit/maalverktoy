@@ -127,8 +127,32 @@
   }
   /* Ordet ein søkjer paa er namnet paa uppslaget. Daa treng det ikkje
      staa tvo gonger, og merkeordet gjev plassen sin til glaset. */
-  .merket { display: flex; align-self: center; color: var(--raud); opacity: .65; }
-  .merket svg { width: 1.3rem; height: 1.3rem; display: block; }
+  .merket {
+    display: flex; align-self: center; opacity: .8;
+    color: var(--ordfarge, var(--raud));
+    transition: color .5s ease;
+  }
+  .merket svg { width: 1.45rem; height: 1.45rem; display: block; overflow: visible; }
+  /* Vridingi gjeng um midten av ringen, so ringen stend stille og berre
+     staven flyt paa plass. */
+  .glas {
+    transform-origin: 8.5px 8.5px;
+    transition: transform .55s cubic-bezier(.34, 1.4, .5, 1);
+  }
+  .tverr { opacity: 0; transition: opacity .35s ease .2s; }
+  /* Ned med tverrstrek: ♀ */
+  .merket[data-kjoen="hokjøn"] .glas { transform: rotate(45deg); }
+  .merket[data-kjoen="hokjøn"] .tverr { opacity: 1; }
+  /* Ned utan tverrstrek: ⚲ */
+  .merket[data-kjoen="inkjekjøn"] .glas { transform: rotate(45deg); }
+  /* Upp til høgre: ♂ */
+  .merket[data-kjoen="hankjøn"] .glas { transform: rotate(-90deg); }
+  /* Baae: ⚥ */
+  .merket[data-kjoen="samkjøn"] .glas { transform: rotate(45deg); }
+  .merket[data-kjoen="samkjøn"] .tverr { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) {
+    .glas, .tverr, .merket { transition: none; }
+  }
   form.leit { display: flex; gap: .8rem; align-items: baseline; flex: 1 1 20rem; flex-wrap: wrap; }
   /* Ordet er yverskrifti paa sida, ikkje eit felt ein fyller ut.
      Den Danske Ordbog set uppslagsordet størst av alt paa sida og i
@@ -500,14 +524,10 @@
   /* Merket stend paa søkjelina, til høgre for ordet: det er ordet sitt
      merke, og ordet stend i feltet. Det er ikkje ei yverskrift yver
      svaret. */
-  .upklassa {
-    display: flex; align-items: baseline; gap: .5rem; flex-wrap: wrap;
-    margin: 0 0 0 auto; align-self: center;
-    font-size: .78rem; letter-spacing: .1em;
-    text-transform: uppercase; color: var(--blekk-lys); font-weight: 700;
-  }
-  /* Slottane stend no etter ordet; her er det berre bobla att. */
-  .upklassa .ljodpar { display: none; }
+  /* Bobla er avlyst. Kjønet stend i glaset og mynsteret etter ordet;
+     ei tridje utgaava av det same var berre stoy. Lina stend att som
+     lager for skriptet. */
+  .upklassa { display: none; }
   .upklassa:empty { display: none; }
   /* Det islandske ordet er ikkje ei tyding men ein nykel: det er han
      som segjer at «bog» og «bok» er same ordet. Difor stend han her,
@@ -1309,10 +1329,20 @@
 <body>
 <main>
   <div class="hovud">
+    <!-- Glaset er kjønsteiknet, berre vridd.
+         ⚲ er ein ring med ein stav rett ned; glaset er den same ringen
+         med staven paa skakke. Naar ordet er funne, vrid han seg paa
+         plass og vert teiknet til det kjønet ordet hev: ned og med
+         tverrstrek er ♀, ned utan er ⚲, upp til høgre er ♂. Det er ikkje
+         eit pyntegrep — det er same figuren, og han segjer kva ordet er
+         naar han hev stogga. -->
     <span class="merket" title="slaaupp" aria-label="slaaupp">
       <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-        <circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
-        <line x1="12.6" y1="12.6" x2="18" y2="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        <g class="glas">
+          <circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          <line class="skaft" x1="12.6" y1="12.6" x2="18" y2="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          <line class="tverr" x1="13.3" y1="17.3" x2="17.3" y2="13.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </g>
       </svg>
     </span>
     <form class="leit" onsubmit="return false">
@@ -1515,6 +1545,19 @@
     }
     if (farge) rot.style.setProperty("--ordfarge", farge);
     else rot.style.removeProperty("--ordfarge");
+
+    // Glaset vrid seg paa plass og vert teiknet til kjønet.
+    var merket = document.querySelector(".merket");
+    if (merket) {
+      if (kjoen) merket.setAttribute("data-kjoen", kjoen);
+      else merket.removeAttribute("data-kjoen");
+      merket.title = kjoen || (klassa ? klassenamnFyre(klassa) : "slaaupp");
+    }
+  }
+
+  function klassenamnFyre(k) {
+    var i = k.indexOf(" · ");
+    return i > 0 ? k.slice(0, i) : k;
   }
 
   // Maalnamni i rotkjeda stod utskrivne: «Aasen · nynorsk · bokmål ·
@@ -1633,6 +1676,12 @@
   }
 
   // visSida syner eitt knippe og gøymer dei hine.
+  // sokjeord er det brukaren skreiv. Feltet vert skrivi um naar ein
+  // byter ISLEX-fane — det skal spegla kva ord ein ser paa — men valet
+  // av kort skal framleis gaa etter det ein *søkte* paa, elles dreg
+  // sida seg sjølv burt etter kvart som ein bles.
+  var sokjeord = "";
+
   function visSida(i) {
     var alle = alleKnippe();
     if (!alle.length) return;
@@ -1647,7 +1696,18 @@
       b.hidden = !synleg;
     });
     var kort = fyrsteKortet(alle[i]);
-    if (kort) vis(kort);
+    if (!kort) return;
+    vis(kort);
+    // Feltet speglar kva ord ein ser paa. Slær ein upp «bok» og gjeng
+    // til fana «ritning», er det «skrift» ein les um, og daa skal det
+    // ordet staa i feltet. Er det same ordet — tvo artiklar paa same
+    // lemmaet — rører me ingen ting.
+    var felt = document.querySelector('input[type=search]');
+    var lem = spaltelemma(kort);
+    if (felt && lem && felt.value.trim().toLowerCase() !== lem.toLowerCase()) {
+      felt.value = lem;
+      maalFeltet();
+    }
   }
 
   // fyrsteKortet vel kortet i den spalta som ber sjølve uppslagsordet.
@@ -1660,8 +1720,7 @@
   // og det hender, «tilfang» finst ikkje i alle bøkerne — tek me det
   // fyrste kortet som fyrr.
   function fyrsteKortet(knippe) {
-    var felt = document.querySelector('input[type=search]');
-    var ord = felt ? felt.value.trim().toLowerCase() : "";
+    var ord = sokjeord.toLowerCase();
     var kort = knippe.querySelectorAll(".kort");
     if (ord) {
       for (var i = 0; i < kort.length; i++) {
@@ -1927,6 +1986,8 @@
     var kort = document.querySelector(".kort");
     if (toppsyn) { toppsyn.disconnect(); toppsyn = null; }
     flyttStillingar();
+    var felt0 = document.querySelector('input[type=search]');
+    sokjeord = felt0 ? felt0.value.trim() : "";
     samlaUdaterte();
     if (kort) { visSida(0); return; }
     tidslinja = [];

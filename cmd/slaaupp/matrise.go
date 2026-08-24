@@ -322,6 +322,12 @@ type Matrise struct {
 	// seg fram som det.
 	Aaleine bool `json:"aaleine,omitempty"`
 
+	// Jamfor er maalet samanlikningi er ankra i. Merket og mynsteret
+	// skal lesast av *det* maalet: slær ein upp med landsmaalet som
+	// anker, er «bok» eit sterkt hokjønsord med -i og -er, endaa
+	// statsnynorsken skriv «boka».
+	Jamfor string `json:"jamfor,omitempty"`
+
 	// Knippe er det ordet tabellen handlar um. Han er tom naar ingen
 	// ISLEX-artikkel kjennest ved lemmaet — sjaa knippe.go.
 	Knippe *Knippe `json:"knippe,omitempty"`
@@ -515,6 +521,7 @@ func byggMatriser(ord, jamfor string, alle []Uppslag, knippen []Knippe) []Matris
 		if m.Knippe == nil || m.Knippe.Uankra {
 			m.Utelatne = siktSpaltor(&m, ord)
 		}
+		m.Jamfor = jamfor
 		merkFramande(&m, rader, ord, jamfor)
 		ut = append(ut, m)
 	}

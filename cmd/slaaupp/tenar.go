@@ -434,13 +434,17 @@ func ljodparAvMatrise(m Matrise, kjoen string) Sjolvljodpar {
 		}
 		return ""
 	}
-	var best Sjolvljodpar
+	// Jamføringsmaalet fyrst. Merket skal lesast av det maalet
+	// samanlikningi er ankra i, ikkje av den spalta som tilfeldigvis
+	// hev flest former: med landsmaalet som anker er «bok» eit sterkt
+	// hokjønsord — «boki, bøker» — endaa statsnynorsken skriv «boka».
+	var best, anker Sjolvljodpar
 	for i := range m.Kolonnor {
 		grunn := fyrst(ub, i)
 		if grunn == "" {
 			grunn = m.Kolonnor[i].Lemma
 		}
-		u := &Uppslag{Lemma: grunn, Former: map[slot][]string{}}
+		u := &Uppslag{Lemma: grunn, Kjoen: kjoen, Former: map[slot][]string{}}
 		for s, v := range map[slot]string{
 			eintUb: grunn, eintBu: fyrst(bu, i),
 			fleirUb: fyrst(fub, i), fleirBu: fyrst(fbu, i),
@@ -449,9 +453,32 @@ func ljodparAvMatrise(m Matrise, kjoen string) Sjolvljodpar {
 				u.Former[s] = []string{v}
 			}
 		}
-		if p := sjolvljodparAv(u); !p.Tom() && fyllnad(p) > fyllnad(best) {
+		p := sjolvljodparAv(u)
+		if p.Tom() {
+			continue
+		}
+		if m.Jamfor != "" && m.Kolonnor[i].Maal == m.Jamfor && anker.Tom() {
+			anker = p
+		}
+		if fyllnad(p) > fyllnad(best) {
 			best = p
 		}
+	}
+	// Ankerspalta hev ikkje alltid heile rekkja — Aasen fører «Boki» men
+	// ikkje fleirtalet. Daa fyller me ut av Aasens eige bord (§169) for
+	// det kjønet, og *ikkje* av ei anna spalta: ei ending fraa
+	// statsnynorsken i landsmaalslina er ikkje landsmaal.
+	if !anker.Tom() {
+		if anker.FleirtalEnding == "" || anker.EintalEnding == "" {
+			norm := normLjodpar(kjoen, normlemma(m))
+			if anker.EintalEnding == "" {
+				anker.Eintal, anker.EintalEnding = norm.Eintal, norm.EintalEnding
+			}
+			if anker.FleirtalEnding == "" {
+				anker.Fleirtal, anker.FleirtalEnding = norm.Fleirtal, norm.FleirtalEnding
+			}
+		}
+		return anker
 	}
 	if !best.Tom() {
 		return best
