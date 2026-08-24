@@ -542,9 +542,17 @@
   }
   .upkval {
     display: inline-block; margin-right: .45em; padding: 0 .35em;
+    max-width: 24rem; overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; vertical-align: -.12em;
     background: color-mix(in srgb, var(--kl, var(--stempel)) 16%, transparent);
-    border-radius: .2em; font-size: .74rem; vertical-align: .1em;
+    border-radius: .2em; font-size: .74rem;
     color: color-mix(in srgb, var(--kl, var(--stempel)) 80%, var(--blekk));
+  }
+  /* Bruksnota er ikkje ei innskrenking; ho segjer korleis ordet vert
+     nytta. Same forma, tynnare farge. */
+  .upkval.bruk {
+    background: none; border: 1px dashed color-mix(in srgb, var(--kl, var(--stempel)) 40%, transparent);
+    color: var(--blekk-lys);
   }
   /* Kvar teksti kjem fraa skal alltid staa. Ei tyding utan bok er
      ikkje eit uppslag, det er ein paastand. */
@@ -571,23 +579,46 @@
   .upphavsrom .rotkjeda {
     display: block; margin: 0; counter-reset: steg;
   }
+  /* Kvart lekk er eit kort som ligg yver det fyre — eldst nedst i
+     bunken, yngst yverst. Skuggen er det som gjer at ein ser at det er
+     lag og ikkje ei lista: kortet kastar skugge ned og til høgre, og
+     daa les auga rekkja utan at nokon lyt segja henne. */
   .upphavsrom .lekk, .upphavsrom .rot {
-    position: relative; padding: .12rem 0 .12rem 0;
+    position: relative; z-index: 0;
+    padding: .22rem .45rem .24rem .5rem;
+    background: color-mix(in srgb, var(--blekk) 4%, var(--ark));
+    border: 1px solid var(--ramme); border-radius: .22rem;
+    box-shadow: 1px 2px 0 -1px color-mix(in srgb, var(--blekk) 18%, transparent);
     counter-increment: steg;
-    margin-left: calc((counter(steg) - 1) * 0rem);
+  }
+  .upphavsrom .rotkjeda > div + div { margin-top: .28rem; }
+  /* Roti er enden paa kjeda og ber ordet me kom av. Ho stend fram. */
+  .upphavsrom .rot {
+    background: var(--ark);
+    border-color: color-mix(in srgb, var(--ordfarge, var(--stempel)) 45%, var(--ramme));
+    box-shadow: 2px 3px 0 -1px color-mix(in srgb, var(--blekk) 22%, transparent);
   }
   /* counter() gjeng ikkje i calc(), so innrykket vert sett med
      nth-of-type. Fem steg er meir enn nokor kjeda me hev sett. */
-  .upphavsrom .rotkjeda > div:nth-of-type(2) { margin-left: .8rem; }
-  .upphavsrom .rotkjeda > div:nth-of-type(3) { margin-left: 1.6rem; }
-  .upphavsrom .rotkjeda > div:nth-of-type(4) { margin-left: 2.4rem; }
-  .upphavsrom .rotkjeda > div:nth-of-type(n+5) { margin-left: 3.2rem; }
+  .upphavsrom .rotkjeda > div:nth-of-type(2) { margin-left: .7rem; z-index: 1; }
+  .upphavsrom .rotkjeda > div:nth-of-type(3) { margin-left: 1.4rem; z-index: 2; }
+  .upphavsrom .rotkjeda > div:nth-of-type(4) { margin-left: 2.1rem; z-index: 3; }
+  .upphavsrom .rotkjeda > div:nth-of-type(n+5) { margin-left: 2.8rem; z-index: 4; }
   /* Pili gjeng no i margen, som ei hakelina, i staden for aa staa
      millom ordi og verta att aaleine paa ei lina. */
   .upphavsrom .kjedepil { display: none; }
   .upphavsrom .rotkjeda > div + div::before {
-    content: "\21B3"; position: absolute; left: -.75rem; top: .1rem;
-    color: var(--blekk-svakt); font-size: .8rem; line-height: 1.4;
+    content: "\21B3"; position: absolute; left: -.72rem; top: .16rem;
+    color: var(--blekk-svakt); font-size: .78rem; line-height: 1.4;
+  }
+  /* Ordet i kvart lag lenkjer til Wiktionary. Dei gamle formerne stend
+     ingen annan stad me kann naa. */
+  .upphavsrom .eldreord a, .upphavsrom .rotord a {
+    color: inherit; text-decoration: none;
+    border-bottom: 1px dotted var(--blekk-svakt);
+  }
+  .upphavsrom .eldreord a:hover, .upphavsrom .rotord a:hover {
+    border-bottom-color: var(--stempel); color: var(--stempel);
   }
   /* Eitt steg er éi lina: maalet fyrst, so ordet. Stod dei under
      kvarandre, tok tri steg seks liner, og eska rakk ikkje til. */
@@ -698,8 +729,14 @@
      artikkel, og fanone segjer kor mange det er. */
   /* ISLEX-fanone er same slaget, men dei stend paa ei lina av seg
      sjølv og lyt difor ha ei botnlina aa liggja paa. */
+  /* Klassa og ISLEX-fanone stend paa same lina — skriptet flyt merket
+     inn i fanelina. Ein float dugar ikkje: fanelina er ei flex-eska, og
+     flex-eskor renn ikkje rundt flytande ting. */
+  .upislex .upklassa { margin: 0 .7rem 0 0; padding-bottom: .22rem; }
+  /* Lina brotnar heller enn ho klypper. Mynsteret er det verktøyet
+     finst for; det skal ikkje falla ut or biletet for aa spara ei lina. */
   .upislex {
-    align-items: flex-end; gap: .35rem;
+    align-items: flex-end; gap: .35rem; flex-wrap: wrap;
     border-bottom: 1px solid var(--strek); padding-bottom: 0;
   }
   .upislex .kjeldenamn, .upislex .pil { padding-bottom: .26rem; }
@@ -1294,12 +1331,22 @@
     var lapptekst = kort.querySelector(".lapptekst");
     var p = up.querySelector(".uptyding");
     p.innerHTML = "";
+    // Lappane stend fyrst, inline med tydingi. Stod dei paa kvar si
+    // lina, aat dei tvo av dei fem linone eska hev, og daa vart det
+    // ikkje rom til bruksdømi — som er det ein er ute etter.
     var kval = kort.querySelector(".kvalband");
     if (kval) {
       var kv = document.createElement("span");
       kv.className = "upkval";
       kv.textContent = kval.textContent.trim();
       p.appendChild(kv);
+    }
+    var kr = kort.querySelector(".kropp");
+    if (kr && kr.textContent.trim()) {
+      var b = document.createElement("span");
+      b.className = "upkval bruk";
+      b.textContent = kr.textContent.trim();
+      p.appendChild(b);
     }
     if (lapptekst) {
       var reint = lapptekst.cloneNode(true);
@@ -1308,14 +1355,7 @@
       });
       p.appendChild(document.createTextNode(reint.textContent.trim()));
     }
-    var kr = kort.querySelector(".kropp");
-    if (kr && kr.textContent.trim()) {
-      var b = document.createElement("span");
-      b.className = "upkval";
-      b.style.marginLeft = ".5em"; b.style.marginRight = "0";
-      b.textContent = kr.textContent.trim();
-      p.appendChild(b);
-    }
+
 
     up.querySelector(".upkjelda").innerHTML = kvarFraa(kort);
 
@@ -1399,6 +1439,33 @@
     "Wiktionary": "wikt"
   };
 
+  // Dei gamle formerne stend ingen annan stad ein kann naa deim.
+  // Wiktionary hev dei fleste, men dei tilbakeskapte — dei med stjerna
+  // framfyre — bur under «Reconstruction:» med maalnamnet i vegen, og
+  // det namnet veit me ikkje sikkert. Difor gjeng stjerneformerne til
+  // søket og dei hine beint paa uppslaget: ei lenkja som *kann* bomma
+  // er verre enn ei som spyr.
+  function lenkjaOrd(steg) {
+    var o = steg.querySelector(".rotord, .eldreord");
+    if (!o || o.querySelector("a")) return;
+    var ord = o.textContent.trim();
+    if (!ord) return;
+    var reint = ord.replace(/^\*+/, "").trim();
+    if (!reint) return;
+    var adr = ord.charAt(0) === "*"
+      ? "https://en.wiktionary.org/w/index.php?search=" + encodeURIComponent(reint)
+      : "https://en.wiktionary.org/wiki/" + encodeURIComponent(reint);
+    var a = document.createElement("a");
+    a.href = adr;
+    a.rel = "noreferrer";
+    a.title = ord.charAt(0) === "*"
+      ? "leita etter den tilbakeskapte formi paa Wiktionary"
+      : "sjaa " + reint + " paa Wiktionary";
+    a.textContent = ord;
+    o.textContent = "";
+    o.appendChild(a);
+  }
+
   function stuttMaal(rot) {
     // Kjønet og glosa fylgjer ordet som title i staden for aa taka ei
     // lina for seg sjølv.
@@ -1411,6 +1478,7 @@
       // kva ordet er, so kven som seier det.
       var k = steg.querySelector(".rotkjeldor");
       if (k) steg.appendChild(k);
+      lenkjaOrd(steg);
     });
     [].forEach.call(rot.querySelectorAll(".rotkjeldor"), function (e) {
       var ut = e.textContent.split("·").map(function (t) {
@@ -1457,6 +1525,11 @@
            '" rel="noreferrer" title="sjaa artikkelen i ISLEX">↗</a>';
     }
     isl.innerHTML = h;
+    // Merket høyrer heime her og ikkje paa ei lina for seg. Det lyt
+    // flyttast etter at lina er skrivi, elles vert det viska ut med
+    // henne.
+    var kl = up.querySelector(".upklassa");
+    if (kl) isl.insertBefore(kl, isl.firstChild);
   }
 
   // visSida syner eitt knippe og gøymer dei hine.
