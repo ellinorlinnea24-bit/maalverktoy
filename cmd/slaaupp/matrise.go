@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"net/url"
 	"sort"
 	"strings"
@@ -1571,8 +1572,27 @@ type Nettrad struct {
 	Lapp string `json:"lapp,omitempty"`
 	// Usamstilt segjer at ingen hev sagt kva desse tydingarne svarar
 	// til. Daa stend dei berre side um side, og radi lyg ikkje.
-	Usamstilt bool         `json:"usamstilt,omitempty"`
-	Ruter     [][]Nettkort `json:"ruter"`
+	Usamstilt bool             `json:"usamstilt,omitempty"`
+	Ruter     [][]Nettartikkel `json:"ruter"`
+}
+
+// Nettartikkel er éin artikkel i éi ordbok — det ordboki sjølv reknar
+// som eitt ord.
+//
+// Han lyt vera synleg, av di det er han som gjer at nummeri byrjar um
+// att. Norsk Ordbok hev tvo «bok»-ord, og daa gjeng rekkja 1…9 og so 1
+// att. Utan artikkelen ser det ut som ein feil; med honom ser ein at
+// det er tvo ord, og at tydingane hans ikkje kann jamførast med
+// tydingane i det hine.
+type Nettartikkel struct {
+	// Merke er «I», «II» … Han er tom naar ordboki berre hev éin
+	// artikkel: daa byrjar ingen ting um att, og eit tal aa telja med
+	// er berre stoy.
+	Merke string     `json:"merke,omitempty"`
+	Kort  []Nettkort `json:"kort"`
+
+	// kjelde er homografnummeret artikkelen hev i ordboki si.
+	kjelde int
 }
 
 // Nettkort er ei einskild tyding slik ho stend i ruta: fyrst berre
@@ -1585,18 +1605,16 @@ type Nettkort struct {
 	// stutt tyding og ei avstytt.
 	Lapp  string `json:"lapp"`
 	Klipt bool   `json:"klipt,omitempty"`
-	// Nyartikkel segjer at kortet kjem or ein annan artikkel enn det
-	// fyre. Norsk Ordbok hev tvo «bok»-artiklar, og daa byrjar
-	// nummereringi um att paa 1. Utan eit skil ser rekkja «… 9, 1, 2»
-	// ut som ein feil; med eit skil ser ein at det er tvo ord.
-	Nyartikkel bool `json:"nyartikkel,omitempty"`
 
-	Merke  []string `json:"merke,omitempty"`
-	Tekst  string   `json:"tekst"`
-	Jamfor string   `json:"jamfor,omitempty"`
-	Doeme  []string `json:"doeme,omitempty"`
-	Sitat  []Sitat  `json:"sitat,omitempty"`
-	Uankra bool     `json:"uankra,omitempty"`
+	Merke []string `json:"merke,omitempty"`
+	// Kvalifikator er innskrenkingi i full setning. Ho stend som eit
+	// band yver kortet, ikkje inni tydingi.
+	Kvalifikator []string `json:"kvalifikator,omitempty"`
+	Tekst        string   `json:"tekst"`
+	Jamfor       string   `json:"jamfor,omitempty"`
+	Doeme        []string `json:"doeme,omitempty"`
+	Sitat        []Sitat  `json:"sitat,omitempty"`
+	Uankra       bool     `json:"uankra,omitempty"`
 
 	// homograf er artikkelnummeret. Han er berre til aa finna skili
 	// med, og skal ikkje ut i visingi.
@@ -1612,6 +1630,12 @@ func (m Matrise) Tydingsnett() *Tydingsnett {
 	}
 	var orden []string
 	sett := map[string]*kjeldespalte{}
+	// ISLEX gjev eitt uppslag per artikkel *og maal* — seks maal gjev
+	// same islandske tydingslista seks gonger. I spalta, som er ordna
+	// etter kjelda og ikkje etter maal, vart dei liggjande etter
+	// kvarandre: ker, bíll, ílát, flík, ker, bíll, ílát, flík …
+	// Same tyding i same artikkel i same boki er same tydingi.
+	sedd := map[[3]string]bool{}
 
 	for _, k := range m.Kolonnor {
 		for _, t := range k.Tydingar {
@@ -1644,12 +1668,18 @@ func (m Matrise) Tydingsnett() *Tydingsnett {
 				sett[kjelda] = s
 				orden = append(orden, kjelda)
 			}
+			nykel := [3]string{kjelda, fmt.Sprint(t.Homograf), strings.ToLower(strings.TrimSpace(t.Tekst))}
+			if sedd[nykel] {
+				continue
+			}
+			sedd[nykel] = true
 			lapp, klipt := tydingslapp(t)
-			ny := len(s.kort) > 0 && s.kort[len(s.kort)-1].homograf != t.Homograf
 			s.kort = append(s.kort, Nettkort{
-				Nr: t.Nr, Lapp: lapp, Klipt: klipt, Nyartikkel: ny,
-				homograf: t.Homograf,
-				Merke:    t.Merke, Tekst: t.Tekst, Jamfor: t.Jamfor,
+				Nr: t.Nr, Lapp: lapp, Klipt: klipt,
+				homograf:     t.Homograf,
+				Merke:        t.Merke,
+				Kvalifikator: t.Kvalifikator,
+				Tekst:        t.Tekst, Jamfor: t.Jamfor,
 				Doeme: t.Doeme, Sitat: t.Sitat, Uankra: t.Uankra,
 			})
 		}
@@ -1666,7 +1696,7 @@ func (m Matrise) Tydingsnett() *Tydingsnett {
 	for _, namn := range orden {
 		s := sett[namn]
 		n.Spaltor = append(n.Spaltor, s.sp)
-		rad.Ruter = append(rad.Ruter, s.kort)
+		rad.Ruter = append(rad.Ruter, deilArtiklar(s.kort))
 	}
 	// Her kjem samstillingi inn naar redaksjonen hev gjort henne: dei
 	// plasserte radene fyrst, og so denne med det som stend att.
@@ -1696,6 +1726,42 @@ func nettlenkje(kjelda, maal, lemma string) string {
 		return "https://islex.is/" + undersida + "?ord=" + url.QueryEscape(lemma)
 	}
 	return kjeldeLenkje(kjelda, lemma)
+}
+
+// deilArtiklar deler korti i ruta etter kva artikkel dei kom or.
+func deilArtiklar(kort []Nettkort) []Nettartikkel {
+	var ut []Nettartikkel
+	for _, k := range kort {
+		if n := len(ut); n > 0 && ut[n-1].kjelde == k.homograf {
+			ut[n-1].Kort = append(ut[n-1].Kort, k)
+			continue
+		}
+		ut = append(ut, Nettartikkel{kjelde: k.homograf, Kort: []Nettkort{k}})
+	}
+	// Éin artikkel treng ikkje eit tal: ingen ting byrjar um att.
+	if len(ut) < 2 {
+		return ut
+	}
+	for i := range ut {
+		ut[i].Merke = romartal(i + 1)
+	}
+	return ut
+}
+
+// romartal skriv 1…12 som I…XII. Ei ordbok med fleire enn tolv artiklar
+// paa same ordet finst ikkje.
+func romartal(n int) string {
+	tal := []struct {
+		v int
+		t string
+	}{{10, "X"}, {9, "IX"}, {5, "V"}, {4, "IV"}, {1, "I"}}
+	ut := ""
+	for _, p := range tal {
+		for n >= p.v {
+			ut, n = ut+p.t, n-p.v
+		}
+	}
+	return ut
 }
 
 // lappmaks er kor langt eit klipt lappord fær vera. Kort nok til at ti

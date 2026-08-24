@@ -124,8 +124,8 @@
   {{if .Aaleine}}<p class="aaleine">berre éi kjelda kjenner ordet her — dette er ei ordgrein, ikkje ei jamføring</p>{{end}}
 
   {{with .Tydingsnett}}
-  <div class="ramma nettramma">
-    <table class="tabell tydingsnett">
+  <div class="nettramma">
+    <table class="tydingsnett">
       <thead>
         <tr>
           {{range .Spaltor}}
@@ -142,14 +142,20 @@
           {{range .Ruter}}
           <td>
             {{range .}}
-            <div class="kort{{if .Uankra}} uankra{{end}}{{if .Nyartikkel}} nyartikkel{{end}}">
-              <button class="lapp" type="button">{{if .Nr}}<span class="knr">{{.Nr}}</span>{{end}}{{range .Merke}}<span class="bmerke">{{.}}</span>{{end}}{{.Lapp}}{{if .Klipt}}<span class="klipt">…</span>{{end}}</button>
-              <div class="heilt" hidden>
-                <p class="ktekst">{{.Tekst}}{{if .Jamfor}} <span class="bjamfor">{{.Jamfor}}</span>{{end}}</p>
-                {{range .Doeme}}<p class="bdoeme">{{.}}</p>{{end}}
-                {{range .Sitat}}<p class="bsitat">«{{.Tekst}}»{{if or .Forfattar .Verk}} <span class="bkjelde">{{.Forfattar}}{{if and .Forfattar .Verk}}, {{end}}<cite>{{.Verk}}</cite>{{if .Aar}} · {{.Aar}}{{end}}</span>{{end}}</p>{{end}}
-                {{if .Uankra}}<p class="bmerknad">tydingi er ikkje festad til nokon artikkel — ho høyrer til lemmaet</p>{{end}}
+            <div class="artikkel{{if .Merke}} fleire{{end}}">
+              {{with .Merke}}<span class="romartal" title="ordboki hev fleire artiklar paa dette ordet — nummeri byrjar um att i kvar">{{.}}</span>{{end}}
+              {{range .Kort}}
+              <div class="kort{{if .Uankra}} uankra{{end}}">
+                {{with .Kvalifikator}}<p class="kvalband">{{joina .}}</p>{{end}}
+                <button class="lapp" type="button">{{if .Nr}}<span class="knr">{{.Nr}}</span>{{end}}{{range .Merke}}<span class="fagmerke">{{.}}</span>{{end}}{{.Lapp}}{{if .Klipt}}<span class="klipt">…</span>{{end}}</button>
+                <div class="heilt" hidden>
+                  <p class="ktekst">{{.Tekst}}{{if .Jamfor}} <span class="bjamfor">{{.Jamfor}}</span>{{end}}</p>
+                  {{range .Doeme}}<p class="bdoeme">{{.}}</p>{{end}}
+                  {{range .Sitat}}<p class="bsitat" title="{{.Forfattar}}{{if and .Forfattar .Verk}}, {{end}}{{.Verk}}{{if .Aar}} · {{.Aar}}{{end}}">«{{.Tekst}}»</p>{{end}}
+                  {{if .Uankra}}<p class="bmerknad">tydingi er ikkje festad til nokon artikkel — ho høyrer til lemmaet</p>{{end}}
+                </div>
               </div>
+              {{end}}
             </div>
             {{end}}
           </td>
@@ -159,17 +165,17 @@
       </tbody>
     </table>
   </div>
-  <p class="nettmerknad">Lappane er dei fyrste ordi i tydingi, klipte der det stend <span class="klipt">…</span> — dei er ikkje samandrag, og ingen hev skrive deim. Radi er <b>usamstilt</b>: ordbøkerne stend jamsides av di dei handlar um same ordet, ikkje av di nokon hev sagt kva tyding som svarar til kva. Nummeri er kvar ordbok sine eigne og tyda ingen ting paa tvers. Klikk ein lapp for heile teksti.</p>
   {{end}}
 
     {{with .}}
     {{if .Boygningsradar}}
     <div class="boygning">
+      <p class="lagtittel">bøygning<span class="lagmerknad">tydingane yver treng ikkje fylgja same mynsteret</span></p>
       <div class="ramma">
         <table class="tabell">
           <thead>
             <tr>
-              <th class="hjørne">bøygning</th>
+              <th class="hjørne"></th>
               {{range .Kolonnor}}
               <th scope="col"{{if .Framand}} class="framand" title="anna rot enn jamføringsmaalet — ikkje sikkert same ordet{{if .Rot}}: {{.Rot}}{{end}}"{{end}}>
                 <span class="maal">{{if .Vis}}{{.Vis}}{{else}}{{.Maal}}{{end}}{{if .Framand}} ✳{{end}}</span>

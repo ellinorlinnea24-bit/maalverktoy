@@ -23,6 +23,11 @@
     --blekk-lys:  #6e6656;
     --blekk-svakt:#9c9482;
     --strek:      #bdb6a4;
+    /* --ramme er hairlina inne i eit kort, --kant er lina millom tvo
+       bolkar. Baae stod i bruk utan aa vera skrivne — daa fell dei
+       attende paa skriftfargen, og hairlinone vart svarte. */
+    --ramme:      #cfc9b8;
+    --kant:       #bdb6a4;
     --stempel:    #23405e;
     --raud:       #8a3324;
     --kl-namnord:     #23405e;
@@ -39,7 +44,7 @@
     :root {
       --ark: #15140f; --ark-djup: #100f0b; --rute: #1c1a15;
       --blekk: #ddd6c5; --blekk-lys: #918972; --blekk-svakt: #6a6455;
-      --strek: #35312a; --stempel: #7ea4c9; --raud: #c9705c;
+      --strek: #35312a; --ramme: #302c25; --kant: #3d382f; --stempel: #7ea4c9; --raud: #c9705c;
       --kl-namnord: #7ea4c9; --kl-gjerningord: #c9705c;
       --kl-kjenneord: #8fae72; --kl-ukjend: #918972;
       --kj-han: #7ea4c9; --kj-ho: #c9705c; --kj-inkje: #8fae72; --kj-sam: #a596c4;
@@ -51,7 +56,7 @@
   :root[data-theme="dark"] {
     --ark: #15140f; --ark-djup: #100f0b; --rute: #1c1a15;
     --blekk: #ddd6c5; --blekk-lys: #918972; --blekk-svakt: #6a6455;
-    --strek: #35312a; --stempel: #7ea4c9; --raud: #c9705c;
+    --strek: #35312a; --ramme: #302c25; --kant: #3d382f; --stempel: #7ea4c9; --raud: #c9705c;
       --kl-namnord: #7ea4c9; --kl-gjerningord: #c9705c;
       --kl-kjenneord: #8fae72; --kl-ukjend: #918972;
     --kj-han: #7ea4c9; --kj-ho: #c9705c; --kj-inkje: #8fae72; --kj-sam: #a596c4;
@@ -60,7 +65,7 @@
   :root[data-theme="light"] {
     --ark: #e4e0d5; --ark-djup: #dad5c7; --rute: #ebe8df;
     --blekk: #2a2621; --blekk-lys: #6e6656; --blekk-svakt: #9c9482;
-    --strek: #bdb6a4; --stempel: #23405e; --raud: #8a3324;
+    --strek: #bdb6a4; --ramme: #cfc9b8; --kant: #bdb6a4; --stempel: #23405e; --raud: #8a3324;
     --kl-namnord: #23405e; --kl-gjerningord: #8a3324;
     --kl-kjenneord: #3d5c2a; --kl-ukjend: #6e6656;
     --kj-han: #23405e; --kj-ho: #8a3324; --kj-inkje: #3d5c2a; --kj-sam: #5a4a76;
@@ -267,7 +272,6 @@
   /* Baae spaltone skal byrja i same høgdi. Tittelen «bøygning» stend inne
      i tabellhyrna, so tabellen fær ingi yverskrift yver seg aa skuvast
      ned av — daa lyt marginarne vera null paa baae sidor. */
-  .klasserad > .boygning { margin: 0; }
   /* Tabellhovudet er tvo liner høgt — maalnamnet yver lemmaet — og
      endar i ein strek. Tittelen i brukspalta er éi lina. Skal dei tvo
      spaltone lesast som ei rad, lyt titlane sitja paa same grunnline,
@@ -283,20 +287,29 @@
   .kjeldelenkje .ut { opacity: .45; font-size: .8em; }
 
   /* ---- tydingsnettet ----
-     Ei spalta per ordbok, vassrett. Kvar rute held lappane til den eine
-     ordboki, stabla. Radi er usamstilt til nokon hev sagt kva som svarar
-     til kva, og daa er det ingi rad-line: spaltone stend jamsides utan
-     aa paastanda noko. Difor ligg strekane loddrett her og ikkje
-     vassrett — det er *spaltone* som er sagde, ikkje radene. */
-  .nettramma { margin-top: .55rem; }
-  .tydingsnett { table-layout: fixed; }
+     Ei spalta per ordbok, vassrett. Radi er usamstilt til nokon hev
+     sagt kva som svarar til kva, og daa er det ingi rad-line: det er
+     *spaltone* som er sagde, ikkje radene. Difor ligg strekane
+     loddrett her og ikkje vassrett.
+
+     Nettet hev si eigi rulleflata med hovudet festa. Bokheiti lyt vera
+     synlege heile vegen ned — utan deim veit ein ikkje kva ein les. */
+  .nettramma {
+    margin-top: .55rem; border: 1px solid var(--kant);
+    max-height: min(78vh, 56rem); overflow: auto; overscroll-behavior: contain;
+  }
+  .tydingsnett { width: 100%; border-collapse: separate; border-spacing: 0; }
   .tydingsnett th, .tydingsnett td {
-    vertical-align: top; width: 11rem; padding: .3rem .4rem;
-    border-left: 1px solid var(--ramme); border-bottom: 0;
+    vertical-align: top; text-align: left;
+    min-width: 12rem; padding: .4rem .45rem;
+    border-left: 1px solid var(--ramme);
   }
   .tydingsnett th:first-child, .tydingsnett td:first-child { border-left: 0; }
-  .tydingsnett thead th { border-bottom: 1px solid var(--blekk-lys); }
-  .tydingsnett tbody tr.usamstilt td { background: none; }
+  .tydingsnett thead th {
+    position: sticky; top: 0; z-index: 2;
+    background: var(--ark); border-bottom: 1px solid var(--blekk-lys);
+    white-space: nowrap; vertical-align: bottom;
+  }
   .nmerke {
     display: inline-block; padding: .02rem .3rem;
     border: 1px solid var(--strek); border-radius: .25em;
@@ -308,43 +321,95 @@
   .nmerke[data-maal="Aasen"], .nmerke[data-maal="nynorsk"],
   .nmerke[data-maal="islandsk"], .nmerke[data-maal="føroysk"],
   .nmerke[data-maal="norrønt"] { border-color: var(--stempel); color: var(--stempel); }
+  .nmerke a { color: inherit; text-decoration: none; }
+  .nmerke a:hover { text-decoration: underline; }
   .nlemma {
     display: block; margin-top: .12rem; font-size: .7rem;
-    letter-spacing: 0; text-transform: none; opacity: .75;
+    letter-spacing: 0; text-transform: none; opacity: .75; font-weight: 400;
   }
 
-  .kort { margin-bottom: .22rem; }
-  /* Skilet millom tvo artiklar i same ordboki. Norsk Ordbok hev tvo
-     «bok»-ord, og nummereringi byrjar um att; utan skilet ser det ut
-     som ein feil i staden for tvo ord. */
-  .kort.nyartikkel { margin-top: .4rem; padding-top: .34rem; border-top: 1px dashed var(--strek); }
+  /* Ein artikkel er det ordboki sjølv reknar som eitt ord. Han lyt vera
+     synleg av di det er han som gjer at nummeri byrjar um att. */
+  .artikkel { display: flex; flex-direction: column; gap: .26rem; }
+  .artikkel + .artikkel { margin-top: .5rem; }
+  .artikkel.fleire {
+    padding: .3rem 0 .3rem .55rem;
+    border-left: 2px solid color-mix(in srgb, var(--kl, var(--stempel)) 45%, transparent);
+  }
+  .romartal {
+    align-self: flex-start; font-variant-numeric: tabular-nums;
+    font-size: .6rem; letter-spacing: .14em; font-weight: 700;
+    color: var(--kl, var(--stempel)); cursor: help;
+  }
+
+  .kort {
+    border: 1px solid var(--ramme); border-radius: .2rem;
+    background: color-mix(in srgb, var(--blekk) 2.5%, transparent);
+    overflow: hidden;
+  }
+  /* Kvalifikatoren er ikkje ein del av tydingi; han segjer naar ho
+     gjeld. Difor stend han som eit band yver kortet og ikkje som
+     fyrste ordi i teksti — der vilde han sjaa ut som tydingi sjølv. */
+  .kvalband {
+    margin: 0; padding: .14rem .4rem;
+    background: color-mix(in srgb, var(--kl, var(--stempel)) 14%, transparent);
+    border-bottom: 1px solid color-mix(in srgb, var(--kl, var(--stempel)) 28%, transparent);
+    font-size: .62rem; line-height: 1.3; letter-spacing: .02em;
+    color: color-mix(in srgb, var(--kl, var(--stempel)) 78%, var(--blekk));
+  }
   .lapp {
     display: block; width: 100%; text-align: left;
-    padding: .18rem .3rem; border: 0; border-left: 2px solid var(--ramme);
-    background: none; font: inherit; font-size: .74rem; line-height: 1.25;
+    padding: .28rem .4rem; border: 0; background: none;
+    font: inherit; font-size: .74rem; line-height: 1.3;
     color: inherit; cursor: pointer;
   }
-  .lapp:hover { background: color-mix(in srgb, var(--strek) 22%, transparent); }
-  .lapp:focus-visible { outline: 2px solid var(--stempel); outline-offset: 1px; }
-  .kort.open > .lapp { border-left-color: var(--stempel); font-weight: 600; }
-  .kort.uankra > .lapp { border-left-style: dotted; }
+  .lapp:hover { background: color-mix(in srgb, var(--strek) 26%, transparent); }
+  .lapp:focus-visible { outline: 2px solid var(--stempel); outline-offset: -2px; }
+  .kort.open { border-color: var(--stempel); }
+  .kort.open > .lapp { font-weight: 600; }
+  .kort.uankra { border-style: dashed; }
   .knr {
-    margin-right: .3em; font-variant-numeric: tabular-nums;
+    margin-right: .35em; font-variant-numeric: tabular-nums;
     font-size: .68rem; font-weight: 600; color: var(--blekk-lys);
+  }
+  /* Fagmerket er ei stengd lista — «anatomi», «typografi». Det er ikkje
+     ei innskrenking i ord, og fær difor ein lapp og ikkje eit band. */
+  .fagmerke {
+    display: inline-block; margin-right: .3em; padding: 0 .3em;
+    border: 1px solid var(--strek); border-radius: .8em;
+    font-size: .58rem; letter-spacing: .05em; text-transform: uppercase;
+    color: var(--blekk-lys); vertical-align: .08em;
   }
   /* Prikken segjer at teksti er kutta. Ei stutt tyding og ei avstytt
      ser elles like ut, og det er tvo ulike ting. */
   .klipt { color: var(--stempel); }
   .heilt {
-    padding: .2rem .3rem .3rem .5rem; margin-left: .1rem;
-    border-left: 2px solid var(--stempel);
-    font-size: .75rem; line-height: 1.3;
+    padding: .3rem .45rem .4rem; border-top: 1px solid var(--ramme);
+    background: var(--ark); font-size: .75rem; line-height: 1.35;
   }
   .ktekst { margin: 0; }
-  .nettmerknad {
-    margin: .35rem 0 0; font-size: .66rem; line-height: 1.4;
-    color: var(--blekk-lys); max-width: 46rem;
+  /* Kjelda til eit sitat stend i title-en, ikkje paa skjermen. */
+  .bsitat { cursor: help; }
+
+  /* Bøygningi er eit anna lag enn tydingane. Tydingane yver treng ikkje
+     fylgja same mynsteret — ei stipla lina er for lite til aa segja
+     det, so laget fær si eigi yverskrift og sin eigen bakgrunn. */
+  .boygning { margin-top: 1.1rem; margin-left: -.7rem; }
+  .lagtittel {
+    display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap;
+    margin: 0 0 .3rem .7rem; padding-bottom: .18rem;
+    border-bottom: 2px solid color-mix(in srgb, var(--kl, var(--stempel)) 40%, var(--strek));
+    font-size: .68rem; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--kl, var(--blekk-lys)); font-weight: 700;
   }
+  .lagmerknad {
+    font-size: .62rem; letter-spacing: .02em; text-transform: none;
+    font-weight: 400; color: var(--blekk-svakt);
+  }
+  /* Radnamni heng ut paa venstre sida av kantlina i klassebolken, so
+     dei vert ei sida-liste og ikkje ei fyrste spalta i tabellen. */
+  .boygning .tabell th[scope=row], .boygning .tabell .hjørne { padding-left: 0; }
+
   .bjamfor { color: var(--blekk-svakt); font-size: .92em; }
   .bdoeme { margin: 0; font-size: .75rem; line-height: 1.3; font-style: italic; color: var(--blekk-lys); }
   .bsitat { margin: .1rem 0 0 0; padding-left: .3rem; font-size: .73rem; line-height: 1.3; color: var(--blekk-lys); }
@@ -531,7 +596,6 @@
      Klistringi var det som la seg yver rutone. Hyrneruta hadde
      `position: sticky` i baae leider, ugjenomsiktig bakgrunn og høgste
      z-index, so ho flaut yver innhaldet naar ein rulla. Ho er ute. */
-  .boygning { margin: 0; min-width: 0; }
   .ramma { overflow-x: auto; }
 
   /* Skrifti er den same som elles paa sida. Monospace stod her frå den
