@@ -171,13 +171,14 @@
   /* Baae: ⚥ */
   .merket[data-kjoen="samkjøn"] .glas { transform: rotate(45deg); }
   .merket[data-kjoen="samkjøn"] .tverr { opacity: 1; }
-  /* Skriv ein i feltet, er ein ute etter eit nytt ord, og teiknet vrid
-     seg attende til glaset. Det er same rørsla den andre vegen: fraa
-     svar til spursmaal. */
-  .hovud:focus-within .merket .glas { transform: none; }
-  .hovud:focus-within .merket .tverr,
-  .hovud:focus-within .merket .odd { opacity: 0; transition-delay: 0s; }
-  .hovud:focus-within .merket { color: var(--blekk-lys); }
+  /* Glaset kjem attende naar ein *skriv*, ikkje naar feltet hev fokus.
+     Feltet hev fokus fraa fyrste augneblinken — autofocus — og med
+     fokus som utløysar stod teiknet som glas endaa svaret laag der.
+     Det er skrivinga som er spursmaalet, ikkje skrivemerket. */
+  .hovud.leitar .merket .glas { transform: none; }
+  .hovud.leitar .merket .tverr,
+  .hovud.leitar .merket .odd { opacity: 0; transition-delay: 0s; }
+  .hovud.leitar .merket { color: var(--blekk-lys); }
   @media (prefers-reduced-motion: reduce) {
     .glas, .tverr, .odd, .merket { transition: none; }
   }
@@ -1378,10 +1379,10 @@
            ruta um figuren hadde teiknet stade skakt attmed ordet. -->
       <svg viewBox="-3.5 -3.5 24 24" aria-hidden="true" focusable="false">
         <g class="glas">
-          <circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
-          <line class="skaft" x1="12.6" y1="12.6" x2="18" y2="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-          <line class="tverr" x1="13.3" y1="17.3" x2="17.3" y2="13.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-          <polyline class="odd" points="14.4,18 18,18 18,14.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2.3"/>
+          <line class="skaft" x1="12.6" y1="12.6" x2="18" y2="18" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>
+          <line class="tverr" x1="13.3" y1="17.3" x2="17.3" y2="13.3" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>
+          <polyline class="odd" points="14.4,18 18,18 18,14.4" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
         </g>
       </svg>
     </span>
@@ -1589,7 +1590,10 @@
     if (farge) rot.style.setProperty("--ordfarge", farge);
     else rot.style.removeProperty("--ordfarge");
 
-    // Glaset vrid seg paa plass og vert teiknet til kjønet.
+    // Glaset vrid seg paa plass og vert teiknet til kjønet. Er svaret
+    // her, leitar me ikkje lenger.
+    var hovud = document.querySelector(".hovud");
+    if (hovud) hovud.classList.remove("leitar");
     var merket = document.querySelector(".merket");
     if (merket) {
       if (kjoen) merket.setAttribute("data-kjoen", kjoen);
@@ -2268,7 +2272,16 @@
   (function () {
     var felt = document.querySelector('input[type=search]');
     if (felt) {
-      felt.addEventListener("input", maalFeltet);
+      felt.addEventListener("input", function () {
+        maalFeltet();
+        // Skriv ein, er ein ute etter eit nytt ord, og teiknet vrid seg
+        // attende til glaset. Set skriptet verdet sjølv — naar ein
+        // byter ISLEX-fane — kjem hendingi ikkje, og teiknet vert
+        // staaande som det er. Det er rett: ordet er ikkje eit anna
+        // spursmaal, det er same svaret sett fraa ei onnor sida.
+        var h = document.querySelector(".hovud");
+        if (h) h.classList.add("leitar");
+      });
       window.addEventListener("resize", maalFeltet);
     }
     maalFeltet();
