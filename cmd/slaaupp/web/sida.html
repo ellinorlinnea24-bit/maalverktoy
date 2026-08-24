@@ -525,13 +525,7 @@
     display: block; font-size: .56rem; letter-spacing: .08em;
     color: var(--blekk-svakt); cursor: help;
   }
-  .rotbyte {
-    padding: 0 .3rem; border: 1px solid var(--strek); border-radius: .2rem;
-    background: none; color: var(--stempel); font: inherit;
-    font-size: .58rem; letter-spacing: .06em; text-transform: none;
-    cursor: pointer;
-  }
-  .rotbyte:hover { background: color-mix(in srgb, var(--stempel) 12%, transparent); }
+
   .upphavsrom .eldreord, .upphavsrom .rotord { margin: 0; font-size: .82rem; }
   .upphavsrom .rotord { font-weight: 700; }
   .upphavsrom .rotmerke {
@@ -570,11 +564,33 @@
   }
   .dokkbolk { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
   .dokktittel {
-    margin: 0 0 .22rem; padding-bottom: .14rem;
+    display: flex; align-items: flex-end; gap: .1rem; flex-wrap: wrap;
+    margin: 0 0 .22rem; padding-bottom: 0;
     border-bottom: 1px solid var(--strek);
     font-size: .62rem; letter-spacing: .16em; text-transform: uppercase;
     color: var(--blekk-lys); font-weight: 700;
   }
+  .dokktittel > span:first-child { padding-bottom: .14rem; }
+  /* Fanone er ordet gjenom tidi: maali i dag, og so kvar rot me kjenner
+     bøygningi til. Same tavla, ulike hundreaar. Kantlinone er der heile
+     tidi og skifter berre farge, so ingen ting skuvar seg naar ein
+     byter fana. */
+  .faner { display: flex; gap: .1rem; margin-left: auto; }
+  .fane {
+    padding: .16rem .5rem; margin-bottom: -1px;
+    border: 1px solid transparent; border-bottom-color: var(--strek);
+    border-radius: .2rem .2rem 0 0;
+    background: none; color: var(--blekk-lys);
+    font: inherit; font-size: .58rem; letter-spacing: .1em;
+    text-transform: uppercase; font-weight: 700; cursor: pointer;
+  }
+  .fane:hover { color: var(--blekk); }
+  .fane[aria-selected="true"] {
+    border-color: var(--strek); border-bottom-color: var(--ark);
+    background: var(--ark); color: var(--stempel);
+  }
+  .fane:focus-visible { outline: 2px solid var(--stempel); outline-offset: -2px; }
+  .faneord { text-transform: none; letter-spacing: 0; font-style: italic; }
   .dokkinnhald { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
   .dokk .doeme li {
     padding: .22rem 0 .22rem .55rem; font-size: .82rem; line-height: 1.4;
@@ -1067,6 +1083,11 @@
      sjaast: han var ulikt høg fraa knippe til knippe, og daa flutte
      bokheiti under honom seg medan ein rullad. */
   .knippetittel { display: none; }
+  /* Upphavsblokki er delt i tvo og flutt: kjeda til upphavsrommet i
+     toppen, rotformerne til dokka. Sjølve blokki — tabellen med ei
+     rad per kjelda og ei spalta per lekk — er ikkje lenger noko ein
+     les. Ho stend att som lager for skriptet. */
+  .upphav { display: none; }
   .ingenankring, .aaleine {
     font-size: .75rem; opacity: .6; margin: 0 0 .5rem;
     border-left: 2px solid var(--kant); padding-left: .5rem;
@@ -1195,6 +1216,9 @@
     }
 
     up.hidden = false;
+    // Fanen fylgjer ikkje med til eit nytt ord: ein ny artikkel hev
+    // sine eigne røter, og fane nummer tvo er ikkje den same der.
+    valdFane = "";
     samlaTidslinja(kort);
     fyllDokk(kort);
     maalUppslag();
@@ -1353,26 +1377,78 @@
     }
 
     // Bøygningi høyrer til *ordet*, ikkje til tydingi: ho kjem or
-    // knippet kortet stend i. Er den norrøne roti vald, stend hennar
-    // bøygning der i staden — det er same tavla, eit tusund aar fyrr.
+    // knippet kortet stend i. Røterne stend i fanone attmed henne —
+    // same tavla, ulike hundreaar.
     var knippe = kort.closest(".knippe");
     var tavla = knippe ? knippe.querySelector(".boygning .ramma") : null;
-    var rotformer = document.querySelector(".upphavsrom .rotformer");
+    var roter = rotformerFor(kort);
     var tittel = dokk.querySelector(".boyging .dokktittel");
+
+    var faner = '<span>bøygning</span>';
+    if (roter.length) {
+      faner += '<span class="faner" role="tablist">' +
+        fane("", "i dag", "") ;
+      for (var i = 0; i < roter.length; i++) {
+        faner += fane(String(i), roter[i].maal, roter[i].ord);
+      }
+      faner += "</span>";
+    }
+    tittel.innerHTML = faner;
+
     rom[1].innerHTML = "";
-    if (rotformer && visRot) {
-      rom[1].appendChild(rotformer.closest(".ramma").cloneNode(true));
-      tittel.innerHTML = 'bøygning <button class="rotbyte" type="button">← attende til maali</button>';
+    var valt = valdFane !== "" && roter[+valdFane];
+    if (valt) {
+      rom[1].appendChild(valt.tavla.cloneNode(true));
     } else if (tavla) {
       rom[1].appendChild(tavla.cloneNode(true));
-      tittel.innerHTML = "bøygning" + (rotformer
-        ? ' <button class="rotbyte" type="button">syn den norrøne →</button>' : "");
       syncSpaltor();
     } else {
       rom[1].innerHTML = '<p class="dokktom">ingi bøygning aa syna for dette ordet.</p>';
-      tittel.textContent = "bøygning";
     }
     dokk.hidden = false;
+  }
+
+  function fane(nykel, maal, ord) {
+    return '<button class="fane" type="button" role="tab" data-fane="' + nykel +
+      '" aria-selected="' + (valdFane === nykel) + '">' + maal +
+      (ord ? ' <span class="faneord">' + ord + "</span>" : "") + "</button>";
+  }
+
+  // rotformerFor finn dei røterne me kjenner bøygningi til.
+  //
+  // Dei ligg i upphavsblokki til bolken — den same blokki som gjev
+  // kjeda i toppen. Ho er ikkje synleg lenger; ho er lageret.
+  function rotformerFor(kort) {
+    var bolk = kort.closest(".klassebolk");
+    if (!bolk) return [];
+    var tittel = bolk.querySelector(".klassetittel");
+    var kj = tittel ? tittel.querySelector(".kjoennamn") : null;
+    var namn = kj ? kj.textContent.trim() : "";
+    var blokk = null;
+    var alle = bolk.querySelectorAll(".upphav");
+    for (var i = 0; i < alle.length && namn; i++) {
+      if ((alle[i].getAttribute("data-kjoen") || "").trim() === namn) blokk = alle[i];
+    }
+    if (!blokk) blokk = alle[0];
+    if (!blokk) return [];
+
+    var ut = [];
+    [].forEach.call(blokk.querySelectorAll(".rot, .lekk"), function (r) {
+      var tab = r.querySelector(".rotformer");
+      if (!tab) return;
+      var merke = r.querySelector(".rotmerke");
+      var ord = r.querySelector(".rotord, .eldreord");
+      // Merket ber baade maalet og kva kjeldor som er samde; her vil me
+      // berre ha maalet.
+      var maal = merke ? merke.childNodes[1] : null;
+      ut.push({
+        maal: maal ? maal.textContent.trim()
+                   : (merke ? merke.textContent.trim().split(/\s+/)[0] : "rot"),
+        ord: ord ? ord.textContent.trim() : "",
+        tavla: tab.closest(".ramma") || tab
+      });
+    });
+    return ut;
   }
 
   // Avkryssingsrutone i bokheiti avgjer kva maal tavla i dokka syner.
@@ -1423,9 +1499,9 @@
   }
 
   document.addEventListener("click", function (e) {
-    var b = e.target.closest(".rotbyte");
+    var b = e.target.closest(".fane");
     if (b) {
-      visRot = !visRot;
+      valdFane = b.getAttribute("data-fane");
       var valt = document.querySelector(".kort.vald");
       if (valt) fyllDokk(valt);
       return;
@@ -1471,9 +1547,9 @@
   // deim. Aartalet er poenget: det segjer naar nokon skreiv slik. Her
   // stend eitt um gongen, og kor langt ein hev rullat i nettet avgjer
   // kvar i tidi ein stend.
-  // visRot segjer at dokka syner den norrøne bøygningi og ikkje dei
-  // moderne maali.
-  var visRot = false;
+  // valdFane er kva bøygning dokka syner: "" er maali i dag, elles
+  // nummeret paa den roti me hev valt.
+  var valdFane = "";
   var tidslinja = [];
   // Udaterte sitat. Dei fleste kjeldor gjeva ikkje aartal, og eit sitat
   // utan aartal er framleis eit sitat — det er berre ikkje eit punkt i
