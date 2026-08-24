@@ -762,6 +762,44 @@
     color: var(--blekk-svakt); cursor: help; white-space: nowrap;
   }
 
+  /* ---- kjeda er veljaren ----
+     Bøygningi som stend i dokka er bøygningi til eitt av stegi i kjeda.
+     Fyrr valde ein steget med faner attmed tavla; det var tvo stader aa
+     sjaa etter det same. No vel ein det i kjeda sjølv, av di det er
+     kjeda som segjer kva stegi er.
+
+     Eit steg me ikkje hev noko kjelda til kann ikkje veljast, og det
+     skal syna: dei eldste maali er tilbakeskapte, og ingen hev skrive
+     ned bøygningi deira. */
+  .upphavsrom [data-fane] { cursor: pointer; }
+  .upphavsrom [data-fane]:hover {
+    background: color-mix(in srgb, var(--blekk) 27%, transparent);
+  }
+  .upphavsrom [data-fane].vald {
+    border-color: var(--stempel);
+    box-shadow: inset 0 0 0 1px var(--stempel);
+  }
+  .upphavsrom .utankjelda { opacity: .5; }
+  /* Ordet slik det stend i dag er den innste eska. Utan henne endar
+     kjeda i norrønt, og daa ser det ut som um ordet slutta der.
+     Ho ber stillingarne av di det er *dette* maalet dei gjelda. */
+  .upphavsrom .idag {
+    background: color-mix(in srgb, var(--blekk) 29%, transparent);
+  }
+  /* Stillingarne stod i hovudet, paa arket. Her ligg dei paa den
+     mørkaste eska i kjeda, og den bleike graae vart ulesande. */
+  .upphavsrom .idag label.brytar {
+    flex: 0 0 100%; display: flex; align-items: center; gap: .3rem;
+    margin: .3rem 0 0; font-size: .7rem; white-space: normal;
+    color: var(--blekk); cursor: pointer;
+  }
+  .upphavsrom .idag select {
+    max-width: 100%; font: inherit; font-size: .7rem;
+    color: var(--blekk); background: var(--ark);
+    border: 1px solid var(--strek); border-radius: .2rem;
+  }
+  .upphavsrom .idag input[type=checkbox] { accent-color: var(--stempel); }
+
   .upphavsrom .eldreord, .upphavsrom .rotord { margin: 0; font-size: .82rem; }
   .upphavsrom .rotord { font-weight: 700; }
   .upphavsrom .rotmerke {
@@ -794,18 +832,12 @@
     background: var(--ark); color: var(--blekk-lys);
     font: inherit; font-size: .7rem; line-height: 1.4; cursor: pointer;
   }
+  /* Tvo bolkar, ikkje tri: stillingarne hava fenge si eigi plass inni
+     kjeda, i den eska som er ordet i dag. */
   .dokkrom {
-    display: grid; grid-template-columns: minmax(0, 18rem) minmax(0, 11rem) minmax(0, 1fr);
+    display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
     gap: 1rem; width: 100%; padding: .4rem 1rem .5rem;
   }
-  /* Stillingarne er ikkje noko ein les — dei er noko ein set éin gong.
-     Dei tok ei plass i hovudet der ordet skulde staa. */
-  .stillingar .dokkinnhald {
-    display: flex; flex-direction: column; gap: .45rem;
-    padding-top: .15rem; font-size: .74rem;
-  }
-  .stillingar label.brytar { white-space: normal; }
-  .stillingar select { max-width: 100%; }
   .dokkbolk { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
   /* Yverskriftene stend som ord og ikkje som versalar. Versalar er
      for merke og lappar; ei yverskrift er noko ein les. */
@@ -1569,10 +1601,19 @@
     // yverskrift yver tavla; her stend han attmed ordet.
     teiknIsfaner(up, kort.closest(".knippe"));
 
+    // Steget fylgjer ikkje med til eit nytt ord: ein ny artikkel hev
+    // sine eigne røter, og steg nummer tvo er ikkje det same der.
+    // Det lyt setjast fyre kjeda vert teikna — det er kjeda som syner
+    // kva steg som er valt.
+    valdFane = "";
+
     // Upphavet: same ordet, same bolken — naar det finst der.
     var rom = document.querySelector(".upphavsrom");
     if (rom) {
       var kjeda = finnUpphav(bolk, tittel, spaltelemma(kort));
+      // Stillingarne bu i kjeda no, og rommet vert tømt her. Dei lyt
+      // ut fyrst, elles gjeng dei med.
+      bergStillingar();
       rom.innerHTML = "";
       if (kjeda) {
         var h = document.createElement("p");
@@ -1583,13 +1624,12 @@
         stuttMaal(k);
         nestKjeda(k);
         rom.appendChild(k);
+        byggIdag(k);
+        merkKjeda(k);
       }
     }
 
     up.hidden = false;
-    // Fanen fylgjer ikkje med til eit nytt ord: ein ny artikkel hev
-    // sine eigne røter, og fane nummer tvo er ikkje den same der.
-    valdFane = "";
     samlaTidslinja(kort);
     fyllDoeme(kort);
     fyllDokk(kort);
@@ -1730,6 +1770,92 @@
     for (var i = steg.length - 1; i > 0; i--) {
       steg[i - 1].appendChild(steg[i]);
     }
+  }
+
+  // ---- kjeda er veljaren ----
+  //
+  // stegmaal gjev maalnamnet i eit steg. Merket ber baade teiknet,
+  // maalet og kven som er samde; her vil me berre ha maalet.
+  function stegmaal(steg) {
+    var m = steg.querySelector(".rotmerke");
+    if (!m) return "";
+    var t = m.cloneNode(true);
+    [].forEach.call(t.querySelectorAll(".teikn, .rotkjeldor, .wikt"), function (x) {
+      x.parentNode.removeChild(x);
+    });
+    return t.textContent.trim();
+  }
+
+  // byggIdag set ordet slik det stend i dag innerst i kjeda. Utan denne
+  // eska endar kjeda i norrønt, og daa ser det ut som um ordet slutta
+  // der. Ho ber stillingarne med seg: det er dette maalet dei gjelda.
+  function byggIdag(kjeda) {
+    var alle = kjeda.querySelectorAll(".lekk, .rot");
+    var innst = alle.length ? alle[0] : kjeda;
+    for (var i = 0; i < alle.length; i++) {
+      if (!alle[i].querySelector(".lekk, .rot")) innst = alle[i];
+    }
+    var felt = document.querySelector('input[type=search]');
+    var ord = felt ? felt.value.trim() : "";
+    var boks = document.createElement("div");
+    boks.className = "rot idag";
+    boks.setAttribute("data-fane", "");
+    boks.title = "bøygningi slik ho er i dag";
+    boks.innerHTML =
+      '<span class="rotmerke"><span class="teikn">\u25c6</span>i dag</span>' +
+      '<p class="rotord"></p>';
+    boks.querySelector(".rotord").textContent = ord || "\u2014";
+    innst.appendChild(boks);
+    flyttStillingar(boks);
+    return boks;
+  }
+
+  // roterIKjeda gjev dei stegi me kjenner bøygningi til, i den rekkja
+  // dei stend i kjeda. Kjeda i upphavsrommet er kjelda til baade
+  // merkingi og tavla, so dei tvo kunna ikkje koma i utakt.
+  //
+  // Stegi ligg inni kvarandre, so ein querySelector paa det ytste finn
+  // tavla til det innste med. Tavla høyrer til det steget ho ligg
+  // nærast.
+  function roterIKjeda() {
+    var rom = document.querySelector(".upphavsrom");
+    if (!rom) return [];
+    var ut = [];
+    [].forEach.call(rom.querySelectorAll(".lekk, .rot"), function (steg) {
+      var tab = steg.querySelector(".rotformer");
+      if (!tab || tab.closest(".lekk, .rot") !== steg) return;
+      ut.push({
+        maal: stegmaal(steg), steg: steg,
+        tavla: tab.closest(".ramma") || tab
+      });
+    });
+    return ut;
+  }
+
+  // merkKjeda segjer kva steg ein kann velja. Eit steg utan kjelda kann
+  // ikkje veljast: dei eldste maali er tilbakeskapte, og ingen hev
+  // skrive ned bøygningi deira.
+  function merkKjeda(kjeda) {
+    var roter = roterIKjeda();
+    [].forEach.call(kjeda.querySelectorAll(".lekk, .rot"), function (steg) {
+      if (steg.classList.contains("idag")) return;
+      var n = -1;
+      for (var i = 0; i < roter.length; i++) if (roter[i].steg === steg) n = i;
+      if (n < 0) {
+        steg.classList.add("utankjelda");
+        steg.title = "me hev ingi bøygning fraa denne tidi";
+      } else {
+        steg.setAttribute("data-fane", String(n));
+        steg.title = "syn bøygningi slik ho var her";
+      }
+    });
+    merkValt();
+  }
+
+  function merkValt() {
+    [].forEach.call(document.querySelectorAll(".upphavsrom [data-fane]"), function (s) {
+      s.classList.toggle("vald", s.getAttribute("data-fane") === valdFane);
+    });
   }
 
   function stuttMaal(rot) {
@@ -1985,23 +2111,17 @@
 
 
     // Bøygningi høyrer til *ordet*, ikkje til tydingi: ho kjem or
-    // knippet kortet stend i. Røterne stend i fanone attmed henne —
-    // same tavla, ulike hundreaar.
+    // knippet kortet stend i. Røterne stend i kjeda yver — same tavla,
+    // ulike hundreaar.
     var knippe = kort.closest(".knippe");
     var tavla = knippe ? knippe.querySelector(".boygning .ramma") : null;
-    var roter = rotformerFor(kort);
+    var roter = roterIKjeda();
     var tittel = dokk.querySelector(".boyging .dokktittel");
 
-    var faner = '<span>Bøygning.</span>';
-    if (roter.length) {
-      faner += '<span class="faner" role="tablist">' +
-        fane("", "i dag", "") ;
-      for (var i = 0; i < roter.length; i++) {
-        faner += fane(String(i), roter[i].maal, roter[i].ord);
-      }
-      faner += "</span>";
-    }
-    tittel.innerHTML = faner;
+    // Fanone stod her fyrr. Dei sagde det same som kjeda i upphavsrommet
+    // seier betre: kva steg i soga tavla høyrer til. Tvo veljarar for
+    // det same er ein veljar for mykje.
+    tittel.innerHTML = '<span>Bøygning.</span>';
 
     rom.innerHTML = "";
     var valt = valdFane !== "" && roter[+valdFane];
@@ -2018,53 +2138,6 @@
     bandaTavlor(true);
   }
 
-  function fane(nykel, maal, ord) {
-    return '<button class="fane" type="button" role="tab" data-fane="' + nykel +
-      '" aria-selected="' + (valdFane === nykel) + '">' + maal +
-      (ord ? ' <span class="faneord">' + ord + "</span>" : "") + "</button>";
-  }
-
-  // rotformerFor finn dei røterne me kjenner bøygningi til.
-  //
-  // Dei ligg i upphavsblokki til bolken — den same blokki som gjev
-  // kjeda i toppen. Ho er ikkje synleg lenger; ho er lageret.
-  function rotformerFor(kort) {
-    var bolk = kort.closest(".klassebolk");
-    if (!bolk) return [];
-    var tittel = bolk.querySelector(".klassetittel");
-    var kj = tittel ? tittel.querySelector(".kjoennamn") : null;
-    var namn = kj ? kj.textContent.trim() : "";
-    var blokk = null;
-    var alle = bolk.querySelectorAll(".upphav");
-    var lem = spaltelemma(kort);
-    for (var n = 0; n < alle.length && lem; n++) {
-      var o = (alle[n].getAttribute("data-ord") || "").trim().toLowerCase();
-      if (o && o === lem.trim().toLowerCase()) blokk = alle[n];
-    }
-    for (var i = 0; i < alle.length && namn && !blokk; i++) {
-      if ((alle[i].getAttribute("data-kjoen") || "").trim() === namn) blokk = alle[i];
-    }
-    if (!blokk) blokk = alle[0];
-    if (!blokk) return [];
-
-    var ut = [];
-    [].forEach.call(blokk.querySelectorAll(".rot, .lekk"), function (r) {
-      var tab = r.querySelector(".rotformer");
-      if (!tab) return;
-      var merke = r.querySelector(".rotmerke");
-      var ord = r.querySelector(".rotord, .eldreord");
-      // Merket ber baade maalet og kva kjeldor som er samde; her vil me
-      // berre ha maalet.
-      var maal = merke ? merke.childNodes[1] : null;
-      ut.push({
-        maal: maal ? maal.textContent.trim()
-                   : (merke ? merke.textContent.trim().split(/\s+/)[0] : "rot"),
-        ord: ord ? ord.textContent.trim() : "",
-        tavla: tab.closest(".ramma") || tab
-      });
-    });
-    return ut;
-  }
 
   // ---- tavlebolkar ----
   // Tydingsnettet let spaltone brjota fritt, av di radi der ikkje segjer
@@ -2249,7 +2322,7 @@
     var up = document.querySelector(".uppslag"), dokk = document.querySelector(".dokk");
     var kort = document.querySelector(".kort");
     if (toppsyn) { toppsyn.disconnect(); toppsyn = null; }
-    flyttStillingar();
+    bergStillingar();
     var felt0 = document.querySelector('input[type=search]');
     sokjeord = felt0 ? felt0.value.trim() : "";
     samlaUdaterte();
@@ -2267,9 +2340,12 @@
     var sida = e.target.closest(".fane[data-sida]");
     if (sida) { visSida(+sida.getAttribute("data-sida")); return; }
 
-    var b = e.target.closest(".fane[data-fane]");
+    // Steget vert valt i kjeda. Eit steg utan data-fane hev me ingi
+    // kjelda til, og daa hender det ingen ting.
+    var b = e.target.closest("[data-fane]");
     if (b) {
       valdFane = b.getAttribute("data-fane");
+      merkValt();
       var valt = document.querySelector(".kort.vald");
       if (valt) fyllDokk(valt);
       return;
@@ -2477,15 +2553,27 @@
 
   // Stillingarne — «berre lokale kjeldor» og «jamfør med» — er ikkje
   // noko ein les, men noko ein set éin gong. Dei stod i hovudet, der
-  // ordet skal staa. Dei vert *flytte* og ikkje teikna paa nytt: dei
-  // ber tilstand, og ein kopi hadde gløymt henne.
-  function flyttStillingar() {
-    var rom = document.querySelector(".stillingar .dokkinnhald");
+  // ordet skal staa; no stend dei i den innste eska i kjeda, der ordet
+  // stend slik det stend i dag. Det er *det* maalet dei gjelda.
+  //
+  // Dei vert *flytte* og ikkje teikna paa nytt: dei ber tilstand, og
+  // ein kopi hadde gløymt henne.
+  function stillingar() {
+    return document.querySelectorAll("form.leit label.brytar, .upphavsrom label.brytar");
+  }
+
+  function flyttStillingar(rom) {
+    if (!rom) return;
+    [].forEach.call(stillingar(), function (l) { rom.appendChild(l); });
+  }
+
+  // Er det ingi kjeda aa leggja deim i, gjeng dei attende til hovudet.
+  // Elles hadde dei fylgt kjeda i grava naar upphavsrommet vart tømt —
+  // og med deim det ein hadde sett.
+  function bergStillingar() {
     var form = document.querySelector("form.leit");
-    if (!rom || !form) return;
-    [].forEach.call(document.querySelectorAll("form.leit label.brytar"), function (l) {
-      rom.appendChild(l);
-    });
+    if (!form) return;
+    [].forEach.call(stillingar(), function (l) { form.appendChild(l); });
   }
 
   (function () {
