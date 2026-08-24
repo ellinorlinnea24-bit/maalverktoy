@@ -184,27 +184,22 @@
 
   {{if .Aaleine}}<p class="aaleine">Berre éi ordbok fører dette ordet. Det stend her fordi det finst, ikkje fordi noko er samanlikna.</p>{{end}}
 
-  {{with .Tydingsnett}}
+  {{with .Tydingsnett}}{{$nett := .}}
   <div class="nett">
-    <table class="tydingsnett">
-      <thead>
-        <tr>
-          {{range .Spaltor}}
-          <th scope="col" data-maal="{{.Maal}}" title="{{.Kjelda}} — {{.Maal}}">
-            <label class="nvel" title="tak {{.Maal}} med i bøygningstavla">
-              <input type="checkbox" data-maal="{{.Maal}}" checked>
-              <span class="nmerke" data-maal="{{.Maal}}">{{.Merke}}</span>
-            </label>{{if .Lenkja}}<a class="nlemma kjeldelenkje" href="{{.Lenkja}}" rel="noreferrer">{{.Lemma}} <span class="ut">↗</span></a>{{else}}<span class="nlemma">{{.Lemma}}</span>{{end}}
-          </th>
-          {{end}}
-        </tr>
-      </thead>
-      <tbody>
-        {{range .Rader}}
-        <tr{{if .Usamstilt}} class="usamstilt"{{end}}>
-          {{range .Ruter}}
-          <td>
-            {{range .}}
+    <div class="tydingsnett">
+      {{range $i, $sp := .Spaltor}}
+      <section class="nspalta" data-maal="{{$sp.Maal}}">
+        <div class="nhovud" data-maal="{{$sp.Maal}}" title="{{$sp.Kjelda}} — {{$sp.Maal}}">
+          <label class="nvel" title="tak {{$sp.Maal}} med i bøygningstavla">
+            <input type="checkbox" data-maal="{{$sp.Maal}}" checked>
+            <span class="nmerke" data-maal="{{$sp.Maal}}">{{$sp.Merke}}</span>
+          </label>{{if $sp.Lenkja}}<a class="nlemma kjeldelenkje" href="{{$sp.Lenkja}}" rel="noreferrer">{{$sp.Lemma}} <span class="ut">↗</span></a>{{else}}<span class="nlemma">{{$sp.Lemma}}</span>{{end}}
+        </div>
+        <div class="nkropp">
+          {{range $rad := $nett.Rader}}
+          <div class="nrute{{if $rad.Usamstilt}} usamstilt{{end}}">
+            {{with $rad.Lapp}}<p class="nlapp">{{.}}</p>{{end}}
+            {{range index $rad.Ruter $i}}
             <div class="artikkel{{if .Merke}} fleire{{end}}">
               {{with .Merke}}<span class="romartal" title="ordboki hev fleire artiklar paa dette ordet — nummeri byrjar um att i kvar">{{.}}</span>{{end}}
               {{range .Kort}}
@@ -224,12 +219,12 @@
               {{end}}
             </div>
             {{end}}
-          </td>
+          </div>
           {{end}}
-        </tr>
-        {{end}}
-      </tbody>
-    </table>
+        </div>
+      </section>
+      {{end}}
+    </div>
   </div>
   {{end}}
 

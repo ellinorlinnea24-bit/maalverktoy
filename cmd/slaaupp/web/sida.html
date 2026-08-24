@@ -236,6 +236,34 @@
     display: flex; gap: .3rem; align-items: baseline;
     color: var(--blekk-lys); font-size: .76rem; white-space: nowrap;
   }
+  /* ---- merket som gjeng ----
+     Teiknet aat Norsk Målungdom: pennesplitten inni ein ring, og
+     stjernebloma paa ringen. Bloma stend stille i teiknet; her gjeng ho
+     ringen rundt medan ordbøkerne svara, og opningi i ringen fylgjer
+     henne — ho er den same opningi som i teiknet, berre paa ferd.
+     Ring og bloma ligg i same gruppa nettupp difor: daa kann dei ikkje
+     koma i utakt.
+
+     Formene er henta or nmu-logo.svg slik ho stend paa malungdom.no;
+     midten er (85.55, 69.35) og halvmaalet 38.25 — det er ringen sin
+     eigen, ikkje eit tal me hev valt. */
+  .merke {
+    display: block; width: 3.6rem; height: auto; margin: 1rem auto .2rem;
+    color: var(--blekk-lys);
+  }
+  .merke-krins {
+    transform-box: view-box; transform-origin: 85.55px 69.35px;
+    animation: merkekrins 2.6s linear infinite;
+  }
+  @keyframes merkekrins { to { transform: rotate(360deg); } }
+  /* Pennen skriv, han snurrar ikkje: splitten stend still og fær si
+     eigi vekt, so auga hev noko aa kvila paa medan bloma gjeng. */
+  .merke-penn { fill: var(--blekk); }
+  .merke-ring { opacity: .55; }
+  @media (prefers-reduced-motion: reduce) {
+    .merke-krins { animation: none; }
+  }
+
   /* Framdrifti: ei lina per kjelda, kryssa av etter kvart som ho svarar. */
   .framdrift { list-style: none; margin: .8rem 0 0; padding: 0; }
   .framdrift li {
@@ -905,29 +933,48 @@
      sagt kva som svarar til kva, og daa er det ingi rad-line: det er
      *spaltone* som er sagde, ikkje radene.
 
-     Nettet hev ingi eigi rulleflata. Ei rulleflata inni sida gjev tvo
-     rullestenger og eit hovud som berre fylgjer den eine av deim;
-     bokheiti skal fylgja lesaren, ikkje ei eska. Difor ligg breiddi i
-     spaltone (table-layout: fixed) og hovudet er festa til glaset. */
+     Nettet hev ingi eigi rulleflata, og sida skal ikkje rulla vassrett
+     helder. Ei tavla kann korkje: med aatte ordbøker og eit smalt glas
+     lyt ho anten skjera av spaltor eller renna ut yver kanten. Difor er
+     nettet ikkje ei tavla, men spaltor som *brjota* — so mange som det
+     er rom til paa lina, og resten paa neste lina. Kvar spalta ber
+     bokheitet sitt sjølv, so hovudet fylgjer spalta si og ikkje ei rad
+     langt uppe paa sida.
+
+     Spaltebreiddi stend i minmax(): 9.5rem er minste lesande breiddi,
+     og 1fr breider dei ut naar det er faa bøker. Talet paa ordbøker
+     treng difor ikkje vera kjent i stilarket. */
   .nett { margin-top: 0; }
   .tydingsnett {
-    width: 100%; border-collapse: separate; border-spacing: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    align-items: stretch;
+    column-gap: 0; row-gap: 1.1rem;
   }
-  /* min-width paa ruta, ikkje paa tabellen: med faa ordbøker breider
-     tabellen seg yver glaset, med mange vert han breidare enn glaset og
-     sida rullar vassrett. Talet paa ordbøker treng daa ikkje vera kjent
-     i stilarket. */
-  .tydingsnett th, .tydingsnett td {
-    vertical-align: top; text-align: left; min-width: 9.5rem;
-    padding: .4rem .45rem; border-left: 1px solid var(--ramme);
-    overflow-wrap: break-word;
+  .nspalta {
+    display: flex; flex-direction: column; min-width: 0;
+    padding: 0 .45rem; border-left: 1px solid var(--ramme);
   }
-  .tydingsnett th:first-child, .tydingsnett td:first-child { border-left: 0; }
-  .tydingsnett thead th {
+  /* Spalta som byrjar ei lina hev ingi spalta til vinstre, og skal
+     difor ikkje ha nokor line helder. Kva spalta det er veit ein
+     ikkje i stilarket naar spaltone brjota; difor stend linone paa
+     alle, og nettet dreg si eigi vinstrekant burt. */
+  .tydingsnett { margin-left: -1px; }
+  .nspalta > * { min-width: 0; }
+  .nkropp { padding: .4rem 0; overflow-wrap: break-word; }
+  .nrute + .nrute { margin-top: .6rem; }
+  .nlapp {
+    margin: 0 0 .3rem; font-size: .7rem; letter-spacing: .04em;
+    color: var(--blekk-svakt);
+  }
+  /* Hovudet er festa til glaset, ikkje til ei eska. Naar spaltone
+     brjota fylgjer kvart bokheite si eigi spalta nedetter. */
+  .nhovud {
     position: sticky; top: calc(var(--hovudhogd) + var(--uppslaghogd)); z-index: 3;
     background: var(--ark);
     box-shadow: 0 1px 0 var(--blekk-lys);
-    white-space: nowrap; vertical-align: bottom;
+    padding: .25rem 0 .3rem;
+    display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 .1rem;
   }
   /* Ruta og lappen er éin knapp: ein kryssar av paa boki, ikkje paa ei
      rute attmed henne. */
@@ -956,7 +1003,6 @@
     margin-left: .35rem; font-size: .7rem; text-decoration: none;
     letter-spacing: 0; text-transform: none; opacity: .75; font-weight: 400;
   }
-  .tydingsnett thead th { padding-top: .25rem; padding-bottom: .3rem; }
 
   /* Ein artikkel er det ordboki sjølv reknar som eitt ord. Han lyt vera
      synleg av di det er han som gjer at nummeri byrjar um att. */
@@ -1181,7 +1227,7 @@
     margin: .28rem 0 0; padding-top: .28rem; font-size: .71rem; line-height: 1.28;
     border-top: 1px solid currentColor; opacity: .7;
   }
-  .rot .ramma { overflow-x: auto; }
+  .rot .ramma { min-width: 0; }
   .rotformer {
     margin-top: .5rem; width: 100%; border-collapse: collapse; font-size: .78rem;
   }
@@ -1238,7 +1284,12 @@
      Klistringi var det som la seg yver rutone. Hyrneruta hadde
      `position: sticky` i baae leider, ugjenomsiktig bakgrunn og høgste
      z-index, so ho flaut yver innhaldet naar ein rulla. Ho er ute. */
-  .ramma { overflow-x: auto; }
+  /* Tavlerammone rulla ikkje vassrett. Ei rulleflata inni sida gøymer
+     spaltor bak ein kant, og ein kant er ikkje ei tavla. Naar tavla
+     ikkje fær rom, vert ho skift i bolkar (sjaa bandaTavlor lenger
+     nede) — kvar bolk med radnamni sine. */
+  .ramma { min-width: 0; }
+  .ramma.bolka > table + table { margin-top: .7rem; }
 
   /* Skrifti er den same som elles paa sida. Monospace stod her frå den
      fyrste matrisa, paa den tanken at former let seg samanlikna teikn
@@ -1279,11 +1330,14 @@
     white-space: nowrap; padding-right: .8rem;
     border-right: 1px solid var(--strek);
   }
-  /* Radnamnet: kva rada spør um. */
+  /* Radnamnet: kva rada spør um. Det bryt yver tvo linor naar tavla er
+     smal — «akkusativ eint. ub.» paa ei lina tok tvo tridjepartar av
+     ei dokkspalta, og daa var det ikkje rom att til maali. Orddeling er
+     framleis av: det bryt millom ord, aldri inni eit. */
   .tabell tbody th[scope=row] {
     font-family: Garamond, "EB Garamond", "TeX Gyre Pagella", P052, Palatino, Georgia, serif; font-weight: 400;
     font-variant: small-caps; letter-spacing: .05em;
-    color: var(--blekk-lys); white-space: nowrap;
+    color: var(--blekk-lys); white-space: normal; overflow-wrap: normal;
     padding-right: .8rem; border-right: 1px solid var(--strek);
   }
   .maal { display: block; font-size: .73rem; line-height: 1.2; font-weight: 700; letter-spacing: .03em; }
@@ -1862,30 +1916,30 @@
     return document.querySelector(".upphav .rotkjeda");
   }
 
+  // spalthovud gjev hovudet som stend yver kortet. Spalta ber bokheitet
+  // sjølv no, so ein treng ikkje telja seg fram til rett rute lenger.
+  function spalthovud(kort) {
+    var sp = kort.closest(".nspalta");
+    return sp ? sp.querySelector(".nhovud") : null;
+  }
+
   // spaltelemma gjev ordet slik spalta kortet stend i skriv det.
   function spaltelemma(kort) {
-    var td = kort.closest("td"), tabell = kort.closest("table");
-    if (!td || !tabell || !tabell.tHead) return "";
-    var i = [].indexOf.call(td.parentNode.children, td);
-    var th = tabell.tHead.rows[0].cells[i];
-    var l = th ? th.querySelector(".nlemma") : null;
+    var h = spalthovud(kort);
+    var l = h ? h.querySelector(".nlemma") : null;
     return l ? l.textContent.replace("↗", "").trim() : "";
   }
 
   // kvarFraa byggjer lina som segjer kvar tydingi kjem fraa: boki,
   // artikkelen og nummeret, med lenkja til boki.
   function kvarFraa(kort) {
-    var td = kort.closest("td"), tabell = kort.closest("table"), ut = "";
-    if (td && tabell && tabell.tHead) {
-      var i = [].indexOf.call(td.parentNode.children, td);
-      var th = tabell.tHead.rows[0].cells[i];
-      if (th) {
-        var namn = th.getAttribute("title") || "";
-        var lenkja = th.querySelector("a");
-        ut = lenkja
-          ? '<a href="' + lenkja.getAttribute("href") + '" rel="noreferrer">' + namn + " ↗</a>"
-          : namn;
-      }
+    var h = spalthovud(kort), ut = "";
+    if (h) {
+      var namn = h.getAttribute("title") || "";
+      var lenkja = h.querySelector("a");
+      ut = lenkja
+        ? '<a href="' + lenkja.getAttribute("href") + '" rel="noreferrer">' + namn + " ↗</a>"
+        : namn;
     }
     var art = kort.closest(".artikkel");
     var rom = art ? art.querySelector(".romartal") : null;
@@ -1960,6 +2014,8 @@
       rom.innerHTML = '<p class="dokktom">ingi bøygning aa syna for dette ordet.</p>';
     }
     dokk.hidden = false;
+    fylgTavlor();
+    bandaTavlor(true);
   }
 
   function fane(nykel, maal, ord) {
@@ -2010,25 +2066,169 @@
     return ut;
   }
 
-  // Avkryssingsrutone i bokheiti avgjer kva maal tavla i dokka syner.
-  // Ti spaltor i ei tavla er ikkje ei jamføring, det er ei liste; ein
-  // jamfører tvo eller tri um gongen.
-  function syncSpaltor() {
-    var av = {};
-    [].forEach.call(document.querySelectorAll('.nvel input[type=checkbox]'), function (r) {
-      if (!r.checked) av[r.getAttribute("data-maal")] = true;
+  // ---- tavlebolkar ----
+  // Tydingsnettet let spaltone brjota fritt, av di radi der ikkje segjer
+  // noko. I desse tavlone gjer ho det: kjøn, eintal ubunde, fleirtal
+  // bunde. Ei spalta kann difor ikkje flytja seg aaleine — heile tavla
+  // lyt skiftast i bolkar, og kvar bolk tek radnamni med seg.
+  //
+  // Det hine valet var ei vassrett rulleflata, og ho er inkje val: ho
+  // gøymer spaltone bak ein kant og let lesaren tru at tavla sluttar
+  // der. Bolkar syna alt, og dokka rullar loddrett som fyrr.
+
+  // tavlerad legg kvar spalta paa si eigi plass, so eit colspan ikkje
+  // skuvar dei som koma etter.
+  function tavlerad(r) {
+    var ut = [];
+    [].forEach.call(r.cells, function (c) {
+      for (var i = 0; i < (c.colSpan || 1); i++) ut.push(c);
     });
-    var tabell = document.querySelector(".dokk .boyging table");
-    if (!tabell || !tabell.tHead) return;
-    var skjul = [];
-    [].forEach.call(tabell.tHead.rows[0].cells, function (c, i) {
-      if (c.getAttribute("data-maal") && av[c.getAttribute("data-maal")]) skjul.push(i);
-    });
-    [].forEach.call(tabell.rows, function (r) {
-      [].forEach.call(r.cells, function (c, i) {
-        c.style.display = skjul.indexOf(i) >= 0 ? "none" : "";
+    return ut;
+  }
+
+  function tavlecelle(c, spenn) {
+    var n = c.cloneNode(true);
+    if (spenn > 1) n.colSpan = spenn; else n.removeAttribute("colspan");
+    return n;
+  }
+
+  // tavlebolk byggjer ei heil tavla med berre desse spaltone i.
+  // Radnamnspalta er alltid med — det er ho som gjer bolken lesande.
+  function tavlebolk(orig, kolar) {
+    var t = orig.cloneNode(false);
+    [].forEach.call(orig.children, function (sek) {
+      if (!sek.rows) return;
+      var s = sek.cloneNode(false);
+      [].forEach.call(sek.rows, function (r) {
+        var celler = tavlerad(r), nr = r.cloneNode(false);
+        if (celler[0]) nr.appendChild(tavlecelle(celler[0], 1));
+        var i = 0;
+        while (i < kolar.length) {
+          var kjelde = celler[kolar[i] + 1], j = i + 1;
+          while (j < kolar.length && celler[kolar[j] + 1] === kjelde) j++;
+          nr.appendChild(kjelde ? tavlecelle(kjelde, j - i)
+                                : document.createElement("td"));
+          i = j;
+        }
+        s.appendChild(nr);
       });
+      t.appendChild(s);
     });
+    return t;
+  }
+
+  // spaltebreidder maaler kva kvar spalta krev naar ho fær det ho vil
+  // ha. Maalingi gjeng fyre seg inni ramma, so tavla arvar same stilen
+  // som ho skal standa i.
+  function spaltebreidder(ramma, orig, kolar) {
+    var eska = document.createElement("div");
+    eska.style.cssText =
+      "position:absolute;left:-9999px;top:0;visibility:hidden;width:max-content";
+    var t = tavlebolk(orig, kolar);
+    t.style.width = "max-content";
+    eska.appendChild(t);
+    ramma.appendChild(eska);
+    var rad = t.tHead ? t.tHead.rows[0] : t.rows[0];
+    var b = rad ? [].map.call(rad.cells, function (c) {
+      return c.getBoundingClientRect().width;
+    }) : [];
+    eska.remove();
+    return b;
+  }
+
+  // maalAv er maali som er kryssa burt i bokheiti. Ti spaltor i ei tavla
+  // er ikkje ei jamføring, det er ei liste; ein jamfører tvo eller tri
+  // um gongen.
+  var maalAv = {};
+
+  function bandaEiTavla(ramma) {
+    var orig = ramma._urtavla;
+    if (!orig) {
+      var fyrst = ramma.querySelector("table");
+      if (!fyrst) return;
+      orig = ramma._urtavla = fyrst.cloneNode(true);
+    }
+    var hovud = orig.tHead && orig.tHead.rows[0];
+    if (!hovud) return;
+    var rom = ramma.clientWidth;
+    // Dokka er gøymd naar ho vert fyld, og ei gøymd ramma hev ingi
+    // breidd. Daa er det ingen ting aa rekna paa endaa; augnesjaaaren
+    // nedanfor kjem attende naar ramma fær rom.
+    if (!rom) return;
+    if (ramma._sistbreidd === rom) return;
+    ramma._sistbreidd = rom;
+
+    var alle = tavlerad(hovud).slice(1), kolar = [];
+    for (var i = 0; i < alle.length; i++) {
+      var m = alle[i].getAttribute("data-maal");
+      if (!(m && maalAv[m])) kolar.push(i);
+    }
+    if (!kolar.length) { ramma.innerHTML = ""; return; }
+
+    var b = spaltebreidder(ramma, orig, kolar);
+    var namn = b[0] || 0, bolkar = [], no = [], sum = namn;
+    for (var k = 0; k < kolar.length; k++) {
+      var w = b[k + 1] || 0;
+      if (no.length && sum + w > rom + 1) { bolkar.push(no); no = []; sum = namn; }
+      no.push(kolar[k]); sum += w;
+    }
+    if (no.length) bolkar.push(no);
+
+    // Maalingi yver er spalta for spalta, og det held ikkje heilt: ei
+    // rute som spenner yver fleire spaltor krev like mykje rom i ein
+    // bolk med tvo spaltor som i ein med aatte. Difor vert kvar bolk
+    // sett inn og maald, og skift ein gong til um han er for brei.
+    ramma.innerHTML = "";
+    var ko = bolkar.slice(), vakt = 0;
+    while (ko.length && vakt++ < 200) {
+      var kk = ko.shift(), t = tavlebolk(orig, kk);
+      ramma.appendChild(t);
+      if (kk.length > 1 && t.offsetWidth > rom + 1) {
+        ramma.removeChild(t);
+        var sist = kk.pop();
+        if (ko.length) ko[0] = [sist].concat(ko[0]); else ko.push([sist]);
+        ko.unshift(kk);
+      }
+    }
+    ramma.classList.toggle("bolka", ramma.children.length > 1);
+  }
+
+  function bandaTavlor(tvinga) {
+    [].forEach.call(document.querySelectorAll(".ramma"), function (ramma) {
+      if (tvinga) ramma._sistbreidd = 0;
+      bandaEiTavla(ramma);
+    });
+  }
+
+  // Ei ramma fær ikkje breiddi si fyrr ho stend paa sida, og dokka vert
+  // fyld medan ho er gøymd. Difor er det ramma sjølv som segjer frå naar
+  // ho hev fenge rom, ikkje glaset.
+  var bandesjaaar = window.ResizeObserver ? new ResizeObserver(function (e) {
+    e.forEach(function (x) { bandaEiTavla(x.target); });
+  }) : null;
+
+  function fylgTavlor() {
+    if (!bandesjaaar) return;
+    [].forEach.call(document.querySelectorAll(".ramma"), function (ramma) {
+      if (ramma._fylgd) return;
+      ramma._fylgd = true;
+      bandesjaaar.observe(ramma);
+    });
+  }
+
+  var bandavente = 0;
+  window.addEventListener("resize", function () {
+    clearTimeout(bandavente);
+    bandavente = setTimeout(function () { bandaTavlor(true); }, 120);
+  });
+
+  function syncSpaltor() {
+    maalAv = {};
+    [].forEach.call(document.querySelectorAll('.nvel input[type=checkbox]'), function (r) {
+      if (!r.checked) maalAv[r.getAttribute("data-maal")] = true;
+    });
+    fylgTavlor();
+    bandaTavlor(true);
   }
 
   document.addEventListener("change", function (e) {
@@ -2053,6 +2253,8 @@
     var felt0 = document.querySelector('input[type=search]');
     sokjeord = felt0 ? felt0.value.trim() : "";
     samlaUdaterte();
+    fylgTavlor();
+    bandaTavlor(true);
     if (kort) { visSida(0); return; }
     tidslinja = [];
     if (up) up.hidden = true;
@@ -2338,8 +2540,24 @@
     var maal = document.getElementById('svar');
     var straum = null, klokka = null;
 
+    // Merket aat Norsk Målungdom, sett i gang. Stilen stend i stilarket;
+    // her er berre formene, henta or nmu-logo.svg.
+    var merket =
+      '<svg class="merke" viewBox="34.05 17.85 103 103" role="img" ' +
+      'aria-label="slær upp">' +
+      '<g class="merke-krins" fill="none" stroke="currentColor">' +
+      '<circle class="merke-ring" cx="85.55" cy="69.35" r="38.25" ' +
+      'stroke-width="2.31" stroke-linecap="round" ' +
+      'stroke-dasharray="198.03 42.3" stroke-dashoffset="81.6"/>' +
+      '<g class="merke-blom" fill="currentColor" stroke="none">' +
+      '<path d="M40.14 49.72c.53 1.56 1.9 2.7 3.34 3.4 1.33.62 2.94.9 4.34.3l.65-2.2c-1.5-1.5-3.12-2.97-5-3.95-.78-.38-1.73-.76-2.56-.33-.75.45-1 1.45-.87 2.28.02.17.06.33.1.5zM47.6 48.55c.23.78.54 1.55 1 2.23 1.34-.06 2.47-1 3.18-2.1.65-1.06.57-2.4.33-3.58-.3-1.4-.9-2.84-2.03-3.78-.5-.4-1.23-.76-1.83-.37-.7.52-.9 1.46-1.04 2.27-.25 1.77-.08 3.6.4 5.33zM51.1 50.28c.4.63.84 1.27 1.27 1.9 1.53-.78 3.28-.78 4.93-1.12.6-.12 1.14-.4 1.5-.9.86-1 1.78-2.14 1.82-3.52 0-.74-.33-1.56-1.06-1.83-1.16-.44-2.46-.28-3.64 0-.67.17-1.3.5-1.75 1.03-1.2 1.33-2.18 2.87-3.12 4.4l.03.04zM50.5 53.1c1.67 1.64 3.34 3.3 5.24 4.68.5.36 1.04.62 1.65.7 1.02.22 2.2.46 3.16-.1.38-.2.76-.54.75-1.02.02-1.02-.56-1.93-1.1-2.77-.64-.93-1.36-1.9-2.35-2.46-.97-.43-2.1-.3-3.13-.2-1.47.18-2.93.53-4.33 1.03l.1.12zM49.25 60.23c.44 1.2 1.2 2.27 2.16 3.1.53.42 1.3.8 1.96.42.72-.48.9-1.42 1.02-2.22.14-1.28.1-2.6-.3-3.85-.64-1.6-1.88-2.86-3.18-3.95-.17-.24-.42-.1-.65-.04-.24.1-.67.07-.8.28-.07 1.96-.17 3.92-.3 5.87.02.13.06.26.1.38zM41.74 60.12c.22.66.54 1.4 1.2 1.7.72.25 1.48-.18 2.1-.54 1.1-.72 2.15-1.65 2.62-2.92.63-1.48 1.15-3 1.66-4.53-.43-.06-.86-.2-1.3-.22-2.1.62-4.22 1.5-5.77 3.1-.58.52-.77 1.33-.73 2.1 0 .44.1.9.22 1.32z"/>' +
+      '<path d="M47.1 53.34c.33.75.65 1.53 1.23 2.13.5.55 1.32.75 2.02.47.93-.35 1.68-1.03 2.36-1.74.8-1.06.55-2.6-.17-3.65-.48-.7-1.3-1.23-2.18-1.1-1.25.2-2.44.97-3.05 2.08-.3.55-.4 1.2-.2 1.8z"/>' +
+      '</g></g>' +
+      '<path class="merke-penn" d="M72.45 39.2l.03 7.33c.06 1.48 3.74 1.7 12.96 1.7 11.68.03 12.62-.08 13-1.45.1-.4.18-2.26.2-4.15V39.2h-13.1zm3.24 10.37s-.65 13.33-5.67 19.08c3.44 4.84 12.47 25.53 14.68 33.7v-31.6c-.97-.35-1.7-1.28-1.7-2.37 0-1.4 1.15-2.53 2.54-2.53 1.38 0 2.52 1.14 2.52 2.53 0 1.1-.72 2.02-1.7 2.36v31.5c4.08-11.04 6.53-22.1 14.52-33.15-2.52-4.14-4.3-11.4-4.84-18.7l-20.35-.83z"/>' +
+      '</svg>';
+
     function lista(kjeldor) {
-      var h = '<ul class="framdrift">';
+      var h = merket + '<ul class="framdrift">';
       for (var i = 0; i < kjeldor.length; i++) {
         h += '<li data-namn="' + kjeldor[i].namn + '"><span class="prikk">○</span>' +
              '<span class="knamn">' + kjeldor[i].tittel + '</span>' +
