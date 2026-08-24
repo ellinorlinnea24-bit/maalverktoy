@@ -123,8 +123,7 @@
     font: inherit; font-size: clamp(1.9rem, 4.4vw, 2.9rem);
     font-weight: 700; letter-spacing: -.018em; line-height: 1.05;
     color: var(--raud);
-    background: transparent; border: 0; border-bottom: 1px solid var(--strek);
-    border-radius: 0;
+    background: transparent; border: 0; border-radius: 0;
   }
   input[type=search]::placeholder { color: var(--blekk-svakt); font-style: italic; }
   input[type=search]:focus { outline: 0; border-bottom: 2px solid var(--stempel); }
@@ -309,11 +308,18 @@
   /* Heile toppen er festa, ikkje berre uppslaget. Sitatet, tidi og
      upphavet er like mykje «kvar er eg» som tydingi er, og rullar dei
      burt, stend ein att med eit rutenett utan yverskrift. */
+  /* Toppen er ei dokk som botnen, og skal vera like høg kvar gong.
+     Skifta ho høgd med kvart kort ein valde, flutte heile nettet seg
+     under henne, og bokheiti hoppa. Teksti rettar seg etter eska —
+     ikkje umvendt. */
+  :root { --topphogd: 13rem; }
   .topp {
     position: sticky; top: var(--hovudhogd); z-index: 12;
-    display: grid; gap: 0 1.6rem; align-items: start;
+    display: grid; gap: 0 1.6rem; align-items: stretch;
+    height: var(--topphogd);
     background: var(--ark); border-bottom: 1px solid var(--strek);
   }
+  .topp > * { min-height: 0; min-width: 0; overflow: hidden; }
   /* Tri spaltor: tydingi, so kvar ordet kjem fraa, so kva tid det er
      nytta. Det er dei tri spursmaali ein hev um eit ord, i den rekkja
      ein hev deim. */
@@ -345,6 +351,10 @@
   .sidespalte {
     display: flex; flex-direction: column; gap: .3rem;
     padding: .45rem 0 .55rem; min-width: 0;
+    overflow: auto; overscroll-behavior: contain;
+  }
+  .framheva blockquote {
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
   }
 
   /* Hermeteikni er ikkje skiljeteikn her, dei er merket paa eit sitat.
@@ -374,6 +384,7 @@
     transition: left .18s ease-out;
   }
   @media (prefers-reduced-motion: reduce) { .tidsprikk { transition: none; } }
+  .tidstom { margin: 0; font-size: .76rem; color: var(--blekk-svakt); font-style: italic; }
   .tidsende {
     display: flex; justify-content: space-between;
     font-size: .56rem; letter-spacing: .1em; color: var(--blekk-svakt);
@@ -406,7 +417,13 @@
      Han er med vilje stutt. Vert han høg, dekkjer han kortet ein nett
      klikka paa, og daa hev ein mist det ein leita etter. Dømi og
      bøygningi høyra difor ikkje heime her, men i dokka i botnen. */
-  .uppslag { margin: 0; padding: .4rem 0 .5rem; min-width: 0; }
+  .uppslag {
+    margin: 0; padding: .4rem 0 .5rem; min-width: 0;
+    display: flex; flex-direction: column;
+  }
+  /* Kjelda stend nedst i eska, ikkje rett under teksti: daa stend ho
+     same staden kvar gong, og auga veit kvar det skal sjaa. */
+  .upkjelda { margin-top: auto; }
   /* Ordklassa og kjønet stod fyrr som yverskrift yver bolken, langt
      fraa ordet. Dei høyra til ordet: det er dei som avgjer kva mynster
      det fylgjer, og det er heile grunnen til at verktøyet finst. */
@@ -446,9 +463,9 @@
      kortet ein hev valt. Stod ho i straumen med, stod ho tvo gonger. */
   .klassebryn { display: none; }
   .uptyding {
-    margin: 0; max-width: 62rem;
-    font-size: 1.06rem; line-height: 1.35;
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    margin: 0; max-width: 62rem; min-height: 0;
+    font-size: 1.02rem; line-height: 1.35;
+    display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical;
     overflow: hidden;
   }
   .upkval {
@@ -472,6 +489,7 @@
   .upphavsrom {
     padding: .45rem 0 .55rem; min-width: 0;
     font-size: .76rem; line-height: 1.4;
+    overflow: auto; overscroll-behavior: contain;
   }
   @media (min-width: 52rem) {
     .upphavsrom { border-left: 1px solid var(--ramme); padding-left: 1rem; }
@@ -1013,21 +1031,15 @@
   /* ---- knippet: éi tavla per ord, ikkje per ordklassa ---- */
   .knippe { margin: 1.2rem 0 0; }
   .knippe + .knippe { border-top: 1px solid var(--kant); padding-top: 1rem; }
-  .knippetittel {
-    display: flex; align-items: baseline; gap: .5rem;
-    font-size: .95rem; font-weight: 600; margin: 0 0 .5rem;
-  }
-  .knippemaal {
-    font-size: .7rem; font-weight: 400; letter-spacing: .04em;
-    text-transform: lowercase; opacity: .65;
-  }
-  .knippeord { font-style: italic; }
-  .knippekjelda { font-size: .7rem; font-weight: 400; opacity: .5; }
+  /* Tittelen er flutt til uppslaget, der han stend som «ISLEX → bók».
+     Han stend att i marknaden som lager for skriptet, men skal ikkje
+     sjaast: han var ulikt høg fraa knippe til knippe, og daa flutte
+     bokheiti under honom seg medan ein rullad. */
+  .knippetittel { display: none; }
   .ingenankring, .aaleine {
     font-size: .75rem; opacity: .6; margin: 0 0 .5rem;
     border-left: 2px solid var(--kant); padding-left: .5rem;
   }
-  .uankra-knippe .knippetittel { opacity: .7; }
 </style>
 </head>
 <body>
@@ -1149,6 +1161,7 @@
     }
 
     up.hidden = false;
+    samlaTidslinja(kort);
     fyllDokk(kort);
     maalUppslag();
   }
@@ -1226,7 +1239,10 @@
     // Dømi høyra til kortet.
     rom[0].innerHTML = "";
     var heilt = kort.querySelector(".heilt");
-    var linor = heilt ? heilt.querySelectorAll(".bjamfor, .bdoeme, .bsitat, .bmerknad") : [];
+    // Sitat med aartal høyra til tidslinja, ikkje hit. Stod dei baae
+    // stader, las ein det same tvo gonger og visste ikkje kva som var
+    // eit døme og kva som var ei kjelda.
+    var linor = heilt ? heilt.querySelectorAll(".bjamfor, .bdoeme, .bmerknad") : [];
     if (linor.length) {
       var ul = document.createElement("ul");
       [].forEach.call(linor, function (x) {
@@ -1296,8 +1312,8 @@
     var up = document.querySelector(".uppslag"), dokk = document.querySelector(".dokk");
     var kort = document.querySelector(".kort");
     if (toppsyn) { toppsyn.disconnect(); toppsyn = null; }
-    samlaTidslinja();
     if (kort) { vis(kort); return; }
+    tidslinja = [];
     if (up) up.hidden = true;
     if (dokk) dokk.hidden = true;
     maalUppslag();
@@ -1323,6 +1339,10 @@
   var toppsyn = null;
   function maalUppslag() {
     var topp = document.querySelector(".topp");
+    if (!topp) {
+      document.documentElement.style.setProperty("--uppslaghogd", "0px");
+      return;
+    }
     document.documentElement.style.setProperty(
       "--uppslaghogd",
       topp ? topp.getBoundingClientRect().height + "px" : "0px");
@@ -1343,26 +1363,39 @@
   // kvar i tidi ein stend.
   var tidslinja = [];
 
-  function samlaTidslinja() {
+  // Tidslinja høyrer til kortet, ikkje til sida.
+  //
+  // Fyrr samlad ho alle daterte sitati paa heile sida. Daa stod det eit
+  // NAOB-sitat fraa Ibsen yver ei tyding fraa Aasen som ikkje hev
+  // sitat i det heile, og lesaren laut tru at dei hadde noko med
+  // kvarandre aa gjera. Dei hadde ikkje det. Hev kortet ingi daterte
+  // sitat, skal linja standa tom — det er eit ærlegt svar.
+  function samlaTidslinja(kort) {
     tidslinja = [];
-    [].forEach.call(document.querySelectorAll(".tidslinja li"), function (li) {
-      var aar = li.querySelector(".aar"), tekst = li.querySelector(".sitattekst");
-      if (!tekst) return;
-      tidslinja.push({
-        aar: aar ? aar.textContent.trim() : "",
-        tal: aar ? parseInt(aar.textContent, 10) : NaN,
-        tekst: tekst.textContent.trim(),
-        kjelde: (li.querySelector(".sitatkjelde") || {}).textContent || ""
+    var heilt = kort ? kort.querySelector(".heilt") : null;
+    if (heilt) {
+      [].forEach.call(heilt.querySelectorAll(".bsitat"), function (p) {
+        var aar = p.getAttribute("data-aar") || "";
+        var tal = parseInt(aar, 10);
+        if (isNaN(tal)) return;
+        tidslinja.push({
+          aar: aar, tal: tal,
+          tekst: p.textContent.trim(),
+          kjelde: p.getAttribute("data-kjelde") || ""
+        });
       });
-    });
-    tidslinja = tidslinja.filter(function (t) { return !isNaN(t.tal); });
+    }
     tidslinja.sort(function (a, b) { return a.tal - b.tal; });
     visTid(0);
   }
 
   function visTid(i) {
     var fig = document.querySelector(".framheva");
-    if (!fig || !tidslinja.length) return;
+    if (!fig) return;
+    if (!tidslinja.length) {
+      fig.innerHTML = '<p class="tidstom">ingi daterte sitat til denne tydingi.</p>';
+      return;
+    }
     var t = tidslinja[Math.max(0, Math.min(tidslinja.length - 1, i))];
     var fyrst = tidslinja[0].aar, sist = tidslinja[tidslinja.length - 1].aar;
     var del = tidslinja.length > 1 ? (i / (tidslinja.length - 1)) * 100 : 50;

@@ -193,7 +193,7 @@
                 <div class="heilt" hidden>
                   {{with .Jamfor}}<p class="bjamfor">{{.}}</p>{{end}}
                   {{range .Doeme}}<p class="bdoeme">{{.}}</p>{{end}}
-                  {{range .Sitat}}<p class="bsitat" title="{{.Forfattar}}{{if and .Forfattar .Verk}}, {{end}}{{.Verk}}{{if .Aar}} · {{.Aar}}{{end}}">«{{.Tekst}}»</p>{{end}}
+                  {{range .Sitat}}<p class="bsitat" data-aar="{{.Aar}}" data-kjelde="{{.Forfattar}}{{if and .Forfattar .Verk}}, {{end}}{{.Verk}}" title="{{.Forfattar}}{{if and .Forfattar .Verk}}, {{end}}{{.Verk}}{{if .Aar}} · {{.Aar}}{{end}}">«{{.Tekst}}»</p>{{end}}
                   {{if .Uankra}}<p class="bmerknad">tydingi er ikkje festad til nokon artikkel — ho høyrer til lemmaet</p>{{end}}
                 </div>
               </div>
