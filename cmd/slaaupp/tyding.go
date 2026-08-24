@@ -14,7 +14,18 @@ type Tyding struct {
 	// ikkje nummererer.
 	Nr string `json:"nr,omitempty"`
 	// Merke er dei innleiande merkelappane: «overført», «nedsetjande».
+	// Dei er stutte og stend or ei stengd liste — fagfelt og bruksmaate.
 	Merke []string `json:"merke,omitempty"`
+	// Kvalifikator er ei innskrenking skrivi ut i full setning: «mest um
+	// eldre tilhøve», «i samband med adjektiv», «brukt som adverb».
+	//
+	// Han er ikkje eit merke og ikkje ein del av tydingi. Eit merke er
+	// ein lapp or ei stengd liste; ein kvalifikator er fri prosa som
+	// segjer *naar* tydingi gjeld. Blandar ein deim, fær ein anten ei
+	// tyding som byrjar midt i ei innskrenking, eller ein merkelapp paa
+	// tjuge ord. Difor stend han for seg — og i visingi er han bandet
+	// yver kortet, ikkje fyrste ordi i tydingi.
+	Kvalifikator []string `json:"kvalifikator,omitempty"`
 	// Tekst er sjølve tydingi, utan merke og utan tilvising.
 	Tekst string `json:"tekst"`
 	// Jamfor er den delen som peikar burt paa andre ord.

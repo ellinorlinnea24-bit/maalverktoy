@@ -1,6 +1,7 @@
 package main
 
 import (
+	"net/url"
 	"sort"
 	"strings"
 )
@@ -1629,7 +1630,14 @@ func (m Matrise) Tydingsnett() *Tydingsnett {
 				s = &kjeldespalte{
 					sp: Nettspalte{
 						Merke: kjeldelapp(kjelda), Kjelda: kjelda,
-						Maal: k.Maal, Lemma: k.Lemma, Lenkja: k.Lenkja,
+						Maal: k.Maal, Lemma: k.Lemma,
+						// Lenkja lyt reknast or *spalta si eigi* kjelda.
+						// Kolonne.Lenkja peikar paa den fyrste boki som
+						// fylte kolonna, og naar tvo bøker deler kolonna
+						// — Bokmålsordboka og NAOB — fører ho til feil
+						// bok eller ingen stad. Ein lesar som klikkar
+						// «NAOB» skal hamna i NAOB.
+						Lenkja: nettlenkje(kjelda, k.Maal, k.Lemma),
 					},
 					rang: maalRang(k.Maal),
 				}
@@ -1664,6 +1672,30 @@ func (m Matrise) Tydingsnett() *Tydingsnett {
 	// plasserte radene fyrst, og so denne med det som stend att.
 	n.Rader = append(n.Rader, rad)
 	return n
+}
+
+// islexvevmaal er kva undersida paa islex.is som fører kvart maal.
+// ISLEX er ikkje éi ordbok men sju, ei for kvart motmaal, og lenkja lyt
+// treffa den rette.
+var islexvevmaal = map[string]string{
+	"nynorsk": "nn", "Aasen": "nn", "bokmål": "no", "NAOB": "no",
+	"svensk": "se", "dansk": "dk", "føroysk": "fo", "finsk": "fi",
+	"islandsk": "islex",
+}
+
+// nettlenkje finn adressa til spalta si eigi kjelda.
+func nettlenkje(kjelda, maal, lemma string) string {
+	if lemma == "" {
+		return ""
+	}
+	if kjeldelapp(kjelda) == "IS" {
+		undersida, ja := islexvevmaal[maal]
+		if !ja {
+			return ""
+		}
+		return "https://islex.is/" + undersida + "?ord=" + url.QueryEscape(lemma)
+	}
+	return kjeldeLenkje(kjelda, lemma)
 }
 
 // lappmaks er kor langt eit klipt lappord fær vera. Kort nok til at ti

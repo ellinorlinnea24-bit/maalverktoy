@@ -322,7 +322,7 @@ func naobTolk(h, ord string) naobArtikkel {
 	a.Uttale = naobSeksjon(h, "UTTALE")
 	a.Etymologi = naobSeksjon(h, "ETYMOLOGI")
 
-	for _, t := range naobInnhald(h, "betydning") {
+	for _, t := range naobBetydningar(h) {
 		// Ei tyding hjaa NAOB er sett saman av fleire esker etter kvarandre,
 		// ikkje av ei:
 		//
@@ -342,10 +342,47 @@ func naobTolk(h, ord string) naobArtikkel {
 				hovud = hovud[:i]
 			}
 		}
+		// Fagmerket stend i si eigi eska og er ikkje ein del av tydingi.
+		// «anatomi, zoologi» framfyre «rør, åre som blod sirklar gjenom»
+		// er ikkje noko ordet tyder — det er kvar ordet vert nytta. Fyrr
+		// rann dei tvo i hop, og lappen i nettet vart faget i staden for
+		// tydingi.
+		var merke, kvalar, skilarar []string
+		for _, b := range naobInnhald(hovud, "betydningsskiller") {
+			heile := reinsHTML(b)
+			if heile == "" {
+				continue
+			}
+			skilarar = append(skilarar, heile)
+			rest := heile
+			for _, f := range naobInnhald(b, "fag") {
+				m := reinsHTML(f)
+				if m == "" {
+					continue
+				}
+				if !finst(merke, m) {
+					merke = append(merke, m)
+				}
+				rest = strings.Replace(rest, m, "", 1)
+			}
+			// Det som stend att naar fagmerki er tekne ut, er
+			// innskrenkingi: «mest um eldre tilhøve».
+			if k := strings.Trim(rest, " ,;·|"); k != "" {
+				kvalar = append(kvalar, k)
+			}
+		}
 		var delar []string
 		for _, b := range naobInnhald(hovud, "inline-eske") {
 			d := reinsHTML(b)
-			// Ei eske inni ei anna gjev same teksti tvo gonger.
+			// Fyrste eska er skiljaren, som me alt hev teki ut.
+			if finst(skilarar, d) || finst(merke, d) || finst(kvalar, d) {
+				continue
+			}
+			// NAOB set ein loddrett strek framfyre tilvisingi. Naar
+			// tilvisingi vert skild ut, vart streken staaande att aaleine
+			// sist i teksti — «… egenskaper felles |».
+			d = strings.TrimSpace(strings.TrimPrefix(d, "|"))
+			// Ei eska inni ei anna gjev same teksti tvo gonger.
 			if d == "" || (len(delar) > 0 && strings.Contains(delar[len(delar)-1], d)) {
 				continue
 			}
@@ -358,13 +395,16 @@ func naobTolk(h, ord string) naobArtikkel {
 		for _, teikn := range []string{";", ",", ":"} {
 			tyding = strings.ReplaceAll(tyding, " "+teikn, teikn)
 		}
-		if strings.HasPrefix(tyding, "|") {
+		tyding = strings.TrimSpace(strings.Trim(tyding, "|"))
+		if tyding == "" {
 			continue
 		}
 		// Sitati til denne tydingi ligg i same eska, i sitatseksjonen me
 		// nett klipte av. Dei er *anka* i tydingi — det er den sikraste
 		// provenansen nokor kjelda gjev oss — og skal fylgja henne.
 		ny := nyTyding(strings.TrimSpace(tyding))
+		ny.Merke = append(merke, ny.Merke...)
+		ny.Kvalifikator = kvalar
 		ny.Nr = fmt.Sprint(len(a.Tydingar) + 1)
 		if m := naobBetydningNr.FindStringSubmatch(t); m != nil {
 			if n := strings.TrimSpace(reinsHTML(m[1])); n != "" {
@@ -596,6 +636,31 @@ func naobSitatUtanum(h string, tydingar []Tyding) []Sitat {
 		if !festa[s.Tekst] {
 			ut = append(ut, s)
 		}
+	}
+	return ut
+}
+
+// naobBetydningar samlar tydingsboksarne i den rekkja dei stend, ogso dei
+// som ligg inni ein annan.
+//
+// NAOB skriv undertydingar som ein boks inni ein boks: «4» held «4.1»
+// inni seg. Fyrr rann dei tvo i hop — heile 4.1 hamna inni tilvisingi
+// til 4, so «botanikk rør som leder vann og næringsstoffer i planter»
+// stod som um det var eit ord ein kunde slaa upp. Kvar boks er si eigi
+// tyding, og den ytre skal slutta der den indre byrjar.
+func naobBetydningar(h string) []string {
+	var ut []string
+	for _, b := range naobInnhald(h, "betydning") {
+		inni := naobInnhald(b, "betydning")
+		eige := b
+		if len(inni) > 0 {
+			// Klipp den ytre der den fyrste indre byrjar.
+			if i := naobKlasseRe("betydning").FindStringIndex(b); i != nil {
+				eige = b[:i[0]]
+			}
+		}
+		ut = append(ut, eige)
+		ut = append(ut, naobBetydningar(b)...)
 	}
 	return ut
 }
