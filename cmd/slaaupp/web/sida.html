@@ -475,9 +475,16 @@
   /* Kjønet og ljodparet er ikkje ein fotnote. Dei er svaret paa
      kvifor ordet bøyer seg som det gjer, og skal lesast utan at ein
      lyt lena seg fram. */
+  /* Merket og den stutte bøygningi stend yverst til høgre, for seg
+     sjølve. Inline med ISLEX-fanone slost dei um plassen og fall ut or
+     biletet naar lina vart for lang. */
+  /* Merket stend paa søkjelina, til høgre for ordet: det er ordet sitt
+     merke, og ordet stend i feltet. Det er ikkje ei yverskrift yver
+     svaret. */
   .upklassa {
-    display: flex; align-items: center; gap: .55rem; flex-wrap: wrap;
-    margin: 0 0 .22rem; font-size: .78rem; letter-spacing: .1em;
+    display: flex; align-items: baseline; gap: .5rem .7rem; flex-wrap: wrap;
+    margin: 0; align-self: center;
+    font-size: .78rem; letter-spacing: .1em;
     text-transform: uppercase; color: var(--blekk-lys); font-weight: 700;
   }
   .upklassa:empty { display: none; }
@@ -666,9 +673,17 @@
     font: inherit; font-size: .7rem; line-height: 1.4; cursor: pointer;
   }
   .dokkrom {
-    display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+    display: grid; grid-template-columns: minmax(0, 18rem) minmax(0, 11rem) minmax(0, 1fr);
     gap: 1rem; width: 100%; padding: .4rem 1rem .5rem;
   }
+  /* Stillingarne er ikkje noko ein les — dei er noko ein set éin gong.
+     Dei tok ei plass i hovudet der ordet skulde staa. */
+  .stillingar .dokkinnhald {
+    display: flex; flex-direction: column; gap: .45rem;
+    padding-top: .15rem; font-size: .74rem;
+  }
+  .stillingar label.brytar { white-space: normal; }
+  .stillingar select { max-width: 100%; }
   .dokkbolk { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
   .dokktittel {
     display: flex; align-items: flex-end; gap: .1rem; flex-wrap: wrap;
@@ -720,10 +735,7 @@
      artikkel, og fanone segjer kor mange det er. */
   /* ISLEX-fanone er same slaget, men dei stend paa ei lina av seg
      sjølv og lyt difor ha ei botnlina aa liggja paa. */
-  /* Klassa og ISLEX-fanone stend paa same lina — skriptet flyt merket
-     inn i fanelina. Ein float dugar ikkje: fanelina er ei flex-eska, og
-     flex-eskor renn ikkje rundt flytande ting. */
-  .upislex .upklassa { margin: 0 .7rem 0 0; padding-bottom: .22rem; }
+
   /* Lina brotnar heller enn ho klypper. Mynsteret er det verktøyet
      finst for; det skal ikkje falla ut or biletet for aa spara ei lina. */
   .upislex {
@@ -1300,6 +1312,11 @@
       </label>
 
     </form>
+    <!-- Merket og den stutte bøygningi stend paa søkjelina, til høgre
+         for ordet. Dei høyra til ordet, og ordet stend i feltet. Dei
+         stend her og ikkje inne i svaret, av di svaret vert skrivi paa
+         nytt for kvart uppslag medan lina skal staa still. -->
+    <p class="upklassa"></p>
   </div>
 
   <div id="svar"></div>
@@ -1359,8 +1376,8 @@
     var knippe0 = kort.closest(".knippe");
     var tittel = (knippe0 && knippe0.querySelector(".klassetittel")) ||
                  (bolk && bolk.querySelector(".klassetittel")) || null;
-    var kl = up.querySelector(".upklassa");
-    kl.innerHTML = tittel ? tittel.innerHTML : "";
+    var kl = document.querySelector(".upklassa");
+    if (kl) kl.innerHTML = tittel ? tittel.innerHTML : "";
     if (bolk) up.setAttribute("data-klassa", bolk.getAttribute("data-klassa") || "");
     settOrdfarge(bolk, tittel);
 
@@ -1534,11 +1551,6 @@
            '" rel="noreferrer" title="sjaa artikkelen i ISLEX">↗</a>';
     }
     isl.innerHTML = h;
-    // Merket høyrer heime her og ikkje paa ei lina for seg. Det lyt
-    // flyttast etter at lina er skrivi, elles vert det viska ut med
-    // henne.
-    var kl = up.querySelector(".upklassa");
-    if (kl) isl.insertBefore(kl, isl.firstChild);
   }
 
   // visSida syner eitt knippe og gøymer dei hine.
@@ -1709,7 +1721,11 @@
   function fyllDokk(kort) {
     var dokk = document.querySelector(".dokk");
     if (!dokk) return;
-    var rom = dokk.querySelectorAll(".dokkinnhald");
+    // Rommi vert henta paa klassa og ikkje paa plassen sin i rekkja: ein
+    // ny bolk i dokka skuva alt eit hakk, og bøygningstavla hamna i
+    // stillingsbolken.
+    var rom = dokk.querySelector(".boyging .dokkinnhald");
+    if (!rom) return;
 
 
     // Bøygningi høyrer til *ordet*, ikkje til tydingi: ho kjem or
@@ -1731,15 +1747,15 @@
     }
     tittel.innerHTML = faner;
 
-    rom[1].innerHTML = "";
+    rom.innerHTML = "";
     var valt = valdFane !== "" && roter[+valdFane];
     if (valt) {
-      rom[1].appendChild(valt.tavla.cloneNode(true));
+      rom.appendChild(valt.tavla.cloneNode(true));
     } else if (tavla) {
-      rom[1].appendChild(tavla.cloneNode(true));
+      rom.appendChild(tavla.cloneNode(true));
       syncSpaltor();
     } else {
-      rom[1].innerHTML = '<p class="dokktom">ingi bøygning aa syna for dette ordet.</p>';
+      rom.innerHTML = '<p class="dokktom">ingi bøygning aa syna for dette ordet.</p>';
     }
     dokk.hidden = false;
   }
@@ -1831,6 +1847,7 @@
     var up = document.querySelector(".uppslag"), dokk = document.querySelector(".dokk");
     var kort = document.querySelector(".kort");
     if (toppsyn) { toppsyn.disconnect(); toppsyn = null; }
+    flyttStillingar();
     samlaUdaterte();
     if (kort) { visSida(0); return; }
     tidslinja = [];
@@ -2050,6 +2067,19 @@
     if (window.ResizeObserver) new ResizeObserver(maal).observe(hovud);
     else window.addEventListener("resize", maal);
   })();
+
+  // Stillingarne — «berre lokale kjeldor» og «jamfør med» — er ikkje
+  // noko ein les, men noko ein set éin gong. Dei stod i hovudet, der
+  // ordet skal staa. Dei vert *flytte* og ikkje teikna paa nytt: dei
+  // ber tilstand, og ein kopi hadde gløymt henne.
+  function flyttStillingar() {
+    var rom = document.querySelector(".stillingar .dokkinnhald");
+    var form = document.querySelector("form.leit");
+    if (!rom || !form) return;
+    [].forEach.call(document.querySelectorAll("form.leit label.brytar"), function (l) {
+      rom.appendChild(l);
+    });
+  }
 
   // Sida kann koma ferdig utfyllt fraa tenaren (?ord=…). Daa er det
   // ingen straum som segjer fraa naar ho er klar.

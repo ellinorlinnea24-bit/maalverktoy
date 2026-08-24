@@ -434,6 +434,7 @@ func ljodparAvMatrise(m Matrise, kjoen string) Sjolvljodpar {
 		}
 		return ""
 	}
+	var best Sjolvljodpar
 	for i := range m.Kolonnor {
 		grunn := fyrst(ub, i)
 		if grunn == "" {
@@ -448,14 +449,65 @@ func ljodparAvMatrise(m Matrise, kjoen string) Sjolvljodpar {
 				u.Former[s] = []string{v}
 			}
 		}
-		if p := sjolvljodparAv(u); !p.Tom() {
-			return p
+		if p := sjolvljodparAv(u); !p.Tom() && fyllnad(p) > fyllnad(best) {
+			best = p
 		}
+	}
+	if !best.Tom() {
+		return best
 	}
 	if kjoen != "" {
 		return normLjodpar(kjoen, normlemma(m))
 	}
 	return Sjolvljodpar{}
+}
+
+// fyllnad tel kor mange slottar paret hev fyllt.
+//
+// Me tek den fullaste lesingi og ikkje den fyrste. Spaltone hava ikkje
+// like mange former: landsmaalsspalta kann ha den bundne eintalsformi og
+// ingi fleirtalsform, og daa stod mynsteret att som eit halvt svar —
+// «eint. bu. -i» og ingen ting meir — endaa spalta attmed hadde heile
+// rekkja.
+func fyllnad(p Sjolvljodpar) int {
+	n := 0
+	for _, v := range []string{p.EintalEnding, p.FleirtalEnding, p.BundeFleirtal} {
+		if v != "" {
+			n++
+		}
+	}
+	return n
+}
+
+// klasseteikn er teiknet for dei ordklassone som ikkje hev kjøn.
+// Kjønsteikni er astronomiske (♂ ♀ ⚲ ⚥); desse er ikkje det, av di dei
+// ikkje er kjøn, og skal ikkje sjaa ut som um dei var.
+var klasseteikn = map[string]string{
+	"gjerningord": "◆", // det som hender
+	"kjenneord":   "◇", // det som skildrar
+	"bindeord":    "&", // det som bind
+	"framsetjing": "·", // det som stend fyre
+	"maatesord":   "»", // det som segjer korleis
+	"stadord":     "◊", // det som stend i staden for
+	"utropsord":   "!",
+	"talord":      "#",
+}
+
+// klassemerkeFor gjev teiknet for ei ordklassa. Ei klassa me ikkje hev
+// eit teikn til fær ein prikk: bobla skal staa der like fullt, av di ei
+// tom plass der merket skulde vori les seg som um me ikkje veit kva
+// ordklassa det er — og det veit me.
+func klassemerkeFor(namn string) string {
+	if t, ja := klasseteikn[namn]; ja {
+		return t
+	}
+	return "•"
+}
+
+// klassenamn tek kjønet av ein bolknykel: «namnord · hokjøn» → «namnord».
+func klassenamn(k string) string {
+	namn, _, _ := strings.Cut(k, " · ")
+	return namn
 }
 
 // Kjoensmerke gjev merket for det eine ordet tavla handlar um.
@@ -467,6 +519,13 @@ func ljodparAvMatrise(m Matrise, kjoen string) Sjolvljodpar {
 func (m Matrise) Kjoensmerke() *Kjoensmerke {
 	kjoen := kjoenAvMatrise(&m)
 	if kjoen == "" {
+		// Eit gjerningord hev ikkje kjøn, men det hev ei ordklassa, og
+		// ordklassa er like mykje svaret paa kvifor det bøyer seg som
+		// det gjer. Bobla skal staa der like fullt — ei tom plass der
+		// merket skulde vori, les seg som um me ikkje veit.
+		if namn := klassenamn(m.Klasse); namn != "" && namn != "namnord" {
+			return &Kjoensmerke{Kjoen: namn, Form: klassemerkeFor(namn)}
+		}
 		return nil
 	}
 	merke, ja := merkeFor(kjoen)
