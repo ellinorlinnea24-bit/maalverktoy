@@ -53,7 +53,7 @@
 {{range .Bolkar}}
 <section class="klassebolk" data-klassa="{{.Klassa}}">
   <h2 class="klassetittel" hidden>{{.Ordklassa}}{{with .Kjoen}}
-    <span class="kjoenmerke" data-kjoen="{{.Kjoen}}" title="{{.Kjoen}}"><span class="teikn">{{.Form}}</span>{{.Bokstav}}</span>
+    <span class="kjoenmerke" data-kjoen="{{.Kjoen}}" data-boygning="{{.Boygning}}" title="{{.Kjoen}}{{with .Boygning}} · {{.}}{{end}}"><span class="teikn">{{.Form}}</span>{{.Bokstav}}</span>
     {{with .Ljodpar}}{{if not .Tom}}
     <span class="ljodpar" title="endingarne: {{.Endingar}}">
       <span class="ljod" data-ljod="{{.Eintal}}">{{.Eintal}}</span><span class="ljodskil">·</span><span class="ljod" data-ljod="{{.Fleirtal}}">{{.Fleirtal}}</span>
@@ -62,9 +62,9 @@
     {{with .Tone}}<span class="tonemerke" title="{{.Namn}} — det einaste som skil sterk fraa linn her">{{.Teikn}}</span>{{end}}
     <span class="kjoennamn">{{.Kjoen}}</span>{{end}}</h2>
 
-  {{with .Upphav}}
+  {{range .Upphav}}
   {{if not .Tom}}
-  <div class="upphav">
+  <div class="upphav" data-kjoen="{{.Kjoen}}">
     <div class="upphavsgrid">
       <div class="upphavsvenstre">
       <h3 class="bolktittel">upphav{{if .BerreWiktionary}} <span class="wikt">berre Wiktionary</span>{{end}}</h3>

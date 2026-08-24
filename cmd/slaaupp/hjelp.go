@@ -144,10 +144,12 @@ func talPaa(n int, eint, fleir string) string {
 // peika paa: Aasen ligg lokalt som tolka tekst, og ordbanken er ei
 // fullformliste utan sider.
 var kjeldeadresser = map[string]string{
-	"ordbokapi.org":       "https://ordbokene.no/nno/bm,nn/",
-	"Nynorskordboka":      "https://ordbokene.no/nno/nn/",
-	"Bokmålsordboka":      "https://ordbokene.no/nno/bm/",
-	"Norsk Ordbok":        "https://ordbokene.no/nno/nob/",
+	"ordbokapi.org":  "https://ordbokene.no/nno/bm,nn/",
+	"Nynorskordboka": "https://ordbokene.no/nno/nn/",
+	"Bokmålsordboka": "https://ordbokene.no/nno/bm/",
+	// Norsk Ordbok ligg ikkje paa ordbokene.no. Adressa der gav 404 for
+	// kvart einaste ord.
+	"Norsk Ordbok":        "https://norsk-ordbok.no/nob/",
 	"NAOB":                "https://naob.no/ordbok/",
 	"SAOL":                "https://svenska.se/tre/?sok=",
 	"Svensk ordbok":       "https://svenska.se/tre/?sok=",

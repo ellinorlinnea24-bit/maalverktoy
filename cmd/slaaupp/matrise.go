@@ -346,7 +346,11 @@ func (m Matrise) Islenkja() string {
 	if m.Tittel() == "" {
 		return ""
 	}
-	return "https://islex.is/islex?ord=" + url.QueryEscape(m.Knippe.Islemma)
+	// Adressa er bygd paa artikkelnummeret og ikkje paa ordet: nummeret
+	// er det som skil dei tvo «bók»-artiklane fraa kvarandre, og eit
+	// ordsøk hadde ført til ei liste og ikkje til artikkelen. Utan
+	// maalkode syner sida alle maali paa ein gong.
+	return fmt.Sprintf("https://islex.arnastofnun.is/is/ord/%d", m.Knippe.Flid)
 }
 
 // Jamføringsmaalet er det maalet samanlikningi er ankra i.
@@ -1137,6 +1141,38 @@ var kjoensmerke = map[string]Kjoensmerke{
 	"samkjøn":   {Kjoen: "samkjøn", Form: kjoensteikn["samkjøn"], Bokstav: "c"},
 }
 
+// Linn segjer um ordet fylgjer den linne bøygningi.
+//
+// Det er ikkje eit val: det stend i formerne. Hokjønet er linnt naar
+// endingi er a·o og sterkt naar ho er i·e — Aasen §169, der endingi
+// sjølv skil dei tvo. I han- og inkjekjøn skil endingi deim ikkje, og
+// daa er tonelaget det einaste haldepunktet: lett tonelag er linnt.
+// Veit me ingen ting, svarar me ingen ting.
+func (k Kjoensmerke) Linn() bool {
+	if !k.Ljodpar.Tom() {
+		switch k.Kjoen {
+		case "hokjøn":
+			return k.Ljodpar.Eintal == "a"
+		}
+	}
+	if k.Tone != nil && (k.Kjoen == "hankjøn" || k.Kjoen == "inkjekjøn") {
+		return k.Tone.Lag == 2
+	}
+	return false
+}
+
+// Boygning er «linn» eller «sterk», eller tomt naar formerne ikkje
+// segja det.
+func (k Kjoensmerke) Boygning() string {
+	if k.Ljodpar.Tom() && k.Tone == nil {
+		return ""
+	}
+	if k.Linn() {
+		return "linn"
+	}
+	return "sterk"
+}
+
 // merkeFor gjev teiknet for eit kjøn, skrive slik ei ordbok skriv det.
 func merkeFor(kjoen string) (Kjoensmerke, bool) {
 	m, ja := kjoensmerke[normkjoen(kjoen)]
@@ -1767,6 +1803,9 @@ func (m Matrise) Tydingsnett() *Tydingsnett {
 			if kjelda == "" {
 				kjelda = k.Maal
 			}
+			if utanTydingsspalte(kjelda) {
+				continue
+			}
 			s, finst := sett[kjelda]
 			if !finst {
 				s = &kjeldespalte{
@@ -1909,6 +1948,29 @@ func tydingsdelar(t Tyding) (string, string) {
 		kropp = append(kropp, b)
 	}
 	return strings.TrimSpace(t.Bitar[0]), strings.Join(kropp, " · ")
+}
+
+// utanTydingsspalte segjer kva kjeldor som ikkje skal ha ei eigi spalta
+// i tydingsnettet.
+//
+// ISLEX gjev ikkje tydingar men jamgode ord: spalta hans vart ei lista
+// med islandske lemma — «ker, bíll, ílát» — som ser ut som tydingar og
+// ikkje er det. Han er ankeret, og stend som «ISLEX → bók» i uppslaget,
+// der han høyrer heime.
+//
+// Wiktionary gjev tydingar paa engelsk, or ei kjelda ingen redaktør
+// stend inne for. Ei spalta med «lawbook, code of law» millom
+// Nynorskordboka og NAOB gjev seg ut for aa vera jamgod med deim.
+// Etymologien hans stend framleis i upphavet, merkt som hans.
+var utanspalte = map[string]bool{"ISLEX": true, "Wiktionary": true}
+
+func utanTydingsspalte(kjelda string) bool {
+	for _, k := range strings.Split(kjelda, ",") {
+		if utanspalte[strings.TrimSpace(k)] {
+			return true
+		}
+	}
+	return false
 }
 
 // kjeldelapp gjev den stutte lappen for ei ordbok.

@@ -292,7 +292,15 @@ type sidedata struct {
 // bolk per ordklassa, med si eigi farga og si eigi ramma.
 type Klassebolk struct {
 	Klassa string
-	Upphav Etymologi
+	// Upphav er alle etymologiane som høyra til ordklassa.
+	//
+	// Dei er fleire av di byggEtymologiar deler finare enn matrisone:
+	// tydingane er delte etter ordklassa aaleine, medan upphavet er
+	// delt etter ordklassa *og* kjøn — «bok» hev éin for hokjønet og
+	// éin for inkjekjønet. Fyrr laga kvar av deim sin eigen bolk, og
+	// daa stod det tome bolkar paa sida med eit upphav og ingen ting
+	// anna i.
+	Upphav []Etymologi
 	// Matriser er ei tavla per *ord* i klassa, ikkje ei per klassa.
 	// Ordklassa held ikkje som skiljemerke: «bog» er tri ord, og tvo av
 	// deim er namnord. Sjaa knippe.go.
@@ -466,6 +474,30 @@ func (b Klassebolk) Tidslinje() []Sitat {
 	return ut
 }
 
+// Tom segjer at bolken ikkje hev noko aa syna.
+//
+// Ein bolk kann sitja att tom naar spaltone hans er sila burt — ISLEX
+// og Wiktionary hava ikkje eigi spalta i tydingsnettet lenger, og ei
+// matrisa som berre hadde deim vert ei tom eska med ei yverskrift yver.
+// Slikt skal ikkje teiknast.
+func (b Klassebolk) Tom() bool {
+	for _, e := range b.Upphav {
+		if !e.Tom() {
+			return false
+		}
+	}
+	// Bøygning aaleine held ikkje. Tavla i dokka vert henta or det
+	// kortet ein hev valt, og eit knippe utan kort kann ingen velja —
+	// so bøygningi der er ikkje til aa naa. Bolken vilde stade att som
+	// ei yverskrift med tomrom under.
+	for _, m := range b.Matriser {
+		if m.Tydingsnett() != nil {
+			return false
+		}
+	}
+	return true
+}
+
 // byggKlassebolkar samlar upphav og matrisor under kvar si ordklassa.
 func byggKlassebolkar(upphav []Etymologi, matriser []Matrise, sitat []Sitat, jamningar []Jamning) []Klassebolk {
 	var orden []string
@@ -478,8 +510,16 @@ func byggKlassebolkar(upphav []Etymologi, matriser []Matrise, sitat []Sitat, jam
 	for _, m := range matriser {
 		leggTil(m.Klasse)
 	}
+	// Ein etymologi lagar ikkje bolk aaleine. Finst det ingi tyding og
+	// ingi bøygning i klassa, er det ikkje ein bolk — det er ei rot som
+	// høyrer til ein annan bolk.
 	for _, e := range upphav {
-		leggTil(e.Klassa)
+		if sedd[e.Klassa] {
+			continue
+		}
+		if hovudklassa(e.Klassa) == e.Klassa && !harHovudklassa(sedd, e.Klassa) {
+			leggTil(e.Klassa)
+		}
 	}
 
 	// Er det berre éi ordklassa, hev etymologien ikkje fenge namn — daa
@@ -491,6 +531,7 @@ func byggKlassebolkar(upphav []Etymologi, matriser []Matrise, sitat []Sitat, jam
 		upphav[0].Klassa = orden[0]
 	}
 
+	teki := make([]bool, len(upphav))
 	var ut []Klassebolk
 	for _, k := range orden {
 		if k == "" {
@@ -502,13 +543,35 @@ func byggKlassebolkar(upphav []Etymologi, matriser []Matrise, sitat []Sitat, jam
 				b.Matriser = append(b.Matriser, &matriser[i])
 			}
 		}
-		for _, e := range upphav {
+		// Kvar etymologi høyrer til éin bolk og berre éin: helst den
+		// som ber same nykelen, elles den som ber ordklassa hans. Elles
+		// stod hokjøns-roti baade i «namnord» og i «namnord · hokjøn».
+		for i, e := range upphav {
+			if teki[i] {
+				continue
+			}
 			if e.Klassa == k {
-				b.Upphav = e
-				break
+				b.Upphav, teki[i] = append(b.Upphav, e), true
+			}
+		}
+		for i, e := range upphav {
+			if !teki[i] && hovudklassa(e.Klassa) == k {
+				b.Upphav, teki[i] = append(b.Upphav, e), true
 			}
 		}
 		ut = append(ut, b)
+	}
+
+	// Tome bolkar ut — men ikkje den siste. Er alt tomt, hev ordet
+	// berre bøygning og ingi tyding, og daa er bøygningi det me hev.
+	var med []Klassebolk
+	for _, b := range ut {
+		if !b.Tom() {
+			med = append(med, b)
+		}
+	}
+	if len(med) > 0 {
+		ut = med
 	}
 
 	// Sitati fylgja ordklassa si. Dei som ikkje veit kva klassa dei høyra
@@ -578,6 +641,25 @@ type sitatbolk struct {
 func (s sidedata) Funne() bool {
 	for _, v := range s.Svar {
 		if len(v.Bolkar) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// hovudklassa tek kjønet av ein bolknykel: «namnord · inkjekjøn» vert
+// «namnord». Upphavet er delt etter kjøn, bolkane er det ikkje.
+func hovudklassa(k string) string {
+	if i := strings.Index(k, " · "); i > 0 {
+		return k[:i]
+	}
+	return k
+}
+
+// harHovudklassa segjer um det alt finst ein bolk med same ordklassa.
+func harHovudklassa(sedd map[string]bool, k string) bool {
+	for s := range sedd {
+		if hovudklassa(s) == hovudklassa(k) {
 			return true
 		}
 	}

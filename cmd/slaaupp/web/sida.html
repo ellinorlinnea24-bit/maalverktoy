@@ -31,10 +31,13 @@
     --stempel:    #23405e;
     --raud:       #8a3324;
     --kl-namnord:     #23405e;
-    --kl-gjerningord: #8a3324;
-    --kl-kjenneord:   #3d5c2a;
+    --kl-gjerningord: #3d5c2a;
+    --kl-kjenneord:   #7a5a16;
     --kl-ukjend:      #6e6656;
-    --kj-han: #23405e; --kj-ho: #8a3324; --kj-inkje: #3d5c2a; --kj-sam: #5a4a76;
+    --kj-han: #23405e; --kj-ho: #8a3324; --kj-inkje: #5c5f58; --kj-sam: #5a4a76;
+    /* Linn bøygning er same fargen, ljosare: det er same kjønet, men
+       eit anna mynster. Fargen segjer kva, styrken segjer korleis. */
+    --kj-han-linn: #5b87b5; --kj-ho-linn: #b5657f; --kj-inkje-linn: #8d9186;
     --lj-a: #8a5a1f; --lj-e: #23405e; --lj-i: #3d5c2a; --lj-o: #7a2f4a;
     --ae-nordisk: #23405e; --ae-germansk: #6b4a1f; --ae-romansk: #7a2f4a;
     --ae-urie: #4a4a4a; --ae-anna: #6e6656;
@@ -45,9 +48,10 @@
       --ark: #15140f; --ark-djup: #100f0b; --rute: #1c1a15;
       --blekk: #ddd6c5; --blekk-lys: #918972; --blekk-svakt: #6a6455;
       --strek: #35312a; --ramme: #302c25; --kant: #3d382f; --stempel: #7ea4c9; --raud: #c9705c;
-      --kl-namnord: #7ea4c9; --kl-gjerningord: #c9705c;
-      --kl-kjenneord: #8fae72; --kl-ukjend: #918972;
-      --kj-han: #7ea4c9; --kj-ho: #c9705c; --kj-inkje: #8fae72; --kj-sam: #a596c4;
+      --kl-namnord: #7ea4c9; --kl-gjerningord: #8fae72;
+      --kl-kjenneord: #d6b25e; --kl-ukjend: #918972;
+      --kj-han: #7ea4c9; --kj-ho: #c9705c; --kj-inkje: #9a9d94; --kj-sam: #a596c4;
+    --kj-han-linn: #a9c8e2; --kj-ho-linn: #e0a0ae; --kj-inkje-linn: #c2c5bc;
       --ae-nordisk: #7ea4c9; --ae-germansk: #c9a86c; --ae-romansk: #d18aa4;
       --ae-urie: #a8a29a; --ae-anna: #918972;
       --lj-a: #d9a44f; --lj-e: #7ea4c9; --lj-i: #8fae72; --lj-o: #d18aa4;
@@ -57,18 +61,20 @@
     --ark: #15140f; --ark-djup: #100f0b; --rute: #1c1a15;
     --blekk: #ddd6c5; --blekk-lys: #918972; --blekk-svakt: #6a6455;
     --strek: #35312a; --ramme: #302c25; --kant: #3d382f; --stempel: #7ea4c9; --raud: #c9705c;
-      --kl-namnord: #7ea4c9; --kl-gjerningord: #c9705c;
-      --kl-kjenneord: #8fae72; --kl-ukjend: #918972;
-    --kj-han: #7ea4c9; --kj-ho: #c9705c; --kj-inkje: #8fae72; --kj-sam: #a596c4;
+      --kl-namnord: #7ea4c9; --kl-gjerningord: #8fae72;
+      --kl-kjenneord: #d6b25e; --kl-ukjend: #918972;
+    --kj-han: #7ea4c9; --kj-ho: #c9705c; --kj-inkje: #9a9d94; --kj-sam: #a596c4;
+    --kj-han-linn: #a9c8e2; --kj-ho-linn: #e0a0ae; --kj-inkje-linn: #c2c5bc;
     --lj-a: #d9a44f; --lj-e: #7ea4c9; --lj-i: #8fae72; --lj-o: #d18aa4;
   }
   :root[data-theme="light"] {
     --ark: #e4e0d5; --ark-djup: #dad5c7; --rute: #ebe8df;
     --blekk: #2a2621; --blekk-lys: #6e6656; --blekk-svakt: #9c9482;
     --strek: #bdb6a4; --ramme: #cfc9b8; --kant: #bdb6a4; --stempel: #23405e; --raud: #8a3324;
-    --kl-namnord: #23405e; --kl-gjerningord: #8a3324;
-    --kl-kjenneord: #3d5c2a; --kl-ukjend: #6e6656;
-    --kj-han: #23405e; --kj-ho: #8a3324; --kj-inkje: #3d5c2a; --kj-sam: #5a4a76;
+    --kl-namnord: #23405e; --kl-gjerningord: #3d5c2a;
+    --kl-kjenneord: #7a5a16; --kl-ukjend: #6e6656;
+    --kj-han: #23405e; --kj-ho: #8a3324; --kj-inkje: #5c5f58; --kj-sam: #5a4a76;
+    --kj-han-linn: #5b87b5; --kj-ho-linn: #b5657f; --kj-inkje-linn: #8d9186;
     --lj-a: #8a5a1f; --lj-e: #23405e; --lj-i: #3d5c2a; --lj-o: #7a2f4a;
     --ae-nordisk: #23405e; --ae-germansk: #6b4a1f; --ae-romansk: #7a2f4a;
     --ae-urie: #4a4a4a; --ae-anna: #6e6656;
@@ -122,7 +128,10 @@
     flex: 1 1 12rem; min-width: 0; padding: 0 .1rem .1rem;
     font: inherit; font-size: clamp(1.9rem, 4.4vw, 2.9rem);
     font-weight: 700; letter-spacing: -.018em; line-height: 1.05;
-    color: var(--raud);
+    /* Fargen paa ordet er kjønet hans, ikkje ein pynt: raudt hokjøn,
+       blaatt hankjøn, graatt inkjekjøn, grønt gjerningord — og ljosare
+       naar bøygningi er linn. Ser ein ordet, veit ein mynsteret. */
+    color: var(--ordfarge, var(--raud));
     background: transparent; border: 0; border-radius: 0;
   }
   input[type=search]::placeholder { color: var(--blekk-svakt); font-style: italic; }
@@ -201,6 +210,7 @@
   }
   .klassebolk[data-klassa="namnord"],     .uppslag[data-klassa="namnord"]     { --kl: var(--kl-namnord); }
   .klassebolk[data-klassa="gjerningord"], .uppslag[data-klassa="gjerningord"] { --kl: var(--kl-gjerningord); }
+  .klassebolk[data-klassa^="namnord"], .uppslag[data-klassa^="namnord"] { --kl: var(--kl-namnord); }
   .klassebolk[data-klassa="kjenneord"],   .uppslag[data-klassa="kjenneord"]   { --kl: var(--kl-kjenneord); }
   .klassetittel { margin: 0 0 .35rem; color: var(--kl); }
 
@@ -384,6 +394,10 @@
     transition: left .18s ease-out;
   }
   @media (prefers-reduced-motion: reduce) { .tidsprikk { transition: none; } }
+  .tidsutan {
+    margin: 0 0 .2rem; font-size: .62rem; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--blekk-svakt); font-weight: 700;
+  }
   .tidstom { margin: 0; font-size: .76rem; color: var(--blekk-svakt); font-style: italic; }
   .tidsende {
     display: flex; justify-content: space-between;
@@ -481,7 +495,7 @@
     text-transform: uppercase; color: var(--blekk-lys);
   }
   .upkjelda a { color: inherit; }
-  .kort.vald { border-color: var(--stempel); box-shadow: inset 3px 0 0 var(--stempel); }
+  .kort.vald { border-color: var(--stempel); }
 
   /* Upphavet i sidespalta. Det er ei kjeda, ikkje ein tabell: ordet
      her ← ordet fyre ← roti. */
@@ -504,7 +518,20 @@
     margin: 0;
   }
   .upphavsrom .kjedepil { color: var(--blekk-svakt); }
+  /* Rotformerne stend ikkje her — dei er ei heil tavla. Dei er lageret
+     som dokka hentar den norrøne bøygningi or. */
   .upphavsrom .rotformer, .upphavsrom .greiner, .upphavsrom .upphavsvenstre { display: none; }
+  .upphavsrom .rotkjeldor {
+    display: block; font-size: .56rem; letter-spacing: .08em;
+    color: var(--blekk-svakt); cursor: help;
+  }
+  .rotbyte {
+    padding: 0 .3rem; border: 1px solid var(--strek); border-radius: .2rem;
+    background: none; color: var(--stempel); font: inherit;
+    font-size: .58rem; letter-spacing: .06em; text-transform: none;
+    cursor: pointer;
+  }
+  .rotbyte:hover { background: color-mix(in srgb, var(--stempel) 12%, transparent); }
   .upphavsrom .eldreord, .upphavsrom .rotord { margin: 0; font-size: .82rem; }
   .upphavsrom .rotord { font-weight: 700; }
   .upphavsrom .rotmerke {
@@ -630,8 +657,13 @@
     color: var(--kl, var(--stempel)); cursor: help;
   }
 
+  /* Kantlinone kjem aldri og gjeng. Ei lina som vert lagd til naar
+     kortet vert valt, skuvar alt inni det ein piksel — og med
+     hundre kort skuvar heile spalta seg. Ho er der heile tidi, og
+     skifter berre farge. */
   .kort {
-    border: 1px solid var(--ramme); border-radius: .2rem;
+    border: 1px solid var(--ramme); border-left: 3px solid transparent;
+    border-radius: .2rem;
     background: color-mix(in srgb, var(--blekk) 2.5%, transparent);
     overflow: hidden;
   }
@@ -667,8 +699,7 @@
   .kort.open .lapptekst, .kort.open .kropp { -webkit-line-clamp: unset; }
   .lapp:hover { background: color-mix(in srgb, var(--strek) 26%, transparent); }
   .lapp:focus-visible { outline: 2px solid var(--stempel); outline-offset: -2px; }
-  .kort.open { border-color: var(--stempel); }
-  .kort.open .lapptekst { font-weight: 600; }
+
   .kort.uankra { border-style: dashed; }
   .knr {
     margin-right: .35em; font-variant-numeric: tabular-nums;
@@ -1125,6 +1156,7 @@
     var kl = up.querySelector(".upklassa");
     kl.innerHTML = tittel ? tittel.innerHTML : "";
     if (bolk) up.setAttribute("data-klassa", bolk.getAttribute("data-klassa") || "");
+    settOrdfarge(bolk, tittel);
 
     // ISLEX er nykelen, ikkje ei tyding: det er det islandske ordet som
     // segjer at «bog» og «bok» er same ordet. Han stod berre som
@@ -1156,7 +1188,9 @@
         h.className = "upphavstittel";
         h.textContent = "upphav";
         rom.appendChild(h);
-        rom.appendChild(kjeda.cloneNode(true));
+        var k = kjeda.cloneNode(true);
+        stuttMaal(k);
+        rom.appendChild(k);
       }
     }
 
@@ -1164,6 +1198,52 @@
     samlaTidslinja(kort);
     fyllDokk(kort);
     maalUppslag();
+  }
+
+  // settOrdfarge gjev uppslagsordet fargen til kjønet sitt.
+  //
+  // Fargen er ikkje pynt: han er svaret paa kvifor ordet bøyer seg som
+  // det gjer. Raudt hokjøn, blaatt hankjøn, graatt inkjekjøn, grønt
+  // gjerningord — og ljosare naar bøygningi er linn, av di det er same
+  // kjønet men eit anna mynster.
+  function settOrdfarge(bolk, tittel) {
+    var rot = document.documentElement;
+    var klassa = bolk ? (bolk.getAttribute("data-klassa") || "") : "";
+    var merke = tittel ? tittel.querySelector(".kjoenmerke") : null;
+    var kjoen = merke ? merke.getAttribute("data-kjoen") : "";
+    var linn = merke && merke.getAttribute("data-boygning") === "linn";
+    var namn = { "hankjøn": "han", "hokjøn": "ho", "inkjekjøn": "inkje", "samkjøn": "sam" };
+    var farge = "";
+    if (kjoen && namn[kjoen]) {
+      farge = "var(--kj-" + namn[kjoen] + (linn ? "-linn" : "") + ")";
+    } else if (klassa.indexOf("gjerningord") === 0) {
+      farge = "var(--kl-gjerningord)";
+    } else if (klassa.indexOf("kjenneord") === 0) {
+      farge = "var(--kl-kjenneord)";
+    }
+    if (farge) rot.style.setProperty("--ordfarge", farge);
+    else rot.style.removeProperty("--ordfarge");
+  }
+
+  // Maalnamni i rotkjeda stod utskrivne: «Aasen · nynorsk · bokmål ·
+  // NAOB · dansk» er femti teikn um éi einaste upplysning — kven som er
+  // samde. Stutta ned er det fem lappar, og eska rekk til.
+  var maalstutt = {
+    "Aasen": "aa", "landsmål": "lm", "nynorsk": "nn", "bokmål": "bm",
+    "NAOB": "rm", "riksmål": "rm", "svensk": "sv", "dansk": "da",
+    "islandsk": "is", "føroysk": "fo", "norrønt": "nrr", "finsk": "fi",
+    "Wiktionary": "wikt"
+  };
+
+  function stuttMaal(rot) {
+    [].forEach.call(rot.querySelectorAll(".rotkjeldor"), function (e) {
+      var ut = e.textContent.split("·").map(function (t) {
+        t = t.trim();
+        return maalstutt[t] || t;
+      });
+      e.textContent = ut.join(" ");
+      e.title = "samde: " + ut.length;
+    });
   }
 
   // finnUpphav leitar upp rotkjeda til ordet.
@@ -1177,6 +1257,19 @@
   // heller syna eit upphav som *kann* vera rett enn ingen ting — men
   // kjønet stend i lina, so lesaren ser kva det gjeld.
   function finnUpphav(bolk, tittel) {
+    // Ein bolk kann bera fleire røter, ei for kvart kjøn. Er kjønet
+    // kjent, skal me taka hans og ikkje den fyrste som ligg der.
+    var kj = tittel ? tittel.querySelector(".kjoennamn") : null;
+    if (bolk && kj) {
+      var namn = kj.textContent.trim();
+      var alle = bolk.querySelectorAll(".upphav");
+      for (var j = 0; j < alle.length; j++) {
+        if ((alle[j].getAttribute("data-kjoen") || "").trim() === namn) {
+          var r = alle[j].querySelector(".rotkjeda");
+          if (r) return r;
+        }
+      }
+    }
     var eiga = bolk ? bolk.querySelector(".upphav .rotkjeda") : null;
     if (eiga) return eiga;
     var klassa = bolk ? (bolk.getAttribute("data-klassa") || "") : "";
@@ -1260,15 +1353,24 @@
     }
 
     // Bøygningi høyrer til *ordet*, ikkje til tydingi: ho kjem or
-    // knippet kortet stend i.
+    // knippet kortet stend i. Er den norrøne roti vald, stend hennar
+    // bøygning der i staden — det er same tavla, eit tusund aar fyrr.
     var knippe = kort.closest(".knippe");
     var tavla = knippe ? knippe.querySelector(".boygning .ramma") : null;
+    var rotformer = document.querySelector(".upphavsrom .rotformer");
+    var tittel = dokk.querySelector(".boyging .dokktittel");
     rom[1].innerHTML = "";
-    if (tavla) {
+    if (rotformer && visRot) {
+      rom[1].appendChild(rotformer.closest(".ramma").cloneNode(true));
+      tittel.innerHTML = 'bøygning <button class="rotbyte" type="button">← attende til maali</button>';
+    } else if (tavla) {
       rom[1].appendChild(tavla.cloneNode(true));
+      tittel.innerHTML = "bøygning" + (rotformer
+        ? ' <button class="rotbyte" type="button">syn den norrøne →</button>' : "");
       syncSpaltor();
     } else {
       rom[1].innerHTML = '<p class="dokktom">ingi bøygning aa syna for dette ordet.</p>';
+      tittel.textContent = "bøygning";
     }
     dokk.hidden = false;
   }
@@ -1312,6 +1414,7 @@
     var up = document.querySelector(".uppslag"), dokk = document.querySelector(".dokk");
     var kort = document.querySelector(".kort");
     if (toppsyn) { toppsyn.disconnect(); toppsyn = null; }
+    samlaUdaterte();
     if (kort) { vis(kort); return; }
     tidslinja = [];
     if (up) up.hidden = true;
@@ -1320,6 +1423,13 @@
   }
 
   document.addEventListener("click", function (e) {
+    var b = e.target.closest(".rotbyte");
+    if (b) {
+      visRot = !visRot;
+      var valt = document.querySelector(".kort.vald");
+      if (valt) fyllDokk(valt);
+      return;
+    }
     var f = e.target.closest(".dokkfald");
     if (!f) return;
     var dokk = f.closest(".dokk");
@@ -1361,7 +1471,14 @@
   // deim. Aartalet er poenget: det segjer naar nokon skreiv slik. Her
   // stend eitt um gongen, og kor langt ein hev rullat i nettet avgjer
   // kvar i tidi ein stend.
+  // visRot segjer at dokka syner den norrøne bøygningi og ikkje dei
+  // moderne maali.
+  var visRot = false;
   var tidslinja = [];
+  // Udaterte sitat. Dei fleste kjeldor gjeva ikkje aartal, og eit sitat
+  // utan aartal er framleis eit sitat — det er berre ikkje eit punkt i
+  // tidi. Er det ingi daterte sitat aa syna, er det desse som stend.
+  var udaterte = [];
 
   // Tidslinja høyrer til kortet, ikkje til sida.
   //
@@ -1370,6 +1487,18 @@
   // sitat i det heile, og lesaren laut tru at dei hadde noko med
   // kvarandre aa gjera. Dei hadde ikkje det. Hev kortet ingi daterte
   // sitat, skal linja standa tom — det er eit ærlegt svar.
+  function samlaUdaterte() {
+    udaterte = [];
+    [].forEach.call(document.querySelectorAll(".tidslinja li"), function (li) {
+      var aar = li.querySelector(".aar"), tekst = li.querySelector(".sitattekst");
+      if (!tekst || (aar && !isNaN(parseInt(aar.textContent, 10)))) return;
+      udaterte.push({
+        aar: "", tal: NaN, tekst: tekst.textContent.trim(),
+        kjelde: ((li.querySelector(".sitatkjelde") || {}).textContent || "").trim()
+      });
+    });
+  }
+
   function samlaTidslinja(kort) {
     tidslinja = [];
     var heilt = kort ? kort.querySelector(".heilt") : null;
@@ -1389,11 +1518,26 @@
     visTid(0);
   }
 
+  // Hermeteikni stend som merke framfyre sitatet, ikkje i teksti.
+  // Elles stod dei tvo gonger: «« Sigurd traadte ædelt op» ».
+  function reinsHermeteikn(t) {
+    return t.replace(/^[«"\u201C]\s*/, "").replace(/\s*[»"\u201D]$/, "");
+  }
+
   function visTid(i) {
     var fig = document.querySelector(".framheva");
     if (!fig) return;
     if (!tidslinja.length) {
-      fig.innerHTML = '<p class="tidstom">ingi daterte sitat til denne tydingi.</p>';
+      // Utan aartal er det ingi linja aa gaa langs, men sitatet stend.
+      if (!udaterte.length) {
+        fig.innerHTML = '<p class="tidstom">ingi sitat til denne tydingi.</p>';
+        return;
+      }
+      var u = udaterte[Math.max(0, Math.min(udaterte.length - 1, i))];
+      fig.innerHTML = '<p class="tidsutan">utan aartal</p>' +
+        "<blockquote></blockquote><figcaption></figcaption>";
+      fig.querySelector("blockquote").textContent = reinsHermeteikn(u.tekst);
+      fig.querySelector("figcaption").textContent = u.kjelde;
       return;
     }
     var t = tidslinja[Math.max(0, Math.min(tidslinja.length - 1, i))];
@@ -1406,10 +1550,7 @@
         '<div class="tidsende"><span>' + fyrst + "</span><span>" + sist + "</span></div>" +
       "</div>" +
       "<blockquote></blockquote><figcaption></figcaption>";
-    // Hermeteikni stend som merke framfyre sitatet, ikkje i teksti.
-    // Elles stod dei tvo gonger: «« Sigurd traadte ædelt op» ».
-    fig.querySelector("blockquote").textContent =
-      t.tekst.replace(/^[«"\u201C]\s*/, "").replace(/\s*[»"\u201D]$/, "");
+    fig.querySelector("blockquote").textContent = reinsHermeteikn(t.tekst);
     fig.querySelector("figcaption").textContent = t.kjelde.trim();
   }
 
@@ -1426,7 +1567,8 @@
     var h = document.documentElement.scrollHeight - window.innerHeight;
     if (h <= 0) return;
     var del = Math.min(1, Math.max(0, window.scrollY / h));
-    visTid(Math.round(del * (tidslinja.length - 1)));
+    var n = tidslinja.length ? tidslinja.length : udaterte.length;
+    visTid(Math.round(del * Math.max(0, n - 1)));
   }
   window.addEventListener("scroll", fylgTidi, { passive: true });
 

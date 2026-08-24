@@ -208,6 +208,18 @@ type Etymologi struct {
 	Rotspalte int `json:"rotspalte,omitempty"`
 }
 
+// Kjoen er kjønet i bolknykelen: «namnord · inkjekjøn» → «inkjekjøn».
+// Fleire etymologiar kunna liggja i same bolken, ein for kvart kjøn, og
+// daa lyt visingi vita kva for ei ho skal taka.
+func (e Etymologi) Kjoen() string {
+	// Skiljeteiknet er fire byte, ikkje tri: prikken er tvo. Med tri
+	// hamna ein midt i honom, og kjønet fekk eit mellomrom framfyre seg.
+	if i := strings.Index(e.Klassa, " · "); i > 0 {
+		return e.Klassa[i+len(" · "):]
+	}
+	return ""
+}
+
 // Spaltor gjev namni paa spaltone, rekna ut frå roti.
 func (e Etymologi) Spaltor() []string {
 	var ut []string
