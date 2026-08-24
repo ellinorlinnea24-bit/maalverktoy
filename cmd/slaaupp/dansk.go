@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -106,6 +107,11 @@ func ddoUpphav(ord string) string {
 		return ""
 	}
 	return avkort(tekst, 240)
+}
+
+// ddoLenkje2 er adressa til søket, til aa opna i lesaren.
+func ddoLenkje2(ord string) string {
+	return "https://ordnet.dk/ddo/ordbog?query=" + url.QueryEscape(ord)
 }
 
 func sokDansk(ctx context.Context, ord string) (Svar, error) {
@@ -211,6 +217,23 @@ func sokDansk(ctx context.Context, ord string) (Svar, error) {
 		svar.Bolkar = append(svar.Bolkar, Bolk{
 			Yverskrift: dim("flexikon svara ikkje"),
 			Linor:      []string{err.Error()},
+		})
+	}
+
+	// Upphavet hjaa DDO stend berre paa ordnet.dk, og ordnet.dk svarar
+	// 401 til alt som ikkje er ein nettlesar. Me les difor sidor som er
+	// lagra fraa ein ekte lesar — men er mappa tom, tagde verktøyet
+	// heilt um det, og daa saag det ut som um dansk ikkje *hadde* noko
+	// upphav. Eit tomrom skal segja frå at det er eit tomrom.
+	if len(svar.Bolkar) > 0 && ddoUpphav(ord) == "" {
+		svar.Bolkar = append(svar.Bolkar, Bolk{
+			Yverskrift: dim("upphav: ikkje lagra"),
+			Linor: []string{
+				"ordnet.dk svarar 401 til alt som ikkje er ein nettlesar, so",
+				"«Oprindelse» lyt lagrast fraa lesaren:",
+				"  " + ddoLenkje2(ord),
+				"  lagra sida som ~/.cache/slaaupp/" + ddoSidemappe + "/" + ord + ".html",
+			},
 		})
 	}
 

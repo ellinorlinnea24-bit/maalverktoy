@@ -77,6 +77,12 @@ type Rot struct {
 }
 
 // Rotsteg er eitt lekk lenger attende enn roti.
+//
+// Lekken ber sine eigne eldre lekk, so soga kann greina seg. Ei rett
+// kjeda held ikkje: eit samansett ord hev tvo røter, og tvo ordbøker som
+// er samde so langt attende som til norrønt kann skiljast um kva som
+// ligg attum. Fyrr tok me den lengste kjeda og kasta dei hine — daa
+// kverv det ordbøkerne er usamde um, og usemja er sjølve upplysningi.
 type Rotsteg struct {
 	Maal    string   `json:"maal"`
 	Aett    string   `json:"aett,omitempty"`
@@ -88,19 +94,83 @@ type Rotsteg struct {
 	// ogso den lausaste, og daa skal lesaren sjaa kva han lit paa.
 	BerreWiktionary bool `json:"berre_wiktionary,omitempty"`
 
+	// Eldre er lekki attum dette. Meir enn eitt tyder at kjeldorne
+	// skildest her — og daa skal baade greinerne standa.
+	Eldre []Rotsteg `json:"eldre,omitempty"`
+
 	wiki string
+}
+
+// Greinar segjer um lekken deler seg i meir enn ei soga.
+func (s Rotsteg) Greinar() bool { return len(s.Eldre) > 1 }
+
+// Djupn er kor mange lekk den lengste greini under dette lekket hev.
+func (s Rotsteg) Djupn() int {
+	mest := 0
+	for _, e := range s.Eldre {
+		if d := e.Djupn(); d > mest {
+			mest = d
+		}
+	}
+	return mest + 1
 }
 
 func (r Rot) Tom() bool { return r.Ord == "" }
 
 // harWiktionary segjer um noko i kjeda berre kviler paa Wiktionary.
-func (r Rot) harWiktionary() bool {
-	for _, s := range r.Eldre {
-		if s.BerreWiktionary {
+func (r Rot) harWiktionary() bool { return stegHarWiktionary(r.Eldre) }
+
+// stegHarWiktionary gjeng gjenom heile treet, ikkje berre fyrste laget.
+func stegHarWiktionary(steg []Rotsteg) bool {
+	for _, s := range steg {
+		if s.BerreWiktionary || stegHarWiktionary(s.Eldre) {
 			return true
 		}
 	}
 	return false
+}
+
+// Hovudlina er den greini flest kjeldor stø, flat, eldst sist. Ho er den
+// soga ein skriv naar det berre er rom for ei — greinerne stend for seg.
+func (r Rot) Hovudlina() []Rotsteg {
+	var ut []Rotsteg
+	steg := r.Eldre
+	for len(steg) > 0 {
+		ut = append(ut, steg[0])
+		steg = steg[0].Eldre
+	}
+	return ut
+}
+
+// Greiner er dei sidesogone som ikkje kom med i hovudlina, kvar med
+// lekket dei greina seg fraa.
+func (r Rot) Greiner() []Grein {
+	var ut []Grein
+	fraa := r.Ord
+	steg := r.Eldre
+	for len(steg) > 0 {
+		for _, s := range steg[1:] {
+			ut = append(ut, Grein{Fraa: fraa, Steg: flatSteg(s)})
+		}
+		fraa = steg[0].Ord
+		steg = steg[0].Eldre
+	}
+	return ut
+}
+
+// Grein er ei sidesoga: kvar ho skilde lag, og kva ho segjer.
+type Grein struct {
+	Fraa string    `json:"fraa"`
+	Steg []Rotsteg `json:"steg"`
+}
+
+func flatSteg(s Rotsteg) []Rotsteg {
+	ut := []Rotsteg{s}
+	for len(s.Eldre) > 0 {
+		s = s.Eldre[0]
+		ut = append(ut, s)
+	}
+	return ut
 }
 
 // BerreWiktionary segjer um heile upphavslista berre kviler paa Wiktionary.
@@ -120,12 +190,7 @@ func (e Etymologi) HevWiktionary() bool {
 			return true
 		}
 	}
-	for _, s := range e.Rot.Eldre {
-		if s.BerreWiktionary {
-			return true
-		}
-	}
-	return false
+	return stegHarWiktionary(e.Rot.Eldre)
 }
 
 // Etymologi er heile visingi.
@@ -404,43 +469,87 @@ type kjeldekjeda struct {
 // gjeng gjenom roti, og merkja kvart lekk med kven som stend attum det.
 func byggKjeda(rotWiki, rotOrd string, kjelder []kjeldekjeda) []Rotsteg {
 	halar := make([][]rotsteg, len(kjelder))
-	lengst := -1
+	noko := false
 	for i, k := range kjelder {
 		halar[i] = rothale(rotWiki, rotOrd, k.steg)
-		if lengst < 0 || len(halar[i]) > len(halar[lengst]) {
-			lengst = i
+		if len(halar[i]) > 0 {
+			noko = true
 		}
 	}
-	if lengst < 0 || len(halar[lengst]) == 0 {
+	if !noko {
+		return nil
+	}
+	return fletTre(halar, kjelder, 0)
+}
+
+// fletTre flettar alle kjedone til eitt tre.
+//
+// Kjedone gjeng attende i tid, og dei fylgjast so lenge dei er samde.
+// Der tvo kjedor segja ulike ting um same steget, deler treet seg, og
+// baade greinerne stend. Det er den eldste greini som er verdfull:
+// Wiktionary rekk lenger enn ordbøkerne, men er ogso lausare, og
+// lesaren skal sjaa kven som segjer kva.
+func fletTre(halar [][]rotsteg, kjelder []kjeldekjeda, djup int) []Rotsteg {
+	// Grupper etter kva lekk kjedone hev paa dette steget.
+	type gruppa struct {
+		steg   rotsteg
+		hovud  []int // kva kjelde-index som er med
+		vidare [][]rotsteg
+	}
+	var grupper []*gruppa
+	for i, h := range halar {
+		if djup >= len(h) {
+			continue
+		}
+		s := h[djup]
+		nykel := rotnykel(s.wiki, s.ord)
+		var g *gruppa
+		for _, x := range grupper {
+			if rotnykel(x.steg.wiki, x.steg.ord) == nykel {
+				g = x
+				break
+			}
+		}
+		if g == nil {
+			g = &gruppa{steg: s}
+			grupper = append(grupper, g)
+		}
+		g.hovud = append(g.hovud, i)
+		g.vidare = append(g.vidare, h)
+	}
+	if len(grupper) == 0 {
 		return nil
 	}
 
 	var ut []Rotsteg
-	for _, s := range halar[lengst] {
-		lekk := Rotsteg{Maal: s.visesom, Ord: s.ord, wiki: s.wiki}
-		lekk.Aett, lekk.Form = aettFor(s.wiki)
-		for i, k := range kjelder {
-			for _, t := range halar[i] {
-				if t.wiki == s.wiki && rotnykel(t.wiki, t.ord) == rotnykel(s.wiki, s.ord) {
-					lekk.Kjeldor = leggInnEin(lekk.Kjeldor, k.maal)
-					break
-				}
-			}
-		}
+	for _, g := range grupper {
+		lekk := Rotsteg{Maal: g.steg.visesom, Ord: g.steg.ord, wiki: g.steg.wiki}
+		lekk.Aett, lekk.Form = aettFor(g.steg.wiki)
 		lekk.BerreWiktionary = true
-		for i, k := range kjelder {
-			if k.kjelda == "Wiktionary" {
-				continue
-			}
-			for _, t := range halar[i] {
-				if t.wiki == s.wiki && rotnykel(t.wiki, t.ord) == rotnykel(s.wiki, s.ord) {
-					lekk.BerreWiktionary = false
-					break
-				}
+		for _, i := range g.hovud {
+			lekk.Kjeldor = leggInnEin(lekk.Kjeldor, kjelder[i].maal)
+			if kjelder[i].kjelda != "Wiktionary" {
+				lekk.BerreWiktionary = false
 			}
 		}
+		// Berre dei kjeldone som var samde hit fylgja vidare attende.
+		undre := make([][]rotsteg, 0, len(g.hovud))
+		undreKjelder := make([]kjeldekjeda, 0, len(g.hovud))
+		for k, i := range g.hovud {
+			undre = append(undre, g.vidare[k])
+			undreKjelder = append(undreKjelder, kjelder[i])
+		}
+		lekk.Eldre = fletTre(undre, undreKjelder, djup+1)
 		ut = append(ut, lekk)
 	}
+	// Den greini flest kjeldor stø fyrst; ved likt den lengste, so den
+	// mest utgreidde soga stend øvst.
+	sort.SliceStable(ut, func(i, j int) bool {
+		if len(ut[i].Kjeldor) != len(ut[j].Kjeldor) {
+			return len(ut[i].Kjeldor) > len(ut[j].Kjeldor)
+		}
+		return ut[i].Djupn() > ut[j].Djupn()
+	})
 	return ut
 }
 

@@ -62,7 +62,7 @@
       {{with .Rot}}
       {{if not .Tom}}
       <aside class="rotkjeda">
-        {{range revers .Eldre}}
+        {{range revers .Hovudlina}}
         <div class="lekk{{if .BerreWiktionary}} berre-wikt{{end}}" data-aett="{{.Aett}}">
           <span class="rotmerke"><span class="teikn">{{.Form}}</span>{{.Maal}}{{if .BerreWiktionary}}<span class="wikt">wikt</span>{{end}}</span>
           <p class="eldreord">{{.Ord}}</p>
@@ -79,6 +79,13 @@
           <p class="rotmerknad">{{.Kjoen}}{{if and .Kjoen .Tyding}} — {{end}}{{.Tyding}}</p>
           {{end}}
           {{if and .Vidare (not .Eldre)}}<p class="vidare">← {{.Vidare}}</p>{{end}}
+          {{with .Greiner}}
+          <div class="greiner">
+            {{range .}}
+            <p class="grein"><span class="greinfraa">elles, frå {{.Fraa}}</span>{{range .Steg}}<span class="greinlekk" data-aett="{{.Aett}}"><span class="teikn">{{.Form}}</span>{{.Maal}}{{if .BerreWiktionary}}<span class="wikt">wikt</span>{{end}} <b>{{.Ord}}</b></span>{{end}}</p>
+            {{end}}
+          </div>
+          {{end}}
           {{if .Former}}
           <div class="ramma">
             <table class="rotformer">

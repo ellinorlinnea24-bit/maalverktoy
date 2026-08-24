@@ -643,8 +643,11 @@ func skrivRotkjeda(r Rot) {
 		breidd           int
 	}
 	var lekkjer []lekk
-	for i := len(r.Eldre) - 1; i >= 0; i-- {
-		e := r.Eldre[i]
+	// Hovudlina er den greini flest kjeldor stø. Skildest kjeldorne, stend
+	// sidesogone under kjeda for seg — sjaa skrivGreiner.
+	hovud := r.Hovudlina()
+	for i := len(hovud) - 1; i >= 0; i-- {
+		e := hovud[i]
 		m := e.Maal
 		if e.BerreWiktionary {
 			m += " ⌁"
@@ -680,6 +683,7 @@ func skrivRotkjeda(r Rot) {
 			namn = append(namn, dim(l.maal)+" "+l.ord)
 		}
 		fmt.Println("  " + strings.Join(namn, dim(skil)))
+		skrivGreiner(r, "    ")
 		skrivRotmerknad(r, "    ")
 		return
 	}
@@ -705,6 +709,7 @@ func skrivRotkjeda(r Rot) {
 	}
 	fmt.Println(strings.TrimRight(yver.String(), " "))
 	fmt.Println(strings.TrimRight(under.String(), " "))
+	skrivGreiner(r, strings.Repeat(" ", innrykk))
 	skrivRotmerknad(r, strings.Repeat(" ", innrykk))
 }
 
@@ -724,6 +729,25 @@ func synBreidd(s string) int {
 
 // skrivRotmerknad skriv det som heng under rotordet: kjøn, tyding og
 // kasusskjemaet.
+// skrivGreiner skriv dei sidesogone som ikkje kom med i hovudlina.
+//
+// Ordbøkerne er ikkje alltid samde um kva som ligg attum eit ord, og
+// fyrr tok me den lengste kjeda og kasta resten. Men usemja er sjølve
+// upplysningi: ho segjer at spørsmaalet ikkje er avgjort.
+func skrivGreiner(r Rot, innrykk string) {
+	for _, g := range r.Greiner() {
+		var namn []string
+		for _, s := range g.Steg {
+			m := s.Maal
+			if s.BerreWiktionary {
+				m += " ⌁"
+			}
+			namn = append(namn, dim(m)+" "+s.Ord)
+		}
+		fmt.Println(innrykk + dim("elles, frå "+g.Fraa+": ") + strings.Join(namn, dim(" › ")))
+	}
+}
+
 func skrivRotmerknad(r Rot, innrykk string) {
 	var merke []string
 	if r.Kjoen != "" {
