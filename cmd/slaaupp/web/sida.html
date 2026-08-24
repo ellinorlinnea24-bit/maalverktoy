@@ -95,9 +95,13 @@
   body {
     margin: 0; padding: 0 0 calc(var(--dokkhogd) + 1.6rem);
     background: var(--ark); color: var(--blekk);
-    /* Palatino og Iowan les som bok; Georgia er naudløysingi. */
-    font: 400 16px/1.38 ui-serif, "Iowan Old Style", "Palatino Linotype",
-          Palatino, "Book Antiqua", Georgia, serif;
+    /* Antikva. Pagella og P052 er dei frie Palatino-snitti og ligg paa
+       maskini; Palatino-namni etter deim er for dei som hev honom
+       under sitt eige namn, og Georgia er naudløysingi. Ei antikva
+       med skrivne former og opne bogar les som ei ordbok og ikkje som
+       ei nettsida. */
+    font: 400 16px/1.4 "TeX Gyre Pagella", P052, "Palatino Linotype",
+          Palatino, "Book Antiqua", "Iowan Old Style", Georgia, serif;
     text-rendering: optimizeLegibility;
   }
   /* Kornet i papiret: tri prosent synleg. Det skal kjennast, ikkje sjaast. */
@@ -474,7 +478,7 @@
   }
   .framheva blockquote::before {
     content: "\00AB"; position: absolute; left: 0; top: 0;
-    font-family: Georgia, "Times New Roman", serif;
+    font-family: "TeX Gyre Pagella", P052, Palatino, Georgia, serif;
     font-size: 1.4rem; line-height: 1; color: var(--strek);
   }
   .framheva figcaption {
@@ -782,19 +786,31 @@
 
   /* Lina brotnar heller enn ho klypper. Mynsteret er det verktøyet
      finst for; det skal ikkje falla ut or biletet for aa spara ei lina. */
+  /* Fanone lyt sitja *paa* lina under hovudet, ikkje yver henne.
+     Hovudet hev .35rem polstring og ei 3px-lina under; fanone vert
+     dregne ned gjenom baae, so botnen deira fell saman med botnen paa
+     lina. Den valde fana hev daa ingi lina under seg — ho er same
+     flata som sida — og det er nettupp det som gjer at ho ser vald ut. */
   .upislex {
     display: flex; align-items: flex-end; gap: .35rem; flex-wrap: wrap;
-    margin: 0 0 0 auto; align-self: flex-end; padding-bottom: 0;
+    margin: 0 0 calc(-.35rem - 3px) auto; align-self: flex-end;
+    padding-bottom: 0; position: relative; z-index: 1;
     max-width: 60%; justify-content: flex-end;
   }
   .upislex:empty { display: none; }
-  .upislex .kjeldenamn, .upislex .pil { padding-bottom: .3rem; }
+  .upislex .kjeldenamn, .upislex .pil { padding-bottom: calc(.3rem + 3px); }
   .upislex .faner { margin-left: 0; padding-left: 0; }
   .upislex .fane {
     font-size: .74rem; letter-spacing: 0; text-transform: none;
     font-style: italic; font-weight: 600; padding: .16rem .6rem .18rem;
   }
-  .upislex .fane[aria-selected="true"] { padding-bottom: .26rem; }
+  .upislex .fane {
+    margin-bottom: 0; border-bottom: 3px solid var(--strek);
+  }
+  /* Den valde fana skjer lina av: same flata som sida under. */
+  .upislex .fane[aria-selected="true"] {
+    padding-bottom: .26rem; border-bottom-color: var(--ark);
+  }
   .upislex .isut { align-self: center; padding-bottom: .2rem; }
   .isut { margin-left: .2rem; color: var(--blekk-lys); text-decoration: none; }
 
@@ -1230,7 +1246,7 @@
   }
   /* Radnamnet: kva rada spør um. */
   .tabell tbody th[scope=row] {
-    font-family: ui-serif, Palatino, Georgia, serif; font-weight: 400;
+    font-family: "TeX Gyre Pagella", P052, Palatino, Georgia, serif; font-weight: 400;
     font-variant: small-caps; letter-spacing: .05em;
     color: var(--blekk-lys); white-space: nowrap;
     padding-right: .8rem; border-right: 1px solid var(--strek);
