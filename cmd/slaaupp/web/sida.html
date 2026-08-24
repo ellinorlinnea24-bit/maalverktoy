@@ -349,7 +349,7 @@
   @media (min-width: 62rem) {
     .topp {
       grid-template-columns:
-        minmax(0, 1fr) minmax(10rem, 14rem) minmax(10rem, 16rem);
+        minmax(0, 1fr) minmax(12rem, 17rem) minmax(10rem, 15rem);
     }
     .uppslag    { grid-column: 1; grid-row: 1; }
     .upphavsrom { grid-column: 2; grid-row: 1; }
@@ -509,14 +509,20 @@
     .upphavsrom { border-left: 1px solid var(--ramme); padding-left: 1rem; }
   }
   .upphavstittel {
-    margin: 0 0 .25rem; font-size: .6rem; letter-spacing: .16em;
+    margin: 0 0 .4rem; font-size: .6rem; letter-spacing: .16em;
     text-transform: uppercase; color: var(--blekk-lys); font-weight: 700;
   }
   .upphavsrom .lekk, .upphavsrom .rot { display: block; }
+  /* Kjeda treng luft. Ho er tri-fire lekk med eit merke, eit ord og ei
+     lista yver kven som er samde, og stod dei tett, las det seg som ei
+     einaste lang lina. */
   .upphavsrom .rotkjeda {
-    display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .4rem;
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: .45rem .5rem;
     margin: 0;
   }
+  .upphavsrom .lekk, .upphavsrom .rot { padding: .1rem 0; }
+  .upphavsrom .rotmerke { margin-bottom: .1rem; line-height: 1.5; }
+  .upphavsrom .eldreord, .upphavsrom .rotord { line-height: 1.45; }
   .upphavsrom .kjedepil { color: var(--blekk-svakt); }
   /* Rotformerne stend ikkje her — dei er ei heil tavla. Dei er lageret
      som dokka hentar den norrøne bøygningi or. */
