@@ -9,8 +9,10 @@
     <p class="upislex"></p>
     <p class="uptyding"></p>
     <p class="upkjelda"></p>
+    <!-- Dømi høyra til tydingi og stend under henne. Fyrr laag dei i
+         dokka, langt fraa det dei er døme paa. -->
+    <div class="updoeme"></div>
   </section>
-  <aside class="upphavsrom"></aside>
   <aside class="sidespalte">
     <!-- Sitatet og upphavet. Upphavet stod fyrr langt nede paa sida,
          under alle tydingane, og var i praksis burte. Her stend det
@@ -33,9 +35,12 @@
 <aside class="dokk" hidden>
   <button class="dokkfald" type="button" aria-expanded="true" title="fald dokka att">▾</button>
   <div class="dokkrom">
-    <section class="dokkbolk doeme">
-      <h3 class="dokktittel">døme</h3>
-      <div class="dokkinnhald"></div>
+    <!-- Upphavet stend attmed bøygningi av di det er upphavet som
+         avgjer henne: kva rot ordet hev, og kva kjøn det fekk med seg,
+         er grunnen til at det bøyer seg som det gjer. -->
+    <section class="dokkbolk upphavdokk">
+      <h3 class="dokktittel">upphav</h3>
+      <div class="dokkinnhald"><div class="upphavsrom"></div></div>
     </section>
     <section class="dokkbolk boyging">
       <h3 class="dokktittel">bøygning</h3>
@@ -64,14 +69,12 @@
 {{range .Bolkar}}
 <section class="klassebolk" data-klassa="{{.Klassa}}">
   <h2 class="klassetittel" hidden>{{.Ordklassa}}{{with .Kjoen}}
-    <span class="kjoenmerke" data-kjoen="{{.Kjoen}}" data-boygning="{{.Boygning}}" title="{{.Kjoen}}{{with .Boygning}} · {{.}}{{end}}"><span class="teikn">{{.Form}}</span>{{.Bokstav}}</span>
+    <span class="kjoenmerke" data-kjoen="{{.Kjoen}}" data-boygning="{{.Boygning}}" title="{{with .Boygning}}{{.}} {{end}}{{.Kjoen}}"><span class="teikn">{{.Form}}</span>{{with .Boygning}}<span class="boyg">{{.}}</span>{{end}}<span class="kjoennamn">{{.Kjoen}}</span></span>
     {{with .Ljodpar}}{{if not .Tom}}
-    <span class="ljodpar" title="endingarne: {{.Endingar}}">
-      <span class="ljod" data-ljod="{{.Eintal}}">{{.Eintal}}</span><span class="ljodskil">·</span><span class="ljod" data-ljod="{{.Fleirtal}}">{{.Fleirtal}}</span>
-      <span class="ljodending">{{.Endingar}}</span>
+    <span class="ljodpar" title="mynsteret ligg i sjølvljoden i endingarne">
+      {{range .Slott}}<span class="slot{{if not .Berande}} attaat{{end}}" title="{{.Namn}}"><span class="slotnamn">{{.Stutt}}</span><span class="slotending">{{if not .Heil}}-{{end}}{{.Fyre}}{{with .Ljod}}<b>{{.}}</b>{{end}}{{.Etter}}</span></span>{{end}}
     </span>{{end}}{{end}}
-    {{with .Tone}}<span class="tonemerke" title="{{.Namn}} — det einaste som skil sterk fraa linn her">{{.Teikn}}</span>{{end}}
-    <span class="kjoennamn">{{.Kjoen}}</span>{{end}}</h2>
+    {{with .Tone}}<span class="tonemerke" title="{{.Namn}} — det einaste som skil sterk fraa linn her">{{.Teikn}}</span>{{end}}{{end}}</h2>
 
   {{range .Upphav}}
   {{if not .Tom}}
@@ -159,6 +162,14 @@
   {{$bolk := .}}
   {{range .Matriser}}
   <div class="knippe{{if .Knippe}}{{if .Knippe.Uankra}} uankra-knippe{{end}}{{end}}">
+    {{with .Kjoensmerke}}
+    <h3 class="klassetittel" hidden><span class="kjoenmerke" data-kjoen="{{.Kjoen}}" data-boygning="{{.Boygning}}" title="{{with .Boygning}}{{.}} {{end}}{{.Kjoen}}"><span class="teikn">{{.Form}}</span>{{with .Boygning}}<span class="boyg">{{.}}</span>{{end}}<span class="kjoennamn">{{.Kjoen}}</span></span>
+      {{with .Ljodpar}}{{if not .Tom}}
+      <span class="ljodpar" title="mynsteret ligg i sjølvljoden i endingarne">
+        {{range .Slott}}<span class="slot{{if not .Berande}} attaat{{end}}" title="{{.Namn}}"><span class="slotnamn">{{.Stutt}}</span><span class="slotending">{{if not .Heil}}-{{end}}{{.Fyre}}{{with .Ljod}}<b>{{.}}</b>{{end}}{{.Etter}}</span></span>{{end}}
+      </span>{{end}}{{end}}
+      {{with .Tone}}<span class="tonemerke" title="{{.Namn}} — det einaste som skil sterk fraa linn her">{{.Teikn}}</span>{{end}}</h3>
+    {{end}}
     {{if .Tittel}}
     <h3 class="knippetittel">
       <span class="knippemaal">islandsk</span>{{if .Islenkja}}<a class="knippeord" href="{{.Islenkja}}" rel="noreferrer">{{.Tittel}}</a>{{else}}<span class="knippeord">{{.Tittel}}</span>{{end}}
@@ -180,8 +191,7 @@
             <label class="nvel" title="tak {{.Maal}} med i bøygningstavla">
               <input type="checkbox" data-maal="{{.Maal}}" checked>
               <span class="nmerke" data-maal="{{.Maal}}">{{.Merke}}</span>
-            </label>
-            {{if .Lenkja}}<a class="nlemma kjeldelenkje" href="{{.Lenkja}}" rel="noreferrer">{{.Lemma}} <span class="ut">↗</span></a>{{else}}<span class="nlemma">{{.Lemma}}</span>{{end}}
+            </label>{{if .Lenkja}}<a class="nlemma kjeldelenkje" href="{{.Lenkja}}" rel="noreferrer">{{.Lemma}} <span class="ut">↗</span></a>{{else}}<span class="nlemma">{{.Lemma}}</span>{{end}}
           </th>
           {{end}}
         </tr>

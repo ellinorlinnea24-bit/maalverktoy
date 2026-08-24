@@ -410,12 +410,14 @@ func kjoenAvMatrise(m *Matrise) string {
 // ringare, men det er noko: ei ordbok som gjev «huset» og «husi» hev sagt
 // at ordet er inkjekjøn, um ho so aldri skreiv ordet.
 func ljodparAvMatrise(m Matrise, kjoen string) Sjolvljodpar {
-	if kjoen != "" {
-		if p := normLjodpar(kjoen, normlemma(m)); !p.Tom() {
-			return p
-		}
-	}
-
+	// Formerne fyrst, normi etterpaa.
+	//
+	// Fyrr slo me upp i Aasens bord (§169) fyrst, og tok det svaret um
+	// det fanst. Bordet veit kva endingi *skal* vera, men det veit ikkje
+	// kva ordboki hev skrivi — og daa vart den bundne fleirtalsformi
+	// staaande tom, av di bordet ikkje inneheld henne. Ordbøkerne ligg
+	// her; me skal lesa deim, ikkje rekna oss fram til dei same
+	// endingarne paa ny. Normi er reserven, for ord der formerne vantar.
 	rad := func(namn string) []Rute {
 		for _, r := range m.Radar {
 			if r.Namn == namn {
@@ -450,7 +452,34 @@ func ljodparAvMatrise(m Matrise, kjoen string) Sjolvljodpar {
 			return p
 		}
 	}
+	if kjoen != "" {
+		return normLjodpar(kjoen, normlemma(m))
+	}
 	return Sjolvljodpar{}
+}
+
+// Kjoensmerke gjev merket for det eine ordet tavla handlar um.
+//
+// Bolken kann bera fleire ord: ISLEX bind «hus» og «gard» i hop av di
+// dei svarar til same islandske ordet, og daa stod merket til det
+// fyrste yver baae — «hus» fekk «gardane» som bunden fleirtalsform.
+// Merket høyrer til tavla, ikkje til bolken.
+func (m Matrise) Kjoensmerke() *Kjoensmerke {
+	kjoen := kjoenAvMatrise(&m)
+	if kjoen == "" {
+		return nil
+	}
+	merke, ja := merkeFor(kjoen)
+	if !ja {
+		return nil
+	}
+	merke.Ljodpar = ljodparAvMatrise(m, kjoen)
+	if tonelagSkil(kjoen) && len(m.Kolonnor) > 0 {
+		if t, ja := tonelagAv(m.Kolonnor[0].Lemma); ja {
+			merke.Tone = &t
+		}
+	}
+	return &merke
 }
 
 // Ordklassa er bolknamnet utan kjønet — det stend i merket.

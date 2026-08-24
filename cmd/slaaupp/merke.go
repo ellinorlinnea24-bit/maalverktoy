@@ -53,6 +53,63 @@ type Sjolvljodpar struct {
 	// Ending er endingarne sjølve, til aa skriva ut: «-en · -ar».
 	EintalEnding   string `json:"eintal_ending,omitempty"`
 	FleirtalEnding string `json:"fleirtal_ending,omitempty"`
+	// BundeFleirtal er den bundne fleirtalsformi, slik ordboki skreiv
+	// henne, heil.
+	//
+	// Ho er ikkje ein del av Aasens firdeling — han skil paa dei tvo
+	// yver — men lesaren leitar etter henne, og eit mynster som endar
+	// midt i bøygningi ser ut som eit hol. Ho stend heil og ikkje som
+	// ending, av di endingi ikkje let seg skilja reint ut: «bøkene» hev
+	// korkje «bok» eller «bøker» i seg utan at noko brotnar. Skulde me
+	// laga ei ending or henne, laut me rekna, og daa stod det eit tal
+	// paa skjermen som ingi ordbok hev sagt. Formi er lesi, ikkje rekna.
+	BundeFleirtal string `json:"bunde_fleirtal,omitempty"`
+}
+
+// Ljodslot er éi ending med sjølvljoden sin peika ut.
+//
+// «i·e» framfyre «-i · -er» sa ingen ting um kva i-en og e-en var. Dei
+// *er* sjølvljodarne i endingarne, og daa skal dei stande i deim og
+// ikkje ved sida av deim.
+type Ljodslot struct {
+	Namn    string `json:"namn"`              // «bunde eintal»
+	Stutt   string `json:"stutt"`             // «eint. bu.»
+	Fyre    string `json:"fyre"`              // det som stend fyre sjølvljoden
+	Ljod    string `json:"ljod"`              // sjølvljoden som ber mynsteret
+	Etter   string `json:"etter"`             // resten
+	Berande bool   `json:"berande,omitempty"` // er han ein av Aasens tvo?
+	// Heil segjer at slotten ber ei heil form og ikkje ei ending.
+	Heil bool `json:"heil,omitempty"`
+}
+
+// Slott gjev endingarne med sjølvljoden merkt av.
+func (s Sjolvljodpar) Slott() []Ljodslot {
+	del := func(namn, stutt, ending, ljod string, berande bool) (Ljodslot, bool) {
+		if ending == "" {
+			return Ljodslot{}, false
+		}
+		l := Ljodslot{Namn: namn, Stutt: stutt, Etter: ending, Berande: berande}
+		if ljod != "" {
+			if i := strings.Index(ending, ljod); i >= 0 {
+				l.Fyre, l.Ljod, l.Etter = ending[:i], ljod, ending[i+len(ljod):]
+			}
+		}
+		return l, true
+	}
+	var ut []Ljodslot
+	if l, ja := del("bunde eintal", "eint. bu.", s.EintalEnding, s.Eintal, true); ja {
+		ut = append(ut, l)
+	}
+	if l, ja := del("ubunde fleirtal", "fl. ub.", s.FleirtalEnding, s.Fleirtal, true); ja {
+		ut = append(ut, l)
+	}
+	if s.BundeFleirtal != "" {
+		ut = append(ut, Ljodslot{
+			Namn: "bunde fleirtal", Stutt: "fl. bu.",
+			Etter: s.BundeFleirtal, Heil: true,
+		})
+	}
+	return ut
 }
 
 func (s Sjolvljodpar) Tom() bool { return s.Eintal == "" && s.Fleirtal == "" }
@@ -221,11 +278,16 @@ func sjolvljodparAv(u *Uppslag) Sjolvljodpar {
 			s.Fleirtal, s.FleirtalEnding = fyrsteSjolvljod(e), e
 		}
 	}
-	if s.Fleirtal == "" {
+	if bf := fyrsteForm(u, fleirBu); bf != "" {
+		// Formi vert lesi som ho stend. Me reknar henne ikkje um til ei
+		// ending: «bøkene» hev korkje «bok» eller «bøker» i seg utan at
+		// noko brotnar, og ei ending me hadde skore ut med kniven, hadde
+		// vori vaar og ikkje ordboki si.
+		s.BundeFleirtal = bf
 		// Inkjekjønet hev inkje ubunde fleirtalsmerke i det heile
 		// («Hus/Hus»), og det tome romet er sjølve merket. Daa ber den
 		// bundne formi klassa: «Husi».
-		if bf := fyrsteForm(u, fleirBu); bf != "" {
+		if s.Fleirtal == "" {
 			if e := endingAv(grunn, bf, endingarFleirBu); e != "" {
 				s.Fleirtal, s.FleirtalEnding = fyrsteSjolvljod(e), e
 			}

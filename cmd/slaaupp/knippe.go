@@ -220,7 +220,7 @@ func finnKnippe(ord, jamfor string) ([]Knippe, bool) {
 	// upphavet til «behov» — og det er det ikkje. Upphavet til «behov»
 	// er behōf, og det er den sida ein skal sjaa fyrst.
 	sort.SliceStable(ut, func(i, j int) bool {
-		return knippeTreff(ut[i], jamfor, ord) && !knippeTreff(ut[j], jamfor, ord)
+		return knippeTreff(ut[i], jamfor, ord) < knippeTreff(ut[j], jamfor, ord)
 	})
 	if len(ut) > knippeMaks {
 		ut = ut[:knippeMaks]
@@ -228,23 +228,34 @@ func finnKnippe(ord, jamfor string) ([]Knippe, bool) {
 	return ut, true
 }
 
-// knippeTreff segjer um knippet ber sjølve uppslagsordet.
-func knippeTreff(k Knippe, jamfor, ord string) bool {
-	for _, l := range k.Lemma[knippeMaalNamn(jamfor)] {
+// knippeTreff segjer kor godt knippet svarar til uppslagsordet. Laagt
+// tal er betre.
+//
+// Det held ikkje aa spyrja um ordet stend der i det heile. ISLEX-
+// artikkelen «garður» fører «gard, gård, bondgård, hus» — «hus» stend
+// der, men som det fjerde jamgode ordet, ikkje som det ordboki fyrst og
+// fremst meiner. Slaar ein upp «hus», er det artikkelen som fører «hus»
+// *fyrst* ein er ute etter. Difor tri steg og ikkje eit ja-eller-nei.
+func knippeTreff(k Knippe, jamfor, ord string) int {
+	lemma := k.Lemma[knippeMaalNamn(jamfor)]
+	if len(lemma) > 0 && strings.EqualFold(lemma[0], ord) {
+		return 0
+	}
+	for _, l := range lemma {
 		if strings.EqualFold(l, ord) {
-			return true
+			return 1
 		}
 	}
 	// Ikkje alle ord finst i jamføringsmaalet. Er det skrive likt i eit
-	// anna maal, tel det med.
-	for _, lemma := range k.Lemma {
-		for _, l := range lemma {
+	// anna maal, tel det med, men veg mindre.
+	for _, alle := range k.Lemma {
+		for _, l := range alle {
 			if strings.EqualFold(l, ord) {
-				return true
+				return 2
 			}
 		}
 	}
-	return false
+	return 3
 }
 
 // knippeAv byggjer knippet or ein ISLEX-artikkel.

@@ -89,7 +89,7 @@ func sokOrdbank(ctx context.Context, ord string) (Svar, error) {
 		// Grunnformi er det ordbanken kann laana dei hine kjeldorne: er
 		// «boki» slegi upp, er det «bok» Aasen lyt spyrjast um.
 		svar.Grunnformer = append(svar.Grunnformer, samla[id][0].lemma)
-		if p := ordbankUppslag(samla[id]); p != nil {
+		for _, p := range ordbankUppslag(samla[id]) {
 			if len(idListe) > 1 {
 				p.Homograf = nr + 1
 			}
@@ -405,7 +405,17 @@ func ordbankSlot(klassa ordklassa, tagg string) slot {
 }
 
 // ordbankParadigme byggjer samanlikningsparadigmet for eitt lemma.
-func ordbankUppslag(radar []rad) *Uppslag {
+//
+// Ordbanken kodar tvo ting i same fila: det som stend i 2012-normi, og
+// det som stend utanfyre henne. Dei tvo er ikkje same maalet.
+// «boki», «bøkerne», «husi» er ikkje sidebruk av statsnynorsk — dei er
+// høgnorske former, og naar dei stod i den nynorske spalta, saag det ut
+// som um Nynorskordboka førde deim. Ho gjer ikkje det.
+//
+// Difor tvo uppslag: dei normerte formerne til nynorsk, og dei som berre
+// finst utanfyre normi til landsmaalet, der dei høyra heime. Ei
+// sideform i den nynorske spalta skal koma fraa ordbøkene sjølve.
+func ordbankUppslag(radar []rad) []*Uppslag {
 	if len(radar) == 0 {
 		return nil
 	}
@@ -413,14 +423,49 @@ func ordbankUppslag(radar []rad) *Uppslag {
 	if klassa == klasseUkjend {
 		return nil
 	}
-	p := nyttUppslag("nynorsk", "Norsk ordbank", radar[0].lemma, klassa, rangNynorsk)
+	// Ei form er utanfyre normi berre naar ho er merkt «unormert» *og*
+	// ikkje hev ein «normert» tvilling med same trekki. Ei rad aaleine
+	// veit ikkje det; det lyt reknast yver heile paradigmet.
+	type nykel struct{ form, trekk string }
+	normer := map[nykel]map[string]bool{}
 	for _, r := range radar {
-		// Formerne utanum 2012-normi er med — det er nett dei som ofte er
-		// dei Aasen-nære, og difor dei mest upplysande i ei samanlikning.
-		p.legg(ordbankSlot(klassa, r.tagg), r.form)
+		bitar := reinsTrekk(strings.Fields(r.tagg))
+		norm := ""
+		if n := len(bitar); n > 0 && (bitar[n-1] == "normert" || bitar[n-1] == "unormert") {
+			norm, bitar = bitar[n-1], bitar[:n-1]
+		}
+		k := nykel{r.form, strings.Join(bitar, " ")}
+		if normer[k] == nil {
+			normer[k] = map[string]bool{}
+		}
+		if norm != "" {
+			normer[k][norm] = true
+		}
 	}
-	if len(p.Former) == 0 {
-		return nil
+	utanfyre := func(r rad) bool {
+		bitar := reinsTrekk(strings.Fields(r.tagg))
+		if n := len(bitar); n > 0 && (bitar[n-1] == "normert" || bitar[n-1] == "unormert") {
+			bitar = bitar[:n-1]
+		}
+		m := normer[nykel{r.form, strings.Join(bitar, " ")}]
+		return m["unormert"] && !m["normert"]
 	}
-	return p
+
+	inne := nyttUppslag("nynorsk", "Norsk ordbank", radar[0].lemma, klassa, rangNynorsk)
+	utanfor := nyttUppslag("Aasen", "Norsk ordbank", radar[0].lemma, klassa, rangAasen)
+	for _, r := range radar {
+		if utanfyre(r) {
+			utanfor.legg(ordbankSlot(klassa, r.tagg), r.form)
+			continue
+		}
+		inne.legg(ordbankSlot(klassa, r.tagg), r.form)
+	}
+	var ut []*Uppslag
+	if len(inne.Former) > 0 {
+		ut = append(ut, inne)
+	}
+	if len(utanfor.Former) > 0 {
+		ut = append(ut, utanfor)
+	}
+	return ut
 }
