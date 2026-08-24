@@ -3,10 +3,27 @@
 <!-- Uppslaget. Nettet under er registeret — det ein leitar i; dette er
      boki — det ein les. Skalet stend tomt her og vert fyllt av skriptet
      naar ein vel eit kort, so teksti berre finst éin stad. -->
-<section class="uppslag" aria-live="polite" hidden>
-  <p class="uptyding"></p>
-  <p class="upkjelda"></p>
-</section>
+<div class="topp">
+  <section class="uppslag" aria-live="polite" hidden>
+    <p class="upklassa"></p>
+    <p class="uptyding"></p>
+    <p class="upkjelda"></p>
+  </section>
+  <aside class="sidespalte">
+    <!-- Sitatet og upphavet. Upphavet stod fyrr langt nede paa sida,
+         under alle tydingane, og var i praksis burte. Her stend det
+         attmed ordet, der ein spyr um det. -->
+    {{with .Framheva}}
+    <figure class="framheva">
+      <blockquote>{{.Tekst}}</blockquote>
+      {{if or .Forfattar .Verk .Aar}}
+      <figcaption>{{.Forfattar}}{{if and .Forfattar .Verk}}, {{end}}<cite>{{.Verk}}</cite>{{if .Aar}} · {{.Aar}}{{end}}</figcaption>
+      {{end}}
+    </figure>
+    {{end}}
+    <div class="upphavsrom"></div>
+  </aside>
+</div>
 
 <!-- Dokka. Ho stend still i botnen medan nettet rullar: bøygningi
      skifter ikkje naar ein bles seg gjenom tydingane, og dømi høyrer
@@ -27,16 +44,6 @@
 </aside>
 {{end}}
 
-{{with .Framheva}}
-<figure class="framheva">
-  <blockquote>«{{.Tekst}}»</blockquote>
-  {{if or .Forfattar .Verk .Aar}}
-  <figcaption>
-    {{.Forfattar}}{{if and .Forfattar .Verk}}, {{end}}<cite>{{.Verk}}</cite>{{if .Aar}} · {{.Aar}}{{end}}
-  </figcaption>
-  {{end}}
-</figure>
-{{end}}
 
 {{if not .Funne}}
 <p class="tomt">Ikkje funne i nokor kjelda.</p>
@@ -44,7 +51,8 @@
 
 {{range .Bolkar}}
 <section class="klassebolk" data-klassa="{{.Klassa}}">
-  <h2 class="klassetittel">{{.Ordklassa}}{{with .Kjoen}}
+  <p class="klassebryn">{{.Ordklassa}}</p>
+  <h2 class="klassetittel" hidden>{{.Ordklassa}}{{with .Kjoen}}
     <span class="kjoenmerke" data-kjoen="{{.Kjoen}}" title="{{.Kjoen}}"><span class="teikn">{{.Form}}</span>{{.Bokstav}}</span>
     {{with .Ljodpar}}{{if not .Tom}}
     <span class="ljodpar" title="endingarne: {{.Endingar}}">
@@ -251,9 +259,8 @@
   {{end}}
 
   {{with $bolk.Tidslinje}}
-  <div class="klasserad">
-    <div class="brukspalte">
-      <h3 class="bolktittel">tidslinja</h3>
+  <div class="tidslinjelager">
+    <div>
       <ol class="tidslinja">
         {{range .}}
         <li>
