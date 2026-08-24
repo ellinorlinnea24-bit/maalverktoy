@@ -297,12 +297,135 @@ type Klassebolk struct {
 func (b Klassebolk) Kjoen() *Kjoensmerke {
 	_, kjoen, funne := strings.Cut(b.Klassa, " · ")
 	if !funne {
+		// Bolken er ikkje kjønsdelt — ordet hev berre eitt kjøn, og
+		// daa stend det i tabellen i staden for i tittelen. Men merket
+		// skal fram like fullt: eit namnord *hev* eit kjøn, og lesaren
+		// skal sjaa det utan aa leita etter ei rad.
+		kjoen = kjoenAvMatrise(b.Matrise)
+		if kjoen == "" {
+			return nil
+		}
+	}
+	m, ja := merkeFor(kjoen)
+	if !ja {
 		return nil
 	}
-	if m, ja := merkeFor(kjoen); ja {
-		return &m
+	// Ljodparet og tonelaget vert lesne ut or bøygningi i bolken, ikkje
+	// slegne upp i eit bord: ei ordbok som ikkje segjer kjønet fær
+	// klassa si like vel, so lenge ho gjev formerne.
+	if b.Matrise != nil {
+		m.Ljodpar = ljodparAvMatrise(*b.Matrise, kjoen)
+		if tonelagSkil(kjoen) && len(b.Matrise.Kolonnor) > 0 {
+			if t, ja := tonelagAv(b.Matrise.Kolonnor[0].Lemma); ja {
+				m.Tone = &t
+			}
+		}
 	}
-	return nil
+	return &m
+}
+
+// finstTal segjer um talet alt stend i lista.
+func finstTal(v []int, n int) bool {
+	for _, x := range v {
+		if x == n {
+			return true
+		}
+	}
+	return false
+}
+
+// normlemma gjev det lemmaet norma skal døma etter: Aasens eige um han
+// hev ordet, elles det fyrste. Skilnaden tel — Aasen skriv «Klokka», dei
+// moderne ordbøkerne «klokke», og linn mot sterk hokjøn heng paa den
+// utljoden.
+func normlemma(m Matrise) string {
+	for _, k := range m.Kolonnor {
+		if k.Maal == "Aasen" && k.Lemma != "" {
+			return k.Lemma
+		}
+	}
+	if len(m.Kolonnor) > 0 {
+		return m.Kolonnor[0].Lemma
+	}
+	return ""
+}
+
+// kjoenAvMatrise les kjønet or kjøn-radi i tabellen. Fyrste rute som
+// nemner eit kjøn me kjenner vinn — spaltone stend i rekkjefylgd med
+// Aasen fyrst.
+func kjoenAvMatrise(m *Matrise) string {
+	if m == nil {
+		return ""
+	}
+	for _, r := range m.Radar {
+		if r.Namn != "kjøn" {
+			continue
+		}
+		for _, c := range r.Ruter {
+			for _, bit := range strings.Split(c.Tekst, " · ") {
+				if _, ja := merkeFor(strings.TrimSpace(bit)); ja {
+					return normkjoen(strings.TrimSpace(bit))
+				}
+			}
+		}
+	}
+	return ""
+}
+
+// ljodparAvMatrise gjev sjølvljodparet for ein bolk.
+//
+// Veit me kjønet, er det norma som svarar. Merket er ei utsegn um kva
+// *klassa* ordet høyrer til, og klassa er Aasens: slaar ein upp «sol»,
+// skal merket segja i·e (Soli, Bøker), ikkje a·e etter ordbanken sitt
+// statsnynorske «sola». Skilnaden millom deim er nett det verktøyet er
+// til for aa syna, og eit merke som fylgde ordbanken vilde ha viska
+// honom ut.
+//
+// Veit me ikkje kjønet, les me klassa ut or dei formerne me hev. Det er
+// ringare, men det er noko: ei ordbok som gjev «huset» og «husi» hev sagt
+// at ordet er inkjekjøn, um ho so aldri skreiv ordet.
+func ljodparAvMatrise(m Matrise, kjoen string) Sjolvljodpar {
+	if kjoen != "" {
+		if p := normLjodpar(kjoen, normlemma(m)); !p.Tom() {
+			return p
+		}
+	}
+
+	rad := func(namn string) []Rute {
+		for _, r := range m.Radar {
+			if r.Namn == namn {
+				return r.Ruter
+			}
+		}
+		return nil
+	}
+	ub, bu := rad("eintal ubunde"), rad("eintal bunde")
+	fub, fbu := rad("fleirtal ubunde"), rad("fleirtal bunde")
+	fyrst := func(v []Rute, i int) string {
+		if i < len(v) {
+			return strings.TrimSpace(strings.SplitN(v[i].Tekst, " · ", 2)[0])
+		}
+		return ""
+	}
+	for i := range m.Kolonnor {
+		grunn := fyrst(ub, i)
+		if grunn == "" {
+			grunn = m.Kolonnor[i].Lemma
+		}
+		u := &Uppslag{Lemma: grunn, Former: map[slot][]string{}}
+		for s, v := range map[slot]string{
+			eintUb: grunn, eintBu: fyrst(bu, i),
+			fleirUb: fyrst(fub, i), fleirBu: fyrst(fbu, i),
+		} {
+			if v != "" {
+				u.Former[s] = []string{v}
+			}
+		}
+		if p := sjolvljodparAv(u); !p.Tom() {
+			return p
+		}
+	}
+	return Sjolvljodpar{}
 }
 
 // Ordklassa er bolknamnet utan kjønet — det stend i merket.

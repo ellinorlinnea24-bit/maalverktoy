@@ -887,17 +887,25 @@ func normkjoen(s string) string {
 // falla burt utan at merket vert stumt.
 
 // Kjoensmerke er teiknet for eitt kjøn.
+//
+// Formi er ikkje ei valfri fasong lenger, men det innarbeidde teiknet:
+// ♂ Mars, ♀ Venus, ⚲ nøytrum, ⚥ han og ho. Sjaa merke.go.
 type Kjoensmerke struct {
 	Kjoen   string `json:"kjoen"`   // «hokjøn»
-	Form    string `json:"form"`    // ●
+	Form    string `json:"form"`    // ♀
 	Bokstav string `json:"bokstav"` // f
+	// Ljodpar er sjølvljodarne i endingarne, lesne ut or bøygningi.
+	Ljodpar Sjolvljodpar `json:"ljodpar,omitempty"`
+	// Tone stend berre der tonelaget er det einaste som skil sterk fraa
+	// linn — i han- og inkjekjøn. Sjaa merke.go.
+	Tone *Tonemerke `json:"tone,omitempty"`
 }
 
 var kjoensmerke = map[string]Kjoensmerke{
-	"hankjøn":   {"hankjøn", "▲", "m"},
-	"hokjøn":    {"hokjøn", "●", "f"},
-	"inkjekjøn": {"inkjekjøn", "■", "n"},
-	"samkjøn":   {"samkjøn", "◆", "c"},
+	"hankjøn":   {Kjoen: "hankjøn", Form: kjoensteikn["hankjøn"], Bokstav: "m"},
+	"hokjøn":    {Kjoen: "hokjøn", Form: kjoensteikn["hokjøn"], Bokstav: "f"},
+	"inkjekjøn": {Kjoen: "inkjekjøn", Form: kjoensteikn["inkjekjøn"], Bokstav: "n"},
+	"samkjøn":   {Kjoen: "samkjøn", Form: kjoensteikn["samkjøn"], Bokstav: "c"},
 }
 
 // merkeFor gjev teiknet for eit kjøn, skrive slik ei ordbok skriv det.

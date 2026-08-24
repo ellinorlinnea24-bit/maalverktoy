@@ -30,8 +30,10 @@
     --kl-kjenneord:   #3d5c2a;
     --kl-ukjend:      #6e6656;
     --kj-han: #23405e; --kj-ho: #8a3324; --kj-inkje: #3d5c2a; --kj-sam: #5a4a76;
+    --lj-a: #8a5a1f; --lj-e: #23405e; --lj-i: #3d5c2a; --lj-o: #7a2f4a;
     --ae-nordisk: #23405e; --ae-germansk: #6b4a1f; --ae-romansk: #7a2f4a;
     --ae-urie: #4a4a4a; --ae-anna: #6e6656;
+    --lj-a: #8a5a1f; --lj-e: #23405e; --lj-i: #3d5c2a; --lj-o: #7a2f4a;
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -43,6 +45,7 @@
       --kj-han: #7ea4c9; --kj-ho: #c9705c; --kj-inkje: #8fae72; --kj-sam: #a596c4;
       --ae-nordisk: #7ea4c9; --ae-germansk: #c9a86c; --ae-romansk: #d18aa4;
       --ae-urie: #a8a29a; --ae-anna: #918972;
+      --lj-a: #d9a44f; --lj-e: #7ea4c9; --lj-i: #8fae72; --lj-o: #d18aa4;
     }
   }
   :root[data-theme="dark"] {
@@ -51,6 +54,8 @@
     --strek: #35312a; --stempel: #7ea4c9; --raud: #c9705c;
       --kl-namnord: #7ea4c9; --kl-gjerningord: #c9705c;
       --kl-kjenneord: #8fae72; --kl-ukjend: #918972;
+    --kj-han: #7ea4c9; --kj-ho: #c9705c; --kj-inkje: #8fae72; --kj-sam: #a596c4;
+    --lj-a: #d9a44f; --lj-e: #7ea4c9; --lj-i: #8fae72; --lj-o: #d18aa4;
   }
   :root[data-theme="light"] {
     --ark: #e4e0d5; --ark-djup: #dad5c7; --rute: #ebe8df;
@@ -59,6 +64,7 @@
     --kl-namnord: #23405e; --kl-gjerningord: #8a3324;
     --kl-kjenneord: #3d5c2a; --kl-ukjend: #6e6656;
     --kj-han: #23405e; --kj-ho: #8a3324; --kj-inkje: #3d5c2a; --kj-sam: #5a4a76;
+    --lj-a: #8a5a1f; --lj-e: #23405e; --lj-i: #3d5c2a; --lj-o: #7a2f4a;
     --ae-nordisk: #23405e; --ae-germansk: #6b4a1f; --ae-romansk: #7a2f4a;
     --ae-urie: #4a4a4a; --ae-anna: #6e6656;
   }
@@ -198,6 +204,48 @@
   [data-kjoen="hokjøn"]    { --kjm: var(--kj-ho); }
   [data-kjoen="inkjekjøn"] { --kjm: var(--kj-inkje); }
   [data-kjoen="samkjøn"]   { --kjm: var(--kj-sam); }
+
+  /* Sjølvljodparet.
+
+     Merket er ikkje ei fasong nokon hev funne paa: det er sjølvljodarne i
+     dei tvo endingarne, lesne ut or bøygningi. Aasen §§156-157 og §178
+     gjev fire par, og ingen tvo er like:
+
+         hankjøn        -en  -ar      e·a
+         hokjøn sterk   -i   -er/-ar  i·e
+         hokjøn linn    -a   -or      a·o
+         inkjekjøn      -et  — / -i   e·i
+
+     Fargen fylgjer sjølvljoden og ikkje kjønet, so farge og bokstav aldri
+     kann segja kvar sitt. Endingarne stend skrivne attmed, so merket kann
+     lesast utan aa kunna det. */
+  .ljodpar {
+    display: inline-flex; align-items: baseline; gap: .18em;
+    margin-left: .34em; font-size: .72em; letter-spacing: 0;
+    text-transform: none;
+  }
+  .ljod {
+    font-weight: 700; font-variant: normal;
+    color: var(--lj, var(--blekk-lys));
+  }
+  .ljodskil { opacity: .45; }
+  .ljodending {
+    margin-left: .3em; font-size: .82em; opacity: .68;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  [data-ljod="a"] { --lj: var(--lj-a); }
+  [data-ljod="e"] { --lj: var(--lj-e); }
+  [data-ljod="i"] { --lj: var(--lj-i); }
+  [data-ljod="o"] { --lj: var(--lj-o); }
+
+  /* Tonelaget stend berre i han- og inkjekjøn, av di det er der det er
+     det einaste som skil sterk fraa linn (Aasen §157, §156). I hokjøn
+     ber bokstaven skilnaden — Sol-i mot Klokk-a — og daa vilde eit
+     tonemerke der segja det same tvo gonger. */
+  .tonemerke {
+    margin-left: .28em; font-size: .78em; opacity: .75;
+    color: var(--blekk-lys); cursor: help;
+  }
 
   .rotmerke .teikn { margin-right: .4em; opacity: .9; }
   .lekk[data-aett], .rot[data-aett] { --kl: var(--aett-anna); }
