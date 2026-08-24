@@ -238,6 +238,23 @@ func (e Etymologi) Spaltor() []string {
 
 func (e Etymologi) Tom() bool { return e.Rot.Tom() && len(e.Linor) == 0 }
 
+// reinsTilvising tek tilvisingi ut or ei upphavslina.
+//
+// Nynorskordboka skriv «mellomlågtysk sm o s I behov jamfør bo». «sm o
+// s» er stuttingi hennar for ei tilvising, ikkje eit ord — men
+// rotlesaren tok «sm» som etymonet og laga ein upphavsbolk med roti
+// «sm» i. Formelen stend alt i tilvisingRe; her kutta me henne av, so
+// det som stend att er sjølve upphavet.
+func reinsTilvising(tekst string) string {
+	if tekst == "" {
+		return ""
+	}
+	if m := tilvisingRe.FindStringIndex(tekst); m != nil {
+		tekst = tekst[:m[0]]
+	}
+	return strings.TrimSpace(strings.Trim(strings.TrimSpace(tekst), ",;·"))
+}
+
 // byggEtymologiar deler upphavet etter ordklassa.
 //
 // Eit uppslagsord kann vera tvo ord. «Gaas» er namnordet gás, men i
@@ -285,6 +302,16 @@ func byggEtymologiar(ctx context.Context, ord string, svar []Svar) []Etymologi {
 		if e.Tom() {
 			continue
 		}
+		// Ei rot som er same ordet som lemmaet segjer ingen ting.
+		//
+		// Ho kjem av at lina berre gav eit maalnamn og ikkje noko ord:
+		// «mellomlågtysk sm o s I behov» er ei tilvising til den andre
+		// artikkelen, ikkje ei form. Naar tilvisingi er kutta, stend
+		// «mellomlågtysk» att aaleine, og lesaren fyller inn lemmaet.
+		// Daa stod det «lågtysk behov», som er gale — formi er behof.
+		if strings.EqualFold(e.Rot.Ord, nb.lemma) && len(e.Rot.Eldre) == 0 {
+			continue
+		}
 		e.Klassa, e.Ord = nb.bolk, nb.lemma
 		ut = append(ut, e)
 	}
@@ -306,7 +333,7 @@ func byggEtymologi(ctx context.Context, ord string, svar []Svar, tak func(Uppsla
 	var linor []lina
 	for i := range svar {
 		for _, u := range svar[i].Uppslag {
-			tekst := u.upphavTekst()
+			tekst := reinsTilvising(u.upphavTekst())
 			if tekst == "" || sedd[u.Maal] || !tak(u) {
 				continue
 			}

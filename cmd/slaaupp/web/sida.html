@@ -536,23 +536,53 @@
     text-transform: uppercase; color: var(--blekk-lys); font-weight: 700;
   }
   .upphavsrom .lekk, .upphavsrom .rot { display: block; }
-  /* Kjeda treng luft. Ho er tri-fire lekk med eit merke, eit ord og ei
-     lista yver kven som er samde, og stod dei tett, las det seg som ei
-     einaste lang lina. */
+  /* Kjeda er ei nedstiging, ikkje ei rad.
+     Ho laag fyrr som ei flytande rad som brekte der eska tilfeldigvis
+     slutta, og pili kunde verta staaande aaleine sist paa ei lina. No
+     stig ho nedyver: eldste ordet yverst, og kvart steg rykt eit hakk
+     inn under det fyre. Forma segjer kva ho er — eit ord som vert til
+     eit anna — og ho er like brei anten det er tvo lekk eller fem. */
   .upphavsrom .rotkjeda {
-    display: flex; flex-wrap: wrap; align-items: baseline; gap: .45rem .5rem;
-    margin: 0;
+    display: block; margin: 0; counter-reset: steg;
   }
-  .upphavsrom .lekk, .upphavsrom .rot { padding: .1rem 0; }
-  .upphavsrom .rotmerke { margin-bottom: .1rem; line-height: 1.5; }
-  .upphavsrom .eldreord, .upphavsrom .rotord { line-height: 1.45; }
+  .upphavsrom .lekk, .upphavsrom .rot {
+    position: relative; padding: .12rem 0 .12rem 0;
+    counter-increment: steg;
+    margin-left: calc((counter(steg) - 1) * 0rem);
+  }
+  /* counter() gjeng ikkje i calc(), so innrykket vert sett med
+     nth-of-type. Fem steg er meir enn nokor kjeda me hev sett. */
+  .upphavsrom .rotkjeda > div:nth-of-type(2) { margin-left: .8rem; }
+  .upphavsrom .rotkjeda > div:nth-of-type(3) { margin-left: 1.6rem; }
+  .upphavsrom .rotkjeda > div:nth-of-type(4) { margin-left: 2.4rem; }
+  .upphavsrom .rotkjeda > div:nth-of-type(n+5) { margin-left: 3.2rem; }
+  /* Pili gjeng no i margen, som ei hakelina, i staden for aa staa
+     millom ordi og verta att aaleine paa ei lina. */
+  .upphavsrom .kjedepil { display: none; }
+  .upphavsrom .rotkjeda > div + div::before {
+    content: "\21B3"; position: absolute; left: -.75rem; top: .1rem;
+    color: var(--blekk-svakt); font-size: .8rem; line-height: 1.4;
+  }
+  /* Eitt steg er éi lina: maalet fyrst, so ordet. Stod dei under
+     kvarandre, tok tri steg seks liner, og eska rakk ikkje til. */
+  .upphavsrom .lekk, .upphavsrom .rot {
+    display: flex; align-items: baseline; gap: .4rem; flex-wrap: wrap;
+  }
+  .upphavsrom .rotmerke {
+    display: inline-flex; align-items: baseline; gap: .25rem;
+    margin-bottom: 0; line-height: 1.35; white-space: nowrap;
+  }
+  .upphavsrom .eldreord, .upphavsrom .rotord { line-height: 1.35; }
+  /* Kjønet og den engelske glosa er ikkje det ein spyr um her. Dei
+     stend i title-en paa ordet. */
+  .upphavsrom .rotmerknad { display: none; }
   .upphavsrom .kjedepil { color: var(--blekk-svakt); }
   /* Rotformerne stend ikkje her — dei er ei heil tavla. Dei er lageret
      som dokka hentar den norrøne bøygningi or. */
   .upphavsrom .rotformer, .upphavsrom .greiner, .upphavsrom .upphavsvenstre { display: none; }
   .upphavsrom .rotkjeldor {
-    display: block; font-size: .56rem; letter-spacing: .08em;
-    color: var(--blekk-svakt); cursor: help;
+    font-size: .56rem; letter-spacing: .08em;
+    color: var(--blekk-svakt); cursor: help; white-space: nowrap;
   }
 
   .upphavsrom .eldreord, .upphavsrom .rotord { margin: 0; font-size: .82rem; }
@@ -1335,6 +1365,18 @@
   };
 
   function stuttMaal(rot) {
+    // Kjønet og glosa fylgjer ordet som title i staden for aa taka ei
+    // lina for seg sjølv.
+    [].forEach.call(rot.querySelectorAll(".lekk, .rot"), function (steg) {
+      var m = steg.querySelector(".rotmerknad");
+      var o = steg.querySelector(".rotord, .eldreord");
+      if (m && o) o.title = m.textContent.trim();
+      // Lista yver kven som er samde laag millom maalet og ordet, og
+      // skuva ordet ned paa ei ny lina. Ho høyrer etter ordet: fyrst
+      // kva ordet er, so kven som seier det.
+      var k = steg.querySelector(".rotkjeldor");
+      if (k) steg.appendChild(k);
+    });
     [].forEach.call(rot.querySelectorAll(".rotkjeldor"), function (e) {
       var ut = e.textContent.split("·").map(function (t) {
         t = t.trim();
@@ -1396,8 +1438,29 @@
       });
       b.hidden = !synleg;
     });
-    var kort = alle[i].querySelector(".kort");
+    var kort = fyrsteKortet(alle[i]);
     if (kort) vis(kort);
+  }
+
+  // fyrsteKortet vel kortet i den spalta som ber sjølve uppslagsordet.
+  //
+  // Fyrr tok me det fyrste kortet i marknaden, og det er det i den
+  // fyrste spalta — jamføringsmaalet. Men spaltone treng ikkje bera
+  // same ordet: slaar ein upp «behov», stend Aasen med «trong», av di
+  // ISLEX bind dei tvo i hop. Daa var det upphavet til *trong* ein saag
+  // fyrst, og det er ikkje det ein spurde um. Ber ingi spalta ordet —
+  // og det hender, «tilfang» finst ikkje i alle bøkerne — tek me det
+  // fyrste kortet som fyrr.
+  function fyrsteKortet(knippe) {
+    var felt = document.querySelector('input[type=search]');
+    var ord = felt ? felt.value.trim().toLowerCase() : "";
+    var kort = knippe.querySelectorAll(".kort");
+    if (ord) {
+      for (var i = 0; i < kort.length; i++) {
+        if (spaltelemma(kort[i]).toLowerCase() === ord) return kort[i];
+      }
+    }
+    return kort[0] || null;
   }
 
   // finnUpphav leitar upp rotkjeda til ordet.
