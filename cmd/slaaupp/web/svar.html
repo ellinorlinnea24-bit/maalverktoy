@@ -102,6 +102,7 @@
       <h3 class="bolktittel">bruk</h3>
       {{end}}
       {{with .Matrise}}
+      {{if .Aaleine}}<p class="aaleine">berre éi kjelda kjenner ordet her — dette er ei ordgrein, ikkje ei jamføring</p>{{end}}
       {{range .Bruk}}
       <div class="brukmaal">
         <p class="bmaal">{{if .Lenkja}}<a class="kjeldelenkje" href="{{.Lenkja}}" rel="noreferrer">{{.Maal}} <span class="ut">↗</span></a>{{else}}{{.Maal}}{{end}} <span class="blemma">{{.Lemma}}</span></p>

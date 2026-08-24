@@ -288,6 +288,10 @@ type Matrise struct {
 	// Dei stend som ei lina under tabellen — ingen ting skal kverva utan
 	// at det vert sagt frå.
 	Utelatne []string `json:"utelatne,omitempty"`
+	// Aaleine segjer at berre éi kjelda kjenner ordet i denne bolken.
+	// Daa er tabellen ei ordgrein og ikkje ei jamføring, og skal syna
+	// seg fram som det.
+	Aaleine bool `json:"aaleine,omitempty"`
 }
 
 // Jamføringsmaalet er det maalet samanlikningi er ankra i.
@@ -615,7 +619,14 @@ func éiMatrise(k ordklassa, rader []*Uppslag) (Matrise, bool) {
 	}
 	legg("um ordet", "artikkel", func(u *Uppslag) (string, bool) { return u.Lenkja, false })
 
-	return m, len(m.Kolonnor) >= 2 && len(m.Radar) > 0
+	// Ei kolonna er ikkje ei samanlikning, men det er ikkje det same som
+	// inkje. Norsk Ordbok er den einaste som kjenner namnordet «ake»
+	// («lort, skit») — kastar me bolken av di ingen annan hev han, kastar
+	// me nett det ordboki visste og dei hine ikkje. Verktøyet er ein
+	// lesar fyrst og ei samanlikning etterpaa: bolken stend, merkt med
+	// at han berre hev éi kjelda.
+	m.Aaleine = len(m.Kolonnor) < 2
+	return m, len(m.Kolonnor) > 0 && len(m.Radar) > 0
 }
 
 // Boygningsradar er berre dei radene som segja noko um formi.
@@ -1018,6 +1029,11 @@ func bolkinndeling(alle []Uppslag) func(Uppslag) string {
 	// «namnord · hokjøn». Kjønet stend i tabellen uansett; i tittelen
 	// segjer det berre noko naar det verkeleg skil tvo ord.
 	maalIBolk := map[ordklassa]map[string]map[string]bool{}
+	// bolkIMaal tel kor mange kjønsbolkar *eitt* maal hev i ordklassa.
+	// Hev nynorsk baade eit hankjøns- og eit hokjøns-«ake», er det tvo
+	// ord, og dei skal ikkje smelta saman til éi kolonna berre av di
+	// ingi onnor ordbok kjenner deim.
+	bolkIMaal := map[ordklassa]map[string]map[string]bool{}
 	for _, u := range alle {
 		if u.Klassa == klasseUkjend || u.tomt() || u.Maal == "norrønt" {
 			continue
@@ -1025,18 +1041,34 @@ func bolkinndeling(alle []Uppslag) func(Uppslag) string {
 		b := del(u)
 		if maalIBolk[u.Klassa] == nil {
 			maalIBolk[u.Klassa] = map[string]map[string]bool{}
+			bolkIMaal[u.Klassa] = map[string]map[string]bool{}
 		}
 		if maalIBolk[u.Klassa][b] == nil {
 			maalIBolk[u.Klassa][b] = map[string]bool{}
 		}
 		maalIBolk[u.Klassa][b][u.Maal] = true
+		if bolkIMaal[u.Klassa][u.Maal] == nil {
+			bolkIMaal[u.Klassa][u.Maal] = map[string]bool{}
+		}
+		bolkIMaal[u.Klassa][u.Maal][b] = true
+	}
+
+	// Ein bolk vert halden naar han jamfører (minst tvo maal) *eller*
+	// naar han skil tvo homografar innan eitt maal.
+	skilHomografar := map[ordklassa]bool{}
+	for kl, perMaal := range bolkIMaal {
+		for _, bolkar := range perMaal {
+			if len(bolkar) >= 2 {
+				skilHomografar[kl] = true
+			}
+		}
 	}
 
 	haldne := map[ordklassa][]string{}
 	for kl, sett := range maalIBolk {
 		for _, k := range rekkja {
 			b := kl.namn() + " · " + k
-			if len(sett[b]) >= 2 {
+			if len(sett[b]) >= 2 || (skilHomografar[kl] && len(sett[b]) > 0) {
 				haldne[kl] = append(haldne[kl], b)
 			}
 		}
