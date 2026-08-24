@@ -6,9 +6,11 @@
 <div class="topp">
   <section class="uppslag" aria-live="polite" hidden>
     <p class="upklassa"></p>
+    <p class="upislex"></p>
     <p class="uptyding"></p>
     <p class="upkjelda"></p>
   </section>
+  <aside class="upphavsrom"></aside>
   <aside class="sidespalte">
     <!-- Sitatet og upphavet. Upphavet stod fyrr langt nede paa sida,
          under alle tydingane, og var i praksis burte. Her stend det
@@ -21,7 +23,6 @@
       {{end}}
     </figure>
     {{end}}
-    <div class="upphavsrom"></div>
   </aside>
 </div>
 
@@ -149,7 +150,7 @@
   <div class="knippe{{if .Knippe}}{{if .Knippe.Uankra}} uankra-knippe{{end}}{{end}}">
     {{if .Tittel}}
     <h3 class="knippetittel">
-      <span class="knippemaal">islandsk</span><span class="knippeord">{{.Tittel}}</span>
+      <span class="knippemaal">islandsk</span>{{if .Islenkja}}<a class="knippeord" href="{{.Islenkja}}" rel="noreferrer">{{.Tittel}}</a>{{else}}<span class="knippeord">{{.Tittel}}</span>{{end}}
       <span class="knippekjelda">ISLEX skil ordi paa den islandske sida</span>
     </h3>
     {{else if .Knippe}}{{if .Knippe.Uankra}}

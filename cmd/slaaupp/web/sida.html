@@ -314,26 +314,42 @@
     display: grid; gap: 0 1.6rem; align-items: start;
     background: var(--ark); border-bottom: 1px solid var(--strek);
   }
+  /* Tri spaltor: tydingi, so kvar ordet kjem fraa, so kva tid det er
+     nytta. Det er dei tri spursmaali ein hev um eit ord, i den rekkja
+     ein hev deim. */
+  /* Millom 52 og 68 rem er det ikkje rom til tri spaltor attmed
+     kvarandre. Daa stend upphavet og tidi i same spalta, upphavet
+     yverst — men dei lyt plasserast med handi, elles dett tidi ned i
+     ei rad for seg sjølv og legg seg tvers yver heile breiddi. */
   @media (min-width: 52rem) {
-    .topp { grid-template-columns: minmax(0, 1fr) minmax(15rem, 22rem); }
+    .topp {
+      grid-template-columns: minmax(0, 1fr) minmax(11rem, 16rem);
+      column-gap: 0;
+    }
+    .uppslag    { grid-column: 1; grid-row: 1 / span 2; padding-right: 1.4rem; }
+    .upphavsrom { grid-column: 2; grid-row: 1; }
+    .sidespalte { grid-column: 2; grid-row: 2; padding-left: 1rem; }
+  }
+  @media (min-width: 62rem) {
+    .topp {
+      grid-template-columns:
+        minmax(0, 1fr) minmax(10rem, 14rem) minmax(10rem, 16rem);
+    }
+    .uppslag    { grid-column: 1; grid-row: 1; }
+    .upphavsrom { grid-column: 2; grid-row: 1; }
+    .sidespalte {
+      grid-column: 3; grid-row: 1;
+      border-left: 1px solid var(--ramme); padding-left: 1rem;
+    }
   }
   .sidespalte {
-    display: flex; flex-direction: column; gap: .45rem;
+    display: flex; flex-direction: column; gap: .3rem;
     padding: .45rem 0 .55rem; min-width: 0;
-    max-height: 12rem; overflow: auto; overscroll-behavior: contain;
   }
 
   /* Hermeteikni er ikkje skiljeteikn her, dei er merket paa eit sitat.
      Difor stend dei store og bleike og ikkje i teksti. */
-  .framheva {
-    position: relative; margin: 0; padding: .1rem 0 0 1.5rem;
-    border: 0; max-width: none;
-  }
-  .framheva::before {
-    content: "\00AB"; position: absolute; left: -.15rem; top: -.1rem;
-    font-family: Georgia, "Times New Roman", serif;
-    font-size: 2.1rem; line-height: 1; color: var(--strek);
-  }
+  .framheva { margin: 0; padding: 0; border: 0; max-width: none; }
 
   /* ---- tidslinja i sitatet ----
      Sitati stod fyrr i ei lang lista nedst paa sida, og aartalet var
@@ -366,8 +382,16 @@
   /* Kjelda i straumen er berre eit lager for skriptet. */
   .klasserad:has(> .brukspalte > .tidslinja) { display: none; }
   .tidslinjelager { display: none; }
+  /* Teiknet høyrde fyrr til figuren, og daa laag det yver aartalet, som
+     stend fyrst i henne. Det høyrer til sitatet. */
   .framheva blockquote {
-    margin: 0; font-size: .88rem; line-height: 1.42; font-style: italic;
+    position: relative; margin: 0; padding-left: 1.1rem;
+    font-size: .84rem; line-height: 1.4; font-style: italic;
+  }
+  .framheva blockquote::before {
+    content: "\00AB"; position: absolute; left: 0; top: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.4rem; line-height: 1; color: var(--strek);
   }
   .framheva figcaption {
     margin-top: .2rem; font-size: .66rem; color: var(--blekk-lys);
@@ -395,6 +419,22 @@
     text-transform: uppercase; color: var(--blekk-lys); font-weight: 700;
   }
   .upklassa:empty { display: none; }
+  /* Det islandske ordet er ikkje ei tyding men ein nykel: det er han
+     som segjer at «bog» og «bok» er same ordet. Difor stend han her,
+     rett under ordklassa, og ikkje berre som yverskrift yver ei tavla
+     langt nede. */
+  .upislex {
+    margin: 0 0 .22rem; font-size: .8rem;
+    display: flex; align-items: baseline; gap: .4rem; flex-wrap: wrap;
+  }
+  .upislex:empty { display: none; }
+  .upislex .kjeldenamn {
+    font-size: .6rem; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--blekk-lys); font-weight: 700;
+  }
+  .upislex .pil { color: var(--blekk-svakt); }
+  .upislex .isord { font-weight: 700; font-style: italic; color: var(--stempel); }
+  .upislex a { color: inherit; }
   .upklassa .kjoenmerke { font-size: .96rem; padding: .06rem .38rem; }
   .upklassa .kjoenmerke .teikn { font-size: 1.06em; }
   .upklassa .kjoennamn { font-size: .74rem; letter-spacing: .12em; }
@@ -430,8 +470,11 @@
      her ← ordet fyre ← roti. */
   .upphavsrom:empty { display: none; }
   .upphavsrom {
-    padding-top: .45rem; border-top: 1px solid var(--ramme);
+    padding: .45rem 0 .55rem; min-width: 0;
     font-size: .76rem; line-height: 1.4;
+  }
+  @media (min-width: 52rem) {
+    .upphavsrom { border-left: 1px solid var(--ramme); padding-left: 1rem; }
   }
   .upphavstittel {
     margin: 0 0 .25rem; font-size: .6rem; letter-spacing: .16em;
@@ -1070,6 +1113,26 @@
     var kl = up.querySelector(".upklassa");
     kl.innerHTML = tittel ? tittel.innerHTML : "";
     if (bolk) up.setAttribute("data-klassa", bolk.getAttribute("data-klassa") || "");
+
+    // ISLEX er nykelen, ikkje ei tyding: det er det islandske ordet som
+    // segjer at «bog» og «bok» er same ordet. Han stod berre som
+    // yverskrift yver tavla; her stend han attmed ordet.
+    var knippe = kort.closest(".knippe");
+    var istit = knippe ? knippe.querySelector(".knippetittel .knippeord") : null;
+    var isl = up.querySelector(".upislex");
+    if (isl) {
+      if (istit) {
+        var adr = istit.getAttribute("href");
+        var ord = istit.textContent.trim();
+        isl.innerHTML =
+          '<span class="kjeldenamn">islex</span><span class="pil">→</span>' +
+          (adr ? '<a href="' + adr + '" rel="noreferrer"><span class="isord">' +
+                 ord + "</span> ↗</a>"
+               : '<span class="isord">' + ord + "</span>");
+      } else {
+        isl.innerHTML = "";
+      }
+    }
 
     // Upphavet: same ordet, same bolken — naar det finst der.
     var rom = document.querySelector(".upphavsrom");

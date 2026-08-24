@@ -337,6 +337,18 @@ func (m Matrise) Tittel() string {
 	return m.Knippe.Islemma
 }
 
+// Islenkja er adressa til den islandske artikkelen knippet er ankra i.
+//
+// Det islandske ordet er ikkje ei tyding men ein nykel: det er han som
+// segjer at «bog» og «bok» er same ordet. Daa skal ein kunna gaa dit og
+// sjaa etter sjølv.
+func (m Matrise) Islenkja() string {
+	if m.Tittel() == "" {
+		return ""
+	}
+	return "https://islex.is/islex?ord=" + url.QueryEscape(m.Knippe.Islemma)
+}
+
 // Jamføringsmaalet er det maalet samanlikningi er ankra i.
 //
 // Ei matrise som berre stiller upp ord med same skrivemaaten, lyg um
