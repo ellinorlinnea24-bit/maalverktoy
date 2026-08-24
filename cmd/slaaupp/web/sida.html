@@ -579,38 +579,29 @@
   .upphavsrom .rotkjeda {
     display: block; margin: 0; counter-reset: steg;
   }
-  /* Kvart lekk er eit kort som ligg yver det fyre — eldst nedst i
-     bunken, yngst yverst. Skuggen er det som gjer at ein ser at det er
-     lag og ikkje ei lista: kortet kastar skugge ned og til høgre, og
-     daa les auga rekkja utan at nokon lyt segja henne. */
+  /* Lekki ligg *inni* kvarandre, ikkje under kvarandre.
+     Det er ikkje ei lista med innrykk — det er eskor i eskor: det eldste
+     ordet er den ytste eska, og ordet me hev i dag ligg innerst i henne.
+     Forma segjer sjølv kva ho tyder, og eit lekk som ligg inni eit anna
+     kann ikkje mistydast som eit lekk attmed det. Kvar eska er ei grand
+     mørkare enn den ho ligg i, so djupni vert synleg utan strekar. */
   .upphavsrom .lekk, .upphavsrom .rot {
-    position: relative; z-index: 0;
-    padding: .22rem .45rem .24rem .5rem;
-    background: color-mix(in srgb, var(--blekk) 4%, var(--ark));
-    border: 1px solid var(--ramme); border-radius: .22rem;
-    box-shadow: 1px 2px 0 -1px color-mix(in srgb, var(--blekk) 18%, transparent);
-    counter-increment: steg;
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem;
+    padding: .3rem .4rem .34rem .45rem;
+    background: color-mix(in srgb, var(--blekk) 4%, transparent);
+    border: 1px solid var(--ramme); border-radius: .28rem;
+    box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--ark) 70%, transparent);
   }
-  .upphavsrom .rotkjeda > div + div { margin-top: .28rem; }
-  /* Roti er enden paa kjeda og ber ordet me kom av. Ho stend fram. */
+  /* Ei eska inni ei anna byrjar paa ei ny lina og fyller breiddi. */
+  .upphavsrom .lekk .lekk, .upphavsrom .lekk .rot,
+  .upphavsrom .rot .lekk, .upphavsrom .rot .rot {
+    flex: 0 0 100%; margin-top: .3rem;
+  }
+  /* Roti er den innste eska — ordet me kom av. Ho ber kjønsfargen. */
   .upphavsrom .rot {
-    background: var(--ark);
-    border-color: color-mix(in srgb, var(--ordfarge, var(--stempel)) 45%, var(--ramme));
-    box-shadow: 2px 3px 0 -1px color-mix(in srgb, var(--blekk) 22%, transparent);
+    border-color: color-mix(in srgb, var(--ordfarge, var(--stempel)) 40%, var(--ramme));
   }
-  /* counter() gjeng ikkje i calc(), so innrykket vert sett med
-     nth-of-type. Fem steg er meir enn nokor kjeda me hev sett. */
-  .upphavsrom .rotkjeda > div:nth-of-type(2) { margin-left: .7rem; z-index: 1; }
-  .upphavsrom .rotkjeda > div:nth-of-type(3) { margin-left: 1.4rem; z-index: 2; }
-  .upphavsrom .rotkjeda > div:nth-of-type(4) { margin-left: 2.1rem; z-index: 3; }
-  .upphavsrom .rotkjeda > div:nth-of-type(n+5) { margin-left: 2.8rem; z-index: 4; }
-  /* Pili gjeng no i margen, som ei hakelina, i staden for aa staa
-     millom ordi og verta att aaleine paa ei lina. */
   .upphavsrom .kjedepil { display: none; }
-  .upphavsrom .rotkjeda > div + div::before {
-    content: "\21B3"; position: absolute; left: -.72rem; top: .16rem;
-    color: var(--blekk-svakt); font-size: .78rem; line-height: 1.4;
-  }
   /* Ordet i kvart lag lenkjer til Wiktionary. Dei gamle formerne stend
      ingen annan stad me kann naa. */
   .upphavsrom .eldreord a, .upphavsrom .rotord a {
@@ -1390,6 +1381,7 @@
         rom.appendChild(h);
         var k = kjeda.cloneNode(true);
         stuttMaal(k);
+        nestKjeda(k);
         rom.appendChild(k);
       }
     }
@@ -1464,6 +1456,23 @@
     a.textContent = ord;
     o.textContent = "";
     o.appendChild(a);
+  }
+
+  // Lekki vert lagde inni kvarandre. I marknaden stend dei attmed
+  // kvarandre, eldst fyrst; her gjeng kvart av deim inn i det fyre, so
+  // den ytste eska er det eldste ordet og den innste er det me hev i
+  // dag. Det er nestingi som segjer at eit ord kom or eit anna.
+  function nestKjeda(rot) {
+    var kjeda = rot.querySelector(".rotkjeda") || rot;
+    var steg = [].filter.call(kjeda.children, function (b) {
+      return b.classList.contains("lekk") || b.classList.contains("rot");
+    });
+    [].forEach.call(kjeda.querySelectorAll(".kjedepil"), function (p) {
+      p.parentNode.removeChild(p);
+    });
+    for (var i = steg.length - 1; i > 0; i--) {
+      steg[i - 1].appendChild(steg[i]);
+    }
   }
 
   function stuttMaal(rot) {
