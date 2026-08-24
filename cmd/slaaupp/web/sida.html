@@ -306,16 +306,21 @@
      Ordi er ikkje breide. Sitatet tok fyrr heile breiddi og skuva alt
      anna ned; her stend det i ei sidespalta, og under det upphavet —
      som fyrr laag under alle tydingane og difor i praksis var burte. */
+  /* Heile toppen er festa, ikkje berre uppslaget. Sitatet, tidi og
+     upphavet er like mykje «kvar er eg» som tydingi er, og rullar dei
+     burt, stend ein att med eit rutenett utan yverskrift. */
   .topp {
+    position: sticky; top: var(--hovudhogd); z-index: 12;
     display: grid; gap: 0 1.6rem; align-items: start;
-    border-bottom: 1px solid var(--strek);
+    background: var(--ark); border-bottom: 1px solid var(--strek);
   }
   @media (min-width: 52rem) {
     .topp { grid-template-columns: minmax(0, 1fr) minmax(15rem, 22rem); }
   }
   .sidespalte {
-    display: flex; flex-direction: column; gap: .5rem;
+    display: flex; flex-direction: column; gap: .45rem;
     padding: .45rem 0 .55rem; min-width: 0;
+    max-height: 12rem; overflow: auto; overscroll-behavior: contain;
   }
 
   /* Hermeteikni er ikkje skiljeteikn her, dei er merket paa eit sitat.
@@ -325,9 +330,9 @@
     border: 0; max-width: none;
   }
   .framheva::before {
-    content: "\201C"; position: absolute; left: -.1rem; top: -.55rem;
+    content: "\00AB"; position: absolute; left: -.15rem; top: -.1rem;
     font-family: Georgia, "Times New Roman", serif;
-    font-size: 3.2rem; line-height: 1; color: var(--strek);
+    font-size: 2.1rem; line-height: 1; color: var(--strek);
   }
 
   /* ---- tidslinja i sitatet ----
@@ -377,27 +382,29 @@
      Han er med vilje stutt. Vert han høg, dekkjer han kortet ein nett
      klikka paa, og daa hev ein mist det ein leita etter. Dømi og
      bøygningi høyra difor ikkje heime her, men i dokka i botnen. */
-  .uppslag {
-    position: sticky; top: var(--hovudhogd); z-index: 12;
-    margin: 0; padding: .4rem 0 .5rem;
-    background: var(--ark);
-  }
+  .uppslag { margin: 0; padding: .4rem 0 .5rem; min-width: 0; }
   /* Ordklassa og kjønet stod fyrr som yverskrift yver bolken, langt
      fraa ordet. Dei høyra til ordet: det er dei som avgjer kva mynster
      det fylgjer, og det er heile grunnen til at verktøyet finst. */
+  /* Kjønet og ljodparet er ikkje ein fotnote. Dei er svaret paa
+     kvifor ordet bøyer seg som det gjer, og skal lesast utan at ein
+     lyt lena seg fram. */
   .upklassa {
-    display: flex; align-items: center; gap: .5rem; flex-wrap: wrap;
-    margin: 0 0 .18rem; font-size: .66rem; letter-spacing: .16em;
+    display: flex; align-items: center; gap: .55rem; flex-wrap: wrap;
+    margin: 0 0 .22rem; font-size: .78rem; letter-spacing: .1em;
     text-transform: uppercase; color: var(--blekk-lys); font-weight: 700;
   }
   .upklassa:empty { display: none; }
-  /* Augnebrynet i straumen er berre eit skil millom ordklassone; sjølve
-     merket stend i uppslaget. */
-  .klassebryn {
-    margin: 0 0 .2rem; font-size: .6rem; letter-spacing: .18em;
-    text-transform: uppercase; color: var(--kl, var(--blekk-svakt));
-    font-weight: 700; opacity: .8;
-  }
+  .upklassa .kjoenmerke { font-size: .96rem; padding: .06rem .38rem; }
+  .upklassa .kjoenmerke .teikn { font-size: 1.06em; }
+  .upklassa .kjoennamn { font-size: .74rem; letter-spacing: .12em; }
+  .upklassa .ljodpar { font-size: .88rem; }
+  .upklassa .ljod { font-size: 1em; }
+  .upklassa .ljodending { font-size: .66rem; }
+  .upklassa .tonemerke { font-size: .95rem; }
+  /* Ordklassa stend i uppslaget, som er eit bolkhovud som fylgjer
+     kortet ein hev valt. Stod ho i straumen med, stod ho tvo gonger. */
+  .klassebryn { display: none; }
   .uptyding {
     margin: 0; max-width: 62rem;
     font-size: 1.06rem; line-height: 1.35;
@@ -452,7 +459,7 @@
      gjenom tydingane — ho høyrer til *ordet*, ikkje til tydingi — og
      skal difor staa still. Med henne i botnen treng radnamni heller
      ikkje hanga ut i margen for aa spara breidd. */
-  :root { --dokkhogd: 15rem; }
+  :root { --dokkhogd: 13rem; }
   .dokk {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 15;
     height: var(--dokkhogd);
@@ -1225,6 +1232,7 @@
   function veljFyrste() {
     var up = document.querySelector(".uppslag"), dokk = document.querySelector(".dokk");
     var kort = document.querySelector(".kort");
+    if (toppsyn) { toppsyn.disconnect(); toppsyn = null; }
     samlaTidslinja();
     if (kort) { vis(kort); return; }
     if (up) up.hidden = true;
@@ -1239,14 +1247,29 @@
     var falda = dokk.classList.toggle("falda");
     f.setAttribute("aria-expanded", falda ? "false" : "true");
     document.documentElement.style.setProperty(
-      "--dokkhogd", falda ? "1.7rem" : "15rem");
+      "--dokkhogd", falda ? "1.7rem" : "13rem");
   });
 
+  // Bokheiti skal festast under *heile* toppen, ikkje berre under
+  // uppslaget: sidespalta er ofte den høgste av dei tvo.
+  //
+  // Maalingi lyt fylgja med heile tidi og ikkje gjerast éin gong.
+  // Toppen skifter høgd naar ein vel eit anna kort, naar upphavet kjem
+  // til, og naar glaset vert smalare — og maaler me berre ved
+  // uppteikningi, vert bokheiti liggjande under toppen og gøymde.
+  var toppsyn = null;
   function maalUppslag() {
-    var up = document.querySelector(".uppslag");
+    var topp = document.querySelector(".topp");
     document.documentElement.style.setProperty(
       "--uppslaghogd",
-      up && !up.hidden ? up.getBoundingClientRect().height + "px" : "0px");
+      topp ? topp.getBoundingClientRect().height + "px" : "0px");
+    if (topp && window.ResizeObserver && !toppsyn) {
+      toppsyn = new ResizeObserver(function () {
+        document.documentElement.style.setProperty(
+          "--uppslaghogd", topp.getBoundingClientRect().height + "px");
+      });
+      toppsyn.observe(topp);
+    }
   }
 
   // ---- tidslinja i sitatet ----
@@ -1287,7 +1310,10 @@
         '<div class="tidsende"><span>' + fyrst + "</span><span>" + sist + "</span></div>" +
       "</div>" +
       "<blockquote></blockquote><figcaption></figcaption>";
-    fig.querySelector("blockquote").textContent = t.tekst;
+    // Hermeteikni stend som merke framfyre sitatet, ikkje i teksti.
+    // Elles stod dei tvo gonger: «« Sigurd traadte ædelt op» ».
+    fig.querySelector("blockquote").textContent =
+      t.tekst.replace(/^[«"\u201C]\s*/, "").replace(/\s*[»"\u201D]$/, "");
     fig.querySelector("figcaption").textContent = t.kjelde.trim();
   }
 
