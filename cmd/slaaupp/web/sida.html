@@ -143,7 +143,16 @@
     position: sticky; top: 0; z-index: 20;
     display: flex; gap: .8rem; align-items: baseline; flex-wrap: wrap;
     padding: .45rem 0 .35rem; background: var(--ark);
-    border-bottom: 3px double var(--strek);
+  }
+  /* Lina under hovudet er teikna som eit eige lag og ikkje som ein
+     kant. Ein kant ligg alltid nedst i sin eigen boks, og daa laag
+     fanone yver honom — alle saman. No gjeng lina *yver* dei uvalde, so
+     dei ser ut til aa liggja attum henne, og under den valde, som skal
+     skjera henne av. */
+  .hovud::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0;
+    height: 0; border-bottom: 3px double var(--strek); z-index: 1;
+    pointer-events: none;
   }
   /* Ordet ein søkjer paa er namnet paa uppslaget. Daa treng det ikkje
      staa tvo gonger, og merkeordet gjev plassen sin til glaset. */
@@ -412,10 +421,14 @@
   .topp {
     position: sticky; top: var(--hovudhogd); z-index: 12;
     display: grid; gap: 0 1.6rem; align-items: stretch;
-    height: var(--topphogd);
     background: var(--ark); border-bottom: 1px solid var(--strek);
   }
-  .topp > * { min-height: 0; min-width: 0; overflow: hidden; }
+  /* Toppen veks og krympar med det ein hev klikka paa. Ei fast høgd
+     laut vera stor nok til det lengste kortet, og daa stod ho tom for
+     dei stutte — og for smal for dei lange, so sitatet vart klipt burt.
+     Bokheiti under fylgjer med: ein ResizeObserver maaler toppen og
+     set --uppslaghogd, som er det bokheiti er festa til. */
+  .topp > * { min-width: 0; }
   /* Tri spaltor: tydingi, so kvar ordet kjem fraa, so kva tid det er
      nytta. Det er dei tri spursmaali ein hev um eit ord, i den rekkja
      ein hev deim. */
@@ -435,7 +448,6 @@
   .sidespalte {
     display: flex; flex-direction: column; gap: .3rem;
     padding: .45rem 0 .55rem; min-width: 0;
-    overflow: auto; overscroll-behavior: contain;
   }
   .framheva blockquote {
     display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
@@ -482,8 +494,8 @@
   }
   @media (prefers-reduced-motion: reduce) { .tidsprikk { transition: none; } }
   .tidsutan {
-    margin: 0 0 .2rem; font-size: .62rem; letter-spacing: .14em;
-    text-transform: uppercase; color: var(--blekk-svakt); font-weight: 700;
+    margin: 0 0 .2rem; font-size: .78rem; letter-spacing: .01em;
+    color: var(--blekk-lys); font-style: italic;
   }
   .tidstom { margin: 0; font-size: .76rem; color: var(--blekk-svakt); font-style: italic; }
   .tidsende {
@@ -527,8 +539,10 @@
   .upkjelda { margin-top: .1rem; }
   /* Dømi stend under tydingi, med ein strek yver kvart, og rullar i si
      eigi flata naar dei er fleire enn eska rekk. */
+  /* Dømi hev eit tak, so eit kort med tjuge døme ikkje skuvar nettet
+     ut or biletet — men taket er paa dømi og ikkje paa heile toppen. */
   .updoeme {
-    margin-top: .3rem; min-height: 0; flex: 1;
+    margin-top: .3rem; max-height: 9rem;
     overflow: auto; overscroll-behavior: contain;
     border-top: 1px solid var(--ramme);
   }
@@ -568,7 +582,7 @@
   }
   .upislex:empty { display: none; }
   .upislex .kjeldenamn {
-    font-size: .68rem; letter-spacing: .14em; text-transform: uppercase;
+    font-size: .78rem; letter-spacing: .04em;
     color: var(--blekk-lys); font-weight: 700;
   }
   .upislex .pil { color: var(--blekk-svakt); }
@@ -612,9 +626,9 @@
      kortet ein hev valt. Stod ho i straumen med, stod ho tvo gonger. */
   .klassebryn { display: none; }
   .uptyding {
-    margin: 0; max-width: 62rem; min-height: 0;
+    margin: 0; max-width: 62rem;
     font-size: 1.02rem; line-height: 1.35;
-    display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical;
+    display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical;
     overflow: hidden;
   }
   .upkval {
@@ -636,8 +650,8 @@
   /* Kvar teksti kjem fraa skal alltid staa. Ei tyding utan bok er
      ikkje eit uppslag, det er ein paastand. */
   .upkjelda {
-    margin: .16rem 0 0; font-size: .64rem; letter-spacing: .1em;
-    text-transform: uppercase; color: var(--blekk-lys);
+    margin: .16rem 0 0; font-size: .74rem; letter-spacing: .01em;
+    color: var(--blekk-lys); font-style: italic;
   }
   .upkjelda a { color: inherit; }
   .kort.vald { border-color: var(--stempel); }
@@ -666,16 +680,17 @@
   .upphavsrom .lekk, .upphavsrom .rot {
     display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem;
     padding: .3rem .4rem .34rem .45rem;
-    background: color-mix(in srgb, var(--blekk) 9%, transparent);
-    border: 1px solid var(--strek); border-radius: .28rem;
+    background: color-mix(in srgb, var(--blekk) 16%, transparent);
+    border: 1px solid color-mix(in srgb, var(--blekk) 38%, transparent);
+    border-radius: .28rem;
   }
   /* Maalnamnet og ordet var sett i den same bleike graa som alt anna
      dempa paa sida. Her er dei innhaldet, ikkje utstyret. */
-  .upphavsrom .rotmerke { color: var(--blekk); opacity: .75; }
+  .upphavsrom .rotmerke { color: var(--blekk); opacity: 1; font-weight: 600; }
   .upphavsrom .eldreord, .upphavsrom .rotord {
     color: var(--blekk); font-weight: 600;
   }
-  .upphavsrom .rotkjeldor { color: var(--blekk-lys); }
+  .upphavsrom .rotkjeldor { color: var(--blekk); opacity: .7; }
   /* Ei eska inni ei anna byrjar paa ei ny lina og fyller breiddi. */
   .upphavsrom .lekk .lekk, .upphavsrom .lekk .rot,
   .upphavsrom .rot .lekk, .upphavsrom .rot .rot {
@@ -683,8 +698,8 @@
   }
   /* Roti er den innste eska — ordet me kom av. Ho ber kjønsfargen. */
   .upphavsrom .rot {
-    background: color-mix(in srgb, var(--blekk) 13%, transparent);
-    border-color: color-mix(in srgb, var(--ordfarge, var(--stempel)) 70%, var(--strek));
+    background: color-mix(in srgb, var(--blekk) 22%, transparent);
+    border-color: var(--ordfarge, var(--stempel));
   }
   .upphavsrom .rot > .rotord { color: var(--ordfarge, var(--stempel)); font-weight: 700; }
   .upphavsrom .kjedepil { display: none; }
@@ -722,8 +737,8 @@
   .upphavsrom .eldreord, .upphavsrom .rotord { margin: 0; font-size: .82rem; }
   .upphavsrom .rotord { font-weight: 700; }
   .upphavsrom .rotmerke {
-    display: block; font-size: .58rem; letter-spacing: .1em;
-    text-transform: uppercase; color: var(--blekk-lys);
+    display: block; font-size: .72rem; letter-spacing: .01em;
+    color: var(--blekk); font-style: italic;
   }
   .upphavsrom .rotmerknad { margin: .15rem 0 0; font-size: .72rem; color: var(--blekk-lys); }
   .upphavsrom .vidare { margin: .12rem 0 0; font-size: .7rem; color: var(--blekk-svakt); }
@@ -764,12 +779,14 @@
   .stillingar label.brytar { white-space: normal; }
   .stillingar select { max-width: 100%; }
   .dokkbolk { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  /* Yverskriftene stend som ord og ikkje som versalar. Versalar er
+     for merke og lappar; ei yverskrift er noko ein les. */
   .dokktittel {
     display: flex; align-items: flex-end; gap: .1rem; flex-wrap: wrap;
     margin: 0 0 .22rem; padding-bottom: 0;
     border-bottom: 1px solid var(--strek);
-    font-size: .62rem; letter-spacing: .16em; text-transform: uppercase;
-    color: var(--blekk-lys); font-weight: 700;
+    font-size: .84rem; letter-spacing: .01em;
+    color: var(--blekk); font-weight: 600; font-style: italic;
   }
   .dokktittel > span:first-child { padding-bottom: .14rem; }
   /* Fanone er ordet gjenom tidi: maali i dag, og so kvar rot me kjenner
@@ -825,22 +842,22 @@
   .upislex {
     display: flex; align-items: flex-end; gap: .35rem; flex-wrap: wrap;
     margin: 0 0 calc(-.35rem - 3px) auto; align-self: flex-end;
-    padding-bottom: 0; position: relative; z-index: 1;
+    padding-bottom: 0; position: relative; z-index: 0;
     max-width: 60%; justify-content: flex-end;
   }
   .upislex:empty { display: none; }
   .upislex .kjeldenamn, .upislex .pil { padding-bottom: calc(.3rem + 3px); }
   .upislex .faner { margin-left: 0; padding-left: 0; }
   .upislex .fane {
-    font-size: .88rem; letter-spacing: 0; text-transform: none;
-    font-style: italic; font-weight: 600; padding: .2rem .7rem .22rem;
+    font-size: 1.05rem; letter-spacing: 0; text-transform: none;
+    font-style: italic; font-weight: 600; padding: .24rem .85rem .26rem;
   }
-  .upislex .fane {
-    margin-bottom: 0; border-bottom: 3px solid var(--strek);
-  }
-  /* Den valde fana skjer lina av: same flata som sida under. */
+  .upislex .fane { margin-bottom: 0; border-bottom: 3px solid transparent; }
+  /* Den valde fana skjer lina av: ho ligg yver henne og hev ark-farge
+     der lina gjeng. Dei uvalde ligg under, og lina gjeng tvers yver
+     deim. */
   .upislex .fane[aria-selected="true"] {
-    padding-bottom: .26rem; border-bottom-color: var(--ark);
+    padding-bottom: .26rem; border-bottom-color: var(--ark); z-index: 2;
   }
   .upislex .isut { align-self: center; padding-bottom: .2rem; }
   .isut { margin-left: .2rem; color: var(--blekk-lys); text-decoration: none; }
@@ -854,8 +871,8 @@
   .altskuffhovud {
     display: flex; align-items: baseline; gap: 1rem;
     padding: .6rem 1rem; border-bottom: 3px double var(--strek);
-    font-size: .68rem; letter-spacing: .16em; text-transform: uppercase;
-    color: var(--blekk-lys); font-weight: 700;
+    font-size: .84rem; letter-spacing: .01em; font-style: italic;
+    color: var(--blekk); font-weight: 600;
   }
   .altlat {
     margin-left: auto; padding: .1rem .5rem;
@@ -1707,7 +1724,7 @@
     var alle = alleKnippe();
     if (!alle.length) { isl.innerHTML = ""; return; }
     var no = alle.indexOf(knippe);
-    var h = '<span class="kjeldenamn">islex</span><span class="pil">→</span>' +
+    var h = '<span class="kjeldenamn">ISLEX</span><span class="pil">→</span>' +
             '<span class="faner" role="tablist">';
     for (var i = 0; i < alle.length; i++) {
       h += '<button class="fane" type="button" role="tab" data-sida="' + i +
@@ -1921,7 +1938,7 @@
     var roter = rotformerFor(kort);
     var tittel = dokk.querySelector(".boyging .dokktittel");
 
-    var faner = '<span>bøygning</span>';
+    var faner = '<span>Bøygning.</span>';
     if (roter.length) {
       faner += '<span class="faner" role="tablist">' +
         fane("", "i dag", "") ;
@@ -2193,7 +2210,7 @@
       }
       var j = Math.max(0, Math.min(udaterte.length - 1, i));
       var u = udaterte[j];
-      fig.innerHTML = '<div class="tidstopp"><span class="tidsutan">utan aartal</span>' +
+      fig.innerHTML = '<div class="tidstopp"><span class="tidsutan">Utan aartal.</span>' +
         blaknappar(j, udaterte.length) + "</div>" +
         "<blockquote></blockquote><figcaption></figcaption>";
       fig.querySelector("blockquote").textContent = reinsHermeteikn(u.tekst);
