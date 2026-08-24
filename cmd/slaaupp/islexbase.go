@@ -160,6 +160,20 @@ func (b islexbase) iSamansetning(maal, form string) ([]islexArtikkel, error) {
 
 // finnStader halverer seg fram til nykelen i den sortera indeksen. Fila
 // vert aldri lasta — me hoppa og lesa nokre faa linor.
+//
+// Halveringi leitar etter den *fyrste* linja med ein nykel som ikkje er
+// mindre enn vaar. Ho svarar ikkje midt i lykkja, og det er med vilje:
+// linaVed ryggjar aldri, so hoppar me midt inni den linja me leita
+// etter, kasta me henne og les den neste — som er for stor. Fyrr svara
+// me daa «ikkje funne», og det var ikkje sant. «dan bog» og «nno bok»
+// stod baae i indeksen og vart aldri funne; «swe bok» slapp gjenom av di
+// staden tilfeldigvis fall rett.
+//
+// Difor: lykkja flytter berre grensone, og svaret vert lese etterpaa,
+// paa den eine staden det kann liggja. Laag er alltid ein linjestart —
+// anten null, eller nett etter ei linja me hev set er for lita — og alle
+// linor fyre laag er mindre enn nykelen. Er nykelen der i det heile, tek
+// linja hans til nett der.
 func (b islexbase) finnStader(maal, form string) ([]int64, error) {
 	if maal == "" || form == "" {
 		return nil, nil
@@ -186,28 +200,59 @@ func (b islexbase) finnStader(maal, form string) ([]int64, error) {
 			hog = midt
 			continue
 		}
+		if idxNykel(lina) < nykel {
+			laag = start + int64(len(lina)) + 1
+			continue
+		}
+		hog = midt
+	}
+
+	return finnFraa(f, laag, nykel)
+}
+
+// finnFraa les framyver fraa ein linjestart og finn nykelen um han er der.
+//
+// Halveringi kjem so nær ho kann, men ho kjem ikkje heilt fram. Linja som
+// tek til nett paa laag vert aldri prøvd: kvar einaste stad lykkja hoppar
+// til inne i henne, kastar linaVed henne og les den neste. Difor stoggar
+// lykkja med laag standande paa ei linja ho ikkje veit noko um.
+//
+// Her er det raad aa lesa beint. Alle linor fyre laag er mindre enn
+// nykelen, so den fyrste linja her som ikkje er mindre, er den einaste
+// som kann vera han. Taket er rundeleg: den uprøvde bolken er kortare enn
+// ei linja, so det er sjeldan meir enn ei eller tvo aa lesa.
+func finnFraa(f *os.File, laag int64, nykel string) ([]int64, error) {
+	const tak = 8
+	if _, err := f.Seek(laag, io.SeekStart); err != nil {
+		return nil, err
+	}
+	les := bufio.NewReader(f)
+	for i := 0; i < tak; i++ {
+		lina, err := les.ReadString('\n')
+		if lina == "" {
+			return nil, nil
+		}
+		lina = strings.TrimSuffix(lina, "\n")
 		n, hale, _ := strings.Cut(lina, "\t")
 		m, stader, ja := strings.Cut(hale, "\t")
-		heile := n + "\t" + m
-		switch {
+		switch heile := n + "\t" + m; {
 		case heile == nykel && ja:
 			return tolkStader(stader), nil
-		case heile < nykel:
-			// Neste linja etter denne. Ho tek til der denne slutta,
-			// pluss linjeskiftet.
-			neste := start + int64(len(lina)) + 1
-			if neste <= laag {
-				return nil, nil
-			}
-			laag = neste
-		default:
-			if midt >= hog {
-				return nil, nil
-			}
-			hog = midt
+		case heile > nykel:
+			return nil, nil
+		}
+		if err != nil {
+			return nil, nil
 		}
 	}
 	return nil, nil
+}
+
+// idxNykel gjev «maal\tform»-delen av ei indekslina, utan stadene.
+func idxNykel(lina string) string {
+	n, hale, _ := strings.Cut(lina, "\t")
+	m, _, _ := strings.Cut(hale, "\t")
+	return n + "\t" + m
 }
 
 // linaVed gjev den fyrste *heile* linja som tek til paa eller etter

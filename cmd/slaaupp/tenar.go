@@ -88,8 +88,10 @@ func køyrTenar(adresse string, tid time.Duration) error {
 		ctx, stogg := context.WithTimeout(r.Context(), tid)
 		defer stogg()
 
+		knippen, _ := finnKnippe(ord, jamfor)
 		svar := spyrAlle(ctx, valde, ord)
 		andreUmgangen(ctx, valde, svar, ord)
+		knippeUmgangen(ctx, valde, svar, ord, knippen)
 		norroentUmgangen(ctx, valde, svar, ord)
 
 		matriser := byggMatriser(ord, jamfor, sankaUppslag(svar))
@@ -169,6 +171,7 @@ func køyrTenar(adresse string, tid time.Duration) error {
 		ctx, stogg := context.WithTimeout(r.Context(), tid)
 		defer stogg()
 
+		knippen, _ := finnKnippe(ord, jamfor)
 		svar := spyrAlleMed(ctx, valde, ord, func(s Svar) {
 			send("kjelda", melding{
 				Namn: s.Kjelde, Tittel: s.Tittel, Ms: s.Millisekund,
@@ -178,6 +181,8 @@ func køyrTenar(adresse string, tid time.Duration) error {
 
 		send("steg", "slær upp att under grunnformerne")
 		andreUmgangen(ctx, valde, svar, ord)
+		send("steg", "spyr kvart maal um sitt eige ord")
+		knippeUmgangen(ctx, valde, svar, ord, knippen)
 		norroentUmgangen(ctx, valde, svar, ord)
 
 		send("steg", "set saman sida")

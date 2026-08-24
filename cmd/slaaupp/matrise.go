@@ -41,6 +41,12 @@ type Uppslag struct {
 	Klassa   ordklassa
 	rang     int
 
+	// Knippe er ISLEX-flid'en til det ordet uppslaget høyrer til, eller
+	// null naar ingen kjenner det att. Sjaa knippe.go: det er dette som
+	// skil «bok» (skrift) fraa «bok» (tre), av di ISLEX alt hev skilt
+	// deim paa den islandske sida.
+	Knippe int
+
 	Kjoen    string
 	Tydingar []Tyding
 	// Doeme er dei dømi som ikkje høyrer til nokor einskild tyding.

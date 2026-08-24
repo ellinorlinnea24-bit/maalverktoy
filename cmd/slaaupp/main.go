@@ -159,10 +159,14 @@ func main() {
 	defer stogg()
 
 	byrja := time.Now()
+	// ISLEX fyrst. Uppslaget er lokalt og kostar ei binærsøking i ei
+	// sortert indeksfil, so det kann gjerast fyre nokon spyr nettet — og
+	// daa veit me kva *ord* me held paa med, ikkje berre kva streng.
+	knippen, _ := finnKnippe(ord, *jamfor)
 	svar := spyrAlle(ctx, valde, ord)
 	fyrste := time.Since(byrja)
 	andreUmgangen(ctx, valde, svar, ord)
-	jamningUmgangen(ctx, valde, svar, ord)
+	knippeUmgangen(ctx, valde, svar, ord, knippen)
 	norroentUmgangen(ctx, valde, svar, ord)
 	heile := time.Since(byrja)
 
@@ -287,122 +291,6 @@ func andreUmgangen(ctx context.Context, valde []kjelde, svar []Svar, ord string)
 				svar[i].Merknad = ""
 			}
 		}(i)
-	}
-	vent.Wait()
-}
-
-// jamningUmgangen spyr kvart maal um det ordet ISLEX seier er hans.
-//
-// ISLEX segjer at det islandske «aka» heiter «køyra» paa nynorsk. Fyrr
-// stod det ordet der som ein streng og ikkje meir: nynorskkolonna i
-// bøygningstabellen var tom, av di ingen hadde slege «køyra» upp. No
-// gjer me det.
-//
-// Merk kva dette er og ikkje er. ISLEX kodar *umsetjing*, ikkje skyldskap
-// — isl. «aka» vert nno. «køyra», aldri «ake» — so dette fyller kolonna
-// med det ordet som tyder det same, og segjer inkje um kva ord som kjem
-// av kva. Skyldskapsbrui er ein annan mekanisme.
-func jamningUmgangen(ctx context.Context, valde []kjelde, svar []Svar, ord string) {
-	// Kva kjelda spør ein um kva maal?
-	kjeldeFor := map[string][]string{
-		"nynorsk":  {"ordbank", "ordbokapi", "aasen"},
-		"bokmål":   {"ordbokapi", "naob"},
-		"dansk":    {"dansk"},
-		"svensk":   {"svenska"},
-		"føroysk":  {"sprotin"},
-		"islandsk": {"islex"},
-	}
-
-	// Samla lemmai ISLEX gav, eitt per maal.
-	ynskt := map[string]map[string]bool{}
-	for i := range svar {
-		for _, j := range svar[i].Jamningar {
-			for _, r := range j.Maal {
-				for _, o := range r.Ord {
-					o = strings.TrimSpace(o)
-					// Berre einskildord. ISLEX gjev ofte ei
-					// umskriving — «ganga fet fyri fet» — og det er
-					// ei setning, ikkje eit uppslagsord.
-					if o == "" || strings.EqualFold(o, ord) || strings.ContainsAny(o, " ·,") {
-						continue
-					}
-					if ynskt[r.Namn] == nil {
-						ynskt[r.Namn] = map[string]bool{}
-					}
-					ynskt[r.Namn][o] = true
-				}
-			}
-		}
-	}
-	if len(ynskt) == 0 {
-		return
-	}
-
-	// Hev maalet alt eit uppslag med former, lat det vera. Kolonnorne
-	// er delte etter *maal*, ikkje etter lemma, so eit ord me hentar inn
-	// hamnar i same kolonna som det som alt stend der — og ISLEX-ordi er
-	// umsetjingar, ikkje det same ordet. «borð» hev fem føroyske
-	// jamningar (borð, yvirflati, fjøl, bretti, borður); skreiv me alle
-	// inn i føroyskkolonna, vilde tabellen paastaa at dei var former av
-	// eitt ord.
-	//
-	// Difor berre der kolonna er tom, og berre det fyrste ordet.
-	harFormer := map[string]bool{}
-	for i := range svar {
-		for _, u := range svar[i].Uppslag {
-			if len(u.Former) > 0 {
-				harFormer[u.Maal] = true
-			}
-		}
-	}
-
-	// Eitt ord per maal. Meir enn det er ikkje same ordet.
-	const jamningMaks = 1
-
-	var laas sync.Mutex
-	var vent sync.WaitGroup
-	for maal, ordi := range ynskt {
-		if harFormer[maal] {
-			continue
-		}
-		for i := range valde {
-			if !finst(kjeldeFor[maal], valde[i].namn) {
-				continue
-			}
-			att := jamningMaks
-			for o := range ordi {
-				if att--; att < 0 {
-					break
-				}
-				vent.Add(1)
-				go func(i int, maal, o string) {
-					defer vent.Done()
-					nytt, err := valde[i].sok(ctx, o)
-					if err != nil {
-						return
-					}
-					var hentad []Uppslag
-					for _, u := range nytt.Uppslag {
-						// Berre det maalet ISLEX peika paa. Slær me
-						// upp «køyra» hjaa ordbokapi, kjem baade
-						// nynorsk og bokmaal att, og bokmaalet er
-						// ikkje det ISLEX sa noko um her.
-						if u.Maal != maal {
-							continue
-						}
-						u.Kjelde += " ← ISLEX " + o
-						hentad = append(hentad, u)
-					}
-					if len(hentad) == 0 {
-						return
-					}
-					laas.Lock()
-					svar[i].Uppslag = append(svar[i].Uppslag, hentad...)
-					laas.Unlock()
-				}(i, maal, o)
-			}
-			break
-		}
 	}
 	vent.Wait()
 }
