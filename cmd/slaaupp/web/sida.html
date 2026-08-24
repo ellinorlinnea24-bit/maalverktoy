@@ -77,7 +77,7 @@
   *, *::before, *::after { box-sizing: border-box; }
 
   body {
-    margin: 0; padding: 0 0 1.6rem;
+    margin: 0; padding: 0 0 calc(var(--dokkhogd) + 1.6rem);
     background: var(--ark); color: var(--blekk);
     /* Palatino og Iowan les som bok; Georgia er naudløysingi. */
     font: 400 16px/1.38 ui-serif, "Iowan Old Style", "Palatino Linotype",
@@ -109,10 +109,10 @@
     padding: .7rem 0 .5rem; background: var(--ark);
     border-bottom: 3px double var(--strek);
   }
-  .merket {
-    font-size: .8rem; font-weight: 700; letter-spacing: .22em;
-    text-transform: uppercase; color: var(--blekk-lys); white-space: nowrap;
-  }
+  /* Ordet ein søkjer paa er namnet paa uppslaget. Daa treng det ikkje
+     staa tvo gonger, og merkeordet gjev plassen sin til glaset. */
+  .merket { display: flex; align-self: center; color: var(--blekk-lys); }
+  .merket svg { width: 1.05rem; height: 1.05rem; display: block; }
   form.leit { display: flex; gap: .7rem; align-items: baseline; flex: 1 1 20rem; flex-wrap: wrap; }
   input[type=search] {
     flex: 1 1 14rem; min-width: 0; padding: .25rem .1rem;
@@ -297,60 +297,85 @@
   .kjeldelenkje .ut { opacity: .45; font-size: .8em; }
 
   /* ---- uppslaget: der ein les ----
-     Nettet er registeret. Det syner kva tydingar som finst og lèt deim
-     jamførast, men det er ikkje lesande: ti spaltor med klipte kort er
-     ei innhaldslista, ikkje ein artikkel. Uppslaget er artikkelen. Det
-     stend millom søkjefeltet og bokheiti — det fyrste ein ser, og det
-     som vert verande naar ein leitar seg nedyver i nettet. */
+     Nettet er registeret; dette er artikkelen. Han heng under
+     søkjefeltet av di ordet i feltet *er* namnet paa uppslaget — daa
+     treng det ikkje staa tvo gonger, og tydingi fær plassen.
+
+     Han er med vilje stutt. Vert han høg, dekkjer han kortet ein nett
+     klikka paa, og daa hev ein mist det ein leita etter. Dømi og
+     bøygningi høyra difor ikkje heime her, men i dokka i botnen. */
   .uppslag {
     position: sticky; top: var(--hovudhogd); z-index: 12;
-    margin: 0 0 .3rem; padding: .5rem 0 .55rem;
+    margin: 0; padding: .4rem 0 .5rem;
     background: var(--ark); border-bottom: 1px solid var(--strek);
   }
-  .upphovud {
-    display: flex; align-items: baseline; gap: .7rem;
-    padding-bottom: .28rem;
+  .uptyding {
+    margin: 0; max-width: 62rem;
+    font-size: 1.06rem; line-height: 1.35;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden;
   }
-  .upord { font-size: 1.24rem; font-weight: 700; letter-spacing: -.01em; }
-  /* Kvar teksti kjem fraa skal alltid standa. Ei tyding utan bok er
+  .upkval {
+    display: inline-block; margin-right: .45em; padding: 0 .35em;
+    background: color-mix(in srgb, var(--kl, var(--stempel)) 16%, transparent);
+    border-radius: .2em; font-size: .74rem; vertical-align: .1em;
+    color: color-mix(in srgb, var(--kl, var(--stempel)) 80%, var(--blekk));
+  }
+  /* Kvar teksti kjem fraa skal alltid staa. Ei tyding utan bok er
      ikkje eit uppslag, det er ein paastand. */
   .upkjelda {
-    font-size: .66rem; letter-spacing: .1em; text-transform: uppercase;
-    color: var(--blekk-lys);
+    margin: .16rem 0 0; font-size: .64rem; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--blekk-lys);
   }
   .upkjelda a { color: inherit; }
-  .upfald {
-    margin-left: auto; padding: 0 .35rem; border: 1px solid var(--strek);
-    border-radius: .2rem; background: none; color: var(--blekk-lys);
+  .kort.vald { border-color: var(--stempel); box-shadow: inset 3px 0 0 var(--stempel); }
+
+  /* ---- dokka: dømi og bøygningi, i ro ----
+     Bøygningstavla stod fyrr inne i rullestraumen, éi per knippe, og
+     laut leitast upp att kvar gong. Ho skifter ikkje naar ein bles seg
+     gjenom tydingane — ho høyrer til *ordet*, ikkje til tydingi — og
+     skal difor staa still. Med henne i botnen treng radnamni heller
+     ikkje hanga ut i margen for aa spara breidd. */
+  :root { --dokkhogd: 15rem; }
+  .dokk {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 15;
+    height: var(--dokkhogd);
+    display: flex; align-items: stretch;
+    background: var(--ark); border-top: 2px solid var(--strek);
+    box-shadow: 0 -6px 18px -14px var(--blekk);
+  }
+  .dokk.falda { height: 1.7rem; }
+  .dokk.falda .dokkrom { display: none; }
+  .dokk.falda .dokkfald { transform: rotate(-90deg); }
+  .dokkfald {
+    position: absolute; top: .2rem; right: .6rem; z-index: 2;
+    padding: 0 .35rem; border: 1px solid var(--strek); border-radius: .2rem;
+    background: var(--ark); color: var(--blekk-lys);
     font: inherit; font-size: .7rem; line-height: 1.4; cursor: pointer;
   }
-  .upkropp {
-    max-height: 30vh; overflow: auto; overscroll-behavior: contain;
-    display: flex; flex-direction: column; gap: .3rem;
+  .dokkrom {
+    display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+    gap: 1rem; width: 100%; padding: .4rem 1rem .5rem;
   }
-  .uppslag.falda .upkropp { display: none; }
-  .uppslag.falda .upfald { transform: rotate(-90deg); }
-  .upkval {
-    align-self: flex-start; margin: 0; padding: .1rem .4rem;
-    background: color-mix(in srgb, var(--kl, var(--stempel)) 14%, transparent);
-    border-left: 2px solid color-mix(in srgb, var(--kl, var(--stempel)) 55%, transparent);
-    font-size: .68rem; color: color-mix(in srgb, var(--kl, var(--stempel)) 78%, var(--blekk));
+  .dokkbolk { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .dokktittel {
+    margin: 0 0 .22rem; padding-bottom: .14rem;
+    border-bottom: 1px solid var(--strek);
+    font-size: .62rem; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--blekk-lys); font-weight: 700;
   }
-  .uptyding { margin: 0; font-size: .98rem; line-height: 1.45; max-width: 52rem; }
-  .upbruk {
-    margin: 0; font-size: .82rem; line-height: 1.4; max-width: 52rem;
-    color: var(--blekk-lys);
+  .dokkinnhald { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+  .dokk .doeme li {
+    padding: .22rem 0 .22rem .55rem; font-size: .82rem; line-height: 1.4;
+    border-left: 2px solid var(--ramme); list-style: none;
   }
-  .upliste { margin: .1rem 0 0; padding: 0; list-style: none; max-width: 52rem; }
-  .upliste li {
-    padding: .2rem 0 .2rem .6rem; font-size: .82rem; line-height: 1.4;
-    border-left: 2px solid var(--ramme);
-  }
-  .upliste li + li { margin-top: .16rem; }
-  .upliste li.sitat { font-style: italic; cursor: help; }
-  .uptom { margin: 0; font-size: .82rem; color: var(--blekk-svakt); }
-  /* Kortet ein les stend fram i nettet, so ein ser kvar ein er. */
-  .kort.vald { border-color: var(--stempel); box-shadow: inset 3px 0 0 var(--stempel); }
+  .dokk .doeme li + li { margin-top: .16rem; }
+  .dokk .doeme li.sitat { font-style: italic; cursor: help; }
+  .dokk .doeme ul { margin: 0; padding: 0; }
+  .dokktom { margin: 0; font-size: .78rem; color: var(--blekk-svakt); }
+  /* Tavla i dokka er kjelda si eigi, flutt hit. Ho skal ikkje standa
+     tvo gonger paa sida. */
+  .knippe .boygning { display: none; }
 
   /* ---- tydingsnettet ----
      Ei spalta per ordbok, vassrett. Radi er usamstilt til nokon hev
@@ -381,6 +406,14 @@
     box-shadow: 0 1px 0 var(--blekk-lys);
     white-space: nowrap; vertical-align: bottom;
   }
+  /* Ruta og lappen er éin knapp: ein kryssar av paa boki, ikkje paa ei
+     rute attmed henne. */
+  .nvel {
+    display: inline-flex; align-items: center; gap: .28rem;
+    cursor: pointer; user-select: none;
+  }
+  .nvel input { width: .78rem; height: .78rem; margin: 0; accent-color: var(--stempel); }
+  .nvel input:not(:checked) + .nmerke { opacity: .45; }
   .nmerke {
     display: inline-block; padding: .02rem .3rem;
     border: 1px solid var(--strek); border-radius: .25em;
@@ -395,7 +428,7 @@
   .nmerke a { color: inherit; text-decoration: none; }
   .nmerke a:hover { text-decoration: underline; }
   .nlemma {
-    display: block; margin-top: .12rem; font-size: .7rem;
+    display: block; margin-top: .12rem; font-size: .7rem; text-decoration: none;
     letter-spacing: 0; text-transform: none; opacity: .75; font-weight: 400;
   }
 
@@ -834,7 +867,12 @@
 <body>
 <main>
   <div class="hovud">
-    <span class="merket">slaaupp</span>
+    <span class="merket" title="slaaupp" aria-label="slaaupp">
+      <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+        <circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+        <line x1="12.6" y1="12.6" x2="18" y2="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+    </span>
     <form class="leit" onsubmit="return false">
       <input type="search" name="ord" autofocus autocomplete="off"
              aria-label="ord å slå upp" placeholder="bok, boki, skriva, tilfang …">
@@ -860,11 +898,12 @@
   <div id="svar"></div>
 </main>
 <script>
-  // ---- uppslaget ----
+  // ---- uppslaget og dokka ----
   //
-  // Nettet er registeret og uppslaget er boki. Teksti finst berre éin
-  // stad — inne i kortet — og vert flutt hit naar kortet vert valt.
-  // Skreiv me henne tvo gonger, vilde dei tvo gaa fraa kvarandre.
+  // Nettet er registeret; uppslaget er artikkelen og dokka er
+  // bruksdømi og bøygningi. Teksti finst berre éin stad — inne i
+  // kortet og i tavla kjelda gav — og vert flutt hit naar kortet vert
+  // valt. Skreiv me henne tvo gonger, vilde dei tvo gaa fraa kvarandre.
   function vis(kort) {
     var up = document.querySelector(".uppslag");
     if (!up || !kort) return;
@@ -872,105 +911,157 @@
     if (fyrre) fyrre.classList.remove("vald");
     kort.classList.add("vald");
 
-    // Kvar kortet stend: boki, artikkelen og nummeret.
-    var td = kort.closest("td"), tabell = kort.closest("table");
-    var stad = "";
-    if (td && tabell) {
-      var i = [].indexOf.call(td.parentNode.children, td);
-      var th = tabell.tHead.rows[0].cells[i];
-      if (th) {
-        var lenkja = th.querySelector("a");
-        var bok = th.querySelector(".nmerke");
-        stad = lenkja
-          ? '<a href="' + lenkja.getAttribute("href") + '" rel="noreferrer">' +
-            th.getAttribute("title") + " ↗</a>"
-          : (th.getAttribute("title") || (bok ? bok.textContent : ""));
-      }
-    }
-    var art = kort.closest(".artikkel");
-    var rom = art ? art.querySelector(".romartal") : null;
-    if (rom) stad += " · artikkel " + rom.textContent.trim();
-    var nr = kort.querySelector(".knr");
-    if (nr) stad += " · " + nr.textContent.trim();
-
-    var ord = document.querySelector('input[type=search]');
-    up.querySelector(".upord").textContent = ord ? ord.value.trim() : "";
-    up.querySelector(".upkjelda").innerHTML = stad;
-
-    var kropp = up.querySelector(".upkropp");
-    kropp.innerHTML = "";
-    function legg(tag, klasse, tekst) {
-      if (!tekst) return;
-      var e = document.createElement(tag);
-      e.className = klasse; e.textContent = tekst;
-      kropp.appendChild(e); return e;
-    }
-    var kval = kort.querySelector(".kvalband");
-    if (kval) legg("p", "upkval", kval.textContent.trim());
-
+    // Tydingi, utan nummeret og fagmerki: dei høyra til kjeldelina.
     var lapptekst = kort.querySelector(".lapptekst");
+    var p = up.querySelector(".uptyding");
+    p.innerHTML = "";
+    var kval = kort.querySelector(".kvalband");
+    if (kval) {
+      var kv = document.createElement("span");
+      kv.className = "upkval";
+      kv.textContent = kval.textContent.trim();
+      p.appendChild(kv);
+    }
     if (lapptekst) {
-      // Nummeret og fagmerki stend i «kvar det kjem fraa»; tydingi
-      // sjølv skal lesast utan deim.
       var reint = lapptekst.cloneNode(true);
       [].forEach.call(reint.querySelectorAll(".knr, .fagmerke"), function (x) {
         x.parentNode.removeChild(x);
       });
-      var fag = [].map.call(kort.querySelectorAll(".fagmerke"), function (x) {
-        return x.textContent.trim();
-      });
-      var p = legg("p", "uptyding", reint.textContent.trim());
-      if (p && fag.length) {
-        var m = document.createElement("span");
-        m.className = "upkval"; m.style.marginRight = ".4em";
-        m.textContent = fag.join(", ");
-        p.insertBefore(m, p.firstChild);
-      }
+      p.appendChild(document.createTextNode(reint.textContent.trim()));
     }
     var kr = kort.querySelector(".kropp");
-    if (kr) legg("p", "upbruk", kr.textContent.trim());
-
-    var heilt = kort.querySelector(".heilt");
-    if (heilt) {
-      var linor = heilt.querySelectorAll(".bjamfor, .bdoeme, .bsitat, .bmerknad");
-      if (linor.length) {
-        var ul = document.createElement("ul");
-        ul.className = "upliste";
-        [].forEach.call(linor, function (x) {
-          var li = document.createElement("li");
-          li.textContent = x.textContent.trim();
-          if (x.classList.contains("bsitat")) {
-            li.className = "sitat";
-            if (x.getAttribute("title")) li.title = x.getAttribute("title");
-          }
-          ul.appendChild(li);
-        });
-        kropp.appendChild(ul);
-      }
+    if (kr && kr.textContent.trim()) {
+      var b = document.createElement("span");
+      b.className = "upkval";
+      b.style.marginLeft = ".5em"; b.style.marginRight = "0";
+      b.textContent = kr.textContent.trim();
+      p.appendChild(b);
     }
-    if (!kropp.children.length) legg("p", "uptom", "ordboki gjev ingi tyding her.");
+
+    up.querySelector(".upkjelda").innerHTML = kvarFraa(kort);
     up.hidden = false;
+    fyllDokk(kort);
     maalUppslag();
   }
 
-  // Fyrste kortet i det fyrste knippet er det ein les fyrst. Er ikkje
-  // noko valt, stend uppslaget tomt, og daa er sida eit register utan
-  // bok.
+  // kvarFraa byggjer lina som segjer kvar tydingi kjem fraa: boki,
+  // artikkelen og nummeret, med lenkja til boki.
+  function kvarFraa(kort) {
+    var td = kort.closest("td"), tabell = kort.closest("table"), ut = "";
+    if (td && tabell && tabell.tHead) {
+      var i = [].indexOf.call(td.parentNode.children, td);
+      var th = tabell.tHead.rows[0].cells[i];
+      if (th) {
+        var namn = th.getAttribute("title") || "";
+        var lenkja = th.querySelector("a");
+        ut = lenkja
+          ? '<a href="' + lenkja.getAttribute("href") + '" rel="noreferrer">' + namn + " ↗</a>"
+          : namn;
+      }
+    }
+    var art = kort.closest(".artikkel");
+    var rom = art ? art.querySelector(".romartal") : null;
+    if (rom) ut += " · artikkel " + rom.textContent.trim();
+    var fag = [].map.call(kort.querySelectorAll(".fagmerke"), function (x) {
+      return x.textContent.trim();
+    });
+    if (fag.length) ut += " · " + fag.join(", ");
+    var nr = kort.querySelector(".knr");
+    if (nr) ut += " · " + nr.textContent.trim();
+    return ut;
+  }
+
+  function fyllDokk(kort) {
+    var dokk = document.querySelector(".dokk");
+    if (!dokk) return;
+    var rom = dokk.querySelectorAll(".dokkinnhald");
+
+    // Dømi høyra til kortet.
+    rom[0].innerHTML = "";
+    var heilt = kort.querySelector(".heilt");
+    var linor = heilt ? heilt.querySelectorAll(".bjamfor, .bdoeme, .bsitat, .bmerknad") : [];
+    if (linor.length) {
+      var ul = document.createElement("ul");
+      [].forEach.call(linor, function (x) {
+        var li = document.createElement("li");
+        li.textContent = x.textContent.trim();
+        if (x.classList.contains("bsitat")) {
+          li.className = "sitat";
+          if (x.getAttribute("title")) li.title = x.getAttribute("title");
+        }
+        ul.appendChild(li);
+      });
+      rom[0].appendChild(ul);
+    } else {
+      rom[0].innerHTML = '<p class="dokktom">ordboki gjev ingi døme til denne tydingi.</p>';
+    }
+
+    // Bøygningi høyrer til *ordet*, ikkje til tydingi: ho kjem or
+    // knippet kortet stend i.
+    var knippe = kort.closest(".knippe");
+    var tavla = knippe ? knippe.querySelector(".boygning .ramma") : null;
+    rom[1].innerHTML = "";
+    if (tavla) {
+      rom[1].appendChild(tavla.cloneNode(true));
+      syncSpaltor();
+    } else {
+      rom[1].innerHTML = '<p class="dokktom">ingi bøygning aa syna for dette ordet.</p>';
+    }
+    dokk.hidden = false;
+  }
+
+  // Avkryssingsrutone i bokheiti avgjer kva maal tavla i dokka syner.
+  // Ti spaltor i ei tavla er ikkje ei jamføring, det er ei liste; ein
+  // jamfører tvo eller tri um gongen.
+  function syncSpaltor() {
+    var av = {};
+    [].forEach.call(document.querySelectorAll('.nvel input[type=checkbox]'), function (r) {
+      if (!r.checked) av[r.getAttribute("data-maal")] = true;
+    });
+    var tabell = document.querySelector(".dokk .boyging table");
+    if (!tabell || !tabell.tHead) return;
+    var skjul = [];
+    [].forEach.call(tabell.tHead.rows[0].cells, function (c, i) {
+      if (c.getAttribute("data-maal") && av[c.getAttribute("data-maal")]) skjul.push(i);
+    });
+    [].forEach.call(tabell.rows, function (r) {
+      [].forEach.call(r.cells, function (c, i) {
+        c.style.display = skjul.indexOf(i) >= 0 ? "none" : "";
+      });
+    });
+  }
+
+  document.addEventListener("change", function (e) {
+    var r = e.target.closest(".nvel input[type=checkbox]");
+    if (!r) return;
+    // Fleire bøker paa same maalet deler éi spalta i tavla, og skal
+    // difor segja det same.
+    [].forEach.call(document.querySelectorAll(
+      '.nvel input[data-maal="' + r.getAttribute("data-maal") + '"]'), function (a) {
+      a.checked = r.checked;
+    });
+    syncSpaltor();
+  });
+
+  // Fyrste kortet er det ein les fyrst. Er det ingi kort, er sida eit
+  // register utan bok, og daa skal korkje uppslaget eller dokka staa.
   function veljFyrste() {
-    var up = document.querySelector(".uppslag");
-    if (!up) return;
+    var up = document.querySelector(".uppslag"), dokk = document.querySelector(".dokk");
     var kort = document.querySelector(".kort");
-    if (kort) vis(kort);
-    else { up.hidden = true; maalUppslag(); }
+    if (kort) { vis(kort); return; }
+    if (up) up.hidden = true;
+    if (dokk) dokk.hidden = true;
+    maalUppslag();
   }
 
   document.addEventListener("click", function (e) {
-    var f = e.target.closest(".upfald");
+    var f = e.target.closest(".dokkfald");
     if (!f) return;
-    var up = f.closest(".uppslag");
-    var falda = up.classList.toggle("falda");
+    var dokk = f.closest(".dokk");
+    var falda = dokk.classList.toggle("falda");
     f.setAttribute("aria-expanded", falda ? "false" : "true");
-    maalUppslag();
+    document.documentElement.style.setProperty(
+      "--dokkhogd", falda ? "1.7rem" : "15rem");
   });
 
   function maalUppslag() {
@@ -980,7 +1071,7 @@
       up && !up.hidden ? up.getBoundingClientRect().height + "px" : "0px");
   }
 
-  // Bokheiti i nettet er festa under hovudet, og hovudet er ikkje
+  // Bokheiti i nettet er festa under hovudet  // Bokheiti i nettet er festa under hovudet, og hovudet er ikkje
   // like høgt paa alle glas. Utan maalingi gøymer søkjefeltet
   // bokheiti — og daa veit ein ikkje kva spalta ein les.
   (function () {

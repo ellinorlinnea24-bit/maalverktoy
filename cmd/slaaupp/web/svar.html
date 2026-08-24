@@ -4,13 +4,27 @@
      boki — det ein les. Skalet stend tomt her og vert fyllt av skriptet
      naar ein vel eit kort, so teksti berre finst éin stad. -->
 <section class="uppslag" aria-live="polite" hidden>
-  <div class="upphovud">
-    <span class="upord"></span>
-    <span class="upkjelda"></span>
-    <button class="upfald" type="button" aria-expanded="true" title="fald uppslaget att">▾</button>
-  </div>
-  <div class="upkropp"></div>
+  <p class="uptyding"></p>
+  <p class="upkjelda"></p>
 </section>
+
+<!-- Dokka. Ho stend still i botnen medan nettet rullar: bøygningi
+     skifter ikkje naar ein bles seg gjenom tydingane, og dømi høyrer
+     til det kortet ein hev valt. Daa treng korkje tavla eller dømi
+     leitast upp att kvar gong. -->
+<aside class="dokk" hidden>
+  <button class="dokkfald" type="button" aria-expanded="true" title="fald dokka att">▾</button>
+  <div class="dokkrom">
+    <section class="dokkbolk doeme">
+      <h3 class="dokktittel">døme</h3>
+      <div class="dokkinnhald"></div>
+    </section>
+    <section class="dokkbolk boyging">
+      <h3 class="dokktittel">bøygning</h3>
+      <div class="dokkinnhald"></div>
+    </section>
+  </div>
+</aside>
 {{end}}
 
 {{with .Framheva}}
@@ -143,9 +157,12 @@
       <thead>
         <tr>
           {{range .Spaltor}}
-          <th scope="col" title="{{.Kjelda}} — {{.Maal}}">
-            <span class="nmerke" data-maal="{{.Maal}}">{{if .Lenkja}}<a class="kjeldelenkje" href="{{.Lenkja}}" rel="noreferrer">{{.Merke}}</a>{{else}}{{.Merke}}{{end}}</span>
-            <span class="nlemma">{{.Lemma}}</span>
+          <th scope="col" data-maal="{{.Maal}}" title="{{.Kjelda}} — {{.Maal}}">
+            <label class="nvel" title="tak {{.Maal}} med i bøygningstavla">
+              <input type="checkbox" data-maal="{{.Maal}}" checked>
+              <span class="nmerke" data-maal="{{.Maal}}">{{.Merke}}</span>
+            </label>
+            {{if .Lenkja}}<a class="nlemma kjeldelenkje" href="{{.Lenkja}}" rel="noreferrer">{{.Lemma}} <span class="ut">↗</span></a>{{else}}<span class="nlemma">{{.Lemma}}</span>{{end}}
           </th>
           {{end}}
         </tr>
@@ -194,7 +211,7 @@
             <tr>
               <th class="hjørne"></th>
               {{range .Kolonnor}}
-              <th scope="col"{{if .Framand}} class="framand" title="anna rot enn jamføringsmaalet — ikkje sikkert same ordet{{if .Rot}}: {{.Rot}}{{end}}"{{end}}>
+              <th scope="col" data-maal="{{.Maal}}"{{if .Framand}} class="framand" title="anna rot enn jamføringsmaalet — ikkje sikkert same ordet{{if .Rot}}: {{.Rot}}{{end}}"{{end}}>
                 <span class="maal">{{if .Vis}}{{.Vis}}{{else}}{{.Maal}}{{end}}{{if .Framand}} ✳{{end}}</span>
                 <span class="lemma">{{.Lemma}}{{.Merke}}</span>
               </th>

@@ -790,10 +790,12 @@ type Brukstyding struct {
 // bruksmerke er dei innleiande merkelappane ordbøkerne set framfyre ei
 // tyding. Lista er stengd med vilje: eit ord som ikkje stend her, er ein
 // del av tydingi og skal ikkje rivast ut.
+// bruksmerke er lappar som segja *korleis* ordet vert nytta: kva
+// register det høyrer til, eller kva fag det er heime i. Dei stend
+// aaleine og tyda noko aaleine — «botanikk», «overført», «nedsetjande».
 var bruksmerke = map[string]bool{
 	"overført": true, "overf.": true, "overf": true, "billedlig": true,
 	"nedsettende": true, "nedsetjande": true, "spøkefullt": true, "spøkjande": true,
-	"særlig": true, "særleg": true, "især": true, "serleg": true,
 	"dialekt": true, "dialektalt": true, "målførd": true, "i målføre": true,
 	"gammeldags": true, "gamaldags": true, "foreldet": true, "forelda": true,
 	"sjelden": true, "sjeldan": true, "lite brukt": true, "lidet brugl.": true,
@@ -803,6 +805,23 @@ var bruksmerke = map[string]bool{
 	"sjøfart": true, "militært": true, "teknikk": true, "skogbruk": true,
 	"botanikk": true, "zoologi": true, "kjemi": true, "fysikk": true,
 	"matematikk": true, "musikk": true, "religion": true, "sport": true,
+	"anatomi": true, "typografi": true, "biologi": true, "teologi": true,
+	"filosofi": true, "grammatikk": true, "språkvitenskap": true,
+}
+
+// innskrenkingsord er noko heilt anna, og laag fyrr i same lista.
+//
+// «særleg» er ikkje ein merkelapp paa lina med «botanikk». Han segjer
+// ingen ting aaleine: han innskrenkar det som kjem etter honom —
+// «særleg om eldre skrifter», «serl i sms». Stod han som eigen lapp,
+// las han seg som eit fagfelt, og innskrenkingi hans hamna ein annan
+// stad. Difor vert han lagd framfyre kvalifikatoren der han høyrer
+// heime, og aldri sett som lapp.
+var innskrenkingsord = map[string]bool{
+	"særlig": true, "særleg": true, "især": true, "serleg": true,
+	"serl": true, "serl.": true, "oftast": true, "ofte": true,
+	"mest": true, "helst": true, "vanleg": true, "vanl": true,
+	"stundom": true, "gjerne": true, "iblant": true,
 }
 
 // tilvisingsord opnar den delen av ei tyding som peikar burt paa andre ord.
@@ -821,24 +840,43 @@ func reinsTyding(raa string) Brukstyding {
 	t := Brukstyding{Tekst: strings.TrimSpace(raa)}
 
 	// Merki fyrst: ein komma-runde av kjende lappar heilt i byrjingi.
+	var innskrenking []string
 	for {
 		hovud, rest, funne := strings.Cut(t.Tekst, ",")
 		if !funne {
 			break
 		}
-		if !bruksmerke[strings.ToLower(strings.TrimSpace(hovud))] {
+		laag := strings.ToLower(strings.TrimSpace(hovud))
+		switch {
+		case bruksmerke[laag]:
+			t.Merke = append(t.Merke, strings.TrimSpace(hovud))
+		case innskrenkingsord[laag]:
+			innskrenking = append(innskrenking, strings.TrimSpace(hovud))
+		default:
+			goto ferdig
+		}
+		t.Tekst = strings.TrimSpace(rest)
+	}
+ferdig:
+	// Eit einsleg ord utan komma etter seg tel ogso, men berre naar det
+	// stend meir etter honom.
+	for {
+		hovud, rest, funne := strings.Cut(t.Tekst, " ")
+		if !funne || strings.TrimSpace(rest) == "" {
 			break
 		}
-		t.Merke = append(t.Merke, strings.TrimSpace(hovud))
+		laag := strings.ToLower(hovud)
+		switch {
+		case bruksmerke[laag]:
+			t.Merke = append(t.Merke, hovud)
+		case innskrenkingsord[laag]:
+			innskrenking = append(innskrenking, hovud)
+		default:
+			goto vidare
+		}
 		t.Tekst = strings.TrimSpace(rest)
 	}
-	// Ein einsleg lapp utan komma etter seg er ogso ein lapp, men berre
-	// naar det stend meir etter honom.
-	if hovud, rest, funne := strings.Cut(t.Tekst, " "); funne &&
-		bruksmerke[strings.ToLower(hovud)] && strings.TrimSpace(rest) != "" {
-		t.Merke = append(t.Merke, hovud)
-		t.Tekst = strings.TrimSpace(rest)
-	}
+vidare:
 
 	// So innskrenkingi, um ho stend fyrst og endar paa kolon.
 	//
@@ -852,8 +890,18 @@ func reinsTyding(raa string) Brukstyding {
 	// i ord som lommebok» hev ikkje kolon i det heile — det *er* tydingi,
 	// og skal standa som ho.
 	if k, rest, ja := skiljKvalifikator(t.Tekst); ja {
+		if len(innskrenking) > 0 {
+			k = strings.Join(innskrenking, " ") + " " + k
+			innskrenking = nil
+		}
 		t.Kvalifikator = append(t.Kvalifikator, k)
 		t.Tekst = rest
+	}
+	// Er det ingi innskrenking aa henga honom paa, høyrer ordet til
+	// teksti. «særleg» aaleine i eit band segjer ikkje noko; framfyre
+	// tydingi gjer han det.
+	if len(innskrenking) > 0 {
+		t.Tekst = strings.TrimSpace(strings.Join(innskrenking, " ") + " " + t.Tekst)
 	}
 
 	// Tilvisingarne sist.
