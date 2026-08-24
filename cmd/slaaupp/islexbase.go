@@ -523,18 +523,25 @@ func islexUppslag(a islexArtikkel, ord string) []Uppslag {
 			return
 		}
 		u := nyttUppslag(maal, "ISLEX", lemma, klassa, maalRang(maal))
-		for _, t := range a.Tydingar {
-			if t.Tekst != "" {
-				u.leggTyding(t.Tekst)
-			}
-		}
 		// Dømi er den same setningi i alle maali — det einaste
-		// parallellkorpuset me hava.
-		for _, d := range beste.Doeme {
-			if maal == "islandsk" {
-				u.leggDoeme(d.Isl)
-			} else if s := d.Jamningar[islexKodeFor(maal)]; s != "" {
-				u.leggDoeme(s)
+		// parallellkorpuset me hava — og dei høyra til den tydingi
+		// dei stod under, ikkje til ordet i det heile.
+		for i, t := range a.Tydingar {
+			if t.Tekst == "" {
+				continue
+			}
+			var doeme []string
+			if &a.Tydingar[i] == beste {
+				for _, d := range beste.Doeme {
+					if maal == "islandsk" {
+						doeme = append(doeme, d.Isl)
+					} else if s := d.Jamningar[islexKodeFor(maal)]; s != "" {
+						doeme = append(doeme, s)
+					}
+				}
+			}
+			if ny := u.leggTydingMed(t.Tekst, doeme...); ny != nil {
+				ny.Kjelde = "ISLEX"
 			}
 		}
 		ut = append(ut, *u)

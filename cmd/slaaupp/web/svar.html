@@ -105,8 +105,15 @@
       {{range .Bruk}}
       <div class="brukmaal">
         <p class="bmaal">{{if .Lenkja}}<a class="kjeldelenkje" href="{{.Lenkja}}" rel="noreferrer">{{.Maal}} <span class="ut">↗</span></a>{{else}}{{.Maal}}{{end}} <span class="blemma">{{.Lemma}}</span></p>
-        {{range .Tydingar}}<p class="btyding">{{range .Merke}}<span class="bmerke">{{.}}</span>{{end}}{{.Tekst}}{{if .Jamfor}} <span class="bjamfor">{{.Jamfor}}</span>{{end}}</p>{{end}}
-        {{range .Doeme}}<p class="bdoeme">{{.}}</p>{{end}}
+        {{range .Tydingar}}
+        <div class="btydingsbolk{{if .Uankra}} uankra{{end}}">
+          <p class="btyding">{{if .Nr}}<span class="bnr">{{.Nr}}</span>{{end}}{{range .Merke}}<span class="bmerke">{{.}}</span>{{end}}{{.Tekst}}{{if .Jamfor}} <span class="bjamfor">{{.Jamfor}}</span>{{end}}</p>
+          {{range .Doeme}}<p class="bdoeme">{{.}}</p>{{end}}
+          {{range .Sitat}}<p class="bsitat">«{{.Tekst}}»{{if or .Forfattar .Verk}} <span class="bkjelde">{{.Forfattar}}{{if and .Forfattar .Verk}}, {{end}}<cite>{{.Verk}}</cite>{{if .Aar}} · {{.Aar}}{{end}}</span>{{end}}</p>{{end}}
+          {{if .Uankra}}<p class="bmerknad">tydingi er ikkje festad til nokon artikkel — ho høyrer til lemmaet</p>{{end}}
+        </div>
+        {{end}}
+        {{range .Doeme}}<p class="bdoeme laus">{{.}}</p>{{end}}
       </div>
       {{end}}
       {{end}}

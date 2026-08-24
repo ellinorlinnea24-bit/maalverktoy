@@ -42,10 +42,13 @@ type Uppslag struct {
 	rang     int
 
 	Kjoen    string
-	Tydingar []string
-	Doeme    []string
-	Lenkja   string
-	Former   map[slot][]string
+	Tydingar []Tyding
+	// Doeme er dei dømi som ikkje høyrer til nokor einskild tyding.
+	// Ei kjelda som *veit* kva tyding eit døme høyrer til, skal leggja
+	// det paa tydingi og ikkje her.
+	Doeme  []string
+	Lenkja string
+	Former map[slot][]string
 
 	// Upphavet varierer med tydingi. «Bok» som skrift og «bok» som tre
 	// hava kvar sin etymologi, og ei kolonna som berre held det fyrste
@@ -106,10 +109,26 @@ func (u *Uppslag) legg(s slot, form string) {
 	u.Former[s] = append(u.Former[s], form)
 }
 
-func (u *Uppslag) leggTyding(t string) {
-	if t = strings.TrimSpace(t); t != "" && !finst(u.Tydingar, t) {
-		u.Tydingar = append(u.Tydingar, t)
+// leggTyding legg ei tyding utan døme. Kjeldor som kjenner dømi sine
+// skal bruka leggTydingMed i staden.
+func (u *Uppslag) leggTyding(t string) { u.leggTydingMed(t) }
+
+// leggTydingMed legg ei tyding med dømi som høyra til henne.
+func (u *Uppslag) leggTydingMed(tekst string, doeme ...string) *Tyding {
+	if strings.TrimSpace(tekst) == "" && len(doeme) == 0 {
+		return nil
 	}
+	ny := nyTyding(tekst, doeme...)
+	ny.Homograf = u.Homograf
+	ny.Kjelde = u.Kjelde
+	if i := finnTyding(u.Tydingar, ny.Tekst); i >= 0 {
+		for _, d := range ny.Doeme {
+			u.Tydingar[i].leggDoeme(d)
+		}
+		return &u.Tydingar[i]
+	}
+	u.Tydingar = append(u.Tydingar, ny)
+	return &u.Tydingar[len(u.Tydingar)-1]
 }
 
 func (u *Uppslag) leggDoeme(d string) {
@@ -246,6 +265,13 @@ type Kolonne struct {
 	// er ei anna rot enn den jamføringsmaalet hev. Sjaa merkFramande.
 	Rot     string `json:"rot,omitempty"`
 	Framand bool   `json:"framand,omitempty"`
+
+	// Tydingar er spalta sine eigne tydingar, med dømi og sitati sine.
+	// Dei stend her og ikkje berre som radar i tabellen, av di ei rad
+	// tvers yver ti spaltor slit bandet millom tyding og døme: rad
+	// «tyding 1» og rad «døme 1» kjenner ikkje kvarandre. Bruk() les
+	// difor herifraa.
+	Tydingar []Tyding `json:"tydingar,omitempty"`
 }
 
 type MRad struct {
@@ -332,7 +358,7 @@ func byggMatriser(ord, jamfor string, alle []Uppslag) []Matrise {
 			}
 		}
 		for _, t := range u.Tydingar {
-			f.leggTyding(t)
+			f.leggTydingMed(t.full(), t.Doeme...)
 		}
 		for _, d := range u.Doeme {
 			f.leggDoeme(d)
@@ -525,6 +551,7 @@ func éiMatrise(k ordklassa, rader []*Uppslag) (Matrise, bool) {
 		m.Kolonnor = append(m.Kolonnor, Kolonne{
 			Maal: u.Maal, Vis: maalNamn(u.Maal), Kjelda: u.Kjelde,
 			Lenkja: kjeldeLenkje(u.Kjelde, u.Lemma), Lemma: u.Lemma,
+			Tydingar: u.Tydingar,
 		})
 	}
 
@@ -568,7 +595,7 @@ func éiMatrise(k ordklassa, rader []*Uppslag) (Matrise, bool) {
 		}
 		legg("tyding", namn, func(u *Uppslag) (string, bool) {
 			if i < len(u.Tydingar) {
-				return u.Tydingar[i], true
+				return u.Tydingar[i].full(), true
 			}
 			return "", false
 		})
@@ -611,9 +638,10 @@ func (m Matrise) Boygningsradar() []MRad {
 type Brukspalte struct {
 	Maal     string
 	Lemma    string
-	Tydingar []Brukstyding
-	Doeme    []string
-	Lenkja   string
+	Tydingar []Tyding
+	// Doeme er dei dømi som ikkje høyra til nokor einskild tyding.
+	Doeme  []string
+	Lenkja string
 }
 
 // Brukstyding er ei tyding delt i dei tri delarne ho er sett saman av.
@@ -737,6 +765,7 @@ func (m Matrise) Bruk() []Brukspalte {
 		if spaltor[i].Lenkja == "" {
 			spaltor[i].Lenkja = k.Lenkja
 		}
+		spaltor[i].Tydingar = k.Tydingar
 	}
 	for _, r := range m.Radar {
 		for i, c := range r.Ruter {
@@ -745,7 +774,8 @@ func (m Matrise) Bruk() []Brukspalte {
 			}
 			switch {
 			case r.Bolk == "tyding":
-				spaltor[i].Tydingar = append(spaltor[i].Tydingar, reinsTyding(c.Tekst))
+				// Tydingarne kom med spalta; radi her er den same
+				// teksti flat, og skal ikkje leggjast attaat.
 			case r.Bolk == "døme":
 				spaltor[i].Doeme = append(spaltor[i].Doeme, c.Tekst)
 			case r.Namn == "artikkel":

@@ -307,9 +307,13 @@ func svenskaUppslag(a svenskaArtikkel, bok string) *Uppslag {
 		if def == "" {
 			def = reinsHTML(t.Definition)
 		}
-		p.leggTyding(def)
+		var doeme []string
 		for _, d := range t.Syntex {
-			p.leggDoeme(reinsHTML(d))
+			doeme = append(doeme, reinsHTML(d))
+		}
+		if ny := p.leggTydingMed(def, doeme...); ny != nil {
+			ny.Nr = fmt.Sprint(len(p.Tydingar))
+			ny.Kjelde = "Svensk ordbok"
 		}
 	}
 

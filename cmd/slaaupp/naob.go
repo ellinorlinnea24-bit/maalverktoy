@@ -39,9 +39,10 @@ type naobArtikkel struct {
 	Boying    string
 	Homograf  int
 	Boyingar  map[string]string // merkelapp -> form, frå bøygningsskjemaet
-	Tydingar  []string
-	Sitat     []Sitat
-	Uttrykk   []string
+	Tydingar  []Tyding
+	// Sitat er dei sitati me ikkje kunde festa til nokor tyding.
+	Sitat   []Sitat
+	Uttrykk []string
 }
 
 // sokNaob hentar og tolkar NAOB-artikkelen.
@@ -136,7 +137,20 @@ func naobBolk(a naobArtikkel) Bolk {
 			b.Linor = append(b.Linor, dim("… og "+talPaa(len(a.Tydingar)-i, "tyding", "tydingar")+" til"))
 			break
 		}
-		b.Linor = append(b.Linor, fmt.Sprintf("%d. %s", i+1, avkort(t, 260)))
+		b.Linor = append(b.Linor, fmt.Sprintf("%s. %s", t.Nr, avkort(t.full(), 260)))
+		for j, d := range t.Doeme {
+			if j >= 2 {
+				break
+			}
+			b.Linor = append(b.Linor, "   "+dim("› ")+avkort(d, 150))
+		}
+		// Sitati stend under si eigi tyding, ikkje i ein sekk til slutt.
+		for j, c := range t.Sitat {
+			if j >= 2 {
+				break
+			}
+			b.Linor = append(b.Linor, "   "+dim("· ")+avkort(c.Tekst, 170)+dim(sitatKjelda(c)))
+		}
 	}
 	for i, s := range a.Sitat {
 		if i >= naobMaksSitat {
@@ -188,11 +202,18 @@ func naobUppslag(a naobArtikkel) *Uppslag {
 	}
 	u.leggUpphav(a.Etymologi)
 	for _, t := range a.Tydingar {
-		u.leggTyding(t)
+		t.Homograf, t.Kjelde = a.Homograf, "NAOB"
+		u.Tydingar = append(u.Tydingar, t)
 	}
+	// Sitati som er ankra i ei tyding fylgja henne alt. Desse er dei
+	// uankra, og dei skal ikkje verta til «døme» paa noko serskilt.
 	for _, s := range a.Sitat {
 		u.leggSitat(s)
-		u.leggDoeme(s.Tekst)
+	}
+	for _, t := range u.Tydingar {
+		for _, c := range t.Sitat {
+			u.leggSitat(c)
+		}
 	}
 	if u.tomt() {
 		return nil
@@ -245,7 +266,8 @@ func naobHent(ctx context.Context, ord string) (string, bool, error) {
 // ---- tolkingi ----
 
 var (
-	naobOverskrift = regexp.MustCompile(`(?is)<[a-z0-9]+[^>]*class="[^"]*\boverskrift\b[^"]*"[^>]*>(.*?)</[a-z0-9]+>`)
+	naobBetydningNr = regexp.MustCompile(`(?is)class="betydningnr"[^>]*>(.*?)</`)
+	naobOverskrift  = regexp.MustCompile(`(?is)<[a-z0-9]+[^>]*class="[^"]*\boverskrift\b[^"]*"[^>]*>(.*?)</[a-z0-9]+>`)
 	// Ordklassa som heilt ord. Utan ordgrensone slær «substantiv» til
 	// inne i «verbalsubstantiv». Fyrste treffet i teksti vinn, so
 	// rekkjefylgdi her er likegyld.
@@ -315,7 +337,7 @@ func naobTolk(h, ord string) naobArtikkel {
 		// Sitati ligg i same eska, i ein sitatseksjon. Dei skal ikkje med
 		// her; dei er bruk, ikkje tyding.
 		hovud := t
-		for _, etter := range []string{"sitatseksjon", "eksempel", "uttrykk"} {
+		for _, etter := range []string{"sitatseksjon", "redeksseksjon", "eksempel", "uttrykk"} {
 			if i := strings.Index(hovud, etter); i > 0 {
 				hovud = hovud[:i]
 			}
@@ -336,11 +358,36 @@ func naobTolk(h, ord string) naobArtikkel {
 		for _, teikn := range []string{";", ",", ":"} {
 			tyding = strings.ReplaceAll(tyding, " "+teikn, teikn)
 		}
-		if !strings.HasPrefix(tyding, "|") {
-			a.Tydingar = append(a.Tydingar, strings.TrimSpace(tyding))
+		if strings.HasPrefix(tyding, "|") {
+			continue
 		}
+		// Sitati til denne tydingi ligg i same eska, i sitatseksjonen me
+		// nett klipte av. Dei er *anka* i tydingi — det er den sikraste
+		// provenansen nokor kjelda gjev oss — og skal fylgja henne.
+		ny := nyTyding(strings.TrimSpace(tyding))
+		ny.Nr = fmt.Sprint(len(a.Tydingar) + 1)
+		if m := naobBetydningNr.FindStringSubmatch(t); m != nil {
+			if n := strings.TrimSpace(reinsHTML(m[1])); n != "" {
+				ny.Nr = strings.TrimSuffix(n, ".")
+			}
+		}
+		ny.Kjelde = "NAOB"
+		// Redaksjonsdømi («redeks») er NAOBs eigne bruksdøme til nett
+		// denne tydingi. Dei laag fyrr klistra inn i sjølve tydingsteksti.
+		if i := strings.Index(t, "redeksseksjon"); i >= 0 {
+			for _, e := range naobInnhald(t[i:], "redeks inline-eske") {
+				ny.leggDoeme(reinsHTML(e))
+			}
+		}
+		ny.Sitat = naobSitat(t)
+		for i := range ny.Sitat {
+			ny.Sitat[i].Maal = "riksmål"
+		}
+		a.Tydingar = append(a.Tydingar, ny)
 	}
-	a.Sitat = naobSitat(h)
+	// Sitat som ligg utanum alle tydingsboksarne er uankra. Dei skal med,
+	// men skal ikkje gjeva seg ut for aa høyra til den fyrste tydingi.
+	a.Sitat = naobSitatUtanum(h, a.Tydingar)
 	for _, s := range naobInnhald(h, "uttrykk") {
 		if t := reinsHTML(s); t != "" && len([]rune(t)) < 120 {
 			a.Uttrykk = append(a.Uttrykk, t)
@@ -529,4 +576,26 @@ func sitatKjelda(s Sitat) string {
 		return ""
 	}
 	return "  — " + strings.Join(b, ", ")
+}
+
+// naobSitatUtanum gjev dei sitati som ikkje alt er festa til ei tyding.
+//
+// Eit sitat som stend i tydingseska hev ein provenans ingi anna kjelda
+// gjev oss: redaktøren sjølv sette det der. Dei sitati skal fylgja tydingi
+// si. Dei som ligg utanum er uankra, og skal segja frå um det ved aa
+// standa for seg.
+func naobSitatUtanum(h string, tydingar []Tyding) []Sitat {
+	festa := map[string]bool{}
+	for _, t := range tydingar {
+		for _, s := range t.Sitat {
+			festa[s.Tekst] = true
+		}
+	}
+	var ut []Sitat
+	for _, s := range naobSitat(h) {
+		if !festa[s.Tekst] {
+			ut = append(ut, s)
+		}
+	}
+	return ut
 }

@@ -300,9 +300,12 @@ func wiktionaryUppslag(maal, ord string, a wiktionaryArtikkel) *Uppslag {
 
 	u := nyttUppslag(m.namn, "Wiktionary", ord, klassa, m.rang)
 	for _, d := range a.Definitions {
-		u.leggTyding(avkort(reinsHTML(d.Definition), 200))
+		var doeme []string
 		for _, e := range d.ParsedExamples {
-			u.leggDoeme(reinsHTML(e.Example))
+			doeme = append(doeme, reinsHTML(e.Example))
+		}
+		if ny := u.leggTydingMed(avkort(reinsHTML(d.Definition), 200), doeme...); ny != nil {
+			ny.Kjelde = "Wiktionary"
 		}
 	}
 	if u.tomt() {

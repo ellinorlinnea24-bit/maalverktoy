@@ -379,7 +379,7 @@ func byggEtymologi(ctx context.Context, ord string, svar []Svar, tak func(Uppsla
 				e.Rot.Kjoen = u.Kjoen
 			}
 			if e.Rot.Tyding == "" && len(u.Tydingar) > 0 {
-				e.Rot.Tyding = u.Tydingar[0]
+				e.Rot.Tyding = u.Tydingar[0].Tekst
 			}
 			if len(e.Rot.Former) == 0 {
 				e.Rot.Former = norroentFormer(u)

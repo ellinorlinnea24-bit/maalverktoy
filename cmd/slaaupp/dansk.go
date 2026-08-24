@@ -32,6 +32,18 @@ const (
 	odsLenkje = "https://ordnet.dk/ods/opslag?id="
 )
 
+// tellHomografar segjer kor mange artiklar DDO hev for eit lemma. Er det
+// meir enn ein, kann ei tyding utan homografnummer ikkje festast.
+func tellHomografar(ddo []danskArtikkel, lemma string) int {
+	n := 0
+	for _, a := range ddo {
+		if jamnt(a.lemma, lemma) {
+			n++
+		}
+	}
+	return n
+}
+
 // danskMaksBolkar avgrensar kor mange artiklar me visa. Sume former høyra
 // til mange lemma paa ein gong.
 const danskMaksBolkar = 6
@@ -167,18 +179,26 @@ func sokDansk(ctx context.Context, ord string) (Svar, error) {
 	if para, err := flexikonUppslag(ctx, lemma); err == nil {
 		// Legg tydingarne frå DanNet og artikkellenkja frå DDO inn i den
 		// same danske kolonna som formerne.
+		// DanNet kjenner ingen homograf. Difor kann me ikkje vita um
+		// «lille, trekantet frugt» høyrer til bog1 eller bog2, og daa
+		// skal me korkje gjeta eller skriva henne under baade. Ho gjeng
+		// paa den fyrste artikkelen i ordklassa, merkt uankra, og
+		// sida segjer frå.
+		brukt := map[ordklassa]bool{}
 		for i := range para {
 			for _, t := range tydingar {
 				// DanNet-tydingi lyt høyra til same ordklassa som formerne.
 				// Elles fær verbet «boge» namnordstydingi «del af Bibelen».
-				if t.klassa != para[i].Klassa {
+				if t.klassa != para[i].Klassa || brukt[t.klassa] {
 					continue
 				}
-				para[i].leggTyding(t.gloss)
-				for _, d := range t.døme {
-					para[i].leggDoeme(d)
+				ny := para[i].leggTydingMed(t.gloss, t.døme...)
+				if ny != nil {
+					ny.Kjelde = "DanNet"
+					ny.Uankra = tellHomografar(ddo, para[i].Lemma) > 1
 				}
 			}
+			brukt[para[i].Klassa] = true
 			for _, a := range ddo {
 				if jamnt(a.lemma, para[i].Lemma) && a.id != "" {
 					para[i].Lenkja = ddoLenkje + a.id

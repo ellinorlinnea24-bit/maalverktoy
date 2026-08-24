@@ -164,7 +164,11 @@ func sokOrdbokapi(ctx context.Context, ord string) (Svar, error) {
 		}
 		// Tome tydingar (dei finst) skal korkje telja med i nummereringi
 		// eller eta upp plassen til dei som hava innhald.
-		var tydingar, doeme []string
+		//
+		// FlatDefinitions held Content og Examples i *same* eska. Det
+		// bandet er svaret paa kva døme som høyrer til kva tyding, og
+		// det skal ikkje klippast: kvar tyding tek dømi sine med seg.
+		var tydingar []Tyding
 		for _, d := range a.FlatDefinitions {
 			var bitar []string
 			for _, c := range d.Content {
@@ -172,27 +176,31 @@ func sokOrdbokapi(ctx context.Context, ord string) (Svar, error) {
 					bitar = append(bitar, t)
 				}
 			}
-			if len(bitar) > 0 {
-				tydingar = append(tydingar, strings.Join(bitar, " "))
-			}
+			var doeme []string
 			for _, e := range d.Examples {
 				if t := strings.TrimSpace(e.TextContent); t != "" {
 					doeme = append(doeme, t)
 				}
 			}
+			if len(bitar) == 0 && len(doeme) == 0 {
+				continue
+			}
+			ny := nyTyding(strings.Join(bitar, " "), doeme...)
+			ny.Nr = fmt.Sprint(len(tydingar) + 1)
+			tydingar = append(tydingar, ny)
 		}
 		for i, t := range tydingar {
 			if i >= ordbokapiMaksTydingar {
 				b.Linor = append(b.Linor, dim("… og "+talPaa(len(tydingar)-i, "tyding", "tydingar")+" til"))
 				break
 			}
-			b.Linor = append(b.Linor, fmt.Sprintf("%d. %s", i+1, avkort(t, 300)))
-		}
-		for i, d := range doeme {
-			if i >= 3 {
-				break
+			b.Linor = append(b.Linor, fmt.Sprintf("%s. %s", t.Nr, avkort(t.full(), 300)))
+			for j, d := range t.Doeme {
+				if j >= 2 {
+					break
+				}
+				b.Linor = append(b.Linor, "   "+dim("· ")+avkort(d, 200))
 			}
-			b.Linor = append(b.Linor, "   "+dim("· ")+avkort(d, 200))
 		}
 		svar.Bolkar = append(svar.Bolkar, b)
 		homograf := 0
@@ -203,7 +211,7 @@ func sokOrdbokapi(ctx context.Context, ord string) (Svar, error) {
 			}
 		}
 		if u := ordbokapiUppslag(a.Dictionary, ordbokNamn(a.Dictionary), tolka.Data.Word.Word,
-			a.WordClass, a.Gender, homograf, etym, tydingar, doeme); u != nil {
+			a.WordClass, a.Gender, homograf, etym, tydingar); u != nil {
 			for _, l := range a.Lemmas {
 				for _, pa := range l.Paradigms {
 					for _, inf := range pa.Inflections {
@@ -229,7 +237,7 @@ var ordbokapiMaal = map[string]struct {
 	"Bokmaalsordboka": {"bokmål", rangBokmaal},
 }
 
-func ordbokapiUppslag(ordbok, bok, ord, klasse string, kjoen *string, homograf int, etym, tydingar, doeme []string) *Uppslag {
+func ordbokapiUppslag(ordbok, bok, ord, klasse string, kjoen *string, homograf int, etym []string, tydingar []Tyding) *Uppslag {
 	m, kjend := ordbokapiMaal[ordbok]
 	if !kjend {
 		return nil
@@ -258,10 +266,8 @@ func ordbokapiUppslag(ordbok, bok, ord, klasse string, kjoen *string, homograf i
 		u.leggUpphav(strings.Join(etym, " "))
 	}
 	for _, t := range tydingar {
-		u.leggTyding(t)
-	}
-	for _, d := range doeme {
-		u.leggDoeme(d)
+		t.Homograf, t.Kjelde = homograf, bok
+		u.Tydingar = append(u.Tydingar, t)
 	}
 	if u.tomt() {
 		return nil
