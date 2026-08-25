@@ -22,15 +22,19 @@ import (
 //
 // Alle kjeldor visa hit; skal ei kolonna flyttast, er det éin stad.
 const (
+	// Rekkja er norsk fyrst, so det som ligg næraste, so det som ligg
+	// lenger burte: landsmaal, nynorsk, bokmaal, riksmaal — og so dansk
+	// fyre svensk, av di dansk er den greini norsken sjølv kom or, og
+	// føroysk fyre islandsk av same grunnen.
 	rangAasen    = 0
 	rangNynorsk  = 10
 	rangBokmaal  = 20
 	rangNaob     = 30
-	rangSvensk   = 40
-	rangDansk    = 50
-	rangNorroent = 60
+	rangDansk    = 40
+	rangSvensk   = 50
+	rangFoeroysk = 60
 	rangIslandsk = 70
-	rangFoeroysk = 80
+	rangNorroent = 80
 	rangFinsk    = 90
 )
 
@@ -526,8 +530,41 @@ func byggMatriser(ord, jamfor string, alle []Uppslag, knippen []Knippe) []Matris
 		etterBolk[b] = append(etterBolk[b], samla[n])
 	}
 	rang := knippeRang(knippen)
+	// Lemmatreff gjeng fyre formtreff.
+	//
+	// «test» er namnordet, og det er bydeformi av «testa». Baae er
+	// rette svar, men det eine er ordet sjølv og det andre er ei form
+	// av eit anna ord — og det ein spurde um er ordet.
+	//
+	// Lemmaet aaleine held ikkje til aa skilja deim: ordbøkerne fører
+	// bydeformi som eit uppslag med «test» som lemma. For eit
+	// gjerningord er det infinitiven som er ordet, og han lyg ikkje —
+	// «testa» er ikkje «test», medan «skriva» er «skriva». Difor
+	// spyr me infinitiven naar klassa er gjerningord, og lemmaet
+	// elles. Hev kjelda ingen infinitiv aa syna, tek me lemmaet som
+	// fyrr: ei kjelda som teier skal ikkje straffast.
+	lemmatreff := map[bolknykel]bool{}
+	for _, b := range bolkar {
+		for _, u := range etterBolk[b] {
+			if !jamnt(u.Lemma, ord) {
+				continue
+			}
+			if u.Klassa == klasseGjerningord {
+				inf := u.Former[infinitiv]
+				if len(inf) > 0 && !nokoJamnt(inf, ord) {
+					continue
+				}
+			}
+			lemmatreff[b] = true
+			break
+		}
+	}
 	sort.SliceStable(bolkar, func(i, j int) bool {
-		return rang(bolkar[i].knippe) < rang(bolkar[j].knippe)
+		ri, rj := rang(bolkar[i].knippe), rang(bolkar[j].knippe)
+		if ri != rj {
+			return ri < rj
+		}
+		return lemmatreff[bolkar[i]] && !lemmatreff[bolkar[j]]
 	})
 
 	var ut []Matrise
@@ -1852,7 +1889,10 @@ func (m Matrise) Tydingsnett() *Tydingsnett {
 						// «NAOB» skal hamna i NAOB.
 						Lenkja: nettlenkje(kjelda, k.Maal, k.Lemma),
 					},
-					rang: ki*1000 + len(orden),
+					// Maalet raar, boki skil inne i maalet. Fyrr stod
+					// det len(orden) her — kva rekkja kjeldone kom i —
+					// og det er ikkje ei rekkja, det er eit kappløyp.
+					rang: ki*1000 + bokRang(kjelda),
 				}
 				sett[kjelda] = s
 				orden = append(orden, kjelda)
@@ -2045,6 +2085,53 @@ func utanTydingsspalte(kjelda string) bool {
 // tyding. Ei lista der «Den Danske Ordbog» stend fem gonger etter
 // kvarandre er fem gonger same upplysningi og ein gong tydingi. Lappen
 // er kort nok til aa lesast som eit merke og ikkje som ord.
+// bokRang gjev rekkja bøkerne stend i inne i same kolonna.
+//
+// Kolonna er ordna etter *maal*, og tvo bøker paa same maalet fekk
+// difor same rangen — daa avgjorde det tilfellet kva rekkja dei kom i.
+// Norsk Ordbok og Nynorskordboka er baae nynorske, og dei hamna kvar
+// sin stad fraa gong til gong, med Bokmålsordboka imillom seg.
+//
+// Nynorskordboka og Bokmålsordboka er same verket sett fraa kvar si
+// sida, og dei skal standa attmed kvarandre. Norsk Ordbok er det store
+// verket og stend fyre baae — næraste Aasen, som ho er ei framhalding
+// av.
+func bokRang(kjelda string) int {
+	k := strings.ToLower(kjelda)
+	switch {
+	case strings.Contains(k, "ordbog 1873"), strings.Contains(k, "aasen"):
+		return 0
+	case strings.Contains(k, "norsk ordbok"):
+		return 1
+	case strings.Contains(k, "nynorskordboka"):
+		return 2
+	case strings.Contains(k, "bokmålsordboka"):
+		return 3
+	case strings.Contains(k, "naob"):
+		return 4
+	case strings.Contains(k, "dannet"), strings.Contains(k, "danske ordbog"),
+		strings.Contains(k, "ods"):
+		return 5
+	case strings.Contains(k, "svensk"):
+		return 6
+	case strings.Contains(k, "saol"):
+		return 7
+	case strings.Contains(k, "føroysk"), strings.Contains(k, "sprotin"):
+		return 8
+	case strings.Contains(k, "islex"):
+		return 9
+	// Kjeldone som ikkje er ordbøker stend sist inne i kolonna si:
+	// dei fylla ut, dei fører ikkje uppslaget.
+	case strings.Contains(k, "ordbank"):
+		return 20
+	case strings.Contains(k, "nasjonalbibliotek"):
+		return 21
+	case strings.Contains(k, "wiktionary"):
+		return 22
+	}
+	return 30
+}
+
 func kjeldelapp(kjelda string) string {
 	k := strings.ToLower(kjelda)
 	switch {

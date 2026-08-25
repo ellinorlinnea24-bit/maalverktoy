@@ -71,6 +71,16 @@ func heimStig(s string) string {
 // Aasen skriv namnord med stor fyrstebokstav, brukaren gjer det sjeldan.
 func jamnt(a, b string) bool { return strings.EqualFold(a, b) }
 
+// nokoJamnt segjer um noko av lista er jamnt med ordet.
+func nokoJamnt(liste []string, ord string) bool {
+	for _, s := range liste {
+		if jamnt(s, ord) {
+			return true
+		}
+	}
+	return false
+}
+
 // skrivemaatar gjev dei skrivemaatarne eit ord kann ha hjaa ei kjelda som
 // ikkje deler skrivemaaten vaar.
 //
@@ -148,8 +158,9 @@ var kjeldeadresser = map[string]string{
 	"Nynorskordboka": "https://ordbokene.no/nno/nn/",
 	"Bokmålsordboka": "https://ordbokene.no/nno/bm/",
 	// Norsk Ordbok ligg ikkje paa ordbokene.no. Adressa der gav 404 for
-	// kvart einaste ord.
-	"Norsk Ordbok":        "https://norsk-ordbok.no/nob/",
+	// kvart einaste ord. Paa norsk-ordbok.no er «nno» grensesnittsmaalet
+	// og «no» boki — /nno/no/fylle.
+	"Norsk Ordbok":        "https://norsk-ordbok.no/nno/no/",
 	"NAOB":                "https://naob.no/ordbok/",
 	"SAOL":                "https://svenska.se/tre/?sok=",
 	"Svensk ordbok":       "https://svenska.se/tre/?sok=",

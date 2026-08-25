@@ -32,6 +32,13 @@
     --ark:        #e4e0d5;
     --ark-djup:   #dad5c7;
     --rute:       #ebe8df;
+    /* Krossen paa sletteknappen. Han stend som ein maske og ikkje som
+       eit bilete, so han tek fargen fraa teksti. */
+    --kross: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1.5 1.5 10.5 10.5M10.5 1.5 1.5 10.5' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+    /* Flata i ei lukka fana. Ho stend her og ikkje berre i .fane av di
+       rennemellom i den doble lina skal ha same flata: fanone stend i
+       renna, og daa lyt renna vera fanefarga der ho ikkje lyser. */
+    --faneflate: color-mix(in srgb, var(--blekk) 7%, var(--ark));
     --blekk:      #2a2621;
     --blekk-lys:  #6e6656;
     --blekk-svakt:#9c9482;
@@ -133,6 +140,24 @@
   /* Lesetekst skal likevel ikkje verta ei einaste lang lina. */
   .framheva, .tomt, .aaleine, .bmerknad, .lagmerknad { max-width: 46rem; }
 
+  /* ---- rullestengene ----
+     Nettlesaren sine eigne er breide remsor i systemfargar, og dei
+     stend inne i eskor som elles er teikna i papir og blekk. Ei
+     rullesteng skal segja *kor mykje meir det er* og ikkje meir enn
+     det: smal, utan knappar, i kantfargen, og litt mørkare naar ein
+     peikar paa henne. */
+  * { scrollbar-width: thin; scrollbar-color: var(--kant) transparent; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: var(--kant); border-radius: 4px;
+    border: 2px solid transparent; background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--blekk-svakt); background-clip: content-box;
+  }
+  ::-webkit-scrollbar-corner { background: transparent; }
+
   /* ---- hovudet: merket og søkjefeltet paa same lina ---- */
   /* Hovudet er festa i toppen, og bokheiti i nettet er festa under
      honom. Høgdi hans er ikkje fast — feltet bryt lina paa smale
@@ -142,7 +167,18 @@
   .hovud {
     position: sticky; top: 0; z-index: 20;
     display: flex; gap: .8rem; align-items: baseline; flex-wrap: wrap;
-    padding: .45rem 0 .35rem; background: var(--ark);
+    padding: .45rem 0 .35rem;
+    /* Renna millom dei tvo strekane var gjenomsynleg og synte arket.
+       Ho ligg her i staden, i flata aat ei lukka fana — og ho ligg i
+       *bakgrunnen* aat hovudet, som er det nedste laget av alle. So
+       ligg glødi yver henne og lyser som fyrr der ho lyser, og der ho
+       ikkje lyser, stend renna i same flata som fanone som stend i
+       henne. Lét me henne liggja i lina sjølv, hadde ho lege yver
+       glødi og sløkt henne. */
+    background:
+      linear-gradient(to top,
+        transparent 0 1px, var(--faneflate) 1px 2px, transparent 2px),
+      var(--ark);
   }
   /* Lina under hovudet er teikna som eit eige lag og ikkje som ein
      kant. Ein kant ligg alltid nedst i sin eigen boks, og daa laag
@@ -263,6 +299,10 @@
   .hovud.leitar .merket .tverr,
   .hovud.leitar .merket .odd { opacity: 0; transition-delay: 0s; }
   .hovud.leitar .merket { color: var(--blekk-lys); }
+  /* Merket brukaren tasta sjølv er ikkje ei gissing som leitingi kann
+     taka attende. Han hev sagt kva ordet er, og teiknet held fargen
+     sin medan han skriv resten. */
+  .hovud.leitar .merket.aa { color: var(--ordfarge, var(--blekk)); }
 
   /* Flygaren er det tastade merket paa veg til logoen. Han er ein kopi
      i same skrifti og same fargen, lagd yver sida i det ordet vert att
@@ -297,22 +337,70 @@
                 cy .45s cubic-bezier(.34, 1.4, .5, 1),
                 stroke-width .4s ease;
   }
+  /* Bokstaven skifter ikkje storleik. Det er ringen som flyt upp og
+     krympar til han er ringen i å-en — ei rørsla, ikkje tvo. Skalerte
+     bokstaven med, var det tvo figurar som møttest paa halvvegen, og
+     daa ser ein ikkje at glaset *er* å-en. */
   .aabokstav {
-    font-family: inherit; font-weight: 700; font-size: 13.2px;
+    font-family: inherit; font-weight: 700; font-size: 25px;
     fill: currentColor; stroke: none;
-    opacity: 0; transform: scale(.55); transform-origin: 8.5px 16.2px;
-    transition: opacity .28s ease, transform .45s cubic-bezier(.34, 1.4, .5, 1);
+    opacity: 0; transform-origin: 8.5px 17px;
+    transition: opacity .28s ease;
   }
   .merket.aa .glas { transform: none; }
-  .merket.aa .glas circle { r: 2.55; cy: 6.9; stroke-width: 1.65; }
+  /* Ringen er ikkje ein ring me hev valt — han er å-ringen i skrifti,
+     maalt. Garamond bold sett paa 16 px gjev ein ring med midten paa
+     6,92, radius 1,04 til midt i streken, og ein strek paa 1,04. Difor
+     desse tali og ikkje andre: kjem flygaren ned med Garamond sin å og
+     landar paa ein annan ring, ser ein at det er tvo teikn og ikkje
+     eitt.
+
+     Maalingi er gjord med å-en teikna paa eit lerret i same skrifti og
+     same vekti, og so lesi ut av pikslane. Skifter skrifti, lyt ho
+     gjerast um att.
+
+     Tali er skalerte til skriftstorleiken: paa 16 px er ringen r 1,04,
+     cy 6,92 og strek 1,04, med grunnlina paa 16,2. Paa 25 px — som er
+     det som lyt til for at å-en fyller teiknet slik kjønsteikni gjer —
+     gjeng alt upp med 25/16, og grunnlina flyt til 17 so figuren stend
+     midt i ruta. */
+  .merket.aa .glas circle { r: 1.63; cy: 2.5; stroke-width: 1.63; }
   .merket.aa .skaft, .merket.aa .tverr, .merket.aa .odd { opacity: 0; }
-  .merket.aa .aabokstav { opacity: 1; transform: none; }
+  .merket.aa .aabokstav { opacity: 1; }
+
+  /* ---- attende til glaset ----
+     Skriv ein eit nytt ord, er svaret ikkje sant lenger, og teiknet vert
+     spursmaal att. Kjønsteikni gjorde det alt (.hovud.leitar ovanfyre);
+     å-en gjorde det ikkje, og daa stod han att som eit svar paa noko me
+     ikkje hadde spurt um endaa.
+     Undantaket er merket brukaren tasta sjølv. Det er ikkje eit svar
+     som kann verta usant — det er spursmaalet hans, og det gjeld heile
+     ordet han skriv no. Difor .tasta. */
+  .hovud.leitar .merket.aa:not(.tasta) .glas circle {
+    r: 5.5; cy: 8.5; stroke-width: 2.3;
+  }
+  .hovud.leitar .merket.aa:not(.tasta) .skaft { opacity: 1; }
+  .hovud.leitar .merket.aa:not(.tasta) .aabokstav { opacity: 0; }
   @media (prefers-reduced-motion: reduce) {
     .glas circle, .aabokstav { transition: none; }
   }
   @media (prefers-reduced-motion: reduce) {
     .glas, .tverr, .odd, .merket { transition: none; }
   }
+  /* Sletteknappen er nettlesaren sin eigen, og han kjem i systemblaatt
+     — det einaste paa sida som ikkje er henta or skalaen. Me teiknar
+     krossen sjølve i fargen ordet hev, so han høyrer til lina. */
+  input[type=search]::-webkit-search-cancel-button {
+    -webkit-appearance: none; appearance: none;
+    /* Maalet er i rem og ikkje i em: feltet er sett i yverskriftstorleik,
+       og ein kross som veks med honom hadde ete den siste bokstaven. */
+    width: .5rem; height: .5rem; margin-left: .3rem; cursor: pointer;
+    background: currentColor; opacity: .3;
+    -webkit-mask: var(--kross) center / contain no-repeat;
+    mask: var(--kross) center / contain no-repeat;
+  }
+  input[type=search]::-webkit-search-cancel-button:hover { opacity: .6; }
+
   form.leit { display: flex; gap: .8rem; align-items: baseline; flex: 1 1 20rem; flex-wrap: wrap; }
   /* Ordet er yverskrifti paa sida, ikkje eit felt ein fyller ut.
      Den Danske Ordbog set uppslagsordet størst av alt paa sida og i
@@ -494,10 +582,16 @@
      Upphavet og bøygningi er same ordet, og skal standa i hop. Kvar
      ordklassa fær si farga og si ramma, so ein ser med ein gong kvar ein
      bolk byrjar og kvar han sluttar. */
+  /* Klassebolken er ei eska um knippi i ei ordklassa, og knippet er
+     eitt ord. Fanone valde fyrr *knippe*, og bolken teikna ei ramma um
+     klassa — tvo innpakningar um det same, av di berre eitt knippe
+     stend synleg um gongen. Daa er den ytre ramma ei strek utan noko
+     paa hi sida: ho skil ikkje noko fraa noko.
+     Bolken stend att som eska for skriptet — det er han som ber
+     --kl og data-klassa — men han teiknar ingen ting. */
   .klassebolk {
     --kl: var(--kl-ukjend);
-    margin: .9rem 0; padding: .1rem 0 .5rem .7rem;
-    border-left: 3px solid var(--kl);
+    margin: 0; padding: 0; border: 0;
   }
   .klassebolk[data-klassa="namnord"],     .uppslag[data-klassa="namnord"]     { --kl: var(--kl-namnord); }
   .klassebolk[data-klassa="gjerningord"], .uppslag[data-klassa="gjerningord"] { --kl: var(--kl-gjerningord); }
@@ -634,19 +728,46 @@
      ei rad for seg sjølv og legg seg tvers yver heile breiddi. */
   /* Upphavet er flutt ned i dokka, attmed bøygningi. Toppen er
      tydingi til venstre og tidi til høgre. */
+  /* Sitatet stod fyrr i ei smal spalta til høgre, med ei kantlina inn
+     mot tydingi. Det gjorde tvo ting gale: kantlina sa at sitatet var
+     ein fotnote til tydingi — det er det ikkje, det er *ordet i bruk*,
+     og det er det næraste ein kjem eit svar paa kva ordet tyder — og
+     atten rem er for smalt til aa lesa ei setning i.
+     No stend det midt paa, i lesebreidd, med tidi under seg. */
+  /* Sitatet stend attmed tydingskortet, ikkje under det. Kortet naar
+     berre 46 rem, og det som stod til høgre for det var tomt — no
+     stend ordet i bruk der. Kantlina millom deim er burte: ho sa at
+     sitatet var ein fotnote til tydingi, og det er det ikkje. */
   @media (min-width: 52rem) {
-    .topp {
-      grid-template-columns: minmax(0, 1fr) minmax(12rem, 18rem);
-      column-gap: 1.4rem;
-    }
-    .sidespalte { border-left: 1px solid var(--ramme); padding-left: 1rem; }
+    /* fit-content og ikkje fr: kortet naar berre so langt tydingi rekk,
+       og med ei fr-spalta laag resten av spalta hans att som tomrom som
+       korkje han eller sitatet fekk bruka. No er spalta hans so brei
+       som han er — upp til lesebreiddi — og alt det andre er sitatet
+       sitt, so det kann midtstillast i *heile* rommet som er att. */
+    .topp { grid-template-columns: fit-content(46rem) minmax(15rem, 1fr); }
   }
   .sidespalte {
-    display: flex; flex-direction: column; gap: .3rem;
-    padding: .45rem 0 .55rem; min-width: 0;
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center;
+    gap: .35rem; padding: .35rem 0 .55rem; min-width: 0;
+    /* Midtstilt i rommet som er att. Utan taket strekte figuren seg
+       heilt ut til kanten, og daa stod eit stutt sitat i midten medan
+       eit langt stod heilt ut til høgre — same eska, tvo stader. */
+    max-width: 34rem; margin: 0 auto; width: 100%;
   }
+  .framheva { text-align: center; width: 100%; }
+  /* Fem linor, alltid fem. Sitati er ulikt lange, og fylgde eska
+     lengdi, hoppa tidslinja upp og ned kvar gong ein bladde — ein
+     stad ein peikar paa skal ikkje flytja seg medan ein peikar.
+     Teksti stend midt i eska og ikkje i toppen: eit sitat paa ei lina
+     hekk elles høgt yver linja med tri tome linor under seg. */
   .framheva blockquote {
-    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+    display: flex; align-items: center; justify-content: center;
+    min-height: calc(5 * 1.45em);
+  }
+  .framheva .sitattekst {
+    display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 
   /* Hermeteikni er ikkje skiljeteikn her, dei er merket paa eit sitat.
@@ -658,63 +779,86 @@
      ein liten grå lapp framfyre teksti. Men aartalet er *poenget*: det
      segjer naar nokon skreiv slik. Difor stend eitt sitat um gongen
      her, med aaret stort, og lina under syner kvar i tidi ein er.
-     Rullar ein nedyver i nettet, gjeng ein frametter i tidi. */
-  .tidsband { display: flex; flex-direction: column; gap: .3rem; }
-  .tidstopp { display: flex; align-items: baseline; gap: .5rem; }
-  .tidsbla {
-    display: flex; align-items: center; gap: .18rem; margin-left: auto;
-    font-variant-numeric: tabular-nums;
+     Sitatet skifter naar ein sjølv gjeng til eit anna aartal. */
+  /* Tidslinja er ei renna ein dreg i, ikkje ein knapp ein trykkjer.
+     Fyrr var ho ein strek med ein prikk paa og tvo pilar attmed
+     aartalet: ein maatte trykkja fem gonger for aa koma fem sitat
+     fram, og strekja sa ingen ting um kvar sitati laag i tidi — han
+     delte deim jamt, som um femti aar millom tvo var det same som tvo.
+     No ligg aartali sjølve paa lina, i rekkja, og rennar ein sidevegs
+     gjeng ein gjenom tidi. Rullestengi under er lina: ho segjer kor
+     mykje tid det er att paa båe sidor.
+
+     Aartalet stend under prikken av di ein les nedetter: fyrst kvar
+     punktet er, so kva aar det er. */
+  .tidsrenna {
+    width: 100%; overflow-x: auto; overflow-y: hidden;
+    padding: .15rem 0 .1rem;
   }
-  .tidssteg {
-    padding: 0 .3rem; border: 1px solid var(--strek); border-radius: .2rem;
-    background: var(--ark); color: var(--blekk-lys);
-    font: inherit; font-size: .8rem; line-height: 1.1; cursor: pointer;
+  .tidslina {
+    position: relative; display: flex; align-items: flex-start;
+    gap: .1rem; margin: 0; padding: .35rem .2rem 0; list-style: none;
+    width: max-content; min-width: 100%; justify-content: center;
   }
-  .tidssteg:hover:not(:disabled) { color: var(--stempel); border-color: var(--stempel); }
-  .tidssteg:disabled { opacity: .3; cursor: default; }
-  .tidstal { font-size: .56rem; color: var(--blekk-svakt); }
-  .tidsaar {
-    font-size: 1.5rem; font-weight: 700; line-height: 1;
-    letter-spacing: -.01em; font-variant-numeric: tabular-nums;
-    color: var(--kl, var(--stempel));
+  /* Sjølve lina gjeng attum punkti, fraa det fyrste til det siste. */
+  .tidslina::before {
+    content: ""; position: absolute; left: .2rem; right: .2rem; top: .68rem;
+    height: 1px; background: var(--strek);
   }
-  .tidsrail {
-    position: relative; height: 3px; margin: .18rem 0 .1rem;
-    background: var(--ramme); border-radius: 2px;
+  .tidspunkt {
+    position: relative; display: flex; flex-direction: column;
+    align-items: center; gap: .18rem;
+    padding: 0 .3rem; border: 0; background: none; cursor: pointer;
+    font: inherit; color: var(--blekk-svakt);
+    font-size: .58rem; letter-spacing: .06em;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
   }
-  .tidsprikk {
-    position: absolute; top: 50%; width: 9px; height: 9px;
-    margin: -4.5px 0 0 -4.5px; border-radius: 50%;
-    background: var(--kl, var(--stempel));
-    transition: left .18s ease-out;
+  .tidspunkt .prikk {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--ark); border: 1px solid var(--strek);
+    transition: background .18s ease, border-color .18s ease, transform .18s ease;
   }
-  @media (prefers-reduced-motion: reduce) { .tidsprikk { transition: none; } }
-  .tidsutan {
-    margin: 0 0 .2rem; font-size: .78rem; letter-spacing: .01em;
-    color: var(--blekk-lys); font-style: italic;
+  .tidspunkt:hover { color: var(--blekk-lys); }
+  .tidspunkt:hover .prikk { border-color: var(--blekk-lys); }
+  .tidspunkt[aria-current="true"] {
+    color: var(--kl, var(--blekk)); font-weight: 700;
   }
+  .tidspunkt[aria-current="true"] .prikk {
+    background: var(--kl, var(--blekk)); border-color: var(--kl, var(--blekk));
+    transform: scale(1.35);
+  }
+  @media (prefers-reduced-motion: reduce) { .tidspunkt .prikk { transition: none; } }
+  /* Eit sitat utan aartal hev ein ring men ikkje noko tal — og ikkje
+     noko teikn i staden for talet heller. Rommet under stend att tomt
+     so ringarne ligg paa same lina som dei hine; linja skal ikkje
+     bryta der bøkerne slutta aa vita naar. */
+  .tidspunkt.utan .aartal::after { content: "\00A0"; }
   .tidstom { margin: 0; font-size: .76rem; color: var(--blekk-svakt); font-style: italic; }
-  .tidsende {
-    display: flex; justify-content: space-between;
-    font-size: .56rem; letter-spacing: .1em; color: var(--blekk-svakt);
-    font-variant-numeric: tabular-nums;
-  }
   /* Kjelda i straumen er berre eit lager for skriptet. */
   .klasserad:has(> .brukspalte > .tidslinja) { display: none; }
   .tidslinjelager { display: none; }
   /* Teiknet høyrde fyrr til figuren, og daa laag det yver aartalet, som
      stend fyrst i henne. Det høyrer til sitatet. */
+  /* Hermeteiknet hang fyrr i margen til venstre. Midtstilt tekst hev
+     ingen marg — teiknet lyt staa i lina, som det gjer i ei bok. */
   .framheva blockquote {
-    position: relative; margin: 0; padding-left: 1.1rem;
-    font-size: .84rem; line-height: 1.4; font-style: italic;
+    margin: 0; padding: 0;
+    font-size: 1.08rem; line-height: 1.45; font-style: italic;
+    color: var(--blekk);
   }
-  .framheva blockquote::before {
-    content: "\00AB"; position: absolute; left: 0; top: 0;
+  .framheva .sitattekst::before {
+    content: "\00AB\2009";
     font-family: Garamond, "EB Garamond", "TeX Gyre Pagella", P052, Palatino, Georgia, serif;
-    font-size: 1.4rem; line-height: 1; color: var(--strek);
+    color: var(--strek);
   }
+  .framheva .sitattekst::after {
+    content: "\2009\00BB";
+    font-family: Garamond, "EB Garamond", "TeX Gyre Pagella", P052, Palatino, Georgia, serif;
+    color: var(--strek);
+  }
+  .framheva .sitattekst:empty::before, .framheva .sitattekst:empty::after { content: ""; }
   .framheva figcaption {
-    margin-top: .2rem; font-size: .66rem; color: var(--blekk-lys);
+    margin-top: .3rem; font-size: .74rem; color: var(--blekk-lys);
   }
   .framheva cite { font-style: normal; }
 
@@ -778,7 +922,6 @@
   }
   .updoeme p + p { margin-top: .14rem; }
   .updoeme p.sitat { font-style: italic; cursor: help; }
-  .updoeme .dokktom { border: 0; padding-left: 0; color: var(--blekk-svakt); }
   /* Ordklassa og kjønet stod fyrr som yverskrift yver bolken, langt
      fraa ordet. Dei høyra til ordet: det er dei som avgjer kva mynster
      det fylgjer, og det er heile grunnen til at verktøyet finst. */
@@ -1027,7 +1170,7 @@
     --djup: 0%;
     box-shadow: 0 2px 5px -2px color-mix(in srgb, var(--blekk) 45%, transparent);
   }
-  .upphavsrom .idag input[type=checkbox] { accent-color: var(--stempel); }
+  .upphavsrom .idag input[type=checkbox] { accent-color: var(--ordfarge, var(--blekk-lys)); }
 
   .upphavsrom .eldreord, .upphavsrom .rotord { margin: 0; font-size: .82rem; }
   .upphavsrom .rotord { font-weight: 700; }
@@ -1129,7 +1272,7 @@
      gjenom tydingane — ho høyrer til *ordet*, ikkje til tydingi — og
      skal difor staa still. Med henne i botnen treng radnamni heller
      ikkje hanga ut i margen for aa spara breidd. */
-  :root { --dokkhogd: 13rem; --grunnhogd: 1.95rem; }
+  :root { --dokkhogd: 13.6rem; --grunnhogd: 1.95rem; }
   .dokk {
     position: fixed; left: 0; right: 0; bottom: var(--grunnhogd); z-index: 15;
     height: var(--dokkhogd);
@@ -1148,11 +1291,166 @@
   }
   /* Tvo bolkar, ikkje tri: stillingarne hava fenge si eigi plass inni
      kjeda, i den eska som er ordet i dag. */
+  /* Upphavsbolken stod paa 20 rem. Kjeda inni honom treng kring 9 —
+     ho er nokre faa ord i eskor som ligg inni kvarandre — so meir enn
+     helvti av spalta var luft, medan jamningarne til høgre klypte ordi
+     sine med ellipse. Fjorten rem gjev kjeda rom til aa veksa nokre
+     lekkjer utan aa taka plass fraa dei som treng henne. */
   .dokkrom {
-    display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+    display: grid; grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
     gap: 1rem; width: 100%; padding: .4rem 1rem .5rem;
   }
+  /* Jamningarne tek si eigi spalta berre naar dei finst. Stod ho der
+     tom, gjekk ein tridjepart av dokka til ingen ting. */
+  .dokkrom.medjamning {
+    grid-template-columns: minmax(0, 17rem) minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+  /* Kjeda skal ikkje bryta og ikkje rulla. Ho er fire–fem eskor som
+     ligg inni kvarandre, og bryt ei lina, ser det ut som eit lekk til.
+     Spalta er breid nok til den lengste lina; kjem det ei lenger, gjeng
+     ho ut yver kanten heller enn aa brytast. */
+  /* Rullar kjeda, rullar ho sidevegs. Ho er ei rekkja og ikkje ei
+     lista: eit lekk som ligg utanfyre kanten ligg til høgre, ikkje
+     under, og daa er det dit ein skal dra. */
+  .upphavdokk .dokkinnhald { overflow-x: auto; overflow-y: hidden; }
+  .upphavsrom .lekk, .upphavsrom .rot, .upphavsrom .rotkjeda { white-space: nowrap; }
+
+  /* ---- maalveljaren i dokka ----
+     Bøygningstavla synte aatte maal ved sida av kvarandre. Det er ei
+     samanlikning, og ho er verd noko — men ikkje naar ein slær upp eit
+     ord. Daa vil ein sjaa ordet, i eitt maal, med formene under
+     kvarandre.
+
+     Veljaren er ei loddrett lista og ikkje ei rekkja fanor: maali er
+     aatte, og aatte fanor paa ei lina brjot i tvo eller tri rader som
+     flytja seg naar ordet skifter. Loddrett stend dei still, maalet til
+     venstre og ordet til høgre — og tavla som høyrer til stend endaa
+     lenger til høgre, so lina fraa maalet gjenom ordet til bøygningi er
+     ei rørsla og ikkje tvo. */
+  .jamningsveljar {
+    display: flex; flex-direction: column; margin: 0; padding: 0;
+    list-style: none; font-size: .78rem;
+  }
+  .jrad {
+    display: flex; gap: .5rem; align-items: baseline;
+    padding: .14rem .35rem; border-radius: .2rem;
+    cursor: pointer; border: 1px solid transparent;
+  }
+  .jrad + .jrad { margin-top: 1px; }
+  .jrad:hover { background: color-mix(in srgb, var(--blekk) 4%, transparent); }
+  .jrad[aria-selected="true"] {
+    background: var(--faneflate);
+    border-color: var(--strek);
+  }
+  .jrad:focus-visible { outline: 2px solid var(--ordfarge, var(--blekk-lys)); outline-offset: -2px; }
+  /* Maalmerket i veljaren er *same merket* som i kjeldelina og i
+     rotkjeda — sjaa .nmerke lenger nede. Her stend berre plassen: ei
+     fast breidd, so ordi til høgre byrja paa same strek nedetter. */
+  /* Stuttformi og ikkje heile namnet: «landsmål» er aatte teikn um ei
+     upplysning som «lm» ber like godt, og dei aatte aat plassen ordi
+     skulde ha. Heile namnet stend i tittelen for den som peikar. */
+  /* Merkespalta er like brei i kvar rad, so ordi byrja paa same strek
+     nedetter. Pilla fyller heile spalta og deler henne i tvo (eller
+     tri); eit einsleg merke stend til venstre i henne. */
+  .jmerkerom { flex: 0 0 5.2rem; display: flex; }
+  .jmaal { min-width: 2.4rem; text-align: center; cursor: pointer; }
+  .jmaal[aria-selected="true"] {
+    border-color: var(--ordfarge, var(--blekk-lys));
+    color: var(--ordfarge, var(--blekk));
+    background: color-mix(in srgb, var(--ordfarge, var(--blekk)) 8%, transparent);
+  }
+  /* Deler tvo maal lina, deler dei merket og: éi pilla med ein strek
+     midt i staden for tvo merke med ei glipa imillom. Glipa sa at det
+     var tvo ting; streken segjer at det er eitt ord med tvo normer, og
+     at ein vel kva halvpart ein vil sjaa bøygd. */
+  .jmerkerom.pilla {
+    border: 1px solid var(--strek); border-radius: .25em; overflow: hidden;
+  }
+  .jmerkerom.pilla { width: 5.2rem; }
+  .jmerkerom.pilla .jmaal { font-size: .54rem; letter-spacing: .03em; }
+  .jmerkerom.pilla .jmaal {
+    border: 0; border-radius: 0; min-width: 0; flex: 1 1 0;
+  }
+  .jmerkerom.pilla .jmaal + .jmaal { border-left: 1px solid var(--strek); }
+  .jmerkerom.pilla:has(.jmaal[aria-selected="true"]) {
+    border-color: var(--ordfarge, var(--blekk-lys));
+  }
+  .jmerkerom.pilla .jmaal[aria-selected="true"] {
+    background: color-mix(in srgb, var(--ordfarge, var(--blekk)) 14%, transparent);
+  }
+  /* Ei rad er ei lina. Dei uvalde maali er der for aa veljast, ikkje
+     for aa lesast — og med tri linor kvar rakk aatte maal ikkje ned i
+     dokka. Det valde maalet fær bryta: der *er* det ein les. */
+  .jord {
+    min-width: 0; line-height: 1.3;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .jrad[aria-selected="true"] .jord { white-space: normal; overflow: visible; }
+  .jord .sjolve { font-weight: 700; color: var(--ordfarge, var(--blekk)); }
+  .jord .skil { color: var(--blekk-svakt); }
+  /* Ordi i lista er ord: klikkar ein paa eitt, slær me det upp. Difor
+     knappar, og difor understreking naar ein peikar. */
+  .jord .slaa {
+    background: none; border: 0; padding: 0; margin: 0; cursor: pointer;
+    font: inherit; color: var(--blekk-lys);
+  }
+  .jord .slaa:hover { color: var(--blekk); text-decoration: underline; }
+  .jrad .tomt { color: var(--blekk-svakt); font-style: italic; }
+
+  /* Bøygningi for eitt maal er tvo spaltor: namnet paa formi og formi.
+     Radene som maalet ikkje hev noko i, stend ikkje der i det heile —
+     det er den einaste vinsten med aa syna eitt maal um gongen som
+     verkeleg er ein vinst: islandsk hev kasus, norsk hev det ikkje, og
+     ingen av dei tvo skal bera den andre sine tome rader. */
+  .eittmaal { width: 100%; border-collapse: collapse; font-size: .82rem; }
+  .eittmaal th {
+    text-align: left; font-weight: 400; font-style: italic;
+    color: var(--blekk-lys); padding: .12rem .8rem .12rem 0;
+    white-space: nowrap; vertical-align: top;
+  }
+  /* Kvar valfri form fær si eigi spalta — ikkje eit mellomrom etter den
+     fyrre. «bok bøk» yver «boka bøken» yver «bøker boker bøkar»:
+     fyrsteformene stend under kvarandre, andreformene under kvarandre,
+     og daa ser ein at det er *mynster* som gjeng gjenom heile
+     bøygningi og ikkje ei røys med former. */
+  .eittmaal td {
+    padding: .12rem .9rem .12rem 0; vertical-align: top; white-space: nowrap;
+  }
+  .eittmaal td:last-child { padding-right: 0; width: 100%; }
+  .eittmaal tr + tr th, .eittmaal tr + tr td {
+    border-top: 1px solid color-mix(in srgb, var(--strek) 45%, transparent);
+  }
   .dokkbolk { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+
+  /* ---- dokka paa smale glas ----
+     Tri bolkar attmed kvarandre treng kring 48 rem. Under det klemmer
+     dei kvarandre: kjeda bryt, jamningarne fær ellipse, og
+     bøygningstavla vert ei spalta med eitt ord i. Tri sidor med kvar si
+     fana syner det same, berre eitt om gongen — og det er *heilt*
+     kvar gong. */
+  /* Rekkja hadde .faner med seg fyrr, og .faner stend seinare i
+     stilarket med display:flex. Same vekti, siste vinn — so fanone
+     stod framme paa breide glas og. Dei hava sine eigne reglar no. */
+  .dokkbolkfaner { display: none; align-items: flex-end; }
+  @media (max-width: 56rem) {
+    .dokk { flex-direction: column; align-items: stretch; }
+    .dokkbolkfaner {
+      display: flex; gap: .12rem; padding: .35rem 1rem 0;
+      border-bottom: 1px solid var(--strek);
+    }
+    .dokkbolkfaner .fane { margin-bottom: -1px; }
+    .dokkrom, .dokkrom.medjamning { grid-template-columns: minmax(0, 1fr); }
+    .dokkrom[data-bolk="upphav"] .jamningdokk,
+    .dokkrom[data-bolk="upphav"] .boyging,
+    .dokkrom[data-bolk="jamning"] .upphavdokk,
+    .dokkrom[data-bolk="jamning"] .boyging,
+    .dokkrom[data-bolk="boyging"] .upphavdokk,
+    .dokkrom[data-bolk="boyging"] .jamningdokk { display: none; }
+    /* Fana segjer alt kva bolk ein er i. */
+    .dokkrom .upphavdokk .dokktittel,
+    .dokkrom .jamningdokk .dokktittel { display: none; }
+    .upphavdokk .dokkinnhald { overflow: auto; }
+  }
   /* Yverskriftene stend som ord og ikkje som versalar. Versalar er
      for merke og lappar; ei yverskrift er noko ein les. */
   .dokktittel {
@@ -1181,7 +1479,7 @@
     padding: .2rem .6rem .22rem; margin-bottom: -1px;
     border: 1px solid var(--strek); border-bottom-color: var(--strek);
     border-radius: .3rem .3rem 0 0;
-    background: color-mix(in srgb, var(--blekk) 7%, var(--ark));
+    background: var(--faneflate);
     color: var(--blekk-lys);
     font: inherit; font-size: .58rem; letter-spacing: .1em;
     text-transform: uppercase; font-weight: 700; cursor: pointer;
@@ -1195,7 +1493,12 @@
   .fane[aria-selected="true"] {
     z-index: 1; padding-bottom: .3rem;
     border-bottom-color: transparent;
-    background: var(--ark); color: var(--stempel);
+    background: var(--ark);
+    /* Fana namngjev ei ordklassa, og den valde fana er den klassa ordet
+       stend i no. Daa skal ho bera fargen til ordet og ikkje
+       stempelblaatt: stod «gjerningord» blaatt medan ordet var grønt,
+       sa dei tvo ulike ting um same ordet. */
+    color: var(--ordfarge, var(--blekk));
     box-shadow: none;
   }
   .fane:focus-visible { outline: 2px solid var(--stempel); outline-offset: -2px; }
@@ -1370,24 +1673,34 @@
     display: inline-flex; align-items: center; gap: .28rem;
     cursor: pointer; user-select: none;
   }
-  .nvel input { width: .78rem; height: .78rem; margin: 0; accent-color: var(--stempel); }
+  /* Avkryssingi fylgjer fargen til ordet. Ho stod stempelblaatt fyrr,
+     og daa var ho det einaste paa sida som ikkje visste kva ord ein
+     saag paa. Fargen er gjenomgaaande her — ordet, glødi, teiknet,
+     endingarne og den valde fana ber han alle — og eit avkryss som
+     held paa ein annan er eit brot i det. Er ordet ukjent, fell ho
+     attende paa varmgraatt. */
+  .nvel input {
+    width: .78rem; height: .78rem; margin: 0;
+    accent-color: var(--ordfarge, var(--blekk-lys));
+  }
   .nvel input:not(:checked) + .nmerke { opacity: .45; }
   /* Éin merkjestil for heile sida. Kjeldemerket i upphavskjeda var ei
      onnor form — bleik sperra skrift utan kant — endaa det segjer
      nøyaktig det same som merket i spaltehovudet: kva bok dette kjem
      fraa. Tvo former for same tingen er tvo ting aa læra. */
-  .nmerke, .rotkjeldor, .wikt {
+  .nmerke, .rotkjeldor, .wikt, .jmaal {
     display: inline-block; padding: .02rem .3rem;
     border: 1px solid var(--strek); border-radius: .25em;
     font-size: .58rem; letter-spacing: .06em; font-weight: 600;
     color: var(--blekk-lys); white-space: nowrap;
     text-transform: none; opacity: 1;
   }
-  /* Fargen fylgjer greini, ikkje boki: vestnordisk mot austnordisk er
-     den skilnaden som segjer noko um ordet. */
-  .nmerke[data-maal="Aasen"], .nmerke[data-maal="nynorsk"],
-  .nmerke[data-maal="islandsk"], .nmerke[data-maal="føroysk"],
-  .nmerke[data-maal="norrønt"] { border-color: var(--stempel); color: var(--stempel); }
+  /* Bokmerket er nøytralt. Det bar fyrr greini — vestnordisk blaatt,
+     austnordisk graatt — og det er ei sann upplysning, men ho gjeld
+     boki og ikkje ordet. Sida hev alt éin farge um gongen, og han
+     segjer kva ordet er; eit merke som fører ein annan farge inn
+     spyr etter auga um noko ein ikkje spurde um. Greini stend att i
+     upphavskjeda, der ho høyrer heime. */
   .nmerke a { color: inherit; text-decoration: none; }
   .nmerke a:hover { text-decoration: underline; }
   /* Lenkja stend paa same lina som bokheitet. Ho tok fyrr ei lina for
@@ -1741,11 +2054,9 @@
   .tabell td .form { display: block; white-space: nowrap; }
   .tabell td:empty::after { content: "·"; color: var(--blekk-svakt); opacity: .35; }
 
-  /* Jamningarne stend som ein eigen bolk radar i same tabellen, ikkje i
-     ein tabell for seg. Ein strek skil dei frå bøygningi; spaltone er dei
-     same, so eit maal stend alltid same staden. */
-  tbody.synonym { border-top: 1px solid var(--strek); }
-  tbody.synonym tr:first-child th, tbody.synonym tr:first-child td { padding-top: .3rem; }
+  /* Jamningarne hava si eigi tavla no, attmed bøygningi. Spaltone er
+     dei same, so eit maal stend same staden i baae, og ein kann lesa
+     tvers yver: her er formi, der er ordet som tyder det same. */
   .bolk-synonym td { color: var(--blekk-lys); }
   .bolk-synonym td.spent { background: color-mix(in srgb, var(--strek) 18%, transparent); }
   .rutemerke {
@@ -1829,6 +2140,21 @@
      rad per kjelda og ei spalta per lekk — er ikkje lenger noko ein
      les. Ho stend att som lager for skriptet. */
   .upphav { display: none; }
+  /* Jamningarne stend berre i dokka. Tavla i straumen er lageret som
+     dokka byggjer lista si or — som .upphav og .knippetittel. */
+  .jamning { display: none; }
+  /* Returmerket er eit spursmaal, ikkje ei melding: det stend stilt
+     attmed ordet og ventar. Difor tonar det fram og tek ingen plass
+     naar det ikkje trengst — feltet skal ikkje hoppa naar det kjem. */
+  .returmerke {
+    display: inline-flex; align-self: center; width: 0; overflow: hidden;
+    opacity: 0; color: var(--blekk-lys);
+    transition: opacity .3s ease, width .3s ease;
+  }
+  .returmerke svg { width: 1rem; height: .9rem; display: block; }
+  .hovud.spyr .returmerke { opacity: .75; width: 1rem; }
+  @media (prefers-reduced-motion: reduce) { .returmerke { transition: none; } }
+
   .aaleine {
     font-size: .75rem; opacity: .6; margin: 0 0 .5rem;
     border-left: 2px solid var(--kant); padding-left: .5rem;
@@ -1858,7 +2184,7 @@
         </g>
         <!-- Bokstaven under ringen. Han stend utanfyre .glas av di han
              ikkje skal fylgja vridingi til kjønsteikni. -->
-        <text class="aabokstav" x="8.5" y="16.2" text-anchor="middle">a</text>
+        <text class="aabokstav" x="8.5" y="17" text-anchor="middle">a</text>
       </svg>
     </span>
     <form class="leit" onsubmit="return false">
@@ -1868,6 +2194,20 @@
            uppslagsordet i ei ordbok: «bok -i, -er, -ene». Feltet vert
            breidt som teksti si, so dei fylgjer ordet og ikkje kanten.
            Maalaren er ein usynleg tvilling med same skrifti. -->
+      <!-- Returmerket stend fram naar feltet held infinitivsmerket og
+           ikkje anna. Daa er det tvo ord det kann verta — ordet «å»,
+           eller merket framfyre eit gjerningord — og me veit ikkje kva
+           for eit. Merket spyr i staden for aa gissa. -->
+      <span class="returmerke" title="trykk retur for aa slaa upp ordet sjølv">
+        <svg viewBox="0 0 16 14" aria-hidden="true" focusable="false">
+          <path d="M13.5 2.5v4.5a2 2 0 0 1-2 2H3.5" fill="none"
+                stroke="currentColor" stroke-width="1.6"
+                stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="6.5,6 3.5,9 6.5,12" fill="none"
+                    stroke="currentColor" stroke-width="1.6"
+                    stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
       <span class="kjenneformer" aria-hidden="true"></span>
       <span class="maalar" aria-hidden="true"></span>
     </form>
@@ -2049,7 +2389,11 @@
     // Slingringsmunet er for skrivemerket og for polstringi: er breiddi
     // knapp, rullar feltet teksti sidevegs og fyrste bokstaven kverv.
     var b = maalar.getBoundingClientRect().width;
-    felt.style.width = Math.max(b + 18, 32) + "px";
+    // Sletteknappen stend inne i feltet og er ikkje med i maalingi —
+    // maalaren ser berre teksti. Utan rom til honom laag han yver den
+    // siste bokstaven i ordet.
+    var kross = felt.value ? 14 : 0;
+    felt.style.width = Math.max(b + 18 + kross, 32) + "px";
 
     // Ljoset i lina skal standa der ordet stend. Breiddi er ordet si,
     // med litt slingring, so glødi rekk ei grand ut yver bokstavarne.
@@ -2132,7 +2476,12 @@
     var merke = tittel ? tittel.querySelector(".kjoenmerke") : null;
     var kjoen = merke ? merke.getAttribute("data-kjoen") : "";
     var linn = merke && merke.getAttribute("data-boygning") === "linn";
-    var farge = fargeAv(kjoen, klassa, linn);
+    // Hev brukaren sett merket sjølv, er ordklassa avgjord fyre svaret
+    // kom, og kjønet paa fyrste knippet skal ikkje taka fargen fraa
+    // honom. Han bad um gjerningordet; det er det han skal sjaa.
+    var farge = vilGjerningord
+      ? "var(--kl-gjerningord)"
+      : fargeAv(kjoen, klassa, linn);
     if (farge) {
       rot.style.setProperty("--ordfarge", farge);
       rot.style.setProperty("--glodstyrke", "1");
@@ -2152,9 +2501,13 @@
       // dette er. Og skreiv brukaren merket sjølv, stend det uansett.
       merket.classList.toggle("aa",
         klassa.indexOf("gjerningord") === 0 || vilGjerningord);
-      if (kjoen) merket.setAttribute("data-kjoen", kjoen);
+      // Kjønsteiknet er svaret paa eit spursmaal som ikkje lenger stend:
+      // eit gjerningord hev ikkje kjøn, og teiknet skal ikkje vrida seg
+      // gjenom eit kjøn paa vegen til merket brukaren alt hev sett.
+      if (kjoen && !vilGjerningord) merket.setAttribute("data-kjoen", kjoen);
       else merket.removeAttribute("data-kjoen");
-      merket.title = kjoen || (klassa ? klassenamnFyre(klassa) : "slaaupp");
+      merket.title = vilGjerningord ? "gjerningord"
+        : (kjoen || (klassa ? klassenamnFyre(klassa) : "slaaupp"));
     }
   }
 
@@ -2359,8 +2712,90 @@
   //   «å s»  — «s» stend fremst i feltet, av di merket er burte og
   //            feltet er tomt naar bokstaven kjem.
   var infinitivMedRom = /^(å|aa|at)\s$/i;
+  // slegeOrd er ordet uppslaget som ligg paa sida vart gjort paa. Det er
+  // ikkje alltid det som stend i feltet: brukaren skriv vidare medan
+  // svaret er undervegs.
+  var slegeOrd = "";
+  // Berre merket og ingen ting meir. Det er den eine stoda der me ikkje
+  // kann gissa: «å» er eit ord i Aasen, og «å» er merket framfyre eit
+  // gjerningord, og fyrr mellomromet kjem er dei ikkje til aa skilja.
+  var berreMerket = /^(å|aa|at)$/i;
+
+  // spyrEtterRetur set og tek ned returmerket.
+  //
+  // Sløyfa slær elles upp av seg sjølv 450 ms etter siste tasten. Sat
+  // brukaren og tenkte seg um fyre mellomromet, var artikkelen «å» alt
+  // henta, og teiknet og fargen sagde noko um eit ord han ikkje spurde
+  // etter. No spyr me i staden: eitt trykk paa retur, og ordet «å» er
+  // det han meinte.
+  function spyrEtterRetur(paa, kvifor) {
+    var hovud = document.querySelector(".hovud");
+    if (hovud) hovud.classList.toggle("spyr", !!paa);
+    var merke = document.querySelector(".returmerke");
+    if (merke && paa) merke.title = kvifor || "trykk retur for aa slaa upp";
+  }
+
+  // KORT_NOK er kor mange bokstavar eit ord lyt ha fyre sløyfa tør slaa
+  // det upp av seg sjølv.
+  //
+  // Sløyfa ventar 450 ms etter siste tasten. Det er lenge nok til at ein
+  // som stoggar midt i ordet — «f», tenkjer seg um, «lyte» — vert send
+  // til «f» fyrst. Det er ikkje eit ord han bad um, det er ein bokstav
+  // han var paa veg gjenom.
+  //
+  // Lengdi er det einaste haldepunktet me hev: eit uppslag paa tvo
+  // bokstavar er anten eit heilt ord — «is», «ku», «å» — eller ei
+  // byrjing, og me kann ikkje sjaa skilnaden. Difor spyr me. Er ordet
+  // heilt, er retur eitt trykk; er det ei byrjing, hender det ingen ting,
+  // som er det rette.
+  var KORT_NOK = 3;
   var vilGjerningord = false;
   var flygUte = false;
+  // merketTasta er merket brukaren skreiv sjølv — «å», «aa» eller «at».
+  // Han stend her av tvo grunnar: teiknet skal ikkje nullstillast av ei
+  // tom leiting so lenge merket er der, og skal brukaren taka valet
+  // attende, lyt me vita kva bokstav det er som skal koma ned att.
+  var merketTasta = "";
+
+  // laasGjerningsfargen set gjerningordsfargen med ein gong brukaren hev
+  // sagt kva ordet er.
+  //
+  // Fargen kjem elles fraa fyrste kjelda som veit noko (sjaa tennFargen),
+  // og er ei gissing me kann taka attende. Denne er ikkje det: han er
+  // svaret paa eit spursmaal brukaren stelte sjølv, og skal difor korkje
+  // venta paa ei kjelda eller vika for eit kjøn som kjem etterpaa.
+  function laasGjerningsfargen() {
+    if (ventandeFarge) { clearTimeout(ventandeFarge); ventandeFarge = null; }
+    fargeSett = true;
+    var rot = document.documentElement;
+    rot.style.setProperty("--ordfarge", "var(--kl-gjerningord)");
+    rot.style.setProperty("--glodstyrke", "1");
+  }
+
+  // losFargen tek paastanden burt att naar valet vert teki attende.
+  function losFargen() {
+    if (ventandeFarge) { clearTimeout(ventandeFarge); ventandeFarge = null; }
+    fargeSett = false;
+    var rot = document.documentElement;
+    rot.style.removeProperty("--ordfarge");
+    rot.style.setProperty("--glodstyrke", "0");
+  }
+
+  // maalGlyf gjev maali paa ein bokstav i ei skrift: kor høg han er i
+  // seg sjølv, og kor høg skrifti er. Lerretet er berre eit maaleband —
+  // det vert aldri teikna paa sida.
+  var maalBand = null;
+  function maalGlyf(skrift, teikn) {
+    if (!maalBand) maalBand = document.createElement('canvas').getContext('2d');
+    maalBand.font = skrift;
+    var m = maalBand.measureText(teikn);
+    return {
+      upp: m.actualBoundingBoxAscent || 0,
+      ned: m.actualBoundingBoxDescent || 0,
+      skriftUpp: m.fontBoundingBoxAscent || m.actualBoundingBoxAscent || 0,
+      skriftNed: m.fontBoundingBoxDescent || m.actualBoundingBoxDescent || 0
+    };
+  }
 
   // flygMerket let det tastade infinitivsmerket lyfta seg or lina og
   // setja seg i teiknet.
@@ -2379,6 +2814,11 @@
 
     flygUte = true;
     vilGjerningord = true;
+    merketTasta = m[1];
+    settFramlegg(true);
+    // Fargen skifter med det same, ikkje naar svaret kjem. Brukaren
+    // spurde etter eit gjerningord; det er ikkje noko me ventar paa.
+    laasGjerningsfargen();
 
     var stil = getComputedStyle(felt);
     var fr = felt.getBoundingClientRect();
@@ -2398,13 +2838,34 @@
     felt.value = "";
     maalFeltet();
 
+    // Kvar bokstaven skal, og kor stor han skal verta.
+    //
+    // Fyrr var skalaen eit tal me hadde gissa oss til, og landingi vart
+    // deretter. No er ho rekna: nettlesaren kann segja kor høg sjølve
+    // bokstaven er (actualBoundingBox), og teiknet veit kor stor å-en er
+    // der — 17 av dei 24 einingarne i ruta, med midten midt i henne.
+    //
+    // Ruta til flygaren er ikkje bokstaven: ho er ei lina med
+    // linehøgd, og bokstaven heng ein stad inni henne. Difor lyt me
+    // finna midten paa *bokstaven* fyrst, og so rekna ut kvar ruta lyt
+    // stå for at bokstaven hamnar der han skal. Skaleringi gjeng um
+    // midten paa ruta, so bokstaven flyt med henne.
     var kr = flygar.getBoundingClientRect();
     var mr = merket.getBoundingClientRect();
-    // Maalet er ringen og bokstaven i teiknet, ikkje heile ruta: teiknet
-    // er kvadratisk og å-en fyller kring tvo tridjepartar av høgdi.
-    var skala = kr.height > 0 ? (mr.height * 0.66) / kr.height : 0.3;
-    var dx = (mr.left + mr.width / 2) - (kr.left + kr.width / 2);
-    var dy = (mr.top + mr.height / 2) - (kr.top + kr.height / 2);
+    var maat = maalGlyf(stil.font, m[1]);
+    var glyfH = maat.upp + maat.ned;
+    var maalH = mr.height * (17 / 24);
+    var skala = glyfH > 0 ? maalH / glyfH : 0.3;
+
+    // Grunnlina i ruta: linehøgdi minus skrifti si eigi høgd, delt paa
+    // tvo, og so uppgangen ned.
+    var grunn = kr.top + (kr.height - (maat.skriftUpp + maat.skriftNed)) / 2 + maat.skriftUpp;
+    var gMidtY = grunn - (maat.upp - maat.ned) / 2;
+    var gMidtX = kr.left + kr.width / 2;
+    var rMidtX = kr.left + kr.width / 2, rMidtY = kr.top + kr.height / 2;
+
+    var dx = (mr.left + mr.width / 2) - (rMidtX + (gMidtX - rMidtX) * skala);
+    var dy = (mr.top + mr.height / 2) - (rMidtY + (gMidtY - rMidtY) * skala);
 
     requestAnimationFrame(function () {
       flygar.style.transform =
@@ -2414,8 +2875,51 @@
     setTimeout(function () {
       flygar.remove();
       flygUte = false;
-      merket.classList.add('aa');
+      // .tasta segjer kven som sette merket. Eit merke som kjem av
+      // svaret vik naar ein skriv vidare; dette gjer det ikkje.
+      merket.classList.add('aa', 'tasta');
+      merket.title = 'gjerningord';
     }, 500);
+    return true;
+  }
+
+  // slepMerket tek merket ned att.
+  //
+  // Brukaren slettar noko. Daa er han ikkje lenger paa veg mot det
+  // gjerningordet han sa han var ute etter — han bygde eit ord og riv
+  // det ned, og merket stod fyre nettupp det ordet.
+  //
+  // Bokstaven kjem ikkje ned i feltet att. Han flaug upp i teiknet, og
+  // der er han ikkje ein bokstav lenger men eit teikn: det er teiknet
+  // som gjeng attende til glas, med same rørsla som eit kjønsteikn
+  // gjeng. Sende me bokstaven ned i feltet i staden, laut brukaren
+  // sletta honom ein gong til for aa verta kvitt honom, og det er ikkje
+  // det han bad um — han bad um aa faa sletta.
+  //
+  // Rørsla stend i stilarket (.merket.aa). Her er det berre paastanden
+  // som vert teki attende; CSS-en gjer resten.
+  // Framlegget i tomt felt segjer kva slag ord ein kann skriva. Skifter
+  // merket, skifter framlegget: det stend eit «å» framfyre feltet, og
+  // daa er «bok, boki» ikkje lenger noko ein kann skriva der.
+  var framleggOrd = "bok, boki, skriva, tilfang …";
+  var framleggGjerning = "skriva, koma, gjeva, verta …";
+  function settFramlegg(gjerningord) {
+    var felt = document.querySelector('input[type=search]');
+    if (felt) felt.placeholder = gjerningord ? framleggGjerning : framleggOrd;
+  }
+
+  function slepMerket() {
+    if (!merketTasta && !vilGjerningord) return false;
+    merketTasta = "";
+    vilGjerningord = false;
+    var merket = document.querySelector('.merket');
+    if (merket) {
+      merket.classList.remove('aa', 'tasta');
+      merket.removeAttribute('data-kjoen');
+      merket.title = 'slaaupp';
+    }
+    settFramlegg(false);
+    losFargen();
     return true;
   }
 
@@ -2504,7 +3008,9 @@
     return 0;
   }
 
-  function visSida(i) {
+  // fraaKlikk segjer at det er brukaren som valde fana. Daa skal ordet i
+  // feltet fylgja valet; elles skal det ikkje røyrast.
+  function visSida(i, fraaKlikk) {
     var alle = alleKnippe();
     if (!alle.length) return;
     i = Math.max(0, Math.min(alle.length - 1, i));
@@ -2526,7 +3032,14 @@
     // lemmaet — rører me ingen ting.
     var felt = document.querySelector('input[type=search]');
     var lem = spaltelemma(kort);
-    if (felt && lem && felt.value.trim().toLowerCase() !== lem.toLowerCase()) {
+    // Men berre naar sida og feltet talar um same ordet. Skriv brukaren
+    // «flyte» medan svaret paa «f» kjem inn, stend det «f» i feltet
+    // eit augneblink etterpaa — og daa hev sida teki tastaturet fraa
+    // honom. Eit klikk paa ei fana er noko anna: der *er* det valet
+    // hans, og ordet skal fylgja.
+    var samstelt = fraaKlikk ||
+      (felt && slegeOrd && felt.value.trim().toLowerCase() === slegeOrd.toLowerCase());
+    if (samstelt && felt && lem && felt.value.trim().toLowerCase() !== lem.toLowerCase()) {
       felt.value = lem;
       maalFeltet();
     }
@@ -2667,10 +3180,10 @@
     rom.innerHTML = "";
     var heilt = kort.querySelector(".heilt");
     var linor = heilt ? heilt.querySelectorAll(".bjamfor, .bdoeme, .bmerknad") : [];
-    if (!linor.length) {
-      rom.innerHTML = '<p class="dokktom">ordboki gjev ingi døme til denne tydingi.</p>';
-      return;
-    }
+    // Ei tom melding er ikkje eit svar. «Ordboki gjev ingi døme» segjer
+    // det tomrommet alt segjer, og tek ei lina for aa gjera det. Rommet
+    // stend tomt i staden, og det som kjem etter rykkjer upp.
+    if (!linor.length) return;
     [].forEach.call(linor, function (x) {
       var p = document.createElement("p");
       p.textContent = x.textContent.trim();
@@ -2678,42 +3191,271 @@
     });
   }
 
+  // ---- dokka: eitt maal um gongen ----
+  //
+  // Bøygningstavla synte alle maali ved sida av kvarandre. Det er ei
+  // samanlikning, og ho er verd noko — men ikkje naar ein slær upp eit
+  // ord. Daa vil ein sjaa ordet: formene under kvarandre, i det maalet
+  // ein skriv. Aatte spaltor med tri fylte rader kvar er ikkje eit
+  // uppslag, det er ein tabell ein lyt lesa seg inn i.
+  //
+  // Difor: fanor for maali, ei lista med jamningarne i det maalet, og
+  // bøygningi for det eine maalet til høgre. Lageret er dei tvo tavlone
+  // som fyrr — dei stend gøymde i straumen, og dokka byggjer or deim.
+  var valdDokkmaal = "";
+  var dokkBtab = null, dokkJtab = null;
+
+  // dokkspaltor les spaltone or ei tavla: kva maal ho fører, kva ho
+  // heiter og kvar ho stend.
+  function dokkspaltor(tabell) {
+    if (!tabell) return [];
+    var ut = [];
+    [].forEach.call(tabell.querySelectorAll("thead th"), function (h, i) {
+      var maal = h.getAttribute("data-maal");
+      if (!maal) return;
+      var m = h.querySelector(".maal"), l = h.querySelector(".lemma");
+      ut.push({
+        maal: maal,
+        vis: (m ? m.textContent : maal).replace(/\s*✳$/, "").trim(),
+        lemma: l ? l.textContent.trim() : "",
+        i: i
+      });
+    });
+    return ut;
+  }
+
+  // celleI gjev cella som stend i spalta i, med colspan rekna med.
+  function celleI(rad, i) {
+    return tavlerad(rad)[i] || null;
+  }
+
+  // harNoko segjer um maalet hev noko aa syna i det heile. Ei fana til
+  // eit tomt maal er ei fana som fører til ei tom sida.
+  function harNoko(tabellar, i) {
+    for (var t = 0; t < tabellar.length; t++) {
+      if (!tabellar[t]) continue;
+      var rader = tabellar[t].querySelectorAll("tbody tr");
+      for (var r = 0; r < rader.length; r++) {
+        var c = celleI(rader[r], i);
+        if (c && c.textContent.trim()) return true;
+      }
+    }
+    return false;
+  }
+
+  // byggDokk set fanone, lista og tavla etter kva maal som er valt.
+  function byggDokk(btab, jtab) {
+    var jbolk = document.querySelector(".dokk .jamningdokk");
+    var dokkrom = document.querySelector(".dokk .dokkrom");
+    var brom = document.querySelector(".dokk .boyging .dokkinnhald");
+    var btit = document.querySelector(".dokk .boyging .dokktittel");
+    if (!jbolk || !dokkrom || !brom) return;
+
+    var jrom = jbolk.querySelector(".dokkinnhald");
+    var spaltor = dokkspaltor(btab).filter(function (sp) {
+      return !maalAv[sp.maal] && harNoko([btab, jtab], sp.i);
+    });
+
+    var jfane = document.querySelector('.dokkbolkfaner .fane[data-bolk="jamning"]');
+    if (!spaltor.length) {
+      jbolk.hidden = true;
+      if (jfane) jfane.hidden = true;
+      if (dokkrom.getAttribute("data-bolk") === "jamning") {
+        dokkrom.setAttribute("data-bolk", "boyging");
+      }
+      dokkrom.classList.remove("medjamning");
+      brom.innerHTML = '<p class="dokktom">ingi bøygning aa syna for dette ordet.</p>';
+      if (btit) btit.textContent = "Bøygning.";
+      return;
+    }
+
+    jbolk.hidden = false;
+    if (jfane) jfane.hidden = false;
+    dokkrom.classList.add("medjamning");
+
+    // Valet held seg naar det gjeng an: byter ein ord, er det som oftast
+    // same maalet ein les i.
+    var vald = null;
+    for (var k = 0; k < spaltor.length; k++) {
+      if (spaltor[k].maal === valdDokkmaal) vald = spaltor[k];
+    }
+    if (!vald) vald = spaltor[0];
+    valdDokkmaal = vald.maal;
+
+    // jamningarIMaalet gjev ordi kjeldone fører i det maalet, med
+    // uppslagsordet fyrst.
+    function ordIMaalet(sp) {
+      var ut = [];
+      if (sp.lemma) ut.push({ ord: sp.lemma, sjolve: true });
+      if (jtab) {
+        [].forEach.call(jtab.querySelectorAll("tbody tr"), function (r) {
+          var c = celleI(r, sp.i);
+          if (!c) return;
+          [].forEach.call(c.querySelectorAll(".form"), function (f) {
+            var o = f.textContent.trim();
+            if (!o) return;
+            for (var q = 0; q < ut.length; q++) if (ut[q].ord === o) return;
+            ut.push({ ord: o, sjolve: false });
+          });
+        });
+      }
+      return ut;
+    }
+
+    // Normerne yver eit maal deler lina.
+    //
+    // Landsmål og nynorsk er tvo normer yver *nynorsk*; bokmål og
+    // riksmål er tvo normer yver *bokmål*. Ordtilfanget er det same
+    // inne i kvar av dei tvo — skilnaden ligg i bøygningi. Fire linor
+    // der det er tvo maal er fire upplysningar der det er tvo, og
+    // lesaren lyt jamføra deim for aa finna ut at det ikkje er noko aa
+    // jamføra.
+    //
+    // Difor tvo pillor: «lm │ nn» og «bm │ rm». Merket vel kva norm
+    // bøygningi skal fylgja; ordi er dei same anten veg.
+    //
+    // Berre desse fire. Svensk «bok» er *ogso* «bok», men svensk er eit
+    // anna maal — der er likskapen sjølve upplysningi, og ho vert burte
+    // um me slaar deim i hop.
+    var normbolk = {
+      "Aasen": "nynorsk", "nynorsk": "nynorsk",
+      "bokmål": "bokmål", "NAOB": "bokmål"
+    };
+    var bolkar = [];
+    spaltor.forEach(function (sp) {
+      var ord = ordIMaalet(sp);
+      var fam = normbolk[sp.maal] || "";
+      var fyrre = bolkar[bolkar.length - 1];
+      if (fam && fyrre && fyrre.fam === fam) {
+        fyrre.spaltor.push(sp);
+        // Ordi vert lagde i hop: Aasen fører færre jamningar enn
+        // Nynorskordboka, og det er boki som er stutt, ikkje maalet.
+        ord.forEach(function (o) {
+          for (var q = 0; q < fyrre.ord.length; q++) {
+            if (fyrre.ord[q].ord === o.ord) return;
+          }
+          fyrre.ord.push(o);
+        });
+        return;
+      }
+      bolkar.push({ fam: fam, ord: ord, spaltor: [sp] });
+    });
+
+    jrom.innerHTML = '<div class="jamningsveljar" role="tablist">' +
+      bolkar.map(function (bo) {
+        var valdHer = bo.spaltor.some(function (sp) { return sp.maal === vald.maal; });
+        var merke = bo.spaltor.map(function (sp) {
+          var stutt = maalstutt[sp.vis] || maalstutt[sp.maal] || sp.vis;
+          return '<span class="jmaal" role="tab" data-dokkmaal="' + sp.maal +
+            '" title="' + sp.vis + '" aria-selected="' +
+            (sp.maal === vald.maal) + '">' + stutt + "</span>";
+        }).join("");
+        var ord = bo.ord.map(function (o) {
+          return o.sjolve
+            ? '<span class="sjolve">' + o.ord + "</span>"
+            : '<button class="slaa" type="button" data-slaa="' + o.ord + '">' + o.ord + "</button>";
+        });
+        return '<div class="jrad" tabindex="0" data-dokkmaal="' + bo.spaltor[0].maal +
+          '" aria-selected="' + valdHer + '">' +
+          '<span class="jmerkerom' + (bo.spaltor.length > 1 ? " pilla" : "") + '">' +
+          merke + "</span>" +
+          '<span class="jord">' +
+          (ord.length ? ord.join('<span class="skil"> · </span>') : '<span class="tomt">—</span>') +
+          "</span></div>";
+      }).join("") + "</div>";
+
+    // Tavla: berre dei radene maalet hev noko i. Det er den eine
+    // vinsten med eitt maal um gongen som verkeleg er ein vinst —
+    // islandsk hev kasus, norsk hev det ikkje, og ingen av dei tvo skal
+    // bera den andre sine tome rader.
+    if (btit) btit.textContent = "Bøygning — " + vald.vis + ".";
+    var rader = [], breidd = 0;
+    [].forEach.call(btab.querySelectorAll("tbody tr"), function (r) {
+      var c = celleI(r, vald.i);
+      if (!c || !c.textContent.trim()) return;
+      var namn = r.querySelector("th");
+      var former = [].map.call(c.querySelectorAll(".form"), function (f) {
+        return f.textContent.trim();
+      }).filter(Boolean);
+      // Ei celle utan .form er ei cella med rein tekst i — kjønet, til
+      // dømes. Ho er éi form.
+      if (!former.length) former = [c.textContent.trim()];
+      if (former.length > breidd) breidd = former.length;
+      rader.push({ namn: namn ? namn.textContent.trim() : "", former: former });
+    });
+    // Kvar valfri form fær si eigi spalta, og radene som hev færre fylla
+    // ut med tome celler. Det er dette som gjer at fyrsteformene stend
+    // under kvarandre nedetter.
+    brom.innerHTML = rader.length
+      ? '<table class="eittmaal">' + rader.map(function (r) {
+          var td = "";
+          for (var i = 0; i < breidd; i++) {
+            td += "<td>" + (r.former[i] || "") + "</td>";
+          }
+          return "<tr><th>" + r.namn + "</th>" + td + "</tr>";
+        }).join("") + "</table>"
+      : '<p class="dokktom">ingi bøygning aa syna i dette maalet.</p>';
+  }
+
+  document.addEventListener("click", function (e) {
+    var bf = e.target.closest(".dokkbolkfaner .fane[data-bolk]");
+    if (bf) {
+      var rom = document.querySelector(".dokk .dokkrom");
+      if (rom) rom.setAttribute("data-bolk", bf.getAttribute("data-bolk"));
+      [].forEach.call(document.querySelectorAll(".dokkbolkfaner .fane"), function (f) {
+        f.setAttribute("aria-selected", f === bf);
+      });
+      return;
+    }
+    // Ordet fyrst: eit ord i lista er eit ord, og klikkar ein paa det,
+    // slær me det upp. Radi rundt vel berre maalet, og det er ikkje det
+    // ein bad um naar ein trefte ordet.
+    var b = e.target.closest(".jord .slaa");
+    if (b) {
+      var felt = document.querySelector('input[type=search]');
+      if (!felt) return;
+      felt.value = b.getAttribute("data-slaa");
+      felt.focus();
+      felt.dispatchEvent(new Event("input", { bubbles: true }));
+      return;
+    }
+    var f = e.target.closest("[data-dokkmaal]");
+    if (!f) return;
+    valdDokkmaal = f.getAttribute("data-dokkmaal");
+    byggDokk(dokkBtab, dokkJtab);
+  });
+
+  // Radi er ein veljar, og ein veljar skal kunna naaast med tastaturet.
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    var r = e.target.closest && e.target.closest(".jrad[data-dokkmaal]");
+    if (!r) return;
+    e.preventDefault();
+    valdDokkmaal = r.getAttribute("data-dokkmaal");
+    byggDokk(dokkBtab, dokkJtab);
+  });
+
   function fyllDokk(kort) {
     var dokk = document.querySelector(".dokk");
     if (!dokk) return;
-    // Rommi vert henta paa klassa og ikkje paa plassen sin i rekkja: ein
-    // ny bolk i dokka skuva alt eit hakk, og bøygningstavla hamna i
-    // stillingsbolken.
-    var rom = dokk.querySelector(".boyging .dokkinnhald");
-    if (!rom) return;
-
 
     // Bøygningi høyrer til *ordet*, ikkje til tydingi: ho kjem or
     // knippet kortet stend i. Røterne stend i kjeda yver — same tavla,
     // ulike hundreaar.
     var knippe = kort.closest(".knippe");
-    var tavla = knippe ? knippe.querySelector(".boygning .ramma") : null;
     var roter = roterIKjeda();
-    var tittel = dokk.querySelector(".boyging .dokktittel");
-
-    // Fanone stod her fyrr. Dei sagde det same som kjeda i upphavsrommet
-    // seier betre: kva steg i soga tavla høyrer til. Tvo veljarar for
-    // det same er ein veljar for mykje.
-    tittel.innerHTML = '<span>Bøygning.</span>';
-
-    rom.innerHTML = "";
     var valt = valdFane !== "" && roter[+valdFane];
-    if (valt) {
-      rom.appendChild(valt.tavla.cloneNode(true));
-    } else if (tavla) {
-      rom.appendChild(tavla.cloneNode(true));
-      syncSpaltor();
-    } else {
-      rom.innerHTML = '<p class="dokktom">ingi bøygning aa syna for dette ordet.</p>';
-    }
+
+    var ramma = valt ? valt.tavla
+      : (knippe ? knippe.querySelector(".boygning .ramma") : null);
+    dokkBtab = ramma ? ramma.querySelector("table") : null;
+    // Røterne hava ingi jamning: ei rot er ordet i eit anna hundreaar,
+    // ikkje eit anna ord med same tydingi.
+    var jramma = valt ? null : (knippe ? knippe.querySelector(".jamning .ramma") : null);
+    dokkJtab = jramma ? jramma.querySelector("table") : null;
+
+    byggDokk(dokkBtab, dokkJtab);
     dokk.hidden = false;
-    fylgTavlor();
-    bandaTavlor(true);
   }
 
 
@@ -2915,20 +3657,34 @@
     // er her me veit at det ikkje er noko kort att.
     var isl = document.querySelector(".upislex");
     if (isl) isl.innerHTML = "";
-    vilGjerningord = false;
-    var m1 = document.querySelector(".merket");
-    if (m1) m1.classList.remove("aa");
-    // Og fargen: er det ikkje noko ord, veit me ikkje kjønet, og daa
-    // skal korkje ordet eller ljosbandet paastaa at me gjer det.
-    document.documentElement.style.removeProperty("--ordfarge");
-    document.documentElement.style.setProperty("--glodstyrke", "0");
+    // Merket brukaren tasta stend jamvel naar feltet er tomt — det er
+    // nettupp daa det stend, mellom mellomromet og fyrste bokstaven i
+    // gjerningordet. Ei sletting tek det ned (sjaa slepMerket).
+    if (!merketTasta) {
+      vilGjerningord = false;
+      var m1 = document.querySelector(".merket");
+      if (m1) m1.classList.remove("aa", "tasta");
+      settFramlegg(false);
+      // Og fargen: er det ikkje noko ord, veit me ikkje kjønet, og daa
+      // skal korkje ordet eller ljosbandet paastaa at me gjer det.
+      document.documentElement.style.removeProperty("--ordfarge");
+      document.documentElement.style.setProperty("--glodstyrke", "0");
+    }
     settKjenneformer(null);
     maalUppslag();
   }
 
   document.addEventListener("click", function (e) {
     var sida = e.target.closest(".fane[data-sida]");
-    if (sida) { visSida(+sida.getAttribute("data-sida")); return; }
+    if (sida) {
+      // Eit klikk paa ei fana er eit val brukaren tek med handi. Det
+      // slær merket han tasta: sa han «å bille» og vel so namnordet,
+      // er det namnordet han vil sjaa — med kjønsteiknet og fargen som
+      // høyrer det til, ikkje det grøne som stod fyre valet.
+      slepMerket();
+      visSida(+sida.getAttribute("data-sida"), true);
+      return;
+    }
 
     // Steget vert valt i kjeda. Eit steg utan data-fane hev me ingi
     // kjelda til, og daa hender det ingen ting.
@@ -2995,8 +3751,7 @@
   //
   // Sitati laag fyrr i ei lang lista nedst paa sida, der ingen las
   // deim. Aartalet er poenget: det segjer naar nokon skreiv slik. Her
-  // stend eitt um gongen, og kor langt ein hev rullat i nettet avgjer
-  // kvar i tidi ein stend.
+  // stend eitt um gongen, og aartali ligg i ei renna under det.
   // valdFane er kva bøygning dokka syner: "" er maali i dag, elles
   // nummeret paa den roti me hev valt.
   var valdFane = "";
@@ -3025,22 +3780,35 @@
     });
   }
 
+  // Alle sitati i kortet stend paa same linja.
+  //
+  // Eit sitat utan aartal er framleis eit sitat — det er berre ikkje
+  // eit punkt i tidi. Fyrr laag dei i ei onnor lista med si eigi
+  // yverskrift og sine eigne blaknappar, og daa var det tvo maatar aa
+  // bla paa alt etter kva boki tilfeldigvis visste. No er det éin:
+  // dei daterte fyrst i aartalsrekkja, og so dei udaterte, med ein
+  // ring men utan tal under. Ringen segjer at her er eit sitat;
+  // talet, naar det finst, segjer naar.
   function samlaTidslinja(kort) {
-    tidslinja = [];
+    var daterte = [], utan = [];
     var heilt = kort ? kort.querySelector(".heilt") : null;
     if (heilt) {
       [].forEach.call(heilt.querySelectorAll(".bsitat"), function (p) {
         var aar = p.getAttribute("data-aar") || "";
         var tal = parseInt(aar, 10);
-        if (isNaN(tal)) return;
-        tidslinja.push({
-          aar: aar, tal: tal,
+        var s = {
+          aar: isNaN(tal) ? "" : aar, tal: tal,
           tekst: p.textContent.trim(),
           kjelde: p.getAttribute("data-kjelde") || ""
-        });
+        };
+        (isNaN(tal) ? utan : daterte).push(s);
       });
     }
-    tidslinja.sort(function (a, b) { return a.tal - b.tal; });
+    daterte.sort(function (a, b) { return a.tal - b.tal; });
+    tidslinja = daterte.concat(utan);
+    // Hev kortet ingen sitat i det heile, stend dei sidevide att som
+    // fyrr — betre eitt sitat um ordet enn ingen.
+    if (!tidslinja.length) tidslinja = udaterte.slice();
     visTid(0);
   }
 
@@ -3055,75 +3823,93 @@
   // kunna det — og eit sitat ein likad skal ein finna att.
   var tidsnr = 0;
 
-  function blaknappar(i, n) {
-    if (n < 2) return "";
-    return '<span class="tidsbla">' +
-      '<button class="tidssteg" type="button" data-steg="-1"' +
-        (i <= 0 ? " disabled" : "") + ' title="fyrre sitatet">‹</button>' +
-      '<span class="tidstal">' + (i + 1) + "/" + n + "</span>" +
-      '<button class="tidssteg" type="button" data-steg="1"' +
-        (i >= n - 1 ? " disabled" : "") + ' title="neste sitatet">›</button>' +
-      "</span>";
-  }
-
   function visTid(i) {
     tidsnr = i;
     var fig = document.querySelector(".framheva");
     if (!fig) return;
     if (!tidslinja.length) {
-      // Utan aartal er det ingi linja aa gaa langs, men sitatet stend.
-      if (!udaterte.length) {
-        fig.innerHTML = '<p class="tidstom">ingi sitat til denne tydingi.</p>';
-        return;
-      }
-      var j = Math.max(0, Math.min(udaterte.length - 1, i));
-      var u = udaterte[j];
-      fig.innerHTML = '<div class="tidstopp"><span class="tidsutan">Utan aartal.</span>' +
-        blaknappar(j, udaterte.length) + "</div>" +
-        "<blockquote></blockquote><figcaption></figcaption>";
-      fig.querySelector("blockquote").textContent = reinsHermeteikn(u.tekst);
-      fig.querySelector("figcaption").textContent = u.kjelde;
+      fig.innerHTML = '<p class="tidstom">ingi sitat til denne tydingi.</p>';
       return;
     }
-    var t = tidslinja[Math.max(0, Math.min(tidslinja.length - 1, i))];
-    var fyrst = tidslinja[0].aar, sist = tidslinja[tidslinja.length - 1].aar;
-    var del = tidslinja.length > 1 ? (i / (tidslinja.length - 1)) * 100 : 50;
+    var n = Math.max(0, Math.min(tidslinja.length - 1, i));
+    var t = tidslinja[n];
+    // Sitatet fyrst, tidi under. Det er sitatet ein les; linja er
+    // berre kvar i tidi ein stend medan ein les det.
     fig.innerHTML =
-      '<div class="tidsband">' +
-        '<div class="tidstopp">' +
-          '<span class="tidsaar">' + t.aar + "</span>" + blaknappar(i, tidslinja.length) +
-        "</div>" +
-        '<div class="tidsrail"><span class="tidsprikk" style="left:' + del + '%"></span></div>' +
-        '<div class="tidsende"><span>' + fyrst + "</span><span>" + sist + "</span></div>" +
-      "</div>" +
-      "<blockquote></blockquote><figcaption></figcaption>";
-    fig.querySelector("blockquote").textContent = reinsHermeteikn(t.tekst);
-    fig.querySelector("figcaption").textContent = t.kjelde.trim();
+      "<blockquote><span class=\"sitattekst\"></span></blockquote>" +
+      "<figcaption></figcaption>" +
+      '<div class="tidsrenna"><ol class="tidslina">' +
+      tidslinja.map(function (p, k) {
+        return '<li><button class="tidspunkt' + (p.aar ? "" : " utan") +
+          '" type="button" data-nr="' + k +
+          '" aria-current="' + (k === n) + '" title="' +
+          ((p.aar ? p.aar + " · " : "") + (p.kjelde || "")).replace(/"/g, "&quot;") + '">' +
+          '<span class="prikk"></span><span class="aartal">' + p.aar + "</span>" +
+          "</button></li>";
+      }).join("") + "</ol></div>";
+    fig.querySelector(".sitattekst").textContent = reinsHermeteikn(t.tekst);
+    fig.querySelector("figcaption").textContent = (t.kjelde || "").trim();
+
+    // Renna vert flutt med handi og ikkje med scrollIntoView.
+    // scrollIntoView spyr nettlesaren um aa gjera elementet synleg, og
+    // han svarar med aa flytja *alt* som kann flytjast — sida med — so
+    // heile toppen nikka eit par piksel kvar gong ein bladde. Set me
+    // scrollLeft sjølve, rører ingen ting anna seg.
+    var valt = fig.querySelector('.tidspunkt[aria-current="true"]');
+    var renna = fig.querySelector(".tidsrenna");
+    if (valt && renna) {
+      renna.scrollLeft = valt.offsetLeft - (renna.clientWidth - valt.offsetWidth) / 2;
+    }
   }
 
-  // Kor langt ned i nettet ein hev rullat, so langt fram i tidi.
-  // Bremsa er ei tidsmaaling og ikkje requestAnimationFrame: rAF stend
-  // stille naar fana ikkje er synleg, og daa vert aaret staaande att
-  // paa det fyrste naar ein kjem attende.
-  var tidssist = 0;
-  function fylgTidi() {
-    if (!tidslinja.length) return;
+  // Hjulet yver sitatet bles gjenom sitati.
+  //
+  // Rullingi paa sida styrer ikkje tidi meir, men rørsla var god der ho
+  // høyrde heime: yver sitatfeltet. Der *er* det tidi ein blar i, og
+  // ingen annan stad paa sida hender det noko naar ein rullar der.
+  //
+  // Summeringi er for peikeplatone: dei senda tjuge smaa steg der eit
+  // hjul sender eitt stort, og utan henne fauk ein tvert gjenom heile
+  // linja paa ei rørsla. Fyrti er eitt sitat. Stoggar ein i tri
+  // tidelar, byrjar summen paa nytt — daa er det ei ny rørsla.
+  var hjulsum = 0, hjulsist = 0;
+  document.addEventListener("wheel", function (e) {
+    // Heile sitatfeltet, ikkje berre remsa: er auga paa sitatet, er
+    // handi der og, og ein skal ikkje treffa ei tri millimeter høg
+    // lina for aa koma til det næste.
+    if (!e.target.closest || !e.target.closest(".framheva")) return;
+    var n = tidslinja.length;
+    if (n < 2) return;
+    e.preventDefault();
     var no = Date.now();
-    if (no - tidssist < 60) return;
-    tidssist = no;
-    var h = document.documentElement.scrollHeight - window.innerHeight;
-    if (h <= 0) return;
-    var del = Math.min(1, Math.max(0, window.scrollY / h));
-    var n = tidslinja.length ? tidslinja.length : udaterte.length;
-    visTid(Math.round(del * Math.max(0, n - 1)));
-  }
-  window.addEventListener("scroll", fylgTidi, { passive: true });
+    if (no - hjulsist > 300) hjulsum = 0;
+    hjulsist = no;
+    hjulsum += Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+    var steg = 0;
+    while (hjulsum >= 40) { steg++; hjulsum -= 40; }
+    while (hjulsum <= -40) { steg--; hjulsum += 40; }
+    if (!steg) return;
+    var nytt = Math.max(0, Math.min(n - 1, tidsnr + steg));
+    if (nytt !== tidsnr) visTid(nytt);
+  }, { passive: false });
+
+  // Rullingi paa sida styrer ikkje tidi.
+  //
+  // Fyrr fylgde aaret kor langt ned i nettet ein hadde rullat: rulla
+  // ein, gjekk ein frametter i tidi. Det var vakkert og det var gale.
+  // Ein rullar for aa lesa tydingane, ikkje for aa bla i sitat, og
+  // sitatet skifte medan ein las det. Ei rørsla ein ikkje bad um er ei
+  // rørsla som tek merksemdi fraa den ein bad um.
+  //
+  // No skifter sitatet berre naar ein sjølv gjeng til eit anna aartal i
+  // renna — eller naar ein vel eit anna kort, og linja difor er ei onnor
+  // linja.
 
   document.addEventListener("click", function (e) {
-    var b = e.target.closest(".tidssteg");
-    if (!b) return;
-    var n = tidslinja.length ? tidslinja.length : udaterte.length;
-    visTid(Math.max(0, Math.min(n - 1, tidsnr + (+b.getAttribute("data-steg")))));
+    // Eit aartal i renna er ein stad i tidi: klikk det, og sitatet
+    // derifraa stend.
+    var p = e.target.closest(".tidspunkt[data-nr]");
+    if (p) visTid(+p.getAttribute("data-nr"));
   });
 
   // Bokheiti i nettet er festa under hovudet  // Bokheiti i nettet er festa under hovudet, og hovudet er ikkje
@@ -3150,8 +3936,16 @@
   (function () {
     var felt = document.querySelector('input[type=search]');
     if (felt) {
-      felt.addEventListener("input", function () {
+      felt.addEventListener("input", function (e) {
         maalFeltet();
+        // Slettar brukaren noko, slepper merket. Alle slag sletting
+        // gjeld — bakstig, delete, klypp, heile feltet valt og burte —
+        // og inputType er det einaste som segjer kva som hende.
+        if (e && e.inputType && e.inputType.indexOf("delete") === 0) slepMerket();
+        // Merket kjem attende naar sløyfa stoggar, ikkje medan ein
+        // skriv. Skreiv me det med ein gong, blinka det i «åker» —
+        // fyrst «å», so burte att paa næste tasten.
+        spyrEtterRetur(false);
         // Skriv ein, er ein ute etter eit nytt ord, og teiknet vrid seg
         // attende til glaset. Set skriptet verdet sjølv — naar ein
         // byter ISLEX-fane — kjem hendingi ikkje, og teiknet vert
@@ -3164,11 +3958,16 @@
         // at me gjer det. Han tonar attende til blekk; kjem svaret,
         // tonar han fram att. Det er CSS som tonar — her tek me berre
         // paastanden burt.
-        var rot = document.documentElement;
-        rot.style.removeProperty("--ordfarge");
-        rot.style.setProperty("--glodstyrke", "0");
-        fargeSett = false;
-        if (ventandeFarge) { clearTimeout(ventandeFarge); ventandeFarge = null; }
+        // — utan naar brukaren sjølv hev sagt kva ordet er. Merket
+        // stend fyre feltet og gjeld heile ordet han skriv no; fargen
+        // er valet hans, ikkje ei gissing me lyt taka attende.
+        if (!vilGjerningord) {
+          var rot = document.documentElement;
+          rot.style.removeProperty("--ordfarge");
+          rot.style.setProperty("--glodstyrke", "0");
+          fargeSett = false;
+          if (ventandeFarge) { clearTimeout(ventandeFarge); ventandeFarge = null; }
+        }
         // Kjenneformerne er bøygningi til det *fyrre* ordet. Skifter
         // ordet, er dei ikkje sanne lenger, og dei skal ikkje henga att
         // attmed eit ord dei ikkje høyrer til. Same grunnen som fargen.
@@ -3177,6 +3976,14 @@
         // seg i teiknet. Fyre uppslaget, av di det ikkje er svaret det
         // stadfester men spursmaalet.
         flygMerket();
+      });
+      // Eit tomt felt gjev ingi input-hending — det er ikkje noko der
+      // aa endra — men brukaren *slettar* like fullt: det einaste som
+      // stend att aa sletta er merket. Difor keydown i tillegg.
+      felt.addEventListener("keydown", function (e) {
+        if (e.key !== "Backspace" && e.key !== "Delete") return;
+        if (felt.value !== "") return;
+        slepMerket();
       });
       window.addEventListener("resize", maalFeltet);
     }
@@ -3248,8 +4055,20 @@
              '<div class="ventemerkerom">' + merket + '</div>';
     }
 
-    function slaaUpp() {
+    function slaaUpp(kravt) {
       var ord = felt.value.trim();
+      // Merket aaleine vert ikkje slege upp av seg sjølv. Retur —
+      // eller ei lenkja, eller ei stilling som vert skift — segjer at
+      // det er ordet sjølv brukaren vil hava.
+      if (!kravt && ord && (berreMerket.test(ord) || [...ord].length < KORT_NOK)) {
+        if (straum) { straum.close(); straum = null; }
+        spyrEtterRetur(true, berreMerket.test(ord)
+          ? "trykk retur for aa slaa upp ordet sjølv"
+          : "trykk retur for aa slaa upp «" + ord + "»");
+        return;
+      }
+      spyrEtterRetur(false);
+      slegeOrd = ord;
       // «å skriva» — infinitivsmerket er ikkje ein del av ordet, det er
       // ein peikepinn: eg er ute etter gjerningordet. Aasen skriv «at»,
       // nynorsk «å», og me skriv «aa» naar tastaturet er tregt. Alle
@@ -3301,15 +4120,19 @@
     // Ei krysstilvising i teksti peikar paa /?ord=X. Sida les det og
     // slær ordet upp med ein gong, so ein kann fylgja lenkjone.
     var fraaAdressa = new URLSearchParams(location.search).get('ord');
-    if (fraaAdressa) { felt.value = fraaAdressa; slaaUpp(); }
+    if (fraaAdressa) { felt.value = fraaAdressa; slaaUpp(true); }
 
     felt.addEventListener('input', function () {
       clearTimeout(klokka);
-      klokka = setTimeout(slaaUpp, 450);
+      klokka = setTimeout(function () { slaaUpp(false); }, 450);
     });
-    felt.form.addEventListener('submit', function (e) { e.preventDefault(); clearTimeout(klokka); slaaUpp(); });
-    if (brytar) brytar.addEventListener('change', slaaUpp);
-    if (anker) anker.addEventListener('change', slaaUpp);
+    felt.form.addEventListener('submit', function (e) {
+      e.preventDefault(); clearTimeout(klokka); slaaUpp(true);
+    });
+    // Skifter ein kjeldor eller jamføringsmaal, hev ein alt eit ord paa
+    // sida; daa er uppslaget kravt jamvel um ordet er merket.
+    if (brytar) brytar.addEventListener('change', function () { slaaUpp(true); });
+    if (anker) anker.addEventListener('change', function () { slaaUpp(true); });
   })();
 </script>
 </body>

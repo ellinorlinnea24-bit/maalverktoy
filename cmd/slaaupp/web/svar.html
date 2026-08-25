@@ -16,14 +16,18 @@
     <!-- Sitatet og upphavet. Upphavet stod fyrr langt nede paa sida,
          under alle tydingane, og var i praksis burte. Her stend det
          attmed ordet, der ein spyr um det. -->
-    {{with .Framheva}}
+    <!-- Figuren stend her jamvel naar tenaren ikkje hev noko sitat aa
+         setja i henne. Skriptet fyller henne or det kortet ein hev
+         valt, og fann det ikkje eska, kom tidslinja aldri fram — endaa
+         kortet hadde daterte sitat. -->
     <figure class="framheva">
+      {{with .Framheva}}
       <blockquote>{{.Tekst}}</blockquote>
       {{if or .Forfattar .Verk .Aar}}
       <figcaption>{{.Forfattar}}{{if and .Forfattar .Verk}}, {{end}}<cite>{{.Verk}}</cite>{{if .Aar}} · {{.Aar}}{{end}}</figcaption>
       {{end}}
+      {{end}}
     </figure>
-    {{end}}
   </aside>
 </div>
 
@@ -33,13 +37,31 @@
      leitast upp att kvar gong. -->
 <aside class="dokk" hidden>
   <button class="dokkfald" type="button" aria-expanded="true" title="fald dokka att">▾</button>
-  <div class="dokkrom">
+  <!-- Paa smale glas er det ikkje rom til tri bolkar attmed kvarandre.
+       Daa vert dei tri sidor med kvar si fana i staden for tri spaltor
+       som klemmer kvarandre. Fanone stend her heile tidi og vert
+       gøymde av stilarket paa breide glas. -->
+  <div class="dokkbolkfaner" role="tablist">
+    <button class="fane" type="button" role="tab" data-bolk="upphav" aria-selected="false">upphav</button>
+    <button class="fane" type="button" role="tab" data-bolk="jamning" aria-selected="false">jamning</button>
+    <button class="fane" type="button" role="tab" data-bolk="boyging" aria-selected="true">bøygning</button>
+  </div>
+  <div class="dokkrom" data-bolk="boyging">
     <!-- Upphavet stend attmed bøygningi av di det er upphavet som
          avgjer henne: kva rot ordet hev, og kva kjøn det fekk med seg,
          er grunnen til at det bøyer seg som det gjer. -->
     <section class="dokkbolk upphavdokk">
       <h3 class="dokktittel">Upphav.</h3>
       <div class="dokkinnhald"><div class="upphavsrom"></div></div>
+    </section>
+    <!-- Jamningarne stend millom upphavet og bøygningi, og dei er
+         veljaren: fanone yver deim segja kva maal ein ser paa, og
+         bøygningi til høgre fylgjer valet. Ei tavla med aatte maal ved
+         sida av kvarandre er ei samanlikning; her er det eitt maal um
+         gongen, og daa er det ordet ein les. -->
+    <section class="dokkbolk jamningdokk" hidden>
+      <h3 class="dokktittel">Jamning.</h3>
+      <div class="dokkinnhald"></div>
     </section>
     <section class="dokkbolk boyging">
       <h3 class="dokktittel">Bøygning.</h3>
@@ -223,6 +245,7 @@
   {{end}}
 
     {{with .}}
+    {{$m := .}}
     {{if .Boygningsradar}}
     <div class="boygning">
       <p class="lagtittel">bøygning<span class="lagmerknad">tydingane yver treng ikkje fylgja same mynsteret</span></p>
@@ -249,7 +272,34 @@
             </tr>
             {{end}}
           </tbody>
-          {{with .Synonymradar}}
+        </table>
+      </div>
+    </div>
+    {{end}}
+
+    <!-- Jamningarne stod fyrr som ein bolk radar nedst i bøygningstavla,
+         under ein strek. Dei er ikkje bøygning: bøygningi er *dette
+         ordet* i alle formene sine, jamningarne er *andre ord* som tyder
+         det same. Tvo ulike spursmaal i same tavla las seg som eitt, og
+         ein laut lesa radnamnet for aa vita kva ein saag paa.
+
+         Spaltone er dei same — eit maal stend same staden i baae — so
+         tavlone kann standa attmed kvarandre og lesast paa tvers. -->
+    {{with .Synonymradar}}
+    <div class="jamning">
+      <p class="lagtittel">jamningar<span class="lagmerknad">andre ord med same tydingi</span></p>
+      <div class="ramma">
+        <table class="tabell">
+          <thead>
+            <tr>
+              <th class="hjørne"></th>
+              {{range $m.Kolonnor}}
+              <th scope="col" data-maal="{{.Maal}}"{{if .Framand}} class="framand"{{end}}>
+                <span class="maal">{{if .Vis}}{{.Vis}}{{else}}{{.Maal}}{{end}}</span>
+              </th>
+              {{end}}
+            </tr>
+          </thead>
           <tbody class="synonym">
             {{range .}}
             <tr class="bolk-synonym">
@@ -262,7 +312,6 @@
             </tr>
             {{end}}
           </tbody>
-          {{end}}
         </table>
       </div>
     </div>
