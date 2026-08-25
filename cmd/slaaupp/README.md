@@ -364,8 +364,14 @@ $ slaaupp -sitat hav
 ## Vevvising
 
 ```sh
-slaaupp -tenar :8080
+slaaupp -t
 ```
+
+Det lyder paa `:8073` — aarstalet paa Norsk Ordbog, som bok-tenaren i
+`cmd/tenar` hev `:8064` etter Norsk Grammatik. So kann baae staa uppe
+samstundes. Vil du ha ein annan port, skriv han fast med `-t=:9000`,
+eller set `SLAAUPP_TENAR` ein gong for alle i skalprofilen din.
+`-tenar :8080` gjeld framleis og raar yver `-t`.
 
 Same soknaden, same matrisa, teikna som HTML. Ei einaste sida med eit
 søkjefelt; htmx hentar svaret medan du skriv.
@@ -402,7 +408,9 @@ Malarne er `web/sida.html` og `web/svar.html`, bakte inn i programfila med
 -sitat                  berre sitati, etter maal og aarstal
 -upphav                 berre etymologien, med det norrøne ordet øvst
 -json                   maskinlesande utskrift
--tenar :8080            køyr som vevtenar
+-t                      køyr som vevtenar paa :8073
+-t=:9000                ... paa ein annan port
+-tenar :8080            det same, lang form
 -tid 20s                tidsgrense for nettkjeldorne
 ```
 

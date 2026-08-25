@@ -10,6 +10,7 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"os"
 	"regexp"
 	"sort"
 	"strings"
@@ -19,6 +20,41 @@ import (
 
 //go:embed web
 var webFiler embed.FS
+
+// standardTenar er porten tenaren tek naar ein ikkje segjer noko anna.
+// Bok-tenaren i cmd/tenar hev :8064 etter aarstalet paa Norsk Grammatik;
+// ordboki tek :8073 etter Norsk Ordbog 1873. So kann dei tvo staa uppe
+// samstundes utan aa slaast um porten.
+const standardTenar = ":8073"
+
+// tenarAdresse er ei flagg-verdi som toler aa staa aaleine. Go-flagg med
+// strengverdi et alltid ordet etter seg, so «-t bok» vilde sett adressa
+// til «bok». IsBoolFlag segjer frae um at flagget kann koma utan verdi;
+// daa fær Set strengen «true», og me byter honom ut med standardporten.
+// Vil ein ha ein annan port, skriv ein han fast: «-t=:9000».
+type tenarAdresse string
+
+func (a *tenarAdresse) String() string { return string(*a) }
+
+func (a *tenarAdresse) IsBoolFlag() bool { return true }
+
+// standardAdresse let deg setja porten ein gong for alle i skalprofilen
+// din, som dei andre SLAAUPP_-variablane.
+func standardAdresse() string {
+	if a := os.Getenv("SLAAUPP_TENAR"); a != "" {
+		return a
+	}
+	return standardTenar
+}
+
+func (a *tenarAdresse) Set(v string) error {
+	if v == "true" || v == "" {
+		*a = tenarAdresse(standardAdresse())
+		return nil
+	}
+	*a = tenarAdresse(v)
+	return nil
+}
 
 // Tenaren er den same soknaden som i terminalen — same kjeldor, same
 // tabell — berre teikna som HTML.

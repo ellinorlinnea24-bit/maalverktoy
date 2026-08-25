@@ -121,6 +121,8 @@ func main() {
 	berreUpphav := flag.Bool("upphav", false, "skriv berre etymologien, med det norrøne ordet øvst")
 	berreSitat := flag.Bool("sitat", false, "skriv berre sitati, ordna etter maal og aarstal")
 	tenar := flag.String("tenar", "", "køyr som vevtenar paa denne adressa, t.d. :8080")
+	var kortTenar tenarAdresse
+	flag.Var(&kortTenar, "t", "køyr som vevtenar paa "+standardTenar+"; «-t=:9000» vel ein annan port")
 	ddoMot := flag.String("ddo-mottak", "", "tak imot DDO-sidor fraa nettlesaren paa denne adressa, t.d. :8123")
 	jamfor := flag.String("jamfor", "Aasen", "kva maal samanlikningi er ankra i — spaltor med anna upphav vert merkte")
 	tid := flag.Duration("tid", 20*time.Second, "tidsgrense for nettkjeldorne")
@@ -135,8 +137,14 @@ func main() {
 		return
 	}
 
+	// -t er stuttforma. Segjer ein baae, raar den lange, av di han er
+	// den som ber ei uttrykkjeleg adressa.
+	adresse := string(kortTenar)
 	if *tenar != "" {
-		if err := køyrTenar(*tenar, *tid); err != nil {
+		adresse = *tenar
+	}
+	if adresse != "" {
+		if err := køyrTenar(adresse, *tid); err != nil {
 			fmt.Fprintln(os.Stderr, "slaaupp:", err)
 			os.Exit(1)
 		}
@@ -391,12 +399,15 @@ Flagg:
 Umgjevnadsvariablar:
   SLAAUPP_AASEN     stig til aasen-tolka.ndjson
   SLAAUPP_ORDBANK   stig til fullform_nn.txt.xz
+  SLAAUPP_TENAR     adressa «-t» tek naar han stend aaleine (standard :8073)
 
 Døme:
   slaaupp tilfang
   slaaupp -berre aasen greida
   slaaupp -utan-nett -json ordbok
   slaaupp -former bok
+  slaaupp -t
+  slaaupp -t=:9000
   slaaupp -tenar :8080
 `)
 }
