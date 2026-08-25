@@ -264,6 +264,19 @@
   .hovud.leitar .merket .odd { opacity: 0; transition-delay: 0s; }
   .hovud.leitar .merket { color: var(--blekk-lys); }
 
+  /* Flygaren er det tastade merket paa veg til logoen. Han er ein kopi
+     i same skrifti og same fargen, lagd yver sida i det ordet vert att
+     i feltet — so ser det ut som um bokstaven lettar fraa lina og set
+     seg paa plassen sin i teiknet. Feltet krympar samstundes, og ordet
+     glid til venstre under honom. */
+  .aaflyg {
+    position: fixed; z-index: 60; pointer-events: none;
+    white-space: pre; transform-origin: 50% 50%;
+    transition: transform .52s cubic-bezier(.36, .06, .2, 1),
+                opacity .52s ease-in;
+  }
+  @media (prefers-reduced-motion: reduce) { .aaflyg { display: none; } }
+
   /* Å-en stend *etter* kjønsreglane med vilje. Dei hev same vekti —
      ein klasse og eit attributt mot tvo klassar — og daa vinn den som
      stend sist. Stod han fyrst, hekk ♀-tverrstreken att under å-en, av
@@ -2137,10 +2150,8 @@
       // Eit gjerningord hev ikkje kjøn; det hev eit infinitivsmerke.
       // Teiknet syner det same som fanone og bandet gjer: kva slag ord
       // dette er. Og skreiv brukaren merket sjølv, stend det uansett.
-      var felt0 = document.querySelector('input[type=search]');
       merket.classList.toggle("aa",
-        klassa.indexOf("gjerningord") === 0 ||
-        (felt0 ? infinitivsmerke.test(felt0.value) : false));
+        klassa.indexOf("gjerningord") === 0 || vilGjerningord);
       if (kjoen) merket.setAttribute("data-kjoen", kjoen);
       else merket.removeAttribute("data-kjoen");
       merket.title = kjoen || (klassa ? klassenamnFyre(klassa) : "slaaupp");
@@ -2338,7 +2349,75 @@
   // nettupp det ein treng aa vita.
   // infinitivsmerket fremst i feltet er ein snarveg til gjerningordet.
   var infinitivsmerke = /^(å|aa|at)\s+/i;
+  // Mellomromet er utloeysaren, ikkje bokstaven etter.
+  //
+  //   «å»    — ingen ting; det kann vera ordet «å», eller byrjingi paa
+  //            «åker». Me veit ikkje endaa.
+  //   «å »   — no veit me det. Mellomromet er avgjerdi: ingen skriv
+  //            merket og eit mellomrom utan aa vera paa veg mot eit
+  //            gjerningord. Bokstaven lettar her.
+  //   «å s»  — «s» stend fremst i feltet, av di merket er burte og
+  //            feltet er tomt naar bokstaven kjem.
+  var infinitivMedRom = /^(å|aa|at)\s$/i;
   var vilGjerningord = false;
+  var flygUte = false;
+
+  // flygMerket let det tastade infinitivsmerket lyfta seg or lina og
+  // setja seg i teiknet.
+  //
+  // Bokstaven vert ikkje flutt — han vert kopiert. Kopien ligg yver
+  // sida i same skrifti og same fargen, og originalen kverv or feltet i
+  // same augneblinken, so ordet glid til venstre medan kopien flyg. Det
+  // er den einaste maaten aa faa baae rørslone til aa henda samstundes.
+  function flygMerket() {
+    if (flygUte) return false;
+    var felt = document.querySelector('input[type=search]');
+    var merket = document.querySelector('.merket');
+    if (!felt || !merket) return false;
+    var m = felt.value.match(infinitivMedRom);
+    if (!m) return false;
+
+    flygUte = true;
+    vilGjerningord = true;
+
+    var stil = getComputedStyle(felt);
+    var fr = felt.getBoundingClientRect();
+    var flygar = document.createElement('span');
+    flygar.className = 'aaflyg';
+    flygar.textContent = m[1];
+    flygar.style.font = stil.font;
+    flygar.style.letterSpacing = stil.letterSpacing;
+    flygar.style.color = stil.color;
+    flygar.style.left = (fr.left + parseFloat(stil.paddingLeft || 0)) + 'px';
+    flygar.style.top = fr.top + 'px';
+    flygar.style.lineHeight = fr.height + 'px';
+    document.body.appendChild(flygar);
+
+    // Feltet vert tomt med det same, so næste bokstav stend fremst og
+    // ikkje etter eit mellomrom som ingen skreiv.
+    felt.value = "";
+    maalFeltet();
+
+    var kr = flygar.getBoundingClientRect();
+    var mr = merket.getBoundingClientRect();
+    // Maalet er ringen og bokstaven i teiknet, ikkje heile ruta: teiknet
+    // er kvadratisk og å-en fyller kring tvo tridjepartar av høgdi.
+    var skala = kr.height > 0 ? (mr.height * 0.66) / kr.height : 0.3;
+    var dx = (mr.left + mr.width / 2) - (kr.left + kr.width / 2);
+    var dy = (mr.top + mr.height / 2) - (kr.top + kr.height / 2);
+
+    requestAnimationFrame(function () {
+      flygar.style.transform =
+        'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + skala.toFixed(3) + ')';
+      flygar.style.opacity = '0';
+    });
+    setTimeout(function () {
+      flygar.remove();
+      flygUte = false;
+      merket.classList.add('aa');
+    }, 500);
+    return true;
+  }
 
   function knippenamn(k) {
     var o = k.querySelector(".knippetittel .knippeord");
@@ -2836,6 +2915,9 @@
     // er her me veit at det ikkje er noko kort att.
     var isl = document.querySelector(".upislex");
     if (isl) isl.innerHTML = "";
+    vilGjerningord = false;
+    var m1 = document.querySelector(".merket");
+    if (m1) m1.classList.remove("aa");
     // Og fargen: er det ikkje noko ord, veit me ikkje kjønet, og daa
     // skal korkje ordet eller ljosbandet paastaa at me gjer det.
     document.documentElement.style.removeProperty("--ordfarge");
@@ -3091,11 +3173,10 @@
         // ordet, er dei ikkje sanne lenger, og dei skal ikkje henga att
         // attmed eit ord dei ikkje høyrer til. Same grunnen som fargen.
         settKjenneformer(null);
-        // Skriv ein «å », er ein ute etter eit gjerningord, og teiknet
-        // svarar med ein gong — fyre uppslaget, av di det ikkje er
-        // svaret det stadfester men spursmaalet.
-        var m0 = document.querySelector(".merket");
-        if (m0) m0.classList.toggle("aa", infinitivsmerke.test(felt.value));
+        // Skriv ein «å » og so ein bokstav til, lettar merket og set
+        // seg i teiknet. Fyre uppslaget, av di det ikkje er svaret det
+        // stadfester men spursmaalet.
+        flygMerket();
       });
       window.addEventListener("resize", maalFeltet);
     }
@@ -3173,8 +3254,12 @@
       // ein peikepinn: eg er ute etter gjerningordet. Aasen skriv «at»,
       // nynorsk «å», og me skriv «aa» naar tastaturet er tregt. Alle
       // tri gjeld, og merket vert teki av fyre uppslaget.
-      vilGjerningord = infinitivsmerke.test(ord);
-      if (vilGjerningord) ord = ord.replace(infinitivsmerke, "").trim();
+      // Flygingi hev vanleg teki merket av feltet alt. Stend det att —
+      // limt inn, eller kom det med adressa — tek me det av her.
+      if (infinitivsmerke.test(ord)) {
+        vilGjerningord = true;
+        ord = ord.replace(infinitivsmerke, "").trim();
+      }
       if (straum) { straum.close(); straum = null; }
       if (!ord) { maal.innerHTML = ''; veljFyrste(); return; }
 
