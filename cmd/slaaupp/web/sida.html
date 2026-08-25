@@ -165,11 +165,32 @@
   .hovud::after {
     content: ""; position: absolute; left: 0; right: 0; bottom: 0;
     height: 3px; z-index: 1; pointer-events: none;
+    /* Fire lag, utanfraa og inn — slik ei ljosdioda under ei mjølkekvit
+       list ser ut naar ein ser paa henne fraa sida:
+         1. kjernen, som er utbrend og gjeng mot kvitt
+         2. fargen, tett kring kjernen
+         3. halo, vidare og mykje veikare
+         4. lista sjølv, som ber ei grand ljos heile vegen av di ho
+            leider det — ei list med eit tent punkt er ikkje svart i
+            andre enden
+       So lina under alt saman. */
     background:
-      radial-gradient(ellipse var(--glodvidd, 12rem) 420% at var(--glodmidt, 15%) 50%,
-        color-mix(in srgb, var(--ordfarge, var(--stempel)) 95%, transparent) 0%,
-        color-mix(in srgb, var(--ordfarge, var(--stempel)) 32%, transparent) 46%,
-        transparent 76%),
+      radial-gradient(ellipse calc(var(--glodvidd, 12rem) * 0.34) 260% at var(--glodmidt, 15%) 50%,
+        color-mix(in srgb, var(--ordfarge, var(--blekk-lys)) 22%, #fff) 0%,
+        transparent 100%),
+      radial-gradient(ellipse calc(var(--glodvidd, 12rem) * 0.8) 380% at var(--glodmidt, 15%) 50%,
+        color-mix(in srgb, var(--ordfarge, var(--blekk-lys)) 96%, transparent) 0%,
+        color-mix(in srgb, var(--ordfarge, var(--blekk-lys)) 62%, transparent) 30%,
+        transparent 72%),
+      radial-gradient(ellipse calc(var(--glodvidd, 12rem) * 2.6) 700% at var(--glodmidt, 15%) 50%,
+        color-mix(in srgb, var(--ordfarge, var(--blekk-lys)) 26%, transparent) 0%,
+        color-mix(in srgb, var(--ordfarge, var(--blekk-lys)) 8%, transparent) 45%,
+        transparent 85%),
+      linear-gradient(to right,
+        transparent 0%,
+        color-mix(in srgb, var(--ordfarge, var(--blekk-lys)) 7%, transparent) 12%,
+        color-mix(in srgb, var(--ordfarge, var(--blekk-lys)) 7%, transparent) 88%,
+        transparent 100%),
       linear-gradient(to bottom,
         var(--strek) 0 1px, transparent 1px 2px, var(--strek) 2px 3px);
   }
@@ -180,17 +201,21 @@
     content: ""; position: absolute; left: 0; right: 0; bottom: -7px;
     height: 15px; z-index: 0; pointer-events: none;
     background:
-      radial-gradient(ellipse var(--glodvidd, 12rem) 100% at var(--glodmidt, 15%) 0%,
-        color-mix(in srgb, var(--ordfarge, var(--stempel)) 34%, transparent) 0%,
-        transparent 72%);
-    filter: blur(3px);
+      radial-gradient(ellipse calc(var(--glodvidd, 12rem) * 1.1) 105% at var(--glodmidt, 15%) 0%,
+        color-mix(in srgb, var(--ordfarge, var(--blekk-lys)) 40%, transparent) 0%,
+        color-mix(in srgb, var(--ordfarge, var(--blekk-lys)) 12%, transparent) 38%,
+        transparent 74%),
+      radial-gradient(ellipse calc(var(--glodvidd, 12rem) * 3) 130% at var(--glodmidt, 15%) 0%,
+        color-mix(in srgb, var(--ordfarge, var(--blekk-lys)) 11%, transparent) 0%,
+        transparent 80%);
+    filter: blur(4px);
   }
   @media (prefers-reduced-motion: reduce) { .hovud::before { display: none; } }
   /* Ordet ein søkjer paa er namnet paa uppslaget. Daa treng det ikkje
      staa tvo gonger, og merkeordet gjev plassen sin til glaset. */
   .merket {
     display: flex; align-self: center; opacity: .8;
-    color: var(--ordfarge, var(--raud));
+    color: var(--ordfarge, var(--blekk));
     transition: color .5s ease;
   }
   .merket svg { width: 1.9rem; height: 1.9rem; display: block; overflow: visible; }
@@ -236,7 +261,7 @@
     /* Fargen paa ordet er kjønet hans, ikkje ein pynt: raudt hokjøn,
        blaatt hankjøn, graatt inkjekjøn, grønt gjerningord — og ljosare
        naar bøygningi er linn. Ser ein ordet, veit ein mynsteret. */
-    color: var(--ordfarge, var(--raud));
+    color: var(--ordfarge, var(--blekk));
     background: transparent; border: 0; border-radius: 0;
     /* Lina er der heile tidi og skifter berre farge. Var ho borte naar
        feltet ikkje hadde fokus, voks feltet tvo punkt naar ein klikka i
@@ -1149,9 +1174,17 @@
      si gjeng attum og kjem aldri fram yver nokon. So les rekkja seg
      som ei rekkja med kort som stend lukka, og lina held fram tvers
      yver deim av di dei sjølve fører henne. */
+  /* Foten aat fana er *gjenomsynleg*, ikkje strekfarga. Ei solid
+     nedrekant er ikkje same lina som bandet — bandet er dobbelt, med
+     glas imillom, og hev ljoset i seg — so der ei fana stod, vart lina
+     brått eit heilt strek og glødi kvarv. Med gjenomsyn i foten er det
+     *det same bandet* som gjeng heile vegen, med sitt eige mynster og
+     sitt eige ljos, og fana stend paa det. Kroppen yver foten er
+     framleis ugjenomsynleg og ligg yver, so ingi lina gjeng yver
+     teksti. Éi lina, teikna éin gong. */
   .upislex .fane {
     margin-bottom: 0;
-    border-bottom: 3px solid var(--strek);
+    border-bottom: 3px solid transparent;
     position: relative; z-index: 2;
   }
   /* Den valde fana skjer lina av: ho ligg yver henne og hev ark-farge
@@ -2636,6 +2669,15 @@
     tidslinja = [];
     if (up) up.hidden = true;
     if (dokk) dokk.hidden = true;
+    // Fanone bu i hovudet og ikkje i svaret, so dei livde svaret sitt
+    // og vart standande naar ein sletta ordet: ISLEX-artiklar til eit
+    // ord som ikkje stod der lenger. Dei lyt takast ned her, av di det
+    // er her me veit at det ikkje er noko kort att.
+    var isl = document.querySelector(".upislex");
+    if (isl) isl.innerHTML = "";
+    // Og fargen: er det ikkje noko ord, veit me ikkje kjønet, og daa
+    // skal korkje ordet eller ljosbandet paastaa at me gjer det.
+    document.documentElement.style.removeProperty("--ordfarge");
     settKjenneformer(null);
     maalUppslag();
   }

@@ -253,7 +253,21 @@ func prefiksEnding(grunn, boygd string) string {
 	if i == 0 || i >= len(b) {
 		return ""
 	}
-	return string(b[i:])
+	return utanBindestrek(string(b[i:]))
+}
+
+// utanBindestrek tek burt bindestreken framfyre ei ending.
+//
+// Bokstavord vert skrivne med bindestrek fyre endingi — ordboki fører
+// «f-en, f-ar, f-ane», og det er rett skrivemaate. Men streken er ein
+// skøyt millom bokstaven og endingi, ikkje ein del av endingi sjølv.
+// Vart han standande, fekk slotten endingi «-en», og malen — som set
+// sin eigen strek framfyre kvar ending — skreiv «--en».
+//
+// Baade den vanlege og den harde bindestreken, og den tynne streken
+// ordbøkerne stundom nytta.
+func utanBindestrek(e string) string {
+	return strings.TrimLeft(e, "-\u2010\u2011\u2012\u2013")
 }
 
 // sjolvljodparAv les klassa ut or formerne uppslaget hev.
@@ -326,7 +340,11 @@ func endingEtter(grunn, form string) (string, bool) {
 	if g == "" || len(f) <= len(g) || !strings.HasPrefix(f, g) {
 		return "", false
 	}
-	return form[len(grunn):], true
+	rest := utanBindestrek(form[len(grunn):])
+	if rest == "" {
+		return "", false
+	}
+	return rest, true
 }
 
 // fyrsteForm gjev den fyrste formi i ein slot, eller tomt.
