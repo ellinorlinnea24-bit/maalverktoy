@@ -1,0 +1,322 @@
+{{define "svar.html"}}
+{{if .Funne}}
+<!-- Uppslaget. Nettet under er registeret — det ein leitar i; dette er
+     boki — det ein les. Skalet stend tomt her og vert fyllt av skriptet
+     naar ein vel eit kort, so teksti berre finst éin stad. -->
+<div class="topp">
+  <section class="uppslag" aria-live="polite" hidden>
+    <p class="uptyding"></p>
+    <p class="upbrukslina"></p>
+    <p class="upkjelda"></p>
+    <!-- Dømi høyra til tydingi og stend under henne. Fyrr laag dei i
+         dokka, langt fraa det dei er døme paa. -->
+    <div class="updoeme"></div>
+  </section>
+  <aside class="sidespalte">
+    <!-- Sitatet og upphavet. Upphavet stod fyrr langt nede paa sida,
+         under alle tydingane, og var i praksis burte. Her stend det
+         attmed ordet, der ein spyr um det. -->
+    {{with .Framheva}}
+    <figure class="framheva">
+      <blockquote>{{.Tekst}}</blockquote>
+      {{if or .Forfattar .Verk .Aar}}
+      <figcaption>{{.Forfattar}}{{if and .Forfattar .Verk}}, {{end}}<cite>{{.Verk}}</cite>{{if .Aar}} · {{.Aar}}{{end}}</figcaption>
+      {{end}}
+    </figure>
+    {{end}}
+  </aside>
+</div>
+
+<!-- Dokka. Ho stend still i botnen medan nettet rullar: bøygningi
+     skifter ikkje naar ein bles seg gjenom tydingane, og dømi høyrer
+     til det kortet ein hev valt. Daa treng korkje tavla eller dømi
+     leitast upp att kvar gong. -->
+<aside class="dokk" hidden>
+  <button class="dokkfald" type="button" aria-expanded="true" title="fald dokka att">▾</button>
+  <div class="dokkrom">
+    <!-- Upphavet stend attmed bøygningi av di det er upphavet som
+         avgjer henne: kva rot ordet hev, og kva kjøn det fekk med seg,
+         er grunnen til at det bøyer seg som det gjer. -->
+    <section class="dokkbolk upphavdokk">
+      <h3 class="dokktittel">Upphav.</h3>
+      <div class="dokkinnhald"><div class="upphavsrom"></div></div>
+    </section>
+    <section class="dokkbolk boyging">
+      <h3 class="dokktittel">Bøygning.</h3>
+      <div class="dokkinnhald"></div>
+    </section>
+  </div>
+</aside>
+
+<!-- Skuffa. Ho dekkjer heile sida naar ho er open, av di det ho held er
+     raatekst fraa ti kjeldor — det er ikkje noko ein kikar paa i ei smal
+     spalta, det er noko ein granskar. -->
+<div class="altskuff" hidden>
+  <div class="altskuffhovud">
+    <span>Alt frå kvar kjelda.</span>
+    <button class="altlat" type="button">lat att ✕</button>
+  </div>
+  <div class="altskuffrom"></div>
+</div>
+{{end}}
+
+
+{{if not .Funne}}
+<p class="tomt">Ikkje funne i nokor kjelda.</p>
+{{end}}
+
+{{range .Bolkar}}
+<section class="klassebolk" data-klassa="{{.Klassa}}">
+  <h2 class="klassetittel" hidden>{{.Ordklassa}}{{with .Kjoen}}
+    <span class="kjoenmerke" data-kjoen="{{.Kjoen}}" data-boygning="{{.Boygning}}" title="{{with .Boygning}}{{.}} {{end}}{{.Kjoen}}"><span class="teikn">{{.Form}}</span>{{with .Boygning}}<span class="boyg">{{.}}</span>{{end}}<span class="kjoennamn">{{.Kjoen}}</span></span>
+    {{with .Ljodpar}}{{if not .Tom}}
+    <span class="ljodpar" title="mynsteret ligg i sjølvljoden i endingarne">
+      {{range .Slott}}<span class="slot{{if not .Berande}} attaat{{end}}" title="{{.Namn}}"><span class="slotnamn">{{.Stutt}}</span><span class="slotending">{{if not .Heil}}-{{end}}{{.Fyre}}{{with .Ljod}}<b>{{.}}</b>{{end}}{{.Etter}}</span></span>{{end}}
+    </span>{{end}}{{end}}
+    {{with .Tone}}<span class="tonemerke" title="{{.Namn}} — det einaste som skil sterk fraa linn her">{{.Teikn}}</span>{{end}}{{end}}</h2>
+
+  {{range .Upphav}}
+  {{if not .Tom}}
+  <div class="upphav" data-kjoen="{{.Kjoen}}" data-ord="{{.Ord}}">
+    <div class="upphavsgrid">
+      <div class="upphavsvenstre">
+      <h3 class="bolktittel">upphav{{if .BerreWiktionary}} <span class="wikt">berre Wiktionary</span>{{end}}</h3>
+      {{$e := .}}
+      <div class="ramma">
+        <table class="tabell upphavstabell">
+          <thead>
+            <tr>
+              <th class="hjørne">kjelda</th>
+              {{range $e.Spaltor}}<th scope="col"><span class="maal">{{.}}</span></th>{{end}}
+            </tr>
+          </thead>
+          <tbody>
+            {{range .Linor}}
+            <tr{{if .TilRoti}} class="dit"{{end}}>
+              <th scope="row" title="{{.Tekst}}">
+                <span class="pil">{{if .TilRoti}}↑{{else}}·{{end}}</span>{{.Maal}}{{if eq .Kjelda "Wiktionary"}}<span class="wikt">wikt</span>{{end}}
+              </th>
+              {{range .Lekk}}
+              <td{{if .Ord}} data-aett="{{.Aett}}"{{end}}{{if .Ulik}} class="ulik"{{end}}>
+                {{if .Ord}}<span class="lekkmaal"><span class="teikn">{{.Form}}</span>{{.Maal}}</span><span class="lekkord">{{.Ord}}</span>{{end}}
+              </td>
+              {{end}}
+            </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+      </div>
+
+      {{with .Rot}}
+      {{if not .Tom}}
+      <aside class="rotkjeda">
+        {{range revers .Hovudlina}}
+        <div class="lekk{{if .BerreWiktionary}} berre-wikt{{end}}" data-aett="{{.Aett}}">
+          <span class="rotmerke"><span class="teikn">{{.Form}}</span>{{.Maal}}{{if .BerreWiktionary}}<span class="wikt">wikt</span>{{end}}</span>
+          <p class="eldreord">{{.Ord}}</p>
+        </div>
+        <span class="kjedepil">&rsaquo;</span>
+        {{end}}
+
+        <div class="rot" data-aett="{{.Aett}}">
+          <span class="rotmerke"><span class="teikn">{{.Form}}</span>{{.Maal}}
+            {{if .Kjeldor}}<span class="rotkjeldor">{{joina .Kjeldor}}</span>{{end}}
+          </span>
+          <p class="rotord">{{.Ord}}</p>
+          {{if or .Kjoen .Tyding}}
+          <p class="rotmerknad">{{.Kjoen}}{{if and .Kjoen .Tyding}} — {{end}}{{.Tyding}}</p>
+          {{end}}
+          {{if and .Vidare (not .Eldre)}}<p class="vidare">← {{.Vidare}}</p>{{end}}
+          {{with .Greiner}}
+          <div class="greiner">
+            {{range .}}
+            <p class="grein"><span class="greinfraa">elles, frå {{.Fraa}}</span>{{range .Steg}}<span class="greinlekk" data-aett="{{.Aett}}"><span class="teikn">{{.Form}}</span>{{.Maal}}{{if .BerreWiktionary}}<span class="wikt">wikt</span>{{end}} <b>{{.Ord}}</b></span>{{end}}</p>
+            {{end}}
+          </div>
+          {{end}}
+          {{if .Former}}
+          <div class="ramma">
+            <table class="rotformer">
+              <thead>
+                <tr><th></th><th>eint. ub.</th><th>eint. bu.</th><th>fl. ub.</th><th>fl. bu.</th></tr>
+              </thead>
+              <tbody>
+                {{range .Former}}
+                <tr><th scope="row">{{.Namn}}</th>{{range .Celler}}<td>{{range .}}<span class="form">{{.}}</span>{{end}}</td>{{end}}</tr>
+                {{end}}
+              </tbody>
+            </table>
+          </div>
+          {{end}}
+        </div>
+      </aside>
+      {{end}}
+      {{end}}
+    </div>
+  </div>
+  {{end}}
+  {{end}}
+
+  {{$bolk := .}}
+  {{range .Matriser}}
+  <div class="knippe{{if .Knippe}}{{if .Knippe.Uankra}} uankra-knippe{{end}}{{end}}">
+    {{with .Kjoensmerke}}
+    <h3 class="klassetittel" hidden><span class="kjoenmerke" data-kjoen="{{.Kjoen}}" data-boygning="{{.Boygning}}" title="{{with .Boygning}}{{.}} {{end}}{{.Kjoen}}"><span class="teikn">{{.Form}}</span>{{with .Boygning}}<span class="boyg">{{.}}</span>{{end}}<span class="kjoennamn">{{.Kjoen}}</span></span>
+      {{with .Ljodpar}}{{if not .Tom}}
+      <span class="ljodpar" title="mynsteret ligg i sjølvljoden i endingarne">
+        {{range .Slott}}<span class="slot{{if not .Berande}} attaat{{end}}" title="{{.Namn}}"><span class="slotnamn">{{.Stutt}}</span><span class="slotending">{{if not .Heil}}-{{end}}{{.Fyre}}{{with .Ljod}}<b>{{.}}</b>{{end}}{{.Etter}}</span></span>{{end}}
+      </span>{{end}}{{end}}
+      {{with .Tone}}<span class="tonemerke" title="{{.Namn}} — det einaste som skil sterk fraa linn her">{{.Teikn}}</span>{{end}}</h3>
+    {{end}}
+    {{if .Tittel}}
+    <h3 class="knippetittel">
+      <span class="knippemaal">islandsk</span>{{if .Islenkja}}<a class="knippeord" href="{{.Islenkja}}" rel="noreferrer">{{.Tittel}}</a>{{else}}<span class="knippeord">{{.Tittel}}</span>{{end}}
+      <span class="knippekjelda">ISLEX skil ordi paa den islandske sida</span>
+    </h3>
+    {{else if .Knippe}}{{if .Knippe.Uankra}}
+    <p class="ingenankring">ISLEX kjenner ikkje ordet — spaltone stend her av di dei vert skrivne likt, ikkje av di nokon hev sagt at dei er same ordet</p>
+    {{end}}{{end}}
+
+  {{if .Aaleine}}<p class="aaleine">Berre éi ordbok fører dette ordet. Det stend her fordi det finst, ikkje fordi noko er samanlikna.</p>{{end}}
+
+  {{with .Tydingsnett}}{{$nett := .}}
+  <div class="nett">
+    <div class="tydingsnett">
+      {{range $i, $sp := .Spaltor}}
+      <section class="nspalta" data-maal="{{$sp.Maal}}">
+        <div class="nhovud" data-maal="{{$sp.Maal}}" title="{{$sp.Kjelda}} — {{$sp.Maal}}">
+          <label class="nvel" title="tak {{$sp.Maal}} med i bøygningstavla">
+            <input type="checkbox" data-maal="{{$sp.Maal}}" checked>
+            <span class="nmerke" data-maal="{{$sp.Maal}}">{{$sp.Merke}}</span>
+          </label>{{if $sp.Lenkja}}<a class="nlemma kjeldelenkje" href="{{$sp.Lenkja}}" rel="noreferrer">{{$sp.Lemma}} <span class="ut">↗</span></a>{{else}}<span class="nlemma">{{$sp.Lemma}}</span>{{end}}
+        </div>
+        <div class="nkropp">
+          {{range $rad := $nett.Rader}}
+          <div class="nrute{{if $rad.Usamstilt}} usamstilt{{end}}">
+            {{with $rad.Lapp}}<p class="nlapp">{{.}}</p>{{end}}
+            {{range index $rad.Ruter $i}}
+            <div class="artikkel{{if .Merke}} fleire{{end}}">
+              {{with .Merke}}<span class="romartal" title="ordboki hev fleire artiklar paa dette ordet — nummeri byrjar um att i kvar">{{.}}</span>{{end}}
+              {{range .Kort}}
+              <div class="kort{{if .Uankra}} uankra{{end}}">
+                {{with .Kvalifikator}}<p class="kvalband">{{joina .}}</p>{{end}}
+                <button class="lapp" type="button">
+                  <span class="lapptekst">{{if .Nr}}<span class="knr">{{.Nr}}</span>{{end}}{{range .Merke}}<span class="fagmerke">{{.}}</span>{{end}}{{.Lapp}}</span>
+                  {{with .Kropp}}<span class="kropp">{{.}}</span>{{end}}
+                </button>
+                <div class="heilt" hidden>
+                  {{with .Jamfor}}<p class="bjamfor">{{.}}</p>{{end}}
+                  {{range .Doeme}}<p class="bdoeme">{{.}}</p>{{end}}
+                  {{range .Sitat}}<p class="bsitat" data-aar="{{.Aar}}" data-kjelde="{{.Forfattar}}{{if and .Forfattar .Verk}}, {{end}}{{.Verk}}" title="{{.Forfattar}}{{if and .Forfattar .Verk}}, {{end}}{{.Verk}}{{if .Aar}} · {{.Aar}}{{end}}">«{{.Tekst}}»</p>{{end}}
+                  {{if .Uankra}}<p class="bmerknad">tydingi er ikkje festad til nokon artikkel — ho høyrer til lemmaet</p>{{end}}
+                </div>
+              </div>
+              {{end}}
+            </div>
+            {{end}}
+          </div>
+          {{end}}
+        </div>
+      </section>
+      {{end}}
+    </div>
+  </div>
+  {{end}}
+
+    {{with .}}
+    {{if .Boygningsradar}}
+    <div class="boygning">
+      <p class="lagtittel">bøygning<span class="lagmerknad">tydingane yver treng ikkje fylgja same mynsteret</span></p>
+      <div class="ramma">
+        <table class="tabell">
+          <thead>
+            <tr>
+              <th class="hjørne"></th>
+              {{range .Kolonnor}}
+              <th scope="col" data-maal="{{.Maal}}"{{if .Framand}} class="framand" title="anna rot enn jamføringsmaalet — ikkje sikkert same ordet{{if .Rot}}: {{.Rot}}{{end}}"{{end}}>
+                <span class="maal">{{if .Vis}}{{.Vis}}{{else}}{{.Maal}}{{end}}{{if .Framand}} ✳{{end}}</span>
+                <span class="lemma">{{.Lemma}}{{.Merke}}</span>
+              </th>
+              {{end}}
+            </tr>
+          </thead>
+          <tbody>
+            {{range .Boygningsradar}}
+            <tr class="bolk-{{.Bolk}}">
+              <th scope="row">{{.Namn}}</th>
+              {{range .Ruter}}
+              <td{{if .Kjelde}} title="{{.Kjelde}}"{{end}}>{{range formene .Tekst}}<span class="form">{{.}}</span>{{end}}</td>
+              {{end}}
+            </tr>
+            {{end}}
+          </tbody>
+          {{with .Synonymradar}}
+          <tbody class="synonym">
+            {{range .}}
+            <tr class="bolk-synonym">
+              <th scope="row">{{.Namn}}</th>
+              {{range .Ruter}}
+              <td{{if gt .Kolspenn 1}} colspan="{{.Kolspenn}}" class="spent"{{end}}{{if .Kjelde}} title="{{.Kjelde}}"{{end}}>
+                {{range formene .Tekst}}<span class="form">{{.}}</span>{{end}}{{if and .Merke .Tekst}}<span class="rutemerke">{{.Merke}}</span>{{end}}
+              </td>
+              {{end}}
+            </tr>
+            {{end}}
+          </tbody>
+          {{end}}
+        </table>
+      </div>
+    </div>
+    {{end}}
+    {{end}}
+  </div>
+  {{end}}
+
+  {{with $bolk.Tidslinje}}
+  <div class="tidslinjelager">
+    <div>
+      <ol class="tidslinja">
+        {{range .}}
+        <li>
+          <span class="aar">{{if .Aar}}{{.Aar}}{{else}}—{{end}}</span>
+          <span class="sitattekst">«{{.Tekst}}»</span>
+          {{if or .Forfattar .Verk .Maal}}
+          <span class="sitatkjelde">{{.Forfattar}}{{if and .Forfattar .Verk}}, {{end}}{{.Verk}}{{if and (or .Forfattar .Verk) .Maal}} · {{end}}{{.Maal}}</span>
+          {{end}}
+        </li>
+        {{end}}
+      </ol>
+    </div>
+  </div>
+  {{end}}
+
+</section>
+{{end}}
+
+<div class="alt" hidden>
+  {{range .Svar}}
+  <section class="kjelda">
+    <h3>
+      {{if .Feil}}<span class="merke feil">●</span>
+      {{else if .Bolkar}}<span class="merke ja">●</span>
+      {{else}}<span class="merke nei">○</span>{{end}}
+      {{if .Lenkja}}<a class="kjeldelenkje" href="{{.Lenkja}}" rel="noreferrer">{{.Tittel}} <span class="ut">↗</span></a>{{else}}{{.Tittel}}{{end}}
+      {{if ge .Millisekund 100}}<span class="tid">{{.Millisekund}} ms</span>{{end}}
+    </h3>
+    {{if .Feil}}
+      <p class="feilmelding">{{.Feil}}</p>
+    {{else if not .Bolkar}}
+      <p class="tomt">{{if .Merknad}}{{.Merknad}}{{else}}ikkje funne{{end}}</p>
+    {{else}}
+      {{range .Bolkar}}
+      <div class="bolk">
+        <h4>{{.Yverskrift}}</h4>
+        {{range .Linor}}<p>{{lenkja .}}</p>{{end}}
+      </div>
+      {{end}}
+    {{end}}
+  </section>
+  {{end}}
+</div>
+{{end}}
