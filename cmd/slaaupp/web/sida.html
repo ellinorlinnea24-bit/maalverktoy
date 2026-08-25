@@ -246,22 +246,52 @@
 
      Formene er henta or nmu-logo.svg slik ho stend paa malungdom.no;
      midten er (85.55, 69.35) og halvmaalet 38.25 — det er ringen sin
-     eigen, ikkje eit tal me hev valt. */
-  .merke {
-    display: block; width: 3.6rem; height: auto; margin: 1rem auto .2rem;
-    color: var(--blekk-lys);
+     eigen, ikkje eit tal me hev valt.
+
+     Opningi i ringen er rekna ut or bloma og ikkje gissa. Bloma hev
+     midten sin 38.82 fraa ringmidten — ho sit paa ringen — og spenner
+     yver umlag 30 grader sedd derifraa. Opningi stod fyrr paa 42.3 av
+     240.33, som er 63 grader: dubbelt so breid som bloma, og daa hekk
+     dei ikkje i hop. No er ho 26 grader (17.36 av 240.33), so ringenden
+     gjeng inn under kronbladi paa baae sidor. Forskyvingi 94.13 set
+     midten av opningi paa 206 grader, der bloma stend. */
+  /* Merket stend under kjeldelista og ikkje yver: lista er det ein les
+     medan ein ventar, merket er det ein kviler auga paa naar ein hev
+     lese ferdig. Difor er det stort og midt paa — det er ikkje eit
+     ikon i eit hyrna, det er sjølve ventingi.
+
+     Det er *pressa* inn i arket og ikkje prenta paa det: fyllet er
+     arket sjølv, og djupni kjem av tvo skuggar som fell kvar sin veg —
+     ein mørk ovanfraa og eit ljos nedanfraa, som ei blindprenting. */
+  .ventemerkerom {
+    display: flex; justify-content: center; width: 100%;
   }
-  .merke-krins {
+  .ventemerke {
+    display: block; width: min(15rem, 46vw); height: auto;
+    margin: 2.2rem 0 1.4rem;
+    /* Fyllet er mørkare enn arket, ikkje likt det: figuren ligg *under*
+       flata. Skuggen fell ovanfraa ned i honom og ljoset ligg paa
+       nedrekanten — motsett av ei blindprenting som stend ut. */
+    color: color-mix(in srgb, var(--blekk) 12%, var(--ark));
+    filter:
+      drop-shadow(0 -1px 0 color-mix(in srgb, var(--blekk) 42%, transparent))
+      drop-shadow(0 1px 0 color-mix(in srgb, #fff 55%, transparent));
+  }
+  .ventemerke-krins {
     transform-box: view-box; transform-origin: 85.55px 69.35px;
-    animation: merkekrins 2.6s linear infinite;
+    animation: ventemerkekrins 2.6s linear infinite;
   }
-  @keyframes merkekrins { to { transform: rotate(360deg); } }
+  @keyframes ventemerkekrins { to { transform: rotate(360deg); } }
   /* Pennen skriv, han snurrar ikkje: splitten stend still og fær si
      eigi vekt, so auga hev noko aa kvila paa medan bloma gjeng. */
-  .merke-penn { fill: var(--blekk); }
-  .merke-ring { opacity: .55; }
+  .ventemerke-penn { fill: currentColor; }
+  .ventemerke-ring { opacity: 1; stroke: currentColor; }
+  .ventemerke-blom { fill: currentColor; }
+  /* Mindre rørsla naar figuren er stor: same farti paa kanten hadde
+     vorte uroleg naar radien er fire gonger so lang. */
+  .ventemerke-krins { animation-duration: 4.2s; }
   @media (prefers-reduced-motion: reduce) {
-    .merke-krins { animation: none; }
+    .ventemerke-krins { animation: none; }
   }
 
   /* Framdrifti: ei lina per kjelda, kryssa av etter kvart som ho svarar. */
@@ -705,13 +735,28 @@
      Forma segjer sjølv kva ho tyder, og eit lekk som ligg inni eit anna
      kann ikkje mistydast som eit lekk attmed det. Kvar eska er ei grand
      mørkare enn den ho ligg i, so djupni vert synleg utan strekar. */
+  /* Fargen er *ugjennomsiktig*. Fyrr var han blekk yver gjenomsyn, og
+     daa la kvar eska sitt lag uppaa det den ytre alt hadde: 16 % yver
+     16 % yver 16 %. Fjorde laget var mest svart, og teksti — som er
+     blekk ho og — kvarv. Djupni voks, lesnaden fall.
+     No er kvar eska ei rein blanding mot arket, og ho gjeng den andre
+     vegen: innover vert ho *ljosare*, so ho ser ut til aa liggja
+     nærare deg. Skuggen segjer kva som ligg uppaa kva. */
   .upphavsrom .lekk, .upphavsrom .rot {
     display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem;
     padding: .3rem .4rem .34rem .45rem;
-    background: color-mix(in srgb, var(--blekk) 16%, transparent);
-    border: 1px solid color-mix(in srgb, var(--blekk) 38%, transparent);
+    --djup: 13%;
+    background: color-mix(in srgb, var(--blekk) var(--djup), var(--ark));
+    border: 1px solid color-mix(in srgb, var(--blekk) 26%, var(--ark));
     border-radius: .28rem;
+    box-shadow: 0 1px 2px -1px color-mix(in srgb, var(--blekk) 38%, transparent);
   }
+  /* Fem lag er nok; djupare enn det stend fargen still i staden for aa
+     renna vidare. Det er nettupp det gamle uppsettet ikkje gjorde. */
+  .upphavsrom :is(.lekk,.rot) :is(.lekk,.rot) { --djup: 10%; }
+  .upphavsrom :is(.lekk,.rot) :is(.lekk,.rot) :is(.lekk,.rot) { --djup: 7%; }
+  .upphavsrom :is(.lekk,.rot) :is(.lekk,.rot) :is(.lekk,.rot) :is(.lekk,.rot) { --djup: 4%; }
+  .upphavsrom :is(.lekk,.rot) :is(.lekk,.rot) :is(.lekk,.rot) :is(.lekk,.rot) :is(.lekk,.rot) { --djup: 1.5%; }
   /* Maalnamnet og ordet var sett i den same bleike graa som alt anna
      dempa paa sida. Her er dei innhaldet, ikkje utstyret. */
   .upphavsrom .rotmerke { color: var(--blekk); opacity: 1; font-weight: 600; }
@@ -726,7 +771,6 @@
   }
   /* Roti er den innste eska — ordet me kom av. Ho ber kjønsfargen. */
   .upphavsrom .rot {
-    background: color-mix(in srgb, var(--blekk) 22%, transparent);
     border-color: var(--ordfarge, var(--stempel));
   }
   .upphavsrom .rot > .rotord { color: var(--ordfarge, var(--stempel)); font-weight: 700; }
@@ -773,7 +817,7 @@
      ned bøygningi deira. */
   .upphavsrom [data-fane] { cursor: pointer; }
   .upphavsrom [data-fane]:hover {
-    background: color-mix(in srgb, var(--blekk) 27%, transparent);
+    background: color-mix(in srgb, var(--blekk) calc(var(--djup) + 5%), var(--ark));
   }
   .upphavsrom [data-fane].vald {
     border-color: var(--stempel);
@@ -783,8 +827,10 @@
   /* Ordet slik det stend i dag er den innste eska. Utan henne endar
      kjeda i norrønt, og daa ser det ut som um ordet slutta der.
      Ho ber stillingarne av di det er *dette* maalet dei gjelda. */
+  /* Innst av alle, og difor høgst: ho er arket sjølv, lyft eit hakk. */
   .upphavsrom .idag {
-    background: color-mix(in srgb, var(--blekk) 29%, transparent);
+    --djup: 0%;
+    box-shadow: 0 2px 5px -2px color-mix(in srgb, var(--blekk) 45%, transparent);
   }
   .upphavsrom .idag input[type=checkbox] { accent-color: var(--stempel); }
 
@@ -812,16 +858,74 @@
     padding: 0 1rem;
     background: var(--ark); border-top: 1px solid var(--strek);
   }
-  .grunndokk label.brytar { margin: 0; font-size: .72rem; }
-  .grunndokk select {
-    font: inherit; font-size: .72rem;
-    color: var(--blekk); background: var(--ark);
-    border: 1px solid var(--strek); border-radius: .2rem;
+  /* Kontrollane skal sjaa ut som resten av arket og ikkje som knappar
+     nettlesaren hev med seg: same skrifti, same streken, ingi runding
+     ut yver den arket hev elles. Etiketten er sett i kapitelar av di
+     han er eit namn paa ei stilling og ikkje noko ein les i eitt drag. */
+  .grunndokk label.brytar {
+    margin: 0; gap: .42rem; align-items: center; cursor: pointer;
+    font-size: .68rem; letter-spacing: .055em; text-transform: lowercase;
+    font-variant: small-caps; color: var(--blekk-lys);
+    transition: color .15s ease;
   }
+  .grunndokk label.brytar:hover { color: var(--blekk); }
+
+  /* Ruta er teikna sjølv. Nettlesaren si eigi er blaa og blank og
+     høyrer til eit skjema; denne er ei tom rute i arket som fær eit
+     kryss i seg, slik ein kryssar av på papir. */
+  .grunndokk input[type=checkbox] {
+    appearance: none; -webkit-appearance: none;
+    width: .82rem; height: .82rem; margin: 0; flex: none;
+    border: 1px solid var(--strek); border-radius: .12rem;
+    background: var(--rute); cursor: pointer;
+    display: grid; place-content: center;
+    transition: border-color .15s ease, background .15s ease;
+  }
+  .grunndokk input[type=checkbox]:hover { border-color: var(--blekk-lys); }
+  .grunndokk input[type=checkbox]::after {
+    content: "\2715"; font-size: .62rem; line-height: 1;
+    color: var(--stempel); opacity: 0; transform: scale(.6);
+    transition: opacity .13s ease, transform .13s ease;
+  }
+  .grunndokk input[type=checkbox]:checked { border-color: var(--stempel); }
+  .grunndokk input[type=checkbox]:checked::after { opacity: 1; transform: scale(1); }
+  .grunndokk input[type=checkbox]:focus-visible {
+    outline: 2px solid var(--stempel); outline-offset: 2px;
+  }
+
+  /* Veljaren er ei lina med eit ord paa, ikkje ei eska. Pili er teikna
+     i bakgrunnen so ho fær same fargen som teksti. */
+  .grunndokk select {
+    appearance: none; -webkit-appearance: none;
+    margin: 0; padding: .1rem 1.05rem .1rem .3rem;
+    font: inherit; font-size: .68rem; font-variant: small-caps;
+    letter-spacing: .04em; color: var(--blekk);
+    background: transparent;
+    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+                      linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-size: .3em .3em, .3em .3em;
+    background-position: right .34rem center, right .04rem center;
+    background-repeat: no-repeat;
+    border: 0; border-bottom: 1px solid var(--strek); border-radius: 0;
+    cursor: pointer; transition: border-color .15s ease;
+  }
+  .grunndokk select:hover { border-bottom-color: var(--blekk-lys); }
+  .grunndokk select:focus-visible {
+    outline: 2px solid var(--stempel); outline-offset: 2px;
+  }
+  .grunndokk select option { font-variant: normal; background: var(--ark); color: var(--blekk); }
+
+  /* Ein tunn skiljar millom stillingarne, so remsa les seg som tvo ting
+     og ikkje som ei rekkja ord. */
+  .grunndokk label.brytar + label.brytar {
+    padding-left: 1.1rem; border-left: 1px solid var(--strek);
+  }
+
   /* Smal skjerm: berre teksti krympar, remsa stend. */
   @media (max-width: 32rem) {
     .grunndokk { gap: .7rem; padding: 0 .6rem; }
-    .grunndokk label.brytar, .grunndokk select { font-size: .66rem; }
+    .grunndokk label.brytar, .grunndokk select { font-size: .62rem; }
+    .grunndokk label.brytar + label.brytar { padding-left: .7rem; }
   }
 
   /* ---- dokka: dømi og bøygningi, i ro ----
@@ -917,7 +1021,7 @@
   .upislex {
     display: flex; align-items: flex-end; gap: .35rem; flex-wrap: wrap;
     margin: 0 0 calc(-.35rem - 3px) auto; align-self: flex-end;
-    padding-bottom: 0; position: relative; z-index: 0;
+    padding-bottom: 0; position: relative; z-index: auto;
     max-width: 60%; justify-content: flex-end;
   }
   .upislex:empty { display: none; }
@@ -927,12 +1031,21 @@
     font-size: 1.05rem; letter-spacing: 0; text-transform: none;
     font-style: italic; font-weight: 600; padding: .24rem .85rem .26rem;
   }
-  .upislex .fane { margin-bottom: 0; border-bottom: 3px solid transparent; }
+  /* z-index bit ikkje paa ein statisk boks. Fanone hadde tal, men ikkje
+     position, so tali gjorde ingen ting og lina laag yver alle saman.
+     Og .upislex hadde sjølv z-index 0, som stengde borni inne under
+     lina jamvel um dei fekk position. Difor: auto paa foreldret, so
+     fanone kappast med lina beinveges, og position paa fanone. */
+  .upislex .fane {
+    margin-bottom: 0; border-bottom: 3px solid transparent;
+    position: relative; z-index: 0;
+  }
   /* Den valde fana skjer lina av: ho ligg yver henne og hev ark-farge
      der lina gjeng. Dei uvalde ligg under, og lina gjeng tvers yver
      deim. */
   .upislex .fane[aria-selected="true"] {
-    padding-bottom: .26rem; border-bottom-color: var(--ark); z-index: 2;
+    padding-bottom: .26rem; border-bottom-color: var(--ark);
+    position: relative; z-index: 2;
   }
   .upislex .isut { align-self: center; padding-bottom: .2rem; }
   .isut { margin-left: .2rem; color: var(--blekk-lys); text-decoration: none; }
@@ -1449,7 +1562,7 @@
     text-transform: uppercase; color: var(--blekk-lys);
     border-bottom: 1px solid var(--strek); padding-bottom: .12rem;
   }
-  .merke { font-size: .58rem; }
+  .ventemerke { font-size: .58rem; }
   .ja { color: var(--stempel); } .nei { color: var(--strek); } .feil { color: var(--raud); }
   .bolk { margin: 0 0 .35rem; }
   .bolk > h4 { margin: 0; font-size: .88rem; font-weight: 700; }
@@ -2627,27 +2740,32 @@
     // Merket aat Norsk Målungdom, sett i gang. Stilen stend i stilarket;
     // her er berre formene, henta or nmu-logo.svg.
     var merket =
-      '<svg class="merke" viewBox="34.05 17.85 103 103" role="img" ' +
+      '<svg class="ventemerke" viewBox="34.05 17.85 103 103" role="img" ' +
       'aria-label="slær upp">' +
-      '<g class="merke-krins" fill="none" stroke="currentColor">' +
-      '<circle class="merke-ring" cx="85.55" cy="69.35" r="38.25" ' +
+      '<g class="ventemerke-krins" fill="none" stroke="currentColor">' +
+      '<circle class="ventemerke-ring" cx="85.55" cy="69.35" r="38.25" ' +
       'stroke-width="2.31" stroke-linecap="round" ' +
-      'stroke-dasharray="198.03 42.3" stroke-dashoffset="81.6"/>' +
-      '<g class="merke-blom" fill="currentColor" stroke="none">' +
+      'stroke-dasharray="222.97 17.36" stroke-dashoffset="94.13"/>' +
+      '<g class="ventemerke-blom" fill="currentColor" stroke="none">' +
       '<path d="M40.14 49.72c.53 1.56 1.9 2.7 3.34 3.4 1.33.62 2.94.9 4.34.3l.65-2.2c-1.5-1.5-3.12-2.97-5-3.95-.78-.38-1.73-.76-2.56-.33-.75.45-1 1.45-.87 2.28.02.17.06.33.1.5zM47.6 48.55c.23.78.54 1.55 1 2.23 1.34-.06 2.47-1 3.18-2.1.65-1.06.57-2.4.33-3.58-.3-1.4-.9-2.84-2.03-3.78-.5-.4-1.23-.76-1.83-.37-.7.52-.9 1.46-1.04 2.27-.25 1.77-.08 3.6.4 5.33zM51.1 50.28c.4.63.84 1.27 1.27 1.9 1.53-.78 3.28-.78 4.93-1.12.6-.12 1.14-.4 1.5-.9.86-1 1.78-2.14 1.82-3.52 0-.74-.33-1.56-1.06-1.83-1.16-.44-2.46-.28-3.64 0-.67.17-1.3.5-1.75 1.03-1.2 1.33-2.18 2.87-3.12 4.4l.03.04zM50.5 53.1c1.67 1.64 3.34 3.3 5.24 4.68.5.36 1.04.62 1.65.7 1.02.22 2.2.46 3.16-.1.38-.2.76-.54.75-1.02.02-1.02-.56-1.93-1.1-2.77-.64-.93-1.36-1.9-2.35-2.46-.97-.43-2.1-.3-3.13-.2-1.47.18-2.93.53-4.33 1.03l.1.12zM49.25 60.23c.44 1.2 1.2 2.27 2.16 3.1.53.42 1.3.8 1.96.42.72-.48.9-1.42 1.02-2.22.14-1.28.1-2.6-.3-3.85-.64-1.6-1.88-2.86-3.18-3.95-.17-.24-.42-.1-.65-.04-.24.1-.67.07-.8.28-.07 1.96-.17 3.92-.3 5.87.02.13.06.26.1.38zM41.74 60.12c.22.66.54 1.4 1.2 1.7.72.25 1.48-.18 2.1-.54 1.1-.72 2.15-1.65 2.62-2.92.63-1.48 1.15-3 1.66-4.53-.43-.06-.86-.2-1.3-.22-2.1.62-4.22 1.5-5.77 3.1-.58.52-.77 1.33-.73 2.1 0 .44.1.9.22 1.32z"/>' +
       '<path d="M47.1 53.34c.33.75.65 1.53 1.23 2.13.5.55 1.32.75 2.02.47.93-.35 1.68-1.03 2.36-1.74.8-1.06.55-2.6-.17-3.65-.48-.7-1.3-1.23-2.18-1.1-1.25.2-2.44.97-3.05 2.08-.3.55-.4 1.2-.2 1.8z"/>' +
       '</g></g>' +
-      '<path class="merke-penn" d="M72.45 39.2l.03 7.33c.06 1.48 3.74 1.7 12.96 1.7 11.68.03 12.62-.08 13-1.45.1-.4.18-2.26.2-4.15V39.2h-13.1zm3.24 10.37s-.65 13.33-5.67 19.08c3.44 4.84 12.47 25.53 14.68 33.7v-31.6c-.97-.35-1.7-1.28-1.7-2.37 0-1.4 1.15-2.53 2.54-2.53 1.38 0 2.52 1.14 2.52 2.53 0 1.1-.72 2.02-1.7 2.36v31.5c4.08-11.04 6.53-22.1 14.52-33.15-2.52-4.14-4.3-11.4-4.84-18.7l-20.35-.83z"/>' +
+      '<path class="ventemerke-penn" d="M72.45 39.2l.03 7.33c.06 1.48 3.74 1.7 12.96 1.7 11.68.03 12.62-.08 13-1.45.1-.4.18-2.26.2-4.15V39.2h-13.1zm3.24 10.37s-.65 13.33-5.67 19.08c3.44 4.84 12.47 25.53 14.68 33.7v-31.6c-.97-.35-1.7-1.28-1.7-2.37 0-1.4 1.15-2.53 2.54-2.53 1.38 0 2.52 1.14 2.52 2.53 0 1.1-.72 2.02-1.7 2.36v31.5c4.08-11.04 6.53-22.1 14.52-33.15-2.52-4.14-4.3-11.4-4.84-18.7l-20.35-.83z"/>' +
       '</svg>';
 
     function lista(kjeldor) {
-      var h = merket + '<ul class="framdrift">';
+      var h = '<ul class="framdrift">';
       for (var i = 0; i < kjeldor.length; i++) {
         h += '<li data-namn="' + kjeldor[i].namn + '"><span class="prikk">○</span>' +
              '<span class="knamn">' + kjeldor[i].tittel + '</span>' +
              '<span class="kms"></span></li>';
       }
-      return h + '</ul><p class="steg"></p>';
+      // Fyrst kjeldelista, so stegteksti — det er dei tvo som segja kva
+      // som gjeng fyre seg. Merket kjem etter deim: det er kvila, ikkje
+      // meldingi. Rommet um merket er der berre for aa faa det midt paa
+      // sida, kva enn foreldret gjer.
+      return h + '</ul><p class="steg"></p>' +
+             '<div class="ventemerkerom">' + merket + '</div>';
     }
 
     function slaaUpp() {
