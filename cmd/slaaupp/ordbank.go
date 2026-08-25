@@ -45,29 +45,43 @@ func sokOrdbank(ctx context.Context, ord string) (Svar, error) {
 		return Svar{}, err
 	}
 
-	// Fyrste gjenomgangen: finn kva lemma-id-ar ordet i det heile rører ved.
-	idar := map[string]bool{}
-	err = ordbankLes(ctx, stig, func(r rad) {
-		if jamnt(r.lemma, ord) || jamnt(r.form, ord) {
-			idar[r.lemmaID] = true
-		}
-	})
-	if err != nil {
-		return Svar{}, err
-	}
-	if len(idar) == 0 {
-		return Svar{Merknad: "ikkje funne"}, nil
-	}
-
-	// Andre gjenomgangen: hent heile paradigmet til kvar av deim.
+	// Med indeks er uppslaget tvo binærsøk; utan er det tvo gjenomgangar
+	// gjenom 74 MB. Vegen utan indeks stend att av di han alltid virkar:
+	// er indeksen ikkje bygd endaa, eller kunde han ikkje skrivast, skal
+	// verktøyet svara like fullt — berre seinare.
 	samla := map[string][]rad{}
-	err = ordbankLes(ctx, stig, func(r rad) {
-		if idar[r.lemmaID] {
-			samla[r.lemmaID] = append(samla[r.lemmaID], r)
+	brukt := false
+	if former, lemma, ja := ordbankIndeksKlar(ctx, stig); ja {
+		if rader, ok := ordbankViaIndeks(ctx, stig, former, lemma, ord); ok {
+			for _, r := range rader {
+				samla[r.lemmaID] = append(samla[r.lemmaID], r)
+			}
+			brukt = true
 		}
-	})
-	if err != nil {
-		return Svar{}, err
+	}
+	if !brukt {
+		// Fyrste gjenomgangen: finn kva lemma-id-ar ordet rører ved.
+		idar := map[string]bool{}
+		err = ordbankLes(ctx, stig, func(r rad) {
+			if jamnt(r.lemma, ord) || jamnt(r.form, ord) {
+				idar[r.lemmaID] = true
+			}
+		})
+		if err != nil {
+			return Svar{}, err
+		}
+		// Andre gjenomgangen: hent heile paradigmet til kvar av deim.
+		err = ordbankLes(ctx, stig, func(r rad) {
+			if idar[r.lemmaID] {
+				samla[r.lemmaID] = append(samla[r.lemmaID], r)
+			}
+		})
+		if err != nil {
+			return Svar{}, err
+		}
+	}
+	if len(samla) == 0 {
+		return Svar{Merknad: "ikkje funne"}, nil
 	}
 
 	var idListe []string
@@ -470,4 +484,294 @@ func ordbankUppslag(radar []rad) []*Uppslag {
 		ut = append(ut, utanfor)
 	}
 	return ut
+}
+
+// ---- indeksen ----
+//
+// Ordbanken vart lesen tvo gonger frå ende til annan for kvart uppslag:
+// fyrst for aa finna kva lemma-id-ar ordet rører ved, so for aa henta
+// heile paradigmet til kvar av deim. Fila er 74 MB og 1 048 073 rader,
+// og dei tvo gjenomgangarne kosta 759 ms — meir enn alle dei ni andre
+// kjeldorne til saman. ISLEX slær upp paa 1 ms i ei fil som er tri
+// gonger so stor, og skilnaden er ikkje filformatet: han er at ISLEX
+// hev ein indeks.
+//
+// Tvo indeksar, av di raderne til eitt lemma ikkje ligg samla. 28 853 av
+// dei 114 063 lemma-id-arne er delte i tvo eller fleire bolkar i fila,
+// so ein «id → fraa her og so mange bytes» duger ikkje.
+//
+//	.former.idx   ord \t id,id,…      kva lemma ordet rører ved
+//	.lemma.idx    id  \t off,off,…    kvar raderne til lemmaet stend
+//
+// Baae er sorterte tekstfilor som vert binærsøkte paa disken, som
+// ISLEX-indeksen. Daa slepp me aa lasta noko som helst inn i minnet
+// naar verktøyet startar — og det er heile poenget for eit verktøy som
+// vert kalla ein gong per ord.
+const (
+	ordbankFormIdx  = "fullform_nn.txt.former.idx"
+	ordbankLemmaIdx = "fullform_nn.txt.lemma.idx"
+)
+
+// ordbankIdxNykel gjev nykelen i ei indekslina: alt fyre fyrste tab-en.
+func ordbankIdxNykel(lina string) string {
+	n, _, _ := strings.Cut(lina, "\t")
+	return n
+}
+
+// idxSlaaUpp binærsøkjer ei sortert indeksfil og gjev verdet, altso alt
+// etter fyrste tab-en. Tomt naar nykelen ikkje stend der.
+//
+// Binærsøket landar midt i ei lina like ofte som paa ein linestart, so
+// kvart steg lyt retta seg fram til næste heile lina fyrst. Naar
+// vindauga er stengt, les me framover derifraa: nykelen stend anten paa
+// fyrste lina me ser, eller ikkje i det heile.
+func idxSlaaUpp(stig, nykel string) (string, error) {
+	f, err := os.Open(stig)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	fi, err := f.Stat()
+	if err != nil {
+		return "", err
+	}
+
+	laag, hog := int64(0), fi.Size()
+	for laag < hog {
+		midt := (laag + hog) / 2
+		start, lina, err := linaVed(f, midt)
+		if err != nil {
+			return "", err
+		}
+		if lina == "" {
+			hog = midt
+			continue
+		}
+		if ordbankIdxNykel(lina) < nykel {
+			// +1 for linjeskiftet: linaVed strippar det av, so utan
+			// honom landar laag *paa* skiftet, og næste probe les same
+			// lina um att. Vindauga sluttar aa krympa, og søket stend.
+			laag = start + int64(len(lina)) + 1
+			continue
+		}
+		if start <= laag || start >= hog {
+			break
+		}
+		hog = start
+	}
+
+	if _, err := f.Seek(laag, io.SeekStart); err != nil {
+		return "", err
+	}
+	les := bufio.NewScanner(bufio.NewReaderSize(f, 1<<16))
+	les.Buffer(make([]byte, 0, 64*1024), 1<<22)
+	for les.Scan() {
+		n, verd, _ := strings.Cut(les.Text(), "\t")
+		if n == nykel {
+			return verd, nil
+		}
+		if n > nykel {
+			return "", nil
+		}
+	}
+	return "", les.Err()
+}
+
+// ordbankIndeksKlar byggjer dei tvo indeksane um dei vantar eller er
+// eldre enn fila dei skildra. Han gjev stigane, og ein falsk bool naar
+// indeksen ikkje kunde lagast — daa fell uppslaget attende paa aa lesa
+// heile fila, som fyrr.
+func ordbankIndeksKlar(ctx context.Context, data string) (string, string, bool) {
+	mapp := filepath.Dir(data)
+	former := filepath.Join(mapp, ordbankFormIdx)
+	lemma := filepath.Join(mapp, ordbankLemmaIdx)
+
+	fersk := func(stig string) bool {
+		i, err := os.Stat(stig)
+		if err != nil {
+			return false
+		}
+		d, err := os.Stat(data)
+		return err == nil && i.ModTime().After(d.ModTime())
+	}
+	if fersk(former) && fersk(lemma) {
+		return former, lemma, true
+	}
+	if err := ordbankByggIndeks(ctx, data, former, lemma); err != nil {
+		return "", "", false
+	}
+	return former, lemma, true
+}
+
+// ordbankByggIndeks les fila ein gong og skriv dei tvo indeksane.
+//
+// Det er den einaste gongen fila vert lesi heilt gjenom. Etterpaa er
+// kvart uppslag tvo binærsøk og eit knippe seek.
+func ordbankByggIndeks(ctx context.Context, data, former, lemma string) error {
+	fil, err := os.Open(data)
+	if err != nil {
+		return err
+	}
+	defer fil.Close()
+
+	// Ordet peikar paa lemma-id-ar; lemma-id-en peikar paa raderne sine.
+	// Baade lemmaet og forma skal finna fram til lemmaet, av di uppslaget
+	// spyr etter baae — «boki» skal gjeva paradigmet til «bok».
+	tilID := map[string]map[uint32]bool{}
+	tilRad := map[uint32][]int64{}
+
+	les := bufio.NewReader(fil)
+	var stad int64
+	teljar := 0
+	for {
+		lina, err := les.ReadString('\n')
+		if lina != "" {
+			start := stad
+			stad += int64(len(lina))
+			if teljar++; teljar%50000 == 0 && ctx.Err() != nil {
+				return ctx.Err()
+			}
+			felt := strings.Split(strings.TrimRight(lina, "\r\n"), "\t")
+			if len(felt) >= 6 {
+				id64, feil := strconv.ParseUint(strings.TrimSpace(felt[0]), 10, 32)
+				if feil == nil {
+					id := uint32(id64)
+					tilRad[id] = append(tilRad[id], start)
+					for _, ord := range []string{felt[1], felt[2]} {
+						ord = strings.ToLower(strings.TrimSpace(ord))
+						if ord == "" {
+							continue
+						}
+						if tilID[ord] == nil {
+							tilID[ord] = map[uint32]bool{}
+						}
+						tilID[ord][id] = true
+					}
+				}
+			}
+		}
+		if err != nil {
+			break
+		}
+	}
+
+	if err := skrivIndeks(former, len(tilID), func(ut func(string, string)) {
+		nyklar := make([]string, 0, len(tilID))
+		for k := range tilID {
+			nyklar = append(nyklar, k)
+		}
+		sort.Strings(nyklar)
+		for _, k := range nyklar {
+			idar := make([]uint32, 0, len(tilID[k]))
+			for id := range tilID[k] {
+				idar = append(idar, id)
+			}
+			sort.Slice(idar, func(i, j int) bool { return idar[i] < idar[j] })
+			bitar := make([]string, len(idar))
+			for i, id := range idar {
+				bitar[i] = strconv.FormatUint(uint64(id), 10)
+			}
+			ut(k, strings.Join(bitar, ","))
+		}
+	}); err != nil {
+		return err
+	}
+
+	// Lemma-indeksen vert sortert som *tekst* og ikkje som tal, av di det
+	// er tekst binærsøket samanliknar. Uppslaget lyt bruka same nykelen.
+	return skrivIndeks(lemma, len(tilRad), func(ut func(string, string)) {
+		nyklar := make([]string, 0, len(tilRad))
+		for id := range tilRad {
+			nyklar = append(nyklar, strconv.FormatUint(uint64(id), 10))
+		}
+		sort.Strings(nyklar)
+		for _, k := range nyklar {
+			id64, _ := strconv.ParseUint(k, 10, 32)
+			stader := tilRad[uint32(id64)]
+			bitar := make([]string, len(stader))
+			for i, s := range stader {
+				bitar[i] = strconv.FormatInt(s, 10)
+			}
+			ut(k, strings.Join(bitar, ","))
+		}
+	})
+}
+
+// skrivIndeks skriv til ei sidefil og byter henne inn til slutt, so ein
+// avbroten bygg ikkje let att ein halv indeks som ser fersk ut.
+func skrivIndeks(stig string, _ int, fyll func(ut func(string, string))) error {
+	sido := stig + ".ny"
+	f, err := os.Create(sido)
+	if err != nil {
+		return err
+	}
+	skriv := bufio.NewWriterSize(f, 1<<20)
+	fyll(func(nykel, verd string) {
+		skriv.WriteString(nykel)
+		skriv.WriteByte('\t')
+		skriv.WriteString(verd)
+		skriv.WriteByte('\n')
+	})
+	if err := skriv.Flush(); err != nil {
+		f.Close()
+		return err
+	}
+	if err := f.Close(); err != nil {
+		return err
+	}
+	return os.Rename(sido, stig)
+}
+
+// ordbankViaIndeks hentar alle raderne som høyra til dei lemmai ordet
+// rører ved. Andre verdien er falsk naar indeksen ikkje kunde nyttast.
+func ordbankViaIndeks(ctx context.Context, data, former, lemma, ord string) ([]rad, bool) {
+	idar, err := idxSlaaUpp(former, strings.ToLower(strings.TrimSpace(ord)))
+	if err != nil {
+		return nil, false
+	}
+	if idar == "" {
+		return nil, true // indeksen svara: ordet finst ikkje
+	}
+	fil, err := os.Open(data)
+	if err != nil {
+		return nil, false
+	}
+	defer fil.Close()
+
+	var ut []rad
+	for _, id := range strings.Split(idar, ",") {
+		if ctx.Err() != nil {
+			return nil, false
+		}
+		stader, err := idxSlaaUpp(lemma, id)
+		if err != nil || stader == "" {
+			continue
+		}
+		for _, s := range strings.Split(stader, ",") {
+			off, err := strconv.ParseInt(s, 10, 64)
+			if err != nil {
+				continue
+			}
+			if _, err := fil.Seek(off, io.SeekStart); err != nil {
+				return nil, false
+			}
+			lina, err := bufio.NewReader(fil).ReadString('\n')
+			if lina == "" && err != nil {
+				continue
+			}
+			felt := strings.Split(strings.TrimRight(lina, "\r\n"), "\t")
+			if len(felt) < 6 {
+				continue
+			}
+			nr, _ := strconv.Atoi(strings.TrimSpace(felt[5]))
+			ut = append(ut, rad{
+				lemmaID: strings.TrimSpace(felt[0]),
+				lemma:   felt[1],
+				form:    felt[2],
+				tagg:    felt[3],
+				formNr:  nr,
+			})
+		}
+	}
+	return ut, true
 }
