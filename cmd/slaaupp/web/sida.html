@@ -1020,7 +1020,7 @@
      flata som sida — og det er nettupp det som gjer at ho ser vald ut. */
   .upislex {
     display: flex; align-items: flex-end; gap: .35rem; flex-wrap: wrap;
-    margin: 0 0 calc(-.35rem - 3px) auto; align-self: flex-end;
+    margin: 0 0 -.35rem auto; align-self: flex-end;
     padding-bottom: 0; position: relative; z-index: auto;
     max-width: 60%; justify-content: flex-end;
   }
@@ -1031,21 +1031,23 @@
     font-size: 1.05rem; letter-spacing: 0; text-transform: none;
     font-style: italic; font-weight: 600; padding: .24rem .85rem .26rem;
   }
-  /* z-index bit ikkje paa ein statisk boks. Fanone hadde tal, men ikkje
-     position, so tali gjorde ingen ting og lina laag yver alle saman.
-     Og .upislex hadde sjølv z-index 0, som stengde borni inne under
-     lina jamvel um dei fekk position. Difor: auto paa foreldret, so
-     fanone kappast med lina beinveges, og position paa fanone. */
+  /* Lina under hovudet skal liggja heilt attum fanone — alle saman, og
+     ikkje berre den valde. Fanone hev ugjenomsyneleg bakgrunn, so der
+     dei ligg, er lina burte; der dei ikkje ligg, gjeng ho fram.
+     Tvo ting laut til: .upislex hadde sjølv z-index 0 og stengde borni
+     inne under lina, og fanone hadde tal utan position, so tali gjorde
+     ingen ting. Foreldret hev auto no, fanone position og eit tal yver
+     lina sitt. */
   .upislex .fane {
     margin-bottom: 0; border-bottom: 3px solid transparent;
-    position: relative; z-index: 0;
+    position: relative; z-index: 2;
   }
   /* Den valde fana skjer lina av: ho ligg yver henne og hev ark-farge
      der lina gjeng. Dei uvalde ligg under, og lina gjeng tvers yver
      deim. */
   .upislex .fane[aria-selected="true"] {
     padding-bottom: .26rem; border-bottom-color: var(--ark);
-    position: relative; z-index: 2;
+    position: relative; z-index: 3;
   }
   .upislex .isut { align-self: center; padding-bottom: .2rem; }
   .isut { margin-left: .2rem; color: var(--blekk-lys); text-decoration: none; }
