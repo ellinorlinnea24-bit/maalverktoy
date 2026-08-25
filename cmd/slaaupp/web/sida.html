@@ -243,6 +243,7 @@
     transition: transform .55s cubic-bezier(.34, 1.4, .5, 1);
   }
   .tverr, .odd { opacity: 0; transition: opacity .35s ease .2s; }
+  .skaft { opacity: 1; transition: opacity .3s ease; }
   /* Ned med tverrstrek: ♀ */
   .merket[data-kjoen="hokjøn"] .glas { transform: rotate(45deg); }
   .merket[data-kjoen="hokjøn"] .tverr { opacity: 1; }
@@ -262,6 +263,40 @@
   .hovud.leitar .merket .tverr,
   .hovud.leitar .merket .odd { opacity: 0; transition-delay: 0s; }
   .hovud.leitar .merket { color: var(--blekk-lys); }
+
+  /* Å-en stend *etter* kjønsreglane med vilje. Dei hev same vekti —
+     ein klasse og eit attributt mot tvo klassar — og daa vinn den som
+     stend sist. Stod han fyrst, hekk ♀-tverrstreken att under å-en, av
+     di [data-kjoen] tende honom att. */
+  /* ---- glaset vert eit å ----
+     Ringen i glaset stend alt der ringen i å-en skal standa — same
+     midten, (8.5, 8.5). Han treng ikkje flytta seg, berre krympa, og
+     skaftet lyt vika. So *er* det same figuren, som med kjønsteikni:
+     glaset spyr, og naar spursmaalet er eit gjerningord, svarar det med
+     merket ein set framfyre eit gjerningord.
+
+     r og cy vert animerte beinveges. Dei er geometri-eigenskapar paa
+     ein SVG-sirkel, ikkje ein transform, so streken held tjukni si i
+     staden for aa krympa med — ein ring yver ein bokstav skal ha
+     bokstaven si vekt, ikkje ein tridjepart av glaset si. */
+  .glas circle {
+    transition: r .45s cubic-bezier(.34, 1.4, .5, 1),
+                cy .45s cubic-bezier(.34, 1.4, .5, 1),
+                stroke-width .4s ease;
+  }
+  .aabokstav {
+    font-family: inherit; font-weight: 700; font-size: 13.2px;
+    fill: currentColor; stroke: none;
+    opacity: 0; transform: scale(.55); transform-origin: 8.5px 16.2px;
+    transition: opacity .28s ease, transform .45s cubic-bezier(.34, 1.4, .5, 1);
+  }
+  .merket.aa .glas { transform: none; }
+  .merket.aa .glas circle { r: 2.55; cy: 6.9; stroke-width: 1.65; }
+  .merket.aa .skaft, .merket.aa .tverr, .merket.aa .odd { opacity: 0; }
+  .merket.aa .aabokstav { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .glas circle, .aabokstav { transition: none; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .glas, .tverr, .odd, .merket { transition: none; }
   }
@@ -1808,6 +1843,9 @@
           <line class="tverr" x1="13.3" y1="17.3" x2="17.3" y2="13.3" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>
           <polyline class="odd" points="14.4,18 18,18 18,14.4" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
         </g>
+        <!-- Bokstaven under ringen. Han stend utanfyre .glas av di han
+             ikkje skal fylgja vridingi til kjønsteikni. -->
+        <text class="aabokstav" x="8.5" y="16.2" text-anchor="middle">a</text>
       </svg>
     </span>
     <form class="leit" onsubmit="return false">
@@ -2096,6 +2134,13 @@
     if (hovud) hovud.classList.remove("leitar");
     var merket = document.querySelector(".merket");
     if (merket) {
+      // Eit gjerningord hev ikkje kjøn; det hev eit infinitivsmerke.
+      // Teiknet syner det same som fanone og bandet gjer: kva slag ord
+      // dette er. Og skreiv brukaren merket sjølv, stend det uansett.
+      var felt0 = document.querySelector('input[type=search]');
+      merket.classList.toggle("aa",
+        klassa.indexOf("gjerningord") === 0 ||
+        (felt0 ? infinitivsmerke.test(felt0.value) : false));
       if (kjoen) merket.setAttribute("data-kjoen", kjoen);
       else merket.removeAttribute("data-kjoen");
       merket.title = kjoen || (klassa ? klassenamnFyre(klassa) : "slaaupp");
@@ -3046,6 +3091,11 @@
         // ordet, er dei ikkje sanne lenger, og dei skal ikkje henga att
         // attmed eit ord dei ikkje høyrer til. Same grunnen som fargen.
         settKjenneformer(null);
+        // Skriv ein «å », er ein ute etter eit gjerningord, og teiknet
+        // svarar med ein gong — fyre uppslaget, av di det ikkje er
+        // svaret det stadfester men spursmaalet.
+        var m0 = document.querySelector(".merket");
+        if (m0) m0.classList.toggle("aa", infinitivsmerke.test(felt.value));
       });
       window.addEventListener("resize", maalFeltet);
     }
