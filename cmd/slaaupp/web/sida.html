@@ -131,7 +131,7 @@
      medan tridjeparten av glaset stend tomt. */
   main { position: relative; z-index: 1; max-width: none; margin: 0; padding: 0 1rem; }
   /* Lesetekst skal likevel ikkje verta ei einaste lang lina. */
-  .framheva, .tomt, .aaleine, .ingenankring, .bmerknad, .lagmerknad { max-width: 46rem; }
+  .framheva, .tomt, .aaleine, .bmerknad, .lagmerknad { max-width: 46rem; }
 
   /* ---- hovudet: merket og søkjefeltet paa same lina ---- */
   /* Hovudet er festa i toppen, og bokheiti i nettet er festa under
@@ -763,7 +763,7 @@
   .upphavsrom .eldreord, .upphavsrom .rotord {
     color: var(--blekk); font-weight: 600;
   }
-  .upphavsrom .rotkjeldor { color: var(--blekk); opacity: .7; }
+  .upphavsrom .rotkjeldor { color: var(--blekk-lys); }
   /* Ei eska inni ei anna byrjar paa ei ny lina og fyller breiddi. */
   .upphavsrom .lekk .lekk, .upphavsrom .lekk .rot,
   .upphavsrom .rot .lekk, .upphavsrom .rot .rot {
@@ -801,10 +801,7 @@
   /* Rotformerne stend ikkje her — dei er ei heil tavla. Dei er lageret
      som dokka hentar den norrøne bøygningi or. */
   .upphavsrom .rotformer, .upphavsrom .greiner, .upphavsrom .upphavsvenstre { display: none; }
-  .upphavsrom .rotkjeldor {
-    font-size: .56rem; letter-spacing: .08em;
-    color: var(--blekk-svakt); cursor: help; white-space: nowrap;
-  }
+  .upphavsrom .rotkjeldor { cursor: help; }
 
   /* ---- kjeda er veljaren ----
      Bøygningi som stend i dokka er bøygningi til eitt av stegi i kjeda.
@@ -823,7 +820,28 @@
     border-color: var(--stempel);
     box-shadow: inset 0 0 0 1px var(--stempel);
   }
-  .upphavsrom .utankjelda { opacity: .5; }
+  /* Eit steg utan kjelda kann ikkje veljast. Fyrr sa me det med
+     opacity .5, og det er feil verktøy: det gjer *teksti* verre aa
+     lesa, endaa ordet er like sikkert som dei andre — det er
+     bøygningi me ikkje hev, ikkje ordet. Ein skrankar lesnaden for aa
+     melda noko som ikkje handlar um lesnaden.
+
+     No segjer forma det i staden, og ho held fram metaforen eskone
+     alt er bygde paa: dei du kann taka upp ligg *uppaa* arket og
+     kastar skugge. Det du ikkje kann taka upp, ligg flatt i arket —
+     ingen skugge, klypt kant, og flata er arket sjølv. Teksti stend
+     med full styrke. */
+  .upphavsrom .utankjelda {
+    --djup: 0%;
+    border-style: dashed;
+    border-color: color-mix(in srgb, var(--blekk) 30%, var(--ark));
+    box-shadow: none;
+    cursor: default;
+  }
+  /* Ingen svarar naar ein peikar paa noko ein ikkje kann velja. */
+  .upphavsrom .utankjelda:hover {
+    background: color-mix(in srgb, var(--blekk) var(--djup), var(--ark));
+  }
   /* Ordet slik det stend i dag er den innste eska. Utan henne endar
      kjeda i norrønt, og daa ser det ut som um ordet slutta der.
      Ho ber stillingarne av di det er *dette* maalet dei gjelda. */
@@ -990,7 +1008,11 @@
     color: var(--blekk-lys);
     font: inherit; font-size: .58rem; letter-spacing: .1em;
     text-transform: uppercase; font-weight: 700; cursor: pointer;
-    box-shadow: inset 0 -3px 4px -3px color-mix(in srgb, var(--blekk) 30%, transparent);
+    /* Skuggen fell *ut* or fana. Han var inset fyrr, og daa laag han
+       som ei mørk stripa inni nedrekanten — det såg ut som skit paa
+       glaset, ikkje som ei fana som stikk upp. Ei fana ligg yver arket
+       og kastar skugge upp og ut til sidorne. */
+    box-shadow: 0 -2px 5px -3px color-mix(in srgb, var(--blekk) 45%, transparent);
   }
   .fane:hover { color: var(--blekk); background: color-mix(in srgb, var(--blekk) 4%, var(--ark)); }
   .fane[aria-selected="true"] {
@@ -1048,6 +1070,7 @@
   .upislex .fane[aria-selected="true"] {
     padding-bottom: .26rem; border-bottom-color: var(--ark);
     position: relative; z-index: 3;
+    box-shadow: 0 -3px 7px -3px color-mix(in srgb, var(--blekk) 50%, transparent);
   }
   .upislex .isut { align-self: center; padding-bottom: .2rem; }
   .isut { margin-left: .2rem; color: var(--blekk-lys); text-decoration: none; }
@@ -1146,11 +1169,16 @@
   }
   .nvel input { width: .78rem; height: .78rem; margin: 0; accent-color: var(--stempel); }
   .nvel input:not(:checked) + .nmerke { opacity: .45; }
-  .nmerke {
+  /* Éin merkjestil for heile sida. Kjeldemerket i upphavskjeda var ei
+     onnor form — bleik sperra skrift utan kant — endaa det segjer
+     nøyaktig det same som merket i spaltehovudet: kva bok dette kjem
+     fraa. Tvo former for same tingen er tvo ting aa læra. */
+  .nmerke, .rotkjeldor, .wikt {
     display: inline-block; padding: .02rem .3rem;
     border: 1px solid var(--strek); border-radius: .25em;
     font-size: .58rem; letter-spacing: .06em; font-weight: 600;
     color: var(--blekk-lys); white-space: nowrap;
+    text-transform: none; opacity: 1;
   }
   /* Fargen fylgjer greini, ikkje boki: vestnordisk mot austnordisk er
      den skilnaden som segjer noko um ordet. */
@@ -1339,7 +1367,14 @@
     overflow-wrap: normal; word-break: keep-all;
   }
   .lekk { flex: 0 0 auto; }
-  .lekk.berre-wikt { opacity: .72; }
+  /* Same feilen som .utankjelda hadde: eit steg som berre Wiktionary
+     kjenner vart gjort bleikt. Men steget er ikkje mindre lesverdt —
+     kjelda er veikare, og det er noko anna. Merket segjer det alt, og
+     etter at merki vart eitt system segjer det klaarare enn før.
+     Difor: ingi bleiking her, men klypt kant paa merket. Heil kant er
+     ei kjelda som stend; klypt kant er ei som er fyrebils. Det er
+     same maalet som den klypte kanten paa dei flate eskone. */
+  .wikt { border-style: dashed; }
   .kjedepil { flex: 0 0 auto; color: var(--blekk-svakt); font-size: 1.1rem; }
   .rot { flex: 1 1 auto; }
   .rotkjeda .rotord, .rotkjeda .eldreord, .rotkjeda .rotmerke { white-space: nowrap; }
@@ -1351,14 +1386,7 @@
     margin: .02rem 0 .3rem; font-size: 1.02rem; line-height: 1.05;
     font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   }
-  .rotkjeldor, .wikt {
-    margin-left: .45em; font-size: .58rem; font-weight: 400;
-    letter-spacing: .1em; text-transform: none; opacity: .75;
-  }
-  .wikt {
-    padding: .04em .34em; border: 1px solid currentColor; border-radius: .2em;
-    letter-spacing: .06em;
-  }
+  .rotkjeldor, .wikt { margin-left: .45em; }
 
   /* ================= UPPHAV — alltid øvst ================= */
   .upphav { margin: 0; }
@@ -1590,7 +1618,7 @@
      rad per kjelda og ei spalta per lekk — er ikkje lenger noko ein
      les. Ho stend att som lager for skriptet. */
   .upphav { display: none; }
-  .ingenankring, .aaleine {
+  .aaleine {
     font-size: .75rem; opacity: .6; margin: 0 0 .5rem;
     border-left: 2px solid var(--kant); padding-left: .5rem;
   }
@@ -2024,18 +2052,51 @@
     return [].slice.call(document.querySelectorAll(".knippe"));
   }
 
+  // Namnet paa ei fana er det som skil knippi fraa kvarandre. Kjenner
+  // ISLEX ordet, er det det islandske ordet — daa er kvart knippe ein
+  // artikkel der. Kjenner han det ikkje, er det ikkje ISLEX som hev
+  // delt deim: daa stend det eitt knippe per ordklassa og kjøn, og det
+  // er *det* fanone skal segja.
+  //
+  // Fyrr sa dei alle saman «utan ankring». Fire fanor med same ordet
+  // paa fortel korkje kva dei er eller kvifor dei er fleire — og for
+  // «tarv», som er hokjøn, hankjøn, inkjekjøn og gjerningord, er det
+  // nettupp det ein treng aa vita.
   function knippenamn(k) {
     var o = k.querySelector(".knippetittel .knippeord");
-    return o ? o.textContent.trim() : "utan ankring";
+    if (o) return o.textContent.trim();
+    var km = k.querySelector(".klassetittel .kjoenmerke");
+    if (km) {
+      var teikn = km.querySelector(".teikn");
+      var namn = km.querySelector(".kjoennamn");
+      if (namn) {
+        return (teikn ? teikn.textContent.trim() + "\u2009" : "") +
+               namn.textContent.trim();
+      }
+    }
+    return "\u2014";
+  }
+
+  // ankra segjer um ISLEX i det heile hev sagt noko um dette ordet.
+  // Hev han ikkje det, skal korkje namnet hans eller pili hans staa
+  // yver fanone — dei er ikkje hans.
+  function ankra(alle) {
+    for (var i = 0; i < alle.length; i++) {
+      if (alle[i].querySelector(".knippetittel .knippeord")) return true;
+    }
+    return false;
   }
 
   function teiknIsfaner(up, knippe) {
     var isl = document.querySelector(".upislex");
     if (!isl) return;
     var alle = alleKnippe();
-    if (!alle.length) { isl.innerHTML = ""; return; }
+    var erAnkra = ankra(alle);
+    // Eitt knippe utan ankring er ingen ting aa velja millom: daa er
+    // fana berre ei lapp med eit ord paa, og remsa kann ganga heim.
+    if (!alle.length || (!erAnkra && alle.length < 2)) { isl.innerHTML = ""; return; }
     var no = alle.indexOf(knippe);
-    var h = '<span class="kjeldenamn">ISLEX</span><span class="pil">→</span>' +
+    var h = (erAnkra ? '<span class="kjeldenamn">ISLEX</span><span class="pil">→</span>' : '') +
             '<span class="faner" role="tablist">';
     for (var i = 0; i < alle.length; i++) {
       h += '<button class="fane" type="button" role="tab" data-sida="' + i +
