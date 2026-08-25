@@ -256,6 +256,8 @@ func aasenUppslag(a aasenOrd) *Uppslag {
 		klassa = klasseGjerningord
 	case "kjenneord":
 		klassa = klasseKjenneord
+	case "bioord":
+		klassa = klasseBiord
 	default:
 		return nil
 	}

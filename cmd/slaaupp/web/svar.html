@@ -206,7 +206,7 @@
                 <div class="heilt" hidden>
                   {{with .Jamfor}}<p class="bjamfor">{{.}}</p>{{end}}
                   {{range .Doeme}}<p class="bdoeme">{{.}}</p>{{end}}
-                  {{range .Sitat}}<p class="bsitat" data-aar="{{.Aar}}" data-kjelde="{{.Forfattar}}{{if and .Forfattar .Verk}}, {{end}}{{.Verk}}" title="{{.Forfattar}}{{if and .Forfattar .Verk}}, {{end}}{{.Verk}}{{if .Aar}} · {{.Aar}}{{end}}">«{{.Tekst}}»</p>{{end}}
+                  {{range .Sitat}}<p class="bsitat" data-aar="{{.Aar}}" data-kjelde="{{.Forfattar}}{{if and .Forfattar .Verk}}, {{end}}{{.Verk}}" title="{{.Forfattar}}{{if and .Forfattar .Verk}}, {{end}}{{.Verk}}{{if .Aar}} · {{.Aar}}{{end}}"><span class="gaas fyre">«</span>{{.Tekst}}<span class="gaas">»</span></p>{{end}}
                   {{if .Uankra}}<p class="bmerknad">tydingi er ikkje festad til nokon artikkel — ho høyrer til lemmaet</p>{{end}}
                 </div>
               </div>
@@ -278,7 +278,7 @@
         {{range .}}
         <li>
           <span class="aar">{{if .Aar}}{{.Aar}}{{else}}—{{end}}</span>
-          <span class="sitattekst">«{{.Tekst}}»</span>
+          <span class="sitattekst"><span class="gaas fyre">«</span>{{.Tekst}}<span class="gaas">»</span></span>
           {{if or .Forfattar .Verk .Maal}}
           <span class="sitatkjelde">{{.Forfattar}}{{if and .Forfattar .Verk}}, {{end}}{{.Verk}}{{if and (or .Forfattar .Verk) .Maal}} · {{end}}{{.Maal}}</span>
           {{end}}

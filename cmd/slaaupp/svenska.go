@@ -267,6 +267,8 @@ func svenskaKlassa(s string) ordklassa {
 		return klasseGjerningord
 	case "adjektiv":
 		return klasseKjenneord
+	case "adverb":
+		return klasseBiord
 	default:
 		return klasseUkjend
 	}

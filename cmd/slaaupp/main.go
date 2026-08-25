@@ -580,7 +580,8 @@ func skrivSitat(ord string, sitat []Sitat) {
 			}
 			kjelda += s.Verk
 		}
-		fmt.Printf("    %s  %s\n", dim(fmt.Sprintf("%-5s", aar)), avkort(s.Tekst, 96))
+		fmt.Printf("    %s  %s%s%s\n", dim(fmt.Sprintf("%-5s", aar)),
+			dim("«"), avkort(s.Tekst, 96), dim("»"))
 		if kjelda != "" {
 			fmt.Printf("           %s\n", dim(avkort(kjelda, 90)))
 		}
@@ -885,8 +886,20 @@ func ruteradAv(v []string) [][]string {
 func skrivStortSitat(s Sitat) {
 	breidd := max(46, min(skjermBreidd()-12, 84))
 	fmt.Println()
-	for _, l := range bryt(s.Tekst, breidd) {
-		fmt.Println("      " + feit(l))
+	// Sitatteikni heng utanfyre satsen: opningsteiknet stend ei rida
+	// til venstre for teksten, so venstrekanten i sjølve teksten er
+	// rein. Det er slik ei bok set eit innrykt sitat, og det er difor
+	// auga finn byrjingi paa lina med ein gong.
+	linor := bryt(s.Tekst, breidd)
+	for i, l := range linor {
+		fyre, etter := "      ", ""
+		if i == 0 {
+			fyre = "     " + dim("«")
+		}
+		if i == len(linor)-1 {
+			etter = dim("»")
+		}
+		fmt.Println(fyre + feit(l) + etter)
 	}
 	var kjelda []string
 	if s.Forfattar != "" {

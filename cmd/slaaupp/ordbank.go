@@ -350,6 +350,8 @@ func ordbankKlassa(tagg string) ordklassa {
 		return klasseGjerningord
 	case "adj":
 		return klasseKjenneord
+	case "adv":
+		return klasseBiord
 	default:
 		return klasseUkjend
 	}

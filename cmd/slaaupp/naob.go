@@ -180,6 +180,8 @@ func naobUppslag(a naobArtikkel) *Uppslag {
 		klassa = klasseGjerningord
 	case strings.HasPrefix(a.Ordklasse, "adjektiv"):
 		klassa = klasseKjenneord
+	case strings.HasPrefix(a.Ordklasse, "adverb"):
+		klassa = klasseBiord
 	default:
 		return nil
 	}
@@ -192,7 +194,7 @@ func naobUppslag(a naobArtikkel) *Uppslag {
 		u.legg(eintUb, a.Ord)
 	case klasseGjerningord:
 		u.legg(infinitiv, a.Ord)
-	case klasseKjenneord:
+	case klasseKjenneord, klasseBiord:
 		u.legg(positiv, a.Ord)
 	}
 	for merkelapp, form := range a.Boyingar {

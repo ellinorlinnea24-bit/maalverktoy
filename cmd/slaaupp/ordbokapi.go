@@ -259,6 +259,8 @@ func ordbokapiUppslag(ordbok, bok, ord, klasse string, kjoen *string, homograf i
 		klassa = klasseGjerningord
 	case "adjektiv":
 		klassa = klasseKjenneord
+	case "adverb":
+		klassa = klasseBiord
 	default:
 		return nil
 	}

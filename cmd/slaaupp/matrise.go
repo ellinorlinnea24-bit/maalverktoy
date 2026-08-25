@@ -180,8 +180,33 @@ func (u *Uppslag) leggUpphav(tekst string) {
 	u.Upphav = append(u.Upphav, Upphavslekk{Homograf: u.Homograf, Tekst: tekst})
 }
 
+// utanGaasaugo tek av sitatteikni kjelda alt hev sett kring teksten.
+//
+// Kvar ordbok gjer sitt: NAOB skriv rett fram, Wikiquote legg «» kring,
+// somme legg " " og somme dei krokute “ ”. Set me vaare eigne utanpaa
+// utan aa sjaa etter, fær me «« … »» eller «" … "». Teksten skal koma
+// naken hit; teikni set me sjølve, éin gong, der han vert vist.
+//
+// Ho gjeng i rundar, av di eit sitat kann ha tvo lag: «"..."».
+func utanGaasaugo(s string) string {
+	par := [][2]string{{"«", "»"}, {"\u201c", "\u201d"}, {"\"", "\""}, {"\u00bb", "\u00ab"}}
+	for {
+		fyre := s
+		s = strings.TrimSpace(s)
+		for _, p := range par {
+			if len(s) > len(p[0])+len(p[1]) &&
+				strings.HasPrefix(s, p[0]) && strings.HasSuffix(s, p[1]) {
+				s = s[len(p[0]) : len(s)-len(p[1])]
+			}
+		}
+		if s == fyre {
+			return strings.TrimSpace(s)
+		}
+	}
+}
+
 func (u *Uppslag) leggSitat(s Sitat) {
-	s.Tekst = strings.TrimSpace(s.Tekst)
+	s.Tekst = utanGaasaugo(s.Tekst)
 	if s.Tekst == "" {
 		return
 	}

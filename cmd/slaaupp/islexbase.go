@@ -645,6 +645,8 @@ func islexOrdklassa(o string) ordklassa {
 		return klasseGjerningord
 	case "adjective", "adj":
 		return klasseKjenneord
+	case "adverb", "adv":
+		return klasseBiord
 	}
 	return klasseUkjend
 }

@@ -607,6 +607,7 @@ var klasseteikn = map[string]string{
 	"bindeord":    "&", // det som bind
 	"framsetjing": "·", // det som stend fyre
 	"maatesord":   "»", // det som segjer korleis
+	"biord":       "»", // det same, med Aasen sitt namn
 	"stadord":     "◊", // det som stend i staden for
 	"utropsord":   "!",
 	"talord":      "#",
@@ -636,15 +637,21 @@ func klassenamn(k string) string {
 // fyrste yver baae — «hus» fekk «gardane» som bunden fleirtalsform.
 // Merket høyrer til tavla, ikkje til bolken.
 func (m Matrise) Kjoensmerke() *Kjoensmerke {
+	// Kjøn høyrer namnordi til. Eit kjenneord *hev* ikkje kjøn — det
+	// samsvarar med kjønet aat det ordet det skildrar, og «slemt» er
+	// inkjekjønsformi av «slem», ikkje eit inkjekjønsord. Kjeldorne
+	// fører like fullt eit kjøn paa den formi, og las me det, svara
+	// merket ⚲ paa eit anna spursmaal enn det som vart stelt: kva slag
+	// ord er dette.
+	//
+	// Difor spyr me ordklassa fyrst og kjønet berre naar ho er namnord.
+	// Eit gjerningord hev ikkje kjøn, men det hev ei ordklassa, og ho
+	// er like mykje svaret paa kvifor ordet bøyer seg som det gjer.
+	if namn := klassenamn(m.Klasse); namn != "" && namn != "namnord" {
+		return &Kjoensmerke{Kjoen: namn, Form: klassemerkeFor(namn)}
+	}
 	kjoen := kjoenAvMatrise(&m)
 	if kjoen == "" {
-		// Eit gjerningord hev ikkje kjøn, men det hev ei ordklassa, og
-		// ordklassa er like mykje svaret paa kvifor det bøyer seg som
-		// det gjer. Bobla skal staa der like fullt — ei tom plass der
-		// merket skulde vori, les seg som um me ikkje veit.
-		if namn := klassenamn(m.Klasse); namn != "" && namn != "namnord" {
-			return &Kjoensmerke{Kjoen: namn, Form: klassemerkeFor(namn)}
-		}
 		return nil
 	}
 	merke, ja := merkeFor(kjoen)

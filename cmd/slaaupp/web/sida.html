@@ -165,52 +165,69 @@
   .hovud::after {
     content: ""; position: absolute; left: 0; right: 0; bottom: 0;
     height: 3px; z-index: 1; pointer-events: none;
-    /* Fire lag, utanfraa og inn — slik ei ljosdioda under ei mjølkekvit
-       list ser ut naar ein ser paa henne fraa sida:
-         1. kjernen, som er utbrend og gjeng mot kvitt
-         2. fargen, tett kring kjernen
-         3. halo, vidare og mykje veikare
-         4. lista sjølv, som ber ei grand ljos heile vegen av di ho
-            leider det — ei list med eit tent punkt er ikkje svart i
-            andre enden
-       So lina under alt saman. */
-    background:
-      radial-gradient(ellipse calc(var(--glodvidd, 12rem) * 0.34) 260% at var(--glodmidt, 15%) 50%,
-        color-mix(in srgb, var(--ordfarge, var(--blekk-lys)) 22%, #fff) 0%,
-        transparent 100%),
-      radial-gradient(ellipse calc(var(--glodvidd, 12rem) * 0.8) 380% at var(--glodmidt, 15%) 50%,
-        color-mix(in srgb, var(--ordfarge, var(--blekk-lys)) 96%, transparent) 0%,
-        color-mix(in srgb, var(--ordfarge, var(--blekk-lys)) 62%, transparent) 30%,
-        transparent 72%),
-      radial-gradient(ellipse calc(var(--glodvidd, 12rem) * 2.6) 700% at var(--glodmidt, 15%) 50%,
-        color-mix(in srgb, var(--ordfarge, var(--blekk-lys)) 26%, transparent) 0%,
-        color-mix(in srgb, var(--ordfarge, var(--blekk-lys)) 8%, transparent) 45%,
-        transparent 85%),
-      linear-gradient(to right,
-        transparent 0%,
-        color-mix(in srgb, var(--ordfarge, var(--blekk-lys)) 7%, transparent) 12%,
-        color-mix(in srgb, var(--ordfarge, var(--blekk-lys)) 7%, transparent) 88%,
-        transparent 100%),
-      linear-gradient(to bottom,
-        var(--strek) 0 1px, transparent 1px 2px, var(--strek) 2px 3px);
+    background: linear-gradient(to bottom,
+      var(--strek) 0 1px, transparent 1px 2px, var(--strek) 2px 3px);
   }
   /* Bloomen: det same ljoset ein gong til, mykje veikare og utflytande,
      under lina. Det er han som gjer at bandet ser ut til aa lysa i
      staden for berre aa vera farga. */
+  /* Heile ljoset ligg her, i eit lag for seg — ikkje inni lina. Grunnen
+     er tonningi: ein kann ikkje tona ein fargeovergang, men ein kann
+     tona eit lag. Er kjønet ukjent, stend --glodstyrke paa 0 og bandet
+     er berre ei lina; kjem svaret, tonar ljoset upp i kjønsfargen.
+
+     Fire lag: utbrend kjerne, fargen tett kring han, ein vid veik halo,
+     og bloomen under. Lina sjølv ligg yver alt saman og skjer glødi i
+     tvo — det er ribbone i lista ein ser ljoset gjenom. */
   .hovud::before {
-    content: ""; position: absolute; left: 0; right: 0; bottom: -7px;
-    height: 15px; z-index: 0; pointer-events: none;
+    content: ""; position: absolute; left: 0; right: 0;
+    bottom: -9px; height: 21px; z-index: 1; pointer-events: none;
     background:
-      radial-gradient(ellipse calc(var(--glodvidd, 12rem) * 1.1) 105% at var(--glodmidt, 15%) 0%,
-        color-mix(in srgb, var(--ordfarge, var(--blekk-lys)) 40%, transparent) 0%,
-        color-mix(in srgb, var(--ordfarge, var(--blekk-lys)) 12%, transparent) 38%,
-        transparent 74%),
-      radial-gradient(ellipse calc(var(--glodvidd, 12rem) * 3) 130% at var(--glodmidt, 15%) 0%,
-        color-mix(in srgb, var(--ordfarge, var(--blekk-lys)) 11%, transparent) 0%,
-        transparent 80%);
-    filter: blur(4px);
+      radial-gradient(ellipse calc(var(--glodvidd, 12rem) * 0.34) 9% at var(--glodmidt, 15%) 50%,
+        color-mix(in srgb, var(--blekk-lys) 22%, #fff) 0%,
+        transparent 100%),
+      radial-gradient(ellipse calc(var(--glodvidd, 12rem) * 0.8) 14% at var(--glodmidt, 15%) 50%,
+        color-mix(in srgb, var(--blekk-lys) 96%, transparent) 0%,
+        color-mix(in srgb, var(--blekk-lys) 62%, transparent) 30%,
+        transparent 72%),
+      radial-gradient(ellipse calc(var(--glodvidd, 12rem) * 2.6) 30% at var(--glodmidt, 15%) 50%,
+        color-mix(in srgb, var(--blekk-lys) 26%, transparent) 0%,
+        color-mix(in srgb, var(--blekk-lys) 8%, transparent) 45%,
+        transparent 85%),
+      radial-gradient(ellipse calc(var(--glodvidd, 12rem) * 1.2) 62% at var(--glodmidt, 15%) 46%,
+        color-mix(in srgb, var(--blekk-lys) 26%, transparent) 0%,
+        transparent 76%);
   }
-  @media (prefers-reduced-motion: reduce) { .hovud::before { display: none; } }
+  /* Glødi er tvo lag. Det nedste er kvitt — det stend alltid, av di
+     det er *søket* som lyser, ikkje svaret. Det yverste er kjønsfargen,
+     og det er berre han som tonar: veit me ikkje kjønet, ligg han paa
+     null og bandet lyser kvitt; kjem svaret, tonar fargen upp yver.
+     So skifter bandet farge i staden for aa sloknast og tennast.
+
+     Det lyt vera eit ekte element og ikkje eit pseudo-element til:
+     .hovud hev berre ::before og ::after, og baae er tekne. */
+  .ljosband {
+    position: absolute; left: 0; right: 0;
+    bottom: -9px; height: 21px; z-index: 1; pointer-events: none;
+    opacity: var(--glodstyrke, 0);
+    transition: opacity .42s ease;
+    background:
+      radial-gradient(ellipse calc(var(--glodvidd, 12rem) * 0.34) 9% at var(--glodmidt, 15%) 50%,
+        color-mix(in srgb, var(--ordfarge, var(--blekk-lys)) 22%, #fff) 0%,
+        transparent 100%),
+      radial-gradient(ellipse calc(var(--glodvidd, 12rem) * 0.8) 14% at var(--glodmidt, 15%) 50%,
+        color-mix(in srgb, var(--ordfarge, var(--blekk-lys)) 96%, transparent) 0%,
+        color-mix(in srgb, var(--ordfarge, var(--blekk-lys)) 62%, transparent) 30%,
+        transparent 72%),
+      radial-gradient(ellipse calc(var(--glodvidd, 12rem) * 2.6) 30% at var(--glodmidt, 15%) 50%,
+        color-mix(in srgb, var(--ordfarge, var(--blekk-lys)) 26%, transparent) 0%,
+        color-mix(in srgb, var(--ordfarge, var(--blekk-lys)) 8%, transparent) 45%,
+        transparent 85%),
+      radial-gradient(ellipse calc(var(--glodvidd, 12rem) * 1.2) 62% at var(--glodmidt, 15%) 46%,
+        color-mix(in srgb, var(--ordfarge, var(--blekk-lys)) 26%, transparent) 0%,
+        transparent 76%);
+  }
+  @media (prefers-reduced-motion: reduce) { .hovud::before, .ljosband { display: none; } }
   /* Ordet ein søkjer paa er namnet paa uppslaget. Daa treng det ikkje
      staa tvo gonger, og merkeordet gjev plassen sin til glaset. */
   .merket {
@@ -262,6 +279,9 @@
        blaatt hankjøn, graatt inkjekjøn, grønt gjerningord — og ljosare
        naar bøygningi er linn. Ser ein ordet, veit ein mynsteret. */
     color: var(--ordfarge, var(--blekk));
+    /* Fargen skifter ikkje, han tonar. Skifta han brått, saag det ut
+       som ein feil kvar gong ein skreiv ein bokstav. */
+    transition: color .42s ease;
     background: transparent; border: 0; border-radius: 0;
     /* Lina er der heile tidi og skifter berre farge. Var ho borte naar
        feltet ikkje hadde fokus, voks feltet tvo punkt naar ein klikka i
@@ -1716,6 +1736,14 @@
     color: var(--blekk-svakt); text-align: right; font-size: .72rem;
     font-variant-numeric: tabular-nums;
   }
+  /* Sitatteikni er ikkje ord. Dei skal segja «her byrjar nokon annan aa
+     tala» og so koma seg or vegen — difor bleikare enn teksten og litt
+     mindre. Opningsteiknet heng utanfyre satsen, slik det gjer i ei
+     bok: teksten sin venstrekant er rein, og teiknet stend i margen.
+     Det er same grepet som i terminalen. */
+  .gaas { color: var(--blekk-svakt); font-style: normal; font-size: .92em; }
+  .gaas.fyre { margin-left: -.42em; }
+
   .sitatkjelde {
     grid-column: 2; color: var(--blekk-lys); font-size: .74rem;
     font-variant: small-caps; letter-spacing: .04em;
@@ -1800,6 +1828,7 @@
     <!-- Fanone gjeng upp paa søkjelina og hugsar høgre kanten. Ordet er
          høgt; lina hev romet alt, og fanone tek ikkje ei lina til. -->
     <p class="upislex"></p>
+    <span class="ljosband" aria-hidden="true"></span>
   </div>
 
   <div id="svar"></div>
@@ -2004,8 +2033,13 @@
     } else if (klassa.indexOf("kjenneord") === 0) {
       farge = "var(--kl-kjenneord)";
     }
-    if (farge) rot.style.setProperty("--ordfarge", farge);
-    else rot.style.removeProperty("--ordfarge");
+    if (farge) {
+      rot.style.setProperty("--ordfarge", farge);
+      rot.style.setProperty("--glodstyrke", "1");
+    } else {
+      rot.style.removeProperty("--ordfarge");
+      rot.style.setProperty("--glodstyrke", "0");
+    }
 
     // Glaset vrid seg paa plass og vert teiknet til kjønet. Er svaret
     // her, leitar me ikkje lenger.
@@ -2211,16 +2245,32 @@
   function knippenamn(k) {
     var o = k.querySelector(".knippetittel .knippeord");
     if (o) return o.textContent.trim();
+
+    // Ordklassa fyrst. Fanone sa fyrr kjønet — «⚲ inkjekjøn» for
+    // «slemt» — og det er svar paa eit spursmaal ingen stelte: det ein
+    // vil vita um «slemt» er at det er eit kjenneord, ikkje at NAOB
+    // fører inkjekjønsformi. Kjønet er ei *underdeling* av namnordi og
+    // skil berre deim frå kvarandre; ordklassa skil alt.
+    var bolk = k.closest(".klassebolk");
+    var klassa = bolk ? (bolk.getAttribute("data-klassa") || "") : "";
+    // «namnord · hokjøn» — klassa er det som stend fyre skiljeteiknet.
+    klassa = klassa.split("\u00b7")[0].trim();
+
+    // Kjønsteiknet kjem etter, og berre naar det skil noko: tri
+    // namnordsknippe paa same ordet er hokjøn, hankjøn og inkjekjøn,
+    // og daa er teiknet heile skilnaden. Eitt knippe treng det ikkje.
     var km = k.querySelector(".klassetittel .kjoenmerke");
-    if (km) {
-      var teikn = km.querySelector(".teikn");
-      var namn = km.querySelector(".kjoennamn");
-      if (namn) {
-        return (teikn ? teikn.textContent.trim() + "\u2009" : "") +
-               namn.textContent.trim();
-      }
+    var kjoen = km ? (km.getAttribute("data-kjoen") || "") : "";
+    // data-kjoen ber ordklassa naar ordet ikkje hev noko kjøn — daa er
+    // det same upplysningi tvo gonger.
+    if (klassa && kjoen.indexOf(klassa) === 0) kjoen = "";
+    var teikn = km && kjoen ? km.querySelector(".teikn") : null;
+
+    if (!klassa) {
+      var namn = km && km.querySelector(".kjoennamn");
+      return namn ? namn.textContent.trim() : "\u2014";
     }
-    return "\u2014";
+    return klassa + (teikn ? "\u2009" + teikn.textContent.trim() : "");
   }
 
   // ankra segjer um ISLEX i det heile hev sagt noko um dette ordet.
@@ -2678,6 +2728,7 @@
     // Og fargen: er det ikkje noko ord, veit me ikkje kjønet, og daa
     // skal korkje ordet eller ljosbandet paastaa at me gjer det.
     document.documentElement.style.removeProperty("--ordfarge");
+    document.documentElement.style.setProperty("--glodstyrke", "0");
     settKjenneformer(null);
     maalUppslag();
   }
@@ -2915,6 +2966,14 @@
         // spursmaal, det er same svaret sett fraa ei onnor sida.
         var h = document.querySelector(".hovud");
         if (h) h.classList.add("leitar");
+        // Ein bokstav til eller ein fraa, og ordet er eit anna ord. Daa
+        // veit me ikkje kjønet lenger, og fargen lyt slutta aa paastaa
+        // at me gjer det. Han tonar attende til blekk; kjem svaret,
+        // tonar han fram att. Det er CSS som tonar — her tek me berre
+        // paastanden burt.
+        var rot = document.documentElement;
+        rot.style.removeProperty("--ordfarge");
+        rot.style.setProperty("--glodstyrke", "0");
       });
       window.addEventListener("resize", maalFeltet);
     }

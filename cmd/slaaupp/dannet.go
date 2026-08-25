@@ -173,6 +173,8 @@ func dannetKlassa(s string) ordklassa {
 		return klasseGjerningord
 	case "adjective":
 		return klasseKjenneord
+	case "adverb":
+		return klasseBiord
 	default:
 		return klasseUkjend
 	}

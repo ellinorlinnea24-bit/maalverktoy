@@ -183,6 +183,8 @@ func sprotinKlassa(klasse, kort string, former int) ordklassa {
 		return klasseGjerningord
 	case strings.Contains(k, "lýsingarorð"), strings.Contains(k, "adj"):
 		return klasseKjenneord
+	case strings.Contains(k, "atburðarorð"), strings.Contains(k, "adv"):
+		return klasseBiord
 	case former == len(sprotinFall):
 		return klasseNamnord
 	}

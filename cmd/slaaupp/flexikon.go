@@ -53,6 +53,7 @@ var flexikonKlassa = map[byte]ordklassa{
 	'S': klasseNamnord,
 	'V': klasseGjerningord,
 	'A': klasseKjenneord,
+	'D': klasseBiord,
 }
 
 // flexikonParadigme leitar upp eit dansk lemma og byggjer paradigmet.

@@ -23,6 +23,10 @@ const (
 	klasseNamnord
 	klasseGjerningord
 	klasseKjenneord
+	// Biordi grada seg som kjenneordi — «ofte, oftare, oftast» — men dei
+	// er ikkje kjenneord, og stod dei som det, sa tabellen at «ofte»
+	// boeygjer seg etter kjoen og tal. Det gjer han ikkje.
+	klasseBiord
 )
 
 func (k ordklassa) namn() string {
@@ -33,6 +37,8 @@ func (k ordklassa) namn() string {
 		return "gjerningord"
 	case klasseKjenneord:
 		return "kjenneord"
+	case klasseBiord:
+		return "biord"
 	default:
 		return ""
 	}
@@ -203,6 +209,9 @@ var slotRekkja = map[ordklassa][]slot{
 		konjPret1Fleir, konjPret2Fleir, konjPret3Fleir,
 	},
 	klasseKjenneord:   {positiv, komparativ, superlativ},
+	// Same radene, av di gradboeygjingi *er* den same. Skilnaden ligg i
+	// kva klassa heiter og i at biordet ikkje hev noko meir.
+	klasseBiord: {positiv, komparativ, superlativ},
 }
 
 // ---- teikning i terminalen ----
