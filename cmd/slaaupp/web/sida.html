@@ -106,7 +106,7 @@
   *, *::before, *::after { box-sizing: border-box; }
 
   body {
-    margin: 0; padding: 0 0 calc(var(--dokkhogd) + 1.6rem);
+    margin: 0; padding: 0 0 calc(var(--dokkhogd) + var(--grunnhogd) + 1.6rem);
     background: var(--ark); color: var(--blekk);
     /* Garamond fyrst — det er den antikvaen ordbøkerne er sette i, med
        liti x-høgd og høg kontrast. Han ligg ikkje paa kvar maskina;
@@ -786,18 +786,6 @@
   .upphavsrom .idag {
     background: color-mix(in srgb, var(--blekk) 29%, transparent);
   }
-  /* Stillingarne stod i hovudet, paa arket. Her ligg dei paa den
-     mørkaste eska i kjeda, og den bleike graae vart ulesande. */
-  .upphavsrom .idag label.brytar {
-    flex: 0 0 100%; display: flex; align-items: center; gap: .3rem;
-    margin: .3rem 0 0; font-size: .7rem; white-space: normal;
-    color: var(--blekk); cursor: pointer;
-  }
-  .upphavsrom .idag select {
-    max-width: 100%; font: inherit; font-size: .7rem;
-    color: var(--blekk); background: var(--ark);
-    border: 1px solid var(--strek); border-radius: .2rem;
-  }
   .upphavsrom .idag input[type=checkbox] { accent-color: var(--stempel); }
 
   .upphavsrom .eldreord, .upphavsrom .rotord { margin: 0; font-size: .82rem; }
@@ -809,15 +797,42 @@
   .upphavsrom .rotmerknad { margin: .15rem 0 0; font-size: .72rem; color: var(--blekk-lys); }
   .upphavsrom .vidare { margin: .12rem 0 0; font-size: .7rem; color: var(--blekk-svakt); }
 
+  /* ---- grunndokka: stillingarne, alltid paa same staden ----
+     Stillingarne vandra fyrr: dei stod i søkjelina til ei kjeda kom,
+     og vart daa flutte inn i «idag»-eska i upphavsrommet. Det braut
+     sida — eska er smal og skifter høgd med kjeda, so lina spratt, og
+     naar rommet vart tømt fylgde stillingarne med og laut bergast
+     attende. Ein brytar ein set éin gong skal ikkje flytta seg.
+     No hev dei ei eigi remsa nedst, under alt anna, og ho stend der
+     jamvel fyrr ein hev søkt. */
+  .grunndokk {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 16;
+    height: var(--grunnhogd);
+    display: flex; align-items: center; gap: 1.1rem;
+    padding: 0 1rem;
+    background: var(--ark); border-top: 1px solid var(--strek);
+  }
+  .grunndokk label.brytar { margin: 0; font-size: .72rem; }
+  .grunndokk select {
+    font: inherit; font-size: .72rem;
+    color: var(--blekk); background: var(--ark);
+    border: 1px solid var(--strek); border-radius: .2rem;
+  }
+  /* Smal skjerm: berre teksti krympar, remsa stend. */
+  @media (max-width: 32rem) {
+    .grunndokk { gap: .7rem; padding: 0 .6rem; }
+    .grunndokk label.brytar, .grunndokk select { font-size: .66rem; }
+  }
+
   /* ---- dokka: dømi og bøygningi, i ro ----
      Bøygningstavla stod fyrr inne i rullestraumen, éi per knippe, og
      laut leitast upp att kvar gong. Ho skifter ikkje naar ein bles seg
      gjenom tydingane — ho høyrer til *ordet*, ikkje til tydingi — og
      skal difor staa still. Med henne i botnen treng radnamni heller
      ikkje hanga ut i margen for aa spara breidd. */
-  :root { --dokkhogd: 13rem; }
+  :root { --dokkhogd: 13rem; --grunnhogd: 1.95rem; }
   .dokk {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 15;
+    position: fixed; left: 0; right: 0; bottom: var(--grunnhogd); z-index: 15;
     height: var(--dokkhogd);
     display: flex; align-items: stretch;
     background: var(--ark); border-top: 2px solid var(--strek);
@@ -1498,22 +1513,6 @@
            Maalaren er ein usynleg tvilling med same skrifti. -->
       <span class="endingar" aria-hidden="true"></span>
       <span class="maalar" aria-hidden="true"></span>
-      <label class="brytar">
-        <input type="checkbox" name="utan-nett" value="1"> berre lokale kjeldor
-      </label>
-      <label class="brytar" title="spaltor med anna upphav enn dette maalet vert merkte ✳">
-        jamfør med
-        <select name="jamfor">
-          <option value="Aasen">landsmål (Aasen)</option>
-          <option value="nynorsk">nynorsk</option>
-          <option value="bokmål">bokmål</option>
-          <option value="NAOB">riksmål (NAOB)</option>
-          <option value="svensk">svensk</option>
-          <option value="dansk">dansk</option>
-          <option value="islandsk">islandsk</option>
-        </select>
-      </label>
-
     </form>
     <!-- Merket og den stutte bøygningi stend paa søkjelina, til høgre
          for ordet. Dei høyra til ordet, og ordet stend i feltet. Dei
@@ -1527,6 +1526,27 @@
 
   <div id="svar"></div>
 </main>
+
+<!-- Grunndokka ligg utanfor <main> av di ho ikkje er innhald: ho er
+     panelet ein set verktøyet med, og skal standa jamvel naar arket er
+     tomt. -->
+<div class="grunndokk">
+  <label class="brytar">
+    <input type="checkbox" name="utan-nett" value="1"> berre lokale kjeldor
+  </label>
+  <label class="brytar" title="spaltor med anna upphav enn dette maalet vert merkte ✳">
+    jamfør med
+    <select name="jamfor">
+      <option value="Aasen">landsmål (Aasen)</option>
+      <option value="nynorsk">nynorsk</option>
+      <option value="bokmål">bokmål</option>
+      <option value="NAOB">riksmål (NAOB)</option>
+      <option value="svensk">svensk</option>
+      <option value="dansk">dansk</option>
+      <option value="islandsk">islandsk</option>
+    </select>
+  </label>
+</div>
 <script>
   // ---- uppslaget og dokka ----
   //
@@ -1611,9 +1631,6 @@
     var rom = document.querySelector(".upphavsrom");
     if (rom) {
       var kjeda = finnUpphav(bolk, tittel, spaltelemma(kort));
-      // Stillingarne bu i kjeda no, og rommet vert tømt her. Dei lyt
-      // ut fyrst, elles gjeng dei med.
-      bergStillingar();
       rom.innerHTML = "";
       if (kjeda) {
         var h = document.createElement("p");
@@ -1806,7 +1823,6 @@
       '<p class="rotord"></p>';
     boks.querySelector(".rotord").textContent = ord || "\u2014";
     innst.appendChild(boks);
-    flyttStillingar(boks);
     return boks;
   }
 
@@ -2322,7 +2338,6 @@
     var up = document.querySelector(".uppslag"), dokk = document.querySelector(".dokk");
     var kort = document.querySelector(".kort");
     if (toppsyn) { toppsyn.disconnect(); toppsyn = null; }
-    bergStillingar();
     var felt0 = document.querySelector('input[type=search]');
     sokjeord = felt0 ? felt0.value.trim() : "";
     samlaUdaterte();
@@ -2552,29 +2567,10 @@
   })();
 
   // Stillingarne — «berre lokale kjeldor» og «jamfør med» — er ikkje
-  // noko ein les, men noko ein set éin gong. Dei stod i hovudet, der
-  // ordet skal staa; no stend dei i den innste eska i kjeda, der ordet
-  // stend slik det stend i dag. Det er *det* maalet dei gjelda.
-  //
-  // Dei vert *flytte* og ikkje teikna paa nytt: dei ber tilstand, og
-  // ein kopi hadde gløymt henne.
-  function stillingar() {
-    return document.querySelectorAll("form.leit label.brytar, .upphavsrom label.brytar");
-  }
-
-  function flyttStillingar(rom) {
-    if (!rom) return;
-    [].forEach.call(stillingar(), function (l) { rom.appendChild(l); });
-  }
-
-  // Er det ingi kjeda aa leggja deim i, gjeng dei attende til hovudet.
-  // Elles hadde dei fylgt kjeda i grava naar upphavsrommet vart tømt —
-  // og med deim det ein hadde sett.
-  function bergStillingar() {
-    var form = document.querySelector("form.leit");
-    if (!form) return;
-    [].forEach.call(stillingar(), function (l) { form.appendChild(l); });
-  }
+  // noko ein les, men noko ein set éin gong. Dei budde fyrr snart i
+  // søkjelina og snart i «idag»-eska, og vart flutte att og fram med
+  // DOM-en. No stend dei i grunndokka og røyrer seg ikkje; difor treng
+  // korkje flyttStillingar eller bergStillingar aa finnast.
 
   (function () {
     var felt = document.querySelector('input[type=search]');
