@@ -219,19 +219,32 @@
     font: inherit; font-size: clamp(2.3rem, 5.4vw, 3.6rem);
     font-weight: 700; letter-spacing: -.018em;
   }
-  /* Endingarne les seg som ein del av uppslagslina, ikkje som eit felt
-     ved sida av: same grunnlina, mindre skrift, ikkje til aa skriva i. */
-  .endingar {
+  /* Kjenneformerne er dei formerne ein kjenner bøygningi paa. For eit
+     namnord er dei endingar — «bok -i, -er, -ene» — av di Aasen ikkje
+     fører namnordsparadigme og endingi er alt me hev. For eit sterkt
+     gjerningord er dei heile ord — «skriva skriv, skreiv, skrivet» —
+     av di ordboki gjev hovudformerne beinveges.
+     Difor heiter dei ikkje «endingar» lenger: helvti av deim er ikkje
+     endingar. Koden visste det alt — .heil er merket paa ei form som
+     stend som heilt ord — men namnet sa noko anna.
+
+     Dei les seg som ein del av uppslagslina, ikkje som eit felt ved
+     sida av: same grunnlina, mindre skrift, ikkje til aa skriva i. */
+  .kjenneformer {
     align-self: baseline; margin-left: .15rem;
     font-size: 1.3rem; font-weight: 400; letter-spacing: 0;
     color: var(--blekk-lys); white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
-  .endingar:empty { display: none; }
-  .endingar b { font-weight: 700; color: var(--ordfarge, var(--stempel)); }
-  .endingar .heil { font-style: italic; }
+  .kjenneformer:empty { display: none; }
+  .kjenneformer b { font-weight: 700; color: var(--ordfarge, var(--stempel)); }
+  .kjenneformer .heil { font-style: italic; }
+  /* Ingi ramma kring ordet. Ordet er yverskrifti paa sida, og ei
+     yverskrift stend ikkje i ei eska av di ein kann skriva i henne.
+     Skrivemerket blinkar der alt, og lina under skifter farge — det er
+     tvo teikn paa fokus, og det er meir enn nok. */
   input[type=search]:focus { outline: 0; border-bottom-color: var(--stempel); }
-  input[type=search]:focus-visible { outline: 2px solid var(--stempel); outline-offset: 3px; }
+  input[type=search]:focus-visible { outline: 0; }
   label.brytar {
     display: flex; gap: .3rem; align-items: baseline;
     color: var(--blekk-lys); font-size: .76rem; white-space: nowrap;
@@ -588,9 +601,37 @@
      Han er med vilje stutt. Vert han høg, dekkjer han kortet ein nett
      klikka paa, og daa hev ein mist det ein leita etter. Dømi og
      bøygningi høyra difor ikkje heime her, men i dokka i botnen. */
+  /* Uppslaget er eit kort som heng ned fraa lina under ordet — ikkje
+     ei rad tekst som byrjar der. Toppen er beint av og sit flukt i
+     lina, so kortet ser ut til aa koma *ut or* henne; nedst er han
+     rund, og skuggen fell nedyver av di det er den vegen han heng.
+     Same materialet som eskone i upphavskjeda og fanone: ugjenomsynleg
+     flata, ei kanta, og djupni i skuggen.
+
+     Bandet yverst er ordklassa. Fargen finst alt paa sida — namnord
+     blaatt, gjerningord grønt, kjenneord gult — men han hev til no
+     berre stade i smaating. Her ber han kortet, og daa ser ein kva
+     slag ord dette er fyrr ein hev lese eit ord av tydingi. */
   .uppslag {
-    margin: 0; padding: .4rem 0 .5rem; min-width: 0;
+    position: relative; min-width: 0;
     display: flex; flex-direction: column;
+    margin: 0 0 .55rem; padding: .5rem .75rem .55rem;
+    /* 46rem er same lesebreiddi .framheva, .tomt og .aaleine hava. Utan
+       taket vart kortet 948 px breidt og las seg som ei rad, ikkje som
+       eit kort. justify-self so det ikkje vert strekt ut i ruta si. */
+    align-self: start; justify-self: start; max-width: min(46rem, 100%);
+    background: color-mix(in srgb, var(--blekk) 3.5%, var(--ark));
+    border: 1px solid var(--ramme);
+    border-top: 0;
+    border-radius: 0 0 .34rem .34rem;
+    box-shadow: 0 3px 7px -4px color-mix(in srgb, var(--blekk) 55%, transparent);
+  }
+  .uppslag[hidden] { display: none; }
+  /* Bandet: ordklassa sin farge langs yverkanten, ut i kantane so det
+     ikkje stend ein ljos stubb i hyrnone. */
+  .uppslag::before {
+    content: ""; position: absolute; left: -1px; right: -1px; top: 0;
+    height: 3px; background: var(--kl, var(--stempel));
   }
   /* Kjelda stend nedst i eska, ikkje rett under teksti: daa stend ho
      same staden kvar gong, og auga veit kvar det skal sjaa. */
@@ -1060,17 +1101,35 @@
      inne under lina, og fanone hadde tal utan position, so tali gjorde
      ingen ting. Foreldret hev auto no, fanone position og eit tal yver
      lina sitt. */
+  /* Ei lukka fana hev si eigi nedrekant, og ho ligg flukt med lina
+     under hovudet. Det er *fana* si lina, ikkje hovudet si — hovudet
+     si gjeng attum og kjem aldri fram yver nokon. So les rekkja seg
+     som ei rekkja med kort som stend lukka, og lina held fram tvers
+     yver deim av di dei sjølve fører henne. */
   .upislex .fane {
-    margin-bottom: 0; border-bottom: 3px solid transparent;
+    margin-bottom: 0;
+    border-bottom: 3px solid var(--strek);
     position: relative; z-index: 2;
   }
   /* Den valde fana skjer lina av: ho ligg yver henne og hev ark-farge
      der lina gjeng. Dei uvalde ligg under, og lina gjeng tvers yver
      deim. */
+  /* Den opne fana er ikkje ei fana lenger — ho er toppen av sida.
+     Difor: same flata som arket, ingen nedrekant, og ei remsa i
+     arkfargen som gjeng ned yver lina under henne, so det ikkje stend
+     noko strek millom fana og det ho opnar. Ingen skugge heller — ein
+     skugge segjer «dette ligg uppaa», og ho ligg ikkje uppaa sida,
+     ho *er* sida. Skuggen høyrer dei lukka til. */
   .upislex .fane[aria-selected="true"] {
-    padding-bottom: .26rem; border-bottom-color: var(--ark);
+    padding-bottom: .3rem;
+    border-bottom-color: transparent;
     position: relative; z-index: 3;
-    box-shadow: 0 -3px 7px -3px color-mix(in srgb, var(--blekk) 50%, transparent);
+    box-shadow: none;
+  }
+  .upislex .fane[aria-selected="true"]::after {
+    content: ""; position: absolute; z-index: 1;
+    left: -1px; right: -1px; bottom: -3px; height: 3px;
+    background: var(--ark);
   }
   .upislex .isut { align-self: center; padding-bottom: .2rem; }
   .isut { margin-left: .2rem; color: var(--blekk-lys); text-decoration: none; }
@@ -1654,7 +1713,7 @@
            uppslagsordet i ei ordbok: «bok -i, -er, -ene». Feltet vert
            breidt som teksti si, so dei fylgjer ordet og ikkje kanten.
            Maalaren er ein usynleg tvilling med same skrifti. -->
-      <span class="endingar" aria-hidden="true"></span>
+      <span class="kjenneformer" aria-hidden="true"></span>
       <span class="maalar" aria-hidden="true"></span>
     </form>
     <!-- Merket og den stutte bøygningi stend paa søkjelina, til høgre
@@ -1755,7 +1814,7 @@
                  (bolk && bolk.querySelector(".klassetittel")) || null;
     var kl = document.querySelector(".upklassa");
     if (kl) kl.innerHTML = tittel ? tittel.innerHTML : "";
-    settEndingar(tittel);
+    settKjenneformer(tittel);
     if (bolk) up.setAttribute("data-klassa", bolk.getAttribute("data-klassa") || "");
     settOrdfarge(bolk, tittel);
 
@@ -1796,15 +1855,15 @@
     maalUppslag();
   }
 
-  // settEndingar skriv endingarne rett etter ordet, slik dei stend
-  // etter uppslagsordet i ei ordbok: «bok -i, -er, -ene».
+  // settKjenneformer skriv dei rett etter ordet, slik ei ordbok gjer:
+  // «bok -i, -er, -ene», «skriva skriv, skreiv, skrivet».
   //
   // Dei stod fyrr som eit merke ved sida av feltet, med namnet paa kvar
   // slot skrivi ut. Ei ordbok gjer ikkje det — ho set endingarne etter
   // ordet, i rekkja, og lesaren veit kva rekkja tyder. Namni fylgjer
   // som title, so ein kann faa deim naar ein vil.
-  function settEndingar(tittel) {
-    var ut = document.querySelector(".endingar");
+  function settKjenneformer(tittel) {
+    var ut = document.querySelector(".kjenneformer");
     if (!ut) return;
     ut.innerHTML = "";
     var slott = tittel ? tittel.querySelectorAll(".slot") : [];
@@ -2523,7 +2582,7 @@
     tidslinja = [];
     if (up) up.hidden = true;
     if (dokk) dokk.hidden = true;
-    settEndingar(null);
+    settKjenneformer(null);
     maalUppslag();
   }
 
