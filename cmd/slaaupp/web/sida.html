@@ -2018,21 +2018,70 @@
   // det gjer. Raudt hokjøn, blaatt hankjøn, graatt inkjekjøn, grønt
   // gjerningord — og ljosare naar bøygningi er linn, av di det er same
   // kjønet men eit anna mynster.
+  // fargeAv gjev CSS-fargen for eit kjoen og ei ordklassa. Han er skild
+  // ut av di fargen skal setjast tvo stader: naar sida er ferdig, og —
+  // mykje fyrr — naar fyrste kjelda svarar.
+  function fargeAv(kjoen, klassa, linn) {
+    var namn = { "hankjøn": "han", "hokjøn": "ho", "inkjekjøn": "inkje", "samkjøn": "sam" };
+    if (kjoen && namn[kjoen]) {
+      return "var(--kj-" + namn[kjoen] + (linn ? "-linn" : "") + ")";
+    }
+    klassa = klassa || "";
+    if (klassa.indexOf("gjerningord") === 0) return "var(--kl-gjerningord)";
+    if (klassa.indexOf("kjenneord") === 0) return "var(--kl-kjenneord)";
+    if (klassa.indexOf("biord") === 0) return "var(--kl-kjenneord)";
+    return "";
+  }
+
+  // tennFargen set fargen med ein gong ei kjelda hev sagt kva ordet er.
+  //
+  // Kjoenet er kjent lenge fyre tydingi: ordbanken svarar paa tjuge
+  // millisekund at «bok» er hokjoen, medan heile sida tek eit sekund.
+  // Ventar fargen paa sida, stend ordet svart medan svaret alt ligg der.
+  // Fyrste kjelda som veit noko, vinn — dei seinare seier det same.
+  // Eit kjoen er eit sikkert svar; ei ordklassa aaleine er ei gissing.
+  //
+  // «høne» er dømet: NAOB svarar paa 37 ms at det er eit gjerningord —
+  // han fører verbet «høne» med — medan ordbokapi svarar paa 90 ms at
+  // det er hokjoen. Tok me det fyrste svaret, vart ordet groent i femti
+  // millisekund og so raudt. Det ser ut som ein feil, av di det *er*
+  // ein: me sa noko me ikkje visste.
+  //
+  // Difor tvo lag. Kjem eit kjoen, er det avgjort med ein gong. Kjem
+  // berre ei ordklassa, ventar me ein liten stund fyrst — er det eit
+  // namnord nokon stad, kjem kjoenet innan dess, og daa slepp me aa
+  // segja noko me lyt taka attende.
+  var fargeSett = false, ventandeFarge = null;
+  var GJEV_KJOENET_EIN_SJANSE = 320;
+  function tennFargen(kjoen, klassa) {
+    if (fargeSett) return;
+    var farge = fargeAv(kjoen, klassa, false);
+    if (!farge) return;
+    var rot = document.documentElement;
+    function set() {
+      fargeSett = true;
+      rot.style.setProperty("--ordfarge", farge);
+      rot.style.setProperty("--glodstyrke", "1");
+    }
+    if (kjoen) {
+      if (ventandeFarge) { clearTimeout(ventandeFarge); ventandeFarge = null; }
+      set();
+      return;
+    }
+    if (ventandeFarge) return;
+    ventandeFarge = setTimeout(function () {
+      ventandeFarge = null;
+      set();
+    }, GJEV_KJOENET_EIN_SJANSE);
+  }
+
   function settOrdfarge(bolk, tittel) {
     var rot = document.documentElement;
     var klassa = bolk ? (bolk.getAttribute("data-klassa") || "") : "";
     var merke = tittel ? tittel.querySelector(".kjoenmerke") : null;
     var kjoen = merke ? merke.getAttribute("data-kjoen") : "";
     var linn = merke && merke.getAttribute("data-boygning") === "linn";
-    var namn = { "hankjøn": "han", "hokjøn": "ho", "inkjekjøn": "inkje", "samkjøn": "sam" };
-    var farge = "";
-    if (kjoen && namn[kjoen]) {
-      farge = "var(--kj-" + namn[kjoen] + (linn ? "-linn" : "") + ")";
-    } else if (klassa.indexOf("gjerningord") === 0) {
-      farge = "var(--kl-gjerningord)";
-    } else if (klassa.indexOf("kjenneord") === 0) {
-      farge = "var(--kl-kjenneord)";
-    }
+    var farge = fargeAv(kjoen, klassa, linn);
     if (farge) {
       rot.style.setProperty("--ordfarge", farge);
       rot.style.setProperty("--glodstyrke", "1");
@@ -2242,6 +2291,10 @@
   // paa fortel korkje kva dei er eller kvifor dei er fleire — og for
   // «tarv», som er hokjøn, hankjøn, inkjekjøn og gjerningord, er det
   // nettupp det ein treng aa vita.
+  // infinitivsmerket fremst i feltet er ein snarveg til gjerningordet.
+  var infinitivsmerke = /^(å|aa|at)\s+/i;
+  var vilGjerningord = false;
+
   function knippenamn(k) {
     var o = k.querySelector(".knippetittel .knippeord");
     if (o) return o.textContent.trim();
@@ -2313,6 +2366,19 @@
   // av kort skal framleis gaa etter det ein *søkte* paa, elles dreg
   // sida seg sjølv burt etter kvart som ein bles.
   var sokjeord = "";
+
+  // fyrsteGjerningord gjev nummeret paa det fyrste knippet som er eit
+  // gjerningord, eller 0 um ordet ikkje er noko gjerningord likevel —
+  // daa hev merket ingen ting aa peika paa, og fyrste sida er like god.
+  function fyrsteGjerningord() {
+    var alle = alleKnippe();
+    for (var i = 0; i < alle.length; i++) {
+      var b = alle[i].closest(".klassebolk");
+      var kl = b ? (b.getAttribute("data-klassa") || "") : "";
+      if (kl.indexOf("gjerningord") === 0) return i;
+    }
+    return 0;
+  }
 
   function visSida(i) {
     var alle = alleKnippe();
@@ -2715,7 +2781,7 @@
     samlaUdaterte();
     fylgTavlor();
     bandaTavlor(true);
-    if (kort) { visSida(0); return; }
+    if (kort) { visSida(vilGjerningord ? fyrsteGjerningord() : 0); return; }
     tidslinja = [];
     if (up) up.hidden = true;
     if (dokk) dokk.hidden = true;
@@ -2974,6 +3040,12 @@
         var rot = document.documentElement;
         rot.style.removeProperty("--ordfarge");
         rot.style.setProperty("--glodstyrke", "0");
+        fargeSett = false;
+        if (ventandeFarge) { clearTimeout(ventandeFarge); ventandeFarge = null; }
+        // Kjenneformerne er bøygningi til det *fyrre* ordet. Skifter
+        // ordet, er dei ikkje sanne lenger, og dei skal ikkje henga att
+        // attmed eit ord dei ikkje høyrer til. Same grunnen som fargen.
+        settKjenneformer(null);
       });
       window.addEventListener("resize", maalFeltet);
     }
@@ -3047,6 +3119,12 @@
 
     function slaaUpp() {
       var ord = felt.value.trim();
+      // «å skriva» — infinitivsmerket er ikkje ein del av ordet, det er
+      // ein peikepinn: eg er ute etter gjerningordet. Aasen skriv «at»,
+      // nynorsk «å», og me skriv «aa» naar tastaturet er tregt. Alle
+      // tri gjeld, og merket vert teki av fyre uppslaget.
+      vilGjerningord = infinitivsmerke.test(ord);
+      if (vilGjerningord) ord = ord.replace(infinitivsmerke, "").trim();
       if (straum) { straum.close(); straum = null; }
       if (!ord) { maal.innerHTML = ''; veljFyrste(); return; }
 
@@ -3067,6 +3145,7 @@
         else if (!k.treff) li.classList.add('tom');
         li.querySelector('.prikk').textContent = k.feil ? '×' : (k.treff ? '●' : '○');
         if (k.ms >= 100) li.querySelector('.kms').textContent = k.ms + ' ms';
+        if (k.treff) tennFargen(k.kjoen, k.klassa);
       });
       straum.addEventListener('steg', function (e) {
         var p = maal.querySelector('.steg');

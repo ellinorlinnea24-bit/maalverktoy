@@ -211,12 +211,46 @@ func køyrTenar(adresse string, tid time.Duration) error {
 			spylar.Flush()
 		}
 
+		// Kjoen og Klassa fylgja med kvar kjelda som svarar, ikkje fyrst
+		// naar sida er sett saman. Fargen paa ordet er kjoenet, og
+		// kjoenet veit fyrste kjelda som svarar — ordbanken kjenner
+		// «bok» som hokjoen lenge fyre nokon hev skrivi ei tyding.
+		// Ventar ein paa heile svaret, stend ordet svart i eit sekund
+		// endaa svaret laag klaart etter tjuge millisekund.
 		type melding struct {
 			Namn   string `json:"namn"`
 			Tittel string `json:"tittel"`
 			Ms     int64  `json:"ms,omitempty"`
 			Treff  bool   `json:"treff"`
 			Feil   string `json:"feil,omitempty"`
+			Kjoen  string `json:"kjoen,omitempty"`
+			Klassa string `json:"klassa,omitempty"`
+		}
+		// fyrsteMerke gjev kjoenet og ordklassa kjelda ber.
+		//
+		// Eit uppslag med kjoen vinn yver eit utan, kva rekkja i svaret
+		// enn segjer. NAOB fører «høne» som gjerningord fyrst og
+		// namnord etterpaa; tok me det fyrste, sa me at ordet var eit
+		// gjerningord, og so kom kjoenet fraa ei onnor kjelda og
+		// dementerte det. Kjoenet er den sterkare upplysningi — det
+		// finst berre paa namnord, og det er det fargen er.
+		fyrsteMerke := func(s Svar) (string, string) {
+			var klassa string
+			for i := range s.Uppslag {
+				u := &s.Uppslag[i]
+				if u.Klassa == klasseUkjend {
+					continue
+				}
+				// normkjoen: kjeldone skriva «hokjønn», «Fem.», «f» —
+				// klienten kjenner berre den eine normerte forma.
+				if k := normkjoen(u.Kjoen); k != "" {
+					return k, u.Klassa.namn()
+				}
+				if klassa == "" {
+					klassa = u.Klassa.namn()
+				}
+			}
+			return "", klassa
 		}
 		var byrjing []melding
 		for _, k := range valde {
@@ -229,9 +263,11 @@ func køyrTenar(adresse string, tid time.Duration) error {
 
 		knippen, _ := finnKnippe(ord, jamfor)
 		svar := spyrAlleMed(ctx, valde, ord, func(s Svar) {
+			kjoen, klassa := fyrsteMerke(s)
 			send("kjelda", melding{
 				Namn: s.Kjelde, Tittel: s.Tittel, Ms: s.Millisekund,
 				Treff: len(s.Bolkar) > 0, Feil: s.Feil,
+				Kjoen: kjoen, Klassa: klassa,
 			})
 		})
 
