@@ -149,11 +149,43 @@
      fanone yver honom — alle saman. No gjeng lina *yver* dei uvalde, so
      dei ser ut til aa liggja attum henne, og under den valde, som skal
      skjera henne av. */
+  /* Lina er teikna som flata og ikkje som kant, av di ho skal bera
+     ljoset med. Ein kant kann ikkje ha ein fargeovergang i seg.
+     Dei tvo strekane med glaset imillom er den same doble lina som
+     fyrr — berre skrivi som ein overgang.
+
+     Ljoset er ordet sin farge, og det kjem *ut or* lina der ordet
+     stend: sterkast midt under ordet, og so diffunderer det utyver til
+     båe sidor til det er burte. Fargen segjer kjønet alt i ordet
+     sjølv; her ligg han i bandet med, so lina høyrer til ordet i
+     staden for å vera ein strek som gjeng tvers yver sida.
+
+     Feltet hadde fyrr si eigi understreking som skifte farge ved
+     fokus. Ho er burte: lina *er* understrekingi no. */
   .hovud::after {
     content: ""; position: absolute; left: 0; right: 0; bottom: 0;
-    height: 0; border-bottom: 3px double var(--strek); z-index: 1;
-    pointer-events: none;
+    height: 3px; z-index: 1; pointer-events: none;
+    background:
+      radial-gradient(ellipse var(--glodvidd, 12rem) 420% at var(--glodmidt, 15%) 50%,
+        color-mix(in srgb, var(--ordfarge, var(--stempel)) 95%, transparent) 0%,
+        color-mix(in srgb, var(--ordfarge, var(--stempel)) 32%, transparent) 46%,
+        transparent 76%),
+      linear-gradient(to bottom,
+        var(--strek) 0 1px, transparent 1px 2px, var(--strek) 2px 3px);
   }
+  /* Bloomen: det same ljoset ein gong til, mykje veikare og utflytande,
+     under lina. Det er han som gjer at bandet ser ut til aa lysa i
+     staden for berre aa vera farga. */
+  .hovud::before {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -7px;
+    height: 15px; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse var(--glodvidd, 12rem) 100% at var(--glodmidt, 15%) 0%,
+        color-mix(in srgb, var(--ordfarge, var(--stempel)) 34%, transparent) 0%,
+        transparent 72%);
+    filter: blur(3px);
+  }
+  @media (prefers-reduced-motion: reduce) { .hovud::before { display: none; } }
   /* Ordet ein søkjer paa er namnet paa uppslaget. Daa treng det ikkje
      staa tvo gonger, og merkeordet gjev plassen sin til glaset. */
   .merket {
@@ -243,7 +275,7 @@
      yverskrift stend ikkje i ei eska av di ein kann skriva i henne.
      Skrivemerket blinkar der alt, og lina under skifter farge — det er
      tvo teikn paa fokus, og det er meir enn nok. */
-  input[type=search]:focus { outline: 0; border-bottom-color: var(--stempel); }
+  input[type=search]:focus { outline: 0; }
   input[type=search]:focus-visible { outline: 0; }
   label.brytar {
     display: flex; gap: .3rem; align-items: baseline;
@@ -740,9 +772,20 @@
   }
   /* Bruksnota er ikkje ei innskrenking; ho segjer korleis ordet vert
      nytta. Same forma, tynnare farge. */
+  /* Bruksnota var ein lapp som dei andre lappane, berre tynnare — og
+     daa las ho seg som endaa ei innskrenking. Ho er noko anna: ho
+     segjer kvar ordet dukkar upp som lekk i andre ord, og ho hev ei
+     lista i seg. Difor ikkje ei eska, men ei sidenote med ei kanta:
+     klypt kanta, av di det er upplysning um ordet og ikkje tydingi
+     hans — same maalet som .wikt og dei flate eskone i kjeda. Fargen
+     er ordklassa sin, den same som ligg i bandet yverst paa kortet. */
   .upkval.bruk {
-    background: none; border: 1px dashed color-mix(in srgb, var(--kl, var(--stempel)) 40%, transparent);
-    color: var(--blekk-lys); max-width: 100%; white-space: normal;
+    display: block; max-width: 100%; white-space: normal;
+    margin: 0; padding: .1rem 0 .1rem .55rem;
+    background: none; border: 0; border-radius: 0;
+    border-left: 2px dashed color-mix(in srgb, var(--kl, var(--stempel)) 45%, transparent);
+    font-size: .73rem; font-style: italic; line-height: 1.35;
+    color: var(--blekk-lys);
   }
   .upbrukslina { margin: .2rem 0 0; }
   .upbrukslina:empty { display: none; }
@@ -1894,6 +1937,17 @@
     // knapp, rullar feltet teksti sidevegs og fyrste bokstaven kverv.
     var b = maalar.getBoundingClientRect().width;
     felt.style.width = Math.max(b + 18, 32) + "px";
+
+    // Ljoset i lina skal standa der ordet stend. Breiddi er ordet si,
+    // med litt slingring, so glødi rekk ei grand ut yver bokstavarne.
+    var hovud = document.querySelector(".hovud");
+    if (hovud) {
+      var hr = hovud.getBoundingClientRect(), fr = felt.getBoundingClientRect();
+      hovud.style.setProperty("--glodmidt",
+        (fr.left - hr.left + fr.width / 2).toFixed(1) + "px");
+      hovud.style.setProperty("--glodvidd",
+        Math.max(fr.width * 0.62, 60).toFixed(1) + "px");
+    }
   }
 
   // settOrdfarge gjev uppslagsordet fargen til kjønet sitt.

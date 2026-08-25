@@ -1928,12 +1928,40 @@ func romartal(n int) string {
 	return ut
 }
 
+// erBrukslina segjer um ein bit er ei bruksupplysning og ikkje meir
+// tyding.
+//
+// Bitarne er det ordboki skilde med semikolon, og eg trudde fyrr at
+// fyrste biten var tydingi og resten bruken. Det er ikkje sant. Talt
+// upp yver ti ord i Nynorsk- og Bokmaalsordboka stod det 42 bitar som
+// byrja paa «som etterledd i ord» — dei er bruk — mot ei lang rekkja
+// som «bøye», «hjørne», «stett, sokkel», «berg, fjell»: reine
+// tydingsbitar, synonym eller ei tyding til.
+//
+// «krok» er dømet: «noko som er krøkt … eller liknande» og «stong med
+// bøyg i enden» er tvo delar av same tydingi, skilde med semikolon slik
+// ordbøkerne alltid hev gjort. Sette me den andre i brukslina, sa me at
+// ordboki hadde skrivi noko ho ikkje hadde skrivi.
+//
+// Difor ser me paa biten sjølv i staden for paa plassen hans.
+func erBrukslina(b string) bool {
+	l := strings.ToLower(strings.TrimSpace(b))
+	for _, p := range []string{
+		"som etterledd", "som fyrsteledd", "som førsteledd", "som forledd",
+		"i sms", "òg i sms", "og i sms", "i uttrykk som",
+	} {
+		if strings.HasPrefix(l, p) {
+			return true
+		}
+	}
+	return false
+}
+
 // tydingsdelar deler tydingi i det ho tyder og korleis ho vert nytta.
 //
-// Ordbøkerne set kjernen fyrst og bruken etterpaa, kvar i sin bit. Fyrste
-// biten er lappen — det ein les naar ein leitar. Resten er kroppen — det
-// ein les naar ein hev funne. Kjem tydingi utan bitar, er heile teksti
-// lappen; daa hev ordboki ikkje sagt at det er tvo ting.
+// Lappen er det ein les naar ein leitar, kroppen det ein les naar ein
+// hev funne. Kjem tydingi utan bitar, er heile teksti lappen; daa hev
+// ordboki ikkje sagt at det er tvo ting.
 func tydingsdelar(t Tyding) (string, string) {
 	if len(t.Bitar) < 2 {
 		tekst := strings.TrimSpace(t.Tekst)
@@ -1945,16 +1973,22 @@ func tydingsdelar(t Tyding) (string, string) {
 	// Ein bit som alt er teken inn i tilvisingi skal ikkje standa i
 	// kroppen med. «jamfør slektstre, stamtre» er ein bit *og* ei
 	// tilvising, og stod difor tvo gonger paa kortet.
-	var kropp []string
+	var lapp, kropp []string
 	jamfor := strings.TrimSpace(t.Jamfor)
-	for _, b := range t.Bitar[1:] {
+	for i, b := range t.Bitar {
 		b = strings.TrimSpace(b)
 		if b == "" || (jamfor != "" && strings.Contains(jamfor, b)) {
 			continue
 		}
-		kropp = append(kropp, b)
+		// Fyrste biten er alltid tydingi, kva han so byrjar paa.
+		if i > 0 && erBrukslina(b) {
+			kropp = append(kropp, b)
+			continue
+		}
+		lapp = append(lapp, b)
 	}
-	return strings.TrimSpace(t.Bitar[0]), strings.Join(kropp, " · ")
+	// Semikolonet millom tydingsbitarne er ordboki sitt eige teikn.
+	return strings.Join(lapp, "; "), strings.Join(kropp, " · ")
 }
 
 // utanTydingsspalte segjer kva kjeldor som ikkje skal ha ei eigi spalta

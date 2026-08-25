@@ -185,7 +185,13 @@ func sokOrdbokapi(ctx context.Context, ord string) (Svar, error) {
 			if len(bitar) == 0 && len(doeme) == 0 {
 				continue
 			}
-			ny := nyTyding(strings.Join(bitar, " "), doeme...)
+			// Bitarne er det ordboki skilde med semikolon. Limde ein
+			// deim med berre eit mellomrom, rann setningarne i hop:
+			// «… eller liknande stong med bøyg i enden» er tvo tydingar
+			// utan skiljet, og ingen av dei stend att som det ordboki
+			// skreiv. Semikolonet er teiknet ordboki brukte; det skal
+			// standa der att.
+			ny := nyTyding(strings.Join(bitar, "; "), doeme...)
 			if len(bitar) > 1 {
 				ny.Bitar = bitar
 			}
