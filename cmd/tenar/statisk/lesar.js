@@ -6,6 +6,12 @@
   var rot = document.documentElement;
   var LAGER = "aasen-lesar";
 
+  // Grunnstigen bak framdøra (tenar -grunn), t.d. «/bibliotek»; tom
+  // naar tenaren stend aaleine. Alle adresser i JS gjeng gjenom veg.
+  var grunnMerke = document.querySelector('meta[name="grunn"]');
+  var GRUNN = grunnMerke ? grunnMerke.content : "";
+  function veg(sti) { return GRUNN + sti; }
+
   var val = {
     skrift: "maguntia",
     ui: "antiqua",
@@ -556,7 +562,7 @@
     e.preventDefault();
     var nr = document.getElementById("paragrafnr").value.trim();
     if (nr) {
-      window.location.href = "/paragraf/" + encodeURIComponent(nr);
+      window.location.href = veg("/paragraf/" + encodeURIComponent(nr));
       return;
     }
     nesteParagraf();
@@ -694,7 +700,9 @@
     // so det maa merkjast her. Elles vart det staaande som aktivt etter
     // at ein hadde forlate tittelbladet.
     var skilt = document.querySelector(".register-topp");
-    if (skilt) { skilt.classList.toggle("aktiv", location.pathname === "/del/0"); }
+    if (skilt) {
+      skilt.classList.toggle("aktiv", location.pathname === veg("/del/0"));
+    }
   });
 
   document.body.addEventListener("htmx:afterOnLoad", function (e) {

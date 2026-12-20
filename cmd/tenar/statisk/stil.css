@@ -31,13 +31,31 @@
    font-display er no lik for alle fem. Med «block» stod brødteksten
    usynleg i opptil tre sekund medan fila lasta - og valde lesaren
    fraktur i grensesnittet, gjekk heile navigasjonen med. */
-@font-face { font-family: "Maguntia"; src: url("/statisk/fraktur.ttf") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Cook"; src: url("/statisk/cook.ttf") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Grenze"; src: url("/statisk/grenze.ttf") format("truetype"); font-weight: 100 900; font-style: normal; font-display: swap; }
+/* Adressene er relative til stilarket, so skriftene finst same om
+   tenaren ligg under ein grunnstig (/bibliotek/statisk/…) eller ikkje. */
+@font-face {
+  font-family: "Maguntia"; src: url("fraktur.ttf") format("truetype");
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Cook"; src: url("cook.ttf") format("truetype");
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Grenze"; src: url("grenze.ttf") format("truetype");
+  font-weight: 100 900; font-style: normal; font-display: swap;
+}
 /* Antiqua - skriftarten frakturen kjempa mot, og som til slutt vann.
    Vektaksen gaar frå 400 til 800 i fila; 100 900 lova meir enn ho har. */
-@font-face { font-family: "Garamond"; src: url("/statisk/garamond.ttf") format("truetype"); font-weight: 400 800; font-style: normal; font-display: swap; }
-@font-face { font-family: "Garamond"; src: url("/statisk/garamond-kursiv.ttf") format("truetype"); font-weight: 400 800; font-style: italic; font-display: swap; }
+@font-face {
+  font-family: "Garamond"; src: url("garamond.ttf") format("truetype");
+  font-weight: 400 800; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Garamond";
+  src: url("garamond-kursiv.ttf") format("truetype");
+  font-weight: 400 800; font-style: italic; font-display: swap;
+}
 
 /* -- 2  FARGAR OG MAAL --------------------------------------------- */
 :root {

@@ -1,0 +1,279 @@
+{{/* Biblioteket: framsida, Ibsen-stykka, rollekort, uppslag og kort.
+     Alle adresser gjeng gjenom veg, so grunnstigen kjem med. */}}
+
+{{define "hovud"}}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="grunn" content="{{veg ""}}">
+<script src="{{veg "/statisk/drakt.js"}}"></script>
+<link rel="stylesheet" href="{{veg "/statisk/stil.css"}}">
+<link rel="stylesheet" href="{{veg "/statisk/bibliotek.css"}}">
+{{end}}
+
+{{define "kortlenkje"}}
+<a class="kortlenkje" href="{{veg "/kort"}}">Kort
+  {{- if .}} <span class="forfalne">{{.}}</span>{{end}}</a>
+{{end}}
+
+{{define "kjeldenote"}}
+<p class="kjeldenote">
+  Tekst: <a href="{{.KjeldeURL}}" rel="noreferrer">{{.Kjelde}}</a>
+  {{- with .Grunnlag}}, {{.}}{{end}}.
+  {{- with .Utgjevar}} {{.}}.{{end}}
+  {{- if .Lisens}} <a href="{{.LisensURL}}" rel="noreferrer">{{.Lisens}}</a>.{{end}}
+  Henta via <a href="https://dracor.org/ibs/{{.Id}}" rel="noreferrer">DraCor</a>.
+</p>
+{{end}}
+
+{{define "bitar"}}
+{{- range .}}
+  {{- if .Anvisning}}<span class="anv">{{.Tekst}}</span>
+  {{- else if .Uthevd}}<em>{{.Tekst}}</em>
+  {{- else}}{{.Tekst}}{{end}}
+{{- end}}
+{{- end}}
+
+{{define "bibliotek.html"}}<!doctype html>
+<html lang="nn">
+<head>
+{{template "hovud"}}
+<title>Bibliotek</title>
+</head>
+<body class="hylle-sida">
+<nav class="hylletopp apparat">
+  <span></span>
+  {{template "kortlenkje" .Forfalne}}
+</nav>
+<main class="hylle ark-flate">
+  <section class="forfattar">
+    <h2>Ivar Aasen</h2>
+    <ul class="bokliste">
+      <li>
+        <a class="bok frak" href="{{veg "/del/0"}}">
+          <span class="boktittel">{{.Verk.Tittel}}</span>
+          <span class="aar">1864</span>
+        </a>
+        <p class="kjeldenote">Det Norske Samlaget, elektronisk
+          utgåve 1997.</p>
+      </li>
+    </ul>
+  </section>
+  {{- if .Stykke}}
+  <section class="forfattar">
+    <h2>Henrik Ibsen</h2>
+    <ul class="bokliste ibsenliste">
+      {{- range .Stykke}}
+      <li>
+        <a class="bok" href="{{veg "/ibsen/%s" .Id}}">
+          <span class="boktittel">{{.Tittel}}</span>
+          <span class="aar">{{.Aar}}</span>
+        </a>
+        <p class="kjeldenote">{{stuttKjelde .Kjelde}} ·
+          <a href="{{.LisensURL}}" rel="noreferrer">{{.Lisens}}</a></p>
+      </li>
+      {{- end}}
+    </ul>
+  </section>
+  {{- end}}
+</main>
+</body>
+</html>
+{{end}}
+
+{{define "stykke.html"}}<!doctype html>
+<html lang="nn">
+<head>
+{{template "hovud"}}
+<title>{{.S.Tittel}} — Henrik Ibsen</title>
+</head>
+<body class="stykke-sida">
+<nav class="hylletopp apparat">
+  <a href="{{veg "/"}}">Bibliotek</a>
+  {{template "kortlenkje" 0}}
+</nav>
+<main class="ark-flate stykkeark" lang="da" data-bok="{{.S.Id}}">
+  <header class="tittelblad">
+    <p class="forfattar-namn">Henrik Ibsen</p>
+    <h1>{{.S.Tittel}}</h1>
+    {{- with .S.Undertittel}}<p class="undertittel">{{.}}</p>{{end}}
+    <p class="aar">{{.S.Aar}}</p>
+  </header>
+  <section class="personar">
+    <h2>{{or .S.Personar "Personerne"}}</h2>
+    <ul>
+      {{- range .S.Roller}}
+      <li><button class="rollenamn" type="button"
+            data-rolle="{{.Id}}">{{.Namn}}</button>
+        {{- with .Skildring}}, <span class="skildring">{{.}}</span>{{end}}</li>
+      {{- end}}
+    </ul>
+    {{- with .S.Stad}}<p class="stad">{{.}}</p>{{end}}
+  </section>
+  <nav class="aktliste apparat">
+    <ol>
+      {{- range $i, $a := .S.Akter}}
+      <li><a href="{{veg "/ibsen/%s/%d" $.S.Id (pluss $i 1)}}">
+        {{- or $a.Tittel $.S.Tittel}}</a></li>
+      {{- end}}
+    </ol>
+  </nav>
+  {{template "kjeldenote" .S}}
+</main>
+<script src="{{veg "/statisk/bibliotek.js"}}" defer></script>
+</body>
+</html>
+{{end}}
+
+{{define "akt.html"}}<!doctype html>
+<html lang="nn">
+<head>
+{{template "hovud"}}
+<title>{{.Akt.Tittel}} — {{.S.Tittel}}</title>
+</head>
+<body class="stykke-sida">
+<nav class="hylletopp apparat">
+  <a href="{{veg "/"}}">Bibliotek</a>
+  <span class="stigskil">›</span>
+  <a href="{{veg "/ibsen/%s" .S.Id}}">{{.S.Tittel}}</a>
+  {{template "kortlenkje" 0}}
+</nav>
+<main class="ark-flate stykkeark" lang="da" data-bok="{{.S.Id}}"
+      data-del="{{pluss .Nr -1}}">
+  {{- with .Akt.Tittel}}<h2 class="akttittel">{{.}}</h2>{{end}}
+  {{- range .Akt.Blokker}}
+  {{- if eq .Slag "scene"}}
+  <h3 class="scenetittel">{{.Tittel}}</h3>
+  {{- else if eq .Slag "anvisning"}}
+  <p class="anvisning tekst">{{range .Avsnitt}}{{template "bitar" .Bitar}}{{end}}</p>
+  {{- else}}
+  <div class="replikk" id="r{{.Nr}}" data-nr="{{.Nr}}">
+    <button class="talar" type="button"
+            data-rolle="{{fyrst .Kven}}">{{.Talar}}</button>
+    <div class="tale tekst">
+      {{- range .Avsnitt}}
+      <p class="{{if .Vers}}vers{{end}}{{if .Anvisning}} anvisning{{end}}">
+        {{- template "bitar" .Bitar}}</p>
+      {{- end}}
+    </div>
+  </div>
+  {{- end}}
+  {{- end}}
+  <nav class="delnav apparat" aria-label="Akter">
+    {{- if .Førre}}
+    <a class="delnav-lenkje forrige" href="{{veg "/ibsen/%s/%d" .S.Id .Førre}}">
+      <span class="delnav-merke">Førre</span>
+      <span class="delnav-tittel">{{akttittel .S .Førre}}</span>
+    </a>
+    {{- else}}<span></span>{{end}}
+    {{- if .Neste}}
+    <a class="delnav-lenkje neste" href="{{veg "/ibsen/%s/%d" .S.Id .Neste}}">
+      <span class="delnav-merke">Neste</span>
+      <span class="delnav-tittel">{{akttittel .S .Neste}}</span>
+    </a>
+    {{- end}}
+  </nav>
+  {{template "kjeldenote" .S}}
+</main>
+<script src="{{veg "/statisk/bibliotek.js"}}" defer></script>
+</body>
+</html>
+{{end}}
+
+{{define "rolle.html"}}
+<div class="rollekort">
+  <h3 class="flak-ord">{{.R.Namn}}</h3>
+  {{- with .R.Skildring}}<p class="skildring">{{.}}</p>{{end}}
+  <dl class="rolletal">
+    <div><dt>Replikkar</dt><dd>{{.R.Replikkar}}</dd></div>
+    <div><dt>Ord</dt><dd>{{.R.Ord}}</dd></div>
+  </dl>
+  {{- if .FyrstAktN}}
+  <p class="fyrst">
+    <span class="fyrst-merke">Fyrst</span>
+    <a href="{{veg "/ibsen/%s/%d#r%d" .S.Id .FyrstAktN .R.FyrstReplikk}}">
+      <span class="fyrst-stad">{{.FyrstAkt}}</span>
+      <span class="fyrst-tekst" lang="da">{{stutt .R.FyrstTekst 140}}</span>
+    </a>
+  </p>
+  {{- end}}
+</div>
+{{end}}
+
+{{define "ord.html"}}
+{{- if .Feil}}<p class="feil">{{.Feil}}</p>{{end}}
+{{- range .Kjelder}}
+<section class="kjelda">
+  <h4>{{if .Lenkja}}<a href="{{.Lenkja}}" rel="noreferrer"
+      target="_blank">{{.Tittel}}</a>{{else}}{{.Tittel}}{{end}}</h4>
+  {{- range .Uppslag}}
+  <p class="lemma"><b>{{.Lemma}}</b>
+    {{- with .Klassa}} <span class="klassa">{{.}}</span>{{end}}
+    {{- with .Kjoen}} <span class="klassa">{{.}}</span>{{end}}</p>
+  {{- if .Tydingar}}
+  <ol class="tydingar">{{range .Tydingar}}<li>{{.}}</li>{{end}}</ol>
+  {{- end}}
+  {{- range .Upphav}}<p class="upphav">{{.}}</p>{{end}}
+  {{- end}}
+  {{- range .Linor}}<p class="lina">{{.}}</p>{{end}}
+</section>
+{{- end}}
+{{- if .Kjede}}
+<section class="kjelda kjede">
+  <h4>Upphav</h4>
+  <p>{{range $i, $k := .Kjede}}{{if $i}} ← {{end}}<span
+    class="maal">{{$k.Maal}}</span> <i>{{$k.Ord}}</i>{{end}}</p>
+</section>
+{{- end}}
+{{- if and (not .Kjelder) (not .Feil)}}<p class="tomt">–</p>{{end}}
+{{end}}
+
+{{define "kort.html"}}<!doctype html>
+<html lang="nn">
+<head>
+{{template "hovud"}}
+<title>Kort</title>
+</head>
+<body class="kort-sida">
+<nav class="hylletopp apparat">
+  <a href="{{veg "/"}}">Bibliotek</a>
+  <div class="framgang" id="framgang">
+    <span class="stjerner">★ <b data-f="stjerner">{{.Stjerner}}</b></span>
+    <span><b data-f="dagar">{{.Dagar}}</b> <span class="dageining">
+      {{- if eq .Dagar 1}}dag{{else}}dagar{{end}}</span></span>
+    <span><b data-f="gjort">{{.Gjort}}</b>/{{.Maal}}</span>
+  </div>
+</nav>
+<main class="oving">
+  <div id="sporsmaal" class="sporsmaal-rom"></div>
+  <div class="stjerneblink" aria-hidden="true">★</div>
+</main>
+<script src="{{veg "/statisk/kort.js"}}" defer></script>
+</body>
+</html>
+{{end}}
+
+{{define "spursmaal.html"}}
+{{- if .Val}}
+<div class="sporsmaal" data-id="{{.Kort.Id}}">
+  <p class="spurnad apparat">{{.Spurnad}}</p>
+  <blockquote class="sitat" lang="da">
+    {{- .Fyre}}{{if eq .Kort.Slag "ord"}}<span class="hol"
+      data-ord="{{.Kort.Ord}}"></span>{{end}}{{.Etter -}}
+  </blockquote>
+  <p class="sitatstad apparat">{{.Stad}}</p>
+  <div class="val apparat">
+    {{- range $i, $v := .Val}}
+    <button type="button" class="svarval" data-tast="{{pluss $i 1}}"
+            data-rett="{{if $v.Rett}}1{{else}}0{{end}}">
+      <span class="tast">{{pluss $i 1}}</span>{{$v.Tekst}}</button>
+    {{- end}}
+  </div>
+</div>
+{{- else}}
+<div class="sporsmaal tomt apparat">
+  {{- if .Neste}}<p>Neste kort {{.Neste}}</p>{{end}}
+  {{- if .Tomt}}<p>Ingen kort enno</p>{{end}}
+  <a class="knapp" href="{{veg "/"}}">Bibliotek</a>
+</div>
+{{- end}}
+{{end}}

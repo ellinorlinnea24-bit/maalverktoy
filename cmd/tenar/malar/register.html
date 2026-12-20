@@ -5,8 +5,8 @@
   {{- if $b}}<li class="bolkskil" role="separator"></li>{{end}}
   {{- range $bolk.Delar}}
   <li class="niva-{{.Nivå}}{{if eq .Id $.Aktiv.Id}} aktiv{{end}}">
-    <a href="/del/{{.Id}}"
-       hx-get="/del/{{.Id}}"
+    <a href="{{veg "/del/%d" .Id}}"
+       hx-get="{{veg "/del/%d" .Id}}"
        hx-target="#innhald"
        hx-swap="innerHTML scroll:top"
        hx-push-url="true"

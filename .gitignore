@@ -29,3 +29,8 @@
 /hent
 /tenar
 /cmd/slaaupp/slaaupp
+
+# Ibsen-stykka fraa DraCor (go run ./cmd/dracor). HISe-teksten er
+# CC BY-NC 4.0, og om me kann leggja han ut att i dette repoet er enno
+# ikkje avgjort - difor stend han utanfor git, og fetcharen hentar han.
+/bøker/ibsen/

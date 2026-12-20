@@ -69,16 +69,18 @@
 {{- if or .Førre .Neste}}
 <nav class="delnav apparat" aria-label="Bla i verket">
   {{- with .Førre}}
-  <a class="delnav-lenkje forrige" href="/del/{{.Id}}"
-     hx-get="/del/{{.Id}}" hx-target="#innhald" hx-swap="innerHTML scroll:top"
+  <a class="delnav-lenkje forrige" href="{{veg "/del/%d" .Id}}"
+     hx-get="{{veg "/del/%d" .Id}}" hx-target="#innhald"
+     hx-swap="innerHTML scroll:top"
      hx-push-url="true" hx-indicator="#lastar">
     <span class="delnav-merke">Førre</span>
     <span class="delnav-tittel">{{.Tittel}}</span>
   </a>
   {{- else}}<span></span>{{end}}
   {{- with .Neste}}
-  <a class="delnav-lenkje neste" href="/del/{{.Id}}"
-     hx-get="/del/{{.Id}}" hx-target="#innhald" hx-swap="innerHTML scroll:top"
+  <a class="delnav-lenkje neste" href="{{veg "/del/%d" .Id}}"
+     hx-get="{{veg "/del/%d" .Id}}" hx-target="#innhald"
+     hx-swap="innerHTML scroll:top"
      hx-push-url="true" hx-indicator="#lastar">
     <span class="delnav-merke">Neste</span>
     <span class="delnav-tittel">{{.Tittel}}</span>
