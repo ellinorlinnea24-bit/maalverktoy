@@ -61,15 +61,38 @@
     });
   }
 
-  function hent(adr, maal, nr) {
-    fetch(adr).then(function (r) {
+  // Svar som alt er henta i denne sida, og dei som er paa veg. Same
+  // ordet andre gongen kjem utan nettrunde; eit ord som er paa veg
+  // fraa pointerdown, vert ikkje spurt um att ved klikket.
+  var henta = new Map();
+
+  function tekstAv(adr) {
+    if (henta.has(adr)) return henta.get(adr);
+    var p = fetch(adr).then(function (r) {
       if (!r.ok) throw new Error(r.status);
       return r.text();
-    }).then(function (html) {
+    });
+    henta.set(adr, p);
+    p.catch(function () { henta.delete(adr); });
+    return p;
+  }
+
+  function hent(adr, maal, nr) {
+    tekstAv(adr).then(function (html) {
       if (nr === tal) maal.innerHTML = html;
     }).catch(function () {
       if (nr === tal) maal.innerHTML = '<p class="feil">–</p>';
     });
+  }
+
+  // Ventemerket: tri linor som lyser opp etter kvarandre, so ein ser
+  // med ein gong at uppslaget er i gang.
+  var VENTAR = '<div class="ventar" aria-busy="true">' +
+    "<span></span><span></span><span></span></div>";
+
+  function ordAdr(ord) {
+    return veg("/ord?ord=" + encodeURIComponent(ord) + "&bok=" +
+      encodeURIComponent(BOK));
   }
 
   // ---- Ordet under fingeren -----------------------------------------
@@ -180,7 +203,7 @@
     opna(funne.range.getBoundingClientRect(),
       '<header class="flak-hovud"><span class="flak-ord">' + esc(ord) +
       "</span></header>" +
-      '<div class="flak-svar"><p class="ventar">…</p></div>' +
+      '<div class="flak-svar">' + VENTAR + "</div>" +
       '<div class="flak-knappar">' +
       '<button type="button" data-kort="ord">Lag kort</button>' +
       (nr ? '<button type="button" data-kort="replikk">' +
@@ -193,8 +216,7 @@
         lagKort(k, d);
       });
     });
-    hent(veg("/ord?ord=" + encodeURIComponent(ord) + "&bok=" +
-      encodeURIComponent(BOK)), flak.querySelector(".flak-svar"), nummer);
+    hent(ordAdr(ord), flak.querySelector(".flak-svar"), nummer);
   }
 
   function trykkNamn(knapp) {
@@ -203,7 +225,7 @@
     merkt = knapp;
     knapp.classList.add("trykt");
     var nummer = ++tal;
-    opna(knapp.getBoundingClientRect(), '<p class="ventar">…</p>');
+    opna(knapp.getBoundingClientRect(), VENTAR);
     hent(veg("/rolle/" + encodeURIComponent(BOK) + "/" +
       encodeURIComponent(knapp.dataset.rolle)), innhald, nummer);
   }
@@ -224,6 +246,15 @@
       if (funne) { trykkOrd(e, flate, funne); return; }
     }
     if (!flak.hidden) latAtt();
+  });
+
+  // Uppslaget byrjar alt naar fingeren eller musa gjeng ned, so svaret
+  // er paa veg fyrr klikket er ferdig.
+  document.addEventListener("pointerdown", function (e) {
+    if (e.button !== 0 || e.target.closest(".flak, a, button")) return;
+    if (!tekstflate(e.target)) return;
+    var funne = ordVed(e.clientX, e.clientY);
+    if (funne) tekstAv(ordAdr(funne.ord)).catch(function () {});
   });
 
   document.addEventListener("keydown", function (e) {

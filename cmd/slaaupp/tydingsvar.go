@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -13,6 +14,7 @@ import (
 //
 //	GET /tyding?ord=juletræet
 //	GET /tyding?ord=bok&kjelder=aasen,ordbank
+//	GET /tyding?ord=bok&frist=4000   (ms; det som er klart daa)
 //
 // Same soknaden som /sok, men berre fyrste og andre umgangen: kvar
 // kjelda svarar, og dei som kom tome att, spyr me um att under
@@ -63,7 +65,15 @@ func tydingVeg(tid time.Duration) http.HandlerFunc {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-		ctx, stogg := context.WithTimeout(r.Context(), tid)
+		// frist (ms) kortar tidsgrensa for dette uppslaget: lesaren vil
+		// heller ha det som er klart enn venta paa ei treg kjelda.
+		grense := tid
+		ms, err := strconv.Atoi(q.Get("frist"))
+		frist := time.Duration(ms) * time.Millisecond
+		if err == nil && ms > 0 && frist < grense {
+			grense = frist
+		}
+		ctx, stogg := context.WithTimeout(r.Context(), grense)
 		defer stogg()
 		svar := spyrAlle(ctx, valde, ord)
 		andreUmgangen(ctx, valde, svar, ord)

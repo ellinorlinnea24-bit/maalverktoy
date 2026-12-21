@@ -200,6 +200,7 @@
 {{end}}
 
 {{define "ord.html"}}
+{{- with .Form}}<p class="fann-form" data-form="{{.}}">→ {{.}}</p>{{end}}
 {{- if .Feil}}<p class="feil">{{.Feil}}</p>{{end}}
 {{- range .Kjelder}}
 <section class="kjelda">

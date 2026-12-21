@@ -22,6 +22,10 @@ type Ordside struct {
 	Kjelder []Ordkjelda
 	Kjede   []Kjedeledd // upphavet, eldste sist; tom naar /kjede vantar
 	Feil    string
+	// Form er forma som gav treff naar ho ikkje er ordet sjølv:
+	// lærkefuglen -> fugl, iaften -> aften, Bøiningsformer ->
+	// bøjningsformer.
+	Form string
 }
 
 // Ordkjelda er det éi ordbok sa, slik /tyding gjev det.
@@ -90,6 +94,16 @@ func bokslag(bok string) string {
 	return "ibsen"
 }
 
+// tydingKjelder er kjeldone panelet spør. islex og nb gjev ikkje
+// tydingar (jamningar og sitat), og dei held svaret att: islex nær 20
+// sekund, nb 14. Med deim ventar kvart uppslag paa tidsgrensa.
+const tydingKjelder = "dansk,naob,ordbokapi,svenska,ordbank,aasen," +
+	"maallekken,wiktionary"
+
+// tydingFrist er det lengste slaaupp fær bruka paa ei form. Ei kjelda
+// som ikkje hev svara daa, er ikkje med.
+const tydingFrist = 6000 // ms
+
 func (b *Bibliotek) slaaUpp(ctx context.Context, ord, bok string) Ordside {
 	ord = rettOrd(ord)
 	side := Ordside{Ord: ord}
@@ -97,23 +111,67 @@ func (b *Bibliotek) slaaUpp(ctx context.Context, ord, bok string) Ordside {
 		return side
 	}
 	slag := bokslag(bok)
+	nykel := slag + "|" + ord
+	if s, ok := b.minne.hent(nykel); ok {
+		return s
+	}
 	var vent sync.WaitGroup
-	vent.Add(2)
-	go func() {
-		defer vent.Done()
-		k, err := b.tydingar(ctx, ord)
-		if err != nil {
-			side.Feil = "Ordboki svarar ikkje."
-			return
-		}
-		side.Kjelder = ordna(k, kjeldeRekkje[slag])
-	}()
+	vent.Add(1)
 	go func() {
 		defer vent.Done()
 		side.Kjede = b.kjede(ctx, ord, kjedeMaal[slag])
 	}()
+	form, k, err := b.fyrsteTreff(ctx, kandidatar(ord))
 	vent.Wait()
+	if err != nil {
+		side.Feil = "Ordboki svarar ikkje."
+		return side
+	}
+	side.Kjelder = ordna(k, kjeldeRekkje[slag])
+	if form != ord {
+		side.Form = form
+		if len(side.Kjede) == 0 {
+			side.Kjede = b.kjede(ctx, form, kjedeMaal[slag])
+		}
+	}
+	b.minne.legg(nykel, side)
 	return side
+}
+
+// fyrsteTreff spør um formene bylgja for bylgja: alle formene i ei
+// bylgja samstundes, og den fyrste i rekkja som gav noko, vinn. Fyrst
+// naar ei heil bylgja kom tom att, gjeng me vidare til den neste.
+func (b *Bibliotek) fyrsteTreff(ctx context.Context,
+	bylgjor [][]string) (string, []Ordkjelda, error) {
+	var sist error
+	for _, former := range bylgjor {
+		svar := make([][]Ordkjelda, len(former))
+		feil := make([]error, len(former))
+		var vent sync.WaitGroup
+		for i, f := range former {
+			vent.Add(1)
+			go func(i int, f string) {
+				defer vent.Done()
+				svar[i], feil[i] = b.tydingar(ctx, f)
+			}(i, f)
+		}
+		vent.Wait()
+		heilt := true
+		for i := range former {
+			if feil[i] != nil {
+				sist = feil[i]
+				continue
+			}
+			heilt = false
+			if len(svar[i]) > 0 {
+				return former[i], svar[i], nil
+			}
+		}
+		if heilt {
+			return "", nil, sist // ordboki svarar ikkje i det heile
+		}
+	}
+	return "", nil, nil
 }
 
 func (b *Bibliotek) hentJSON(ctx context.Context, adr string,
@@ -138,7 +196,9 @@ func (b *Bibliotek) tydingar(ctx context.Context,
 	var svar struct {
 		Kjelder []Ordkjelda `json:"kjelder"`
 	}
-	adr := b.ordbok + "/tyding?ord=" + url.QueryEscape(ord)
+	adr := b.ordbok + "/tyding?ord=" + url.QueryEscape(ord) +
+		"&kjelder=" + tydingKjelder +
+		"&frist=" + fmt.Sprint(tydingFrist)
 	if err := b.hentJSON(ctx, adr, &svar); err != nil {
 		return nil, err
 	}

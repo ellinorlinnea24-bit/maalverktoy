@@ -43,6 +43,7 @@ type Bibliotek struct {
 	ordbok string                 // slaaupp, med grunnstigen
 	upphav string                 // tenaren med /kjede
 	kort   *kortstokk
+	minne  *uppslagsminne
 	klient *http.Client
 }
 
@@ -78,6 +79,8 @@ func nyttBibliotek(verk *Verk, ibsen, ordbok, upphav,
 	}
 	log.Printf("%d Ibsen-stykke frå %s", len(stykke), ibsen)
 	b.kort = lesKortstokk(kortmappe)
+	b.minne = lesMinne(kortmappe)
+	log.Printf("%d ord i uppslagsminnet", len(b.minne.ord))
 	log.Printf("%d kort i %s", len(b.kort.innhald), kortmappe)
 	return b
 }
@@ -182,6 +185,12 @@ func (b *Bibliotek) ruter(mux *http.ServeMux, mal *template.Template) {
 			log.Printf("mal %s: %v", namn, err)
 		}
 	}
+
+	// Inkje ikon enno; eit tomt svar held konsollen fri for 404.
+	mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter,
+		r *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	})
 
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter,
 		r *http.Request) {
