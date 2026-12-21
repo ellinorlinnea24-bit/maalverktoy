@@ -2,7 +2,7 @@
 
 {{define "del.html"}}
 {{if .Oob}}{{template "register.html" .}}{{end}}
-<section class="bolk{{if not .Aktiv.HarTekst}} deltittel{{end}}" data-del="{{.Aktiv.Id}}" data-tittel="{{.Aktiv.Tittel}}">
+<section class="bolk papir{{if not .Aktiv.HarTekst}} deltittel{{end}}" data-del="{{.Aktiv.Id}}" data-tittel="{{.Aktiv.Tittel}}">
 {{- if .Tittelblad}}
 <div class="tittelark">
   <p class="forfattar">Ivar Aaſen</p>
@@ -69,7 +69,7 @@
 {{- if or .Førre .Neste}}
 <nav class="delnav apparat" aria-label="Bla i verket">
   {{- with .Førre}}
-  <a class="delnav-lenkje forrige" href="{{veg "/del/%d" .Id}}"
+  <a class="delnav-lenkje papir forrige" href="{{veg "/del/%d" .Id}}"
      hx-get="{{veg "/del/%d" .Id}}" hx-target="#innhald"
      hx-swap="innerHTML scroll:top"
      hx-push-url="true" hx-indicator="#lastar">
@@ -78,7 +78,7 @@
   </a>
   {{- else}}<span></span>{{end}}
   {{- with .Neste}}
-  <a class="delnav-lenkje neste" href="{{veg "/del/%d" .Id}}"
+  <a class="delnav-lenkje papir neste" href="{{veg "/del/%d" .Id}}"
      hx-get="{{veg "/del/%d" .Id}}" hx-target="#innhald"
      hx-swap="innerHTML scroll:top"
      hx-push-url="true" hx-indicator="#lastar">

@@ -57,12 +57,11 @@
 .ark-flate {
   max-width: 46rem; margin: 1.5rem auto 4rem;
   padding: 2.25rem clamp(1.1rem, 5vw, 3.5rem) 2rem;
-  background: var(--papir);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.08), 0 8px 28px rgb(0 0 0 / 0.06);
   font-size: var(--grunn); line-height: 1.55;
 }
+/* Paa telefon gjeng arket kant i kant; stoffet er det same (.papir). */
 @media (max-width: 600px) {
-  .ark-flate { margin: 0 0 3rem; box-shadow: none; }
+  .ark-flate { margin: 0 0 3rem; }
 }
 
 .kjeldenote {
@@ -281,8 +280,7 @@ p.anvisning { margin: 0.9rem 0; padding-left: 2em; }
   position: relative;
 }
 .sporsmaal {
-  background: var(--papir); padding: 1.6rem clamp(1rem, 4vw, 2.2rem);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.08), 0 8px 28px rgb(0 0 0 / 0.06);
+  padding: 1.6rem clamp(1rem, 4vw, 2.2rem);
   border-radius: 4px;
 }
 .spurnad {

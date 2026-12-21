@@ -339,6 +339,23 @@ main {
   overflow-anchor: none;
 }
 
+/* PAPIRET. Det einaste stoffet som ligg paa skrivebordet, og det er
+   definert her og ingen annan stad: farge, kant og ljos ovanfraa.
+   Alt som er papir, ber klassen .papir attaat sin eigen klasse, og den
+   eigne klassen gjev berre storleik og form:
+     .bolk          arket i Grammatikken
+     .ark-flate     arket i biblioteket
+     .delnav-lenkje kapittellappen under arket
+     .sporsmaal     kortet
+   Snittkantane i rifta er pseudoelement og kan ikkje bera ein klasse,
+   difor stend dei i same regelen. Skriv aldri background eller
+   box-shadow paa ein av desse; endra papiret her, so endrar alt seg. */
+.papir, .rift::before, .rift::after {
+  background-color: var(--papir);
+  box-shadow: 0 0 0 1px var(--linje),
+              0 2px 18px rgb(var(--skugge) / var(--skuggestyrke));
+}
+
 /* Arket. Fyller leseflata; satsen ligg midt paa det. */
 .bolk {
   min-width: 0;
@@ -361,9 +378,7 @@ main {
      trekte frå ryggen, kom rullestonga med i talet - 15 px paa Windows og
      Linux - og satsen vart 579 px i staden for 594. */
   max-width: min(var(--arkbreidd), calc(100% - 2 * var(--minidesk)));
-  background: var(--papir);
   line-height: 1.52;
-  box-shadow: 0 0 0 1px var(--linje), 0 2px 18px rgb(var(--skugge) / var(--skuggestyrke));
 }
 /* Blokkene i satsen. Ingen width her: dei fyller arket av seg sjølve og
    max-width kapar dei. Set ein width: 100 % attaat, blir breidda
@@ -727,7 +742,7 @@ button:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
 .rift.open { grid-template-rows: 1fr; }
 /* Dei to snittkantane. Kvar er ein bit av arket - like brei som
    arket, ikkje som rifta - som ligg rett utanfor gapet: den øvre over
-   det, den nedre under. Han ber same ringen og same skuggen som arket,
+   det, den nedre under. Han er papir (sjaa .papir) like eins som arket,
    og overflow: hidden klipper burt alt utanom gapet, so det einaste som
    syner, er skuggen kanten kastar ned i gapet. Han rundar hjørna og
    tonar inn i sideskuggen av seg sjølv, slik ein ekte arkkant gjer.
@@ -738,9 +753,7 @@ button:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
 .rift::before, .rift::after {
   content: ""; position: absolute; left: 24px; right: 24px;
   height: 64px; z-index: 1; pointer-events: none;
-  background: var(--papir);
-  box-shadow: 0 0 0 1px var(--linje),
-              0 2px 18px rgb(var(--skugge) / var(--skuggestyrke));
+  /* Stoffet kjem frå .papir-regelen. */
 }
 .rift::before { top: -64px; }
 .rift::after { bottom: -64px; }
@@ -842,9 +855,6 @@ button:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
   display: flex; flex-direction: column; gap: 0.15rem;
   padding: 1rem 1.25rem;
   text-decoration: none; color: var(--blekk-mjuk);
-  background-color: var(--papir);
-  box-shadow: 0 0 0 1px var(--linje),
-              0 2px 18px rgb(var(--skugge) / var(--skuggestyrke));
   transition: color var(--rørsle);
 }
 .delnav-lenkje.neste { text-align: right; }
