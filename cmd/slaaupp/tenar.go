@@ -134,6 +134,8 @@ func køyrTenar(adresse, grunnSti string, tid time.Duration) error {
 
 	// Tydingane som JSON, for lesaren (cmd/tenar). Sjaa tydingsvar.go.
 	mux.HandleFunc("GET /tyding", tydingVeg(tid))
+	// Upphav, bøygning og sitat som JSON, for lesaren. Sjaa sogasvar.go.
+	mux.HandleFunc("GET /soga", sogaVeg(tid))
 
 	mux.HandleFunc("GET /sok", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")

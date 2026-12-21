@@ -1,0 +1,62 @@
+package main
+
+// /soga: upphavet, bøygningsmatrisone og sitati for eitt ord, som JSON.
+// Det same /sok teiknar som HTML, for lesaren i cmd/tenar, som set det
+// i si eigi sats.
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// SogaSvar er svaret paa /soga.
+type SogaSvar struct {
+	Ord      string      `json:"ord"`
+	Upphav   []Etymologi `json:"upphav"`
+	Matriser []Matrise   `json:"matriser"`
+	Sitat    []Sitat     `json:"sitat"`
+}
+
+func sogaVeg(tid time.Duration) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		ord := strings.TrimSpace(q.Get("ord"))
+		if ord == "" {
+			http.Error(w, "inkje ord", http.StatusBadRequest)
+			return
+		}
+		valde, err := veljKjeldor("", q.Get("utan-nett") != "")
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		grense := tid
+		if ms, err := strconv.Atoi(q.Get("frist")); err == nil && ms > 0 {
+			if f := time.Duration(ms) * time.Millisecond; f < grense {
+				grense = f
+			}
+		}
+		ctx, stogg := context.WithTimeout(r.Context(), grense)
+		defer stogg()
+
+		jamfor := strings.TrimSpace(q.Get("jamfor"))
+		knippen, _ := finnKnippe(ord, jamfor)
+		svar := spyrAlle(ctx, valde, ord)
+		andreUmgangen(ctx, valde, svar, ord)
+		knippeUmgangen(ctx, valde, svar, ord, knippen)
+		norroentUmgangen(ctx, valde, svar, ord)
+
+		ut := SogaSvar{
+			Ord:      ord,
+			Upphav:   byggEtymologiar(ctx, ord, svar),
+			Matriser: byggMatriser(ord, jamfor, sankaUppslag(svar), knippen),
+			Sitat:    sankaSitat(svar),
+		}
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		json.NewEncoder(w).Encode(ut)
+	}
+}

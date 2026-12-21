@@ -725,20 +725,25 @@ button:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
   text-align: left;
 }
 .rift.open { grid-template-rows: 1fr; }
-/* Dei to snittkantane. Kvar er ein arkkant med null høgd, so han kastar
-   nett same skuggen som arket elles: same ring, same skugge, same ljos
-   ovanfraa (2 px ned). Han er like brei som arket - ikkje som rifta - so
-   skuggen rundar hjørna slik han gjer ved arkhjørna. Den øvre kanten
-   kastar meir ned i gapet enn den nedre kastar upp, av di ljoset kjem
-   ovanfraa. */
+/* Dei to snittkantane. Kvar er ein bit av arket - like brei som
+   arket, ikkje som rifta - som ligg rett utanfor gapet: den øvre over
+   det, den nedre under. Han ber same ringen og same skuggen som arket,
+   og overflow: hidden klipper burt alt utanom gapet, so det einaste som
+   syner, er skuggen kanten kastar ned i gapet. Han rundar hjørna og
+   tonar inn i sideskuggen av seg sjølv, slik ein ekte arkkant gjer.
+   (Ein kant med null høgd kastar ingen skugge: uskarpleiken av ei flate
+   utan areal er ingenting, og daa stod berre ringen att.)
+   Ljoset kjem ovanfraa (2 px ned): den øvre kanten kastar meir inn i
+   gapet enn den nedre. */
 .rift::before, .rift::after {
-  content: ""; position: absolute; left: 24px; right: 24px; height: 0;
-  z-index: 1; pointer-events: none;
+  content: ""; position: absolute; left: 24px; right: 24px;
+  height: 64px; z-index: 1; pointer-events: none;
+  background: var(--papir);
   box-shadow: 0 0 0 1px var(--linje),
               0 2px 18px rgb(var(--skugge) / var(--skuggestyrke));
 }
-.rift::before { top: 0; }
-.rift::after { bottom: 0; }
+.rift::before { top: -64px; }
+.rift::after { bottom: -64px; }
 /* min-height: 0 lèt rada falle heilt saman. */
 .riftpakke { min-height: 0; position: relative; }
 .riftinnhald { overflow-y: auto; padding-block: 1.4rem 1.5rem; }
@@ -843,6 +848,9 @@ button:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
   transition: color var(--rørsle);
 }
 .delnav-lenkje.neste { text-align: right; }
+/* Ein lapp aaleine er like brei som arket; det tomme hølet for den
+   andre skal ikkje skuva honom inn. */
+.delnav > span:empty { display: none; }
 .delnav-lenkje:hover { color: var(--indigo); }
 .delnav-lenkje:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
 .delnav-merke {
