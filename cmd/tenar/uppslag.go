@@ -55,6 +55,10 @@ var kjeldeRekkje = map[string][]string{
 		"svenska", "aasen"},
 	"aasen": {"aasen", "ordbank", "ordbokapi", "naob", "maallekken",
 		"wiktionary", "dansk"},
+	"nn": {"ordbokapi", "ordbank", "aasen", "naob", "maallekken",
+		"wiktionary", "dansk"},
+	"nb": {"naob", "ordbokapi", "ordbank", "dansk", "wiktionary",
+		"svenska", "aasen"},
 }
 
 // Maal i /kjede som høver for boki, i den rekkjefylgja. /kjede gjev
@@ -65,6 +69,10 @@ var kjedeMaal = map[string][]string{
 		"nynorsk"},
 	"aasen": {"nynorsk", "norrønt", "Norwegian Nynorsk", "Old Norse",
 		"bokmål"},
+	"nn": {"nynorsk", "norrønt", "Norwegian Nynorsk", "Old Norse",
+		"bokmål"},
+	"nb": {"bokmål", "dansk", "Norwegian Bokmål", "Danish",
+		"norrønt"},
 }
 
 // Kor mykje kvar kjelda fær syna i panelet.
@@ -87,9 +95,12 @@ func rettOrd(ord string) string {
 	return string(r)
 }
 
-func bokslag(bok string) string {
+func (b *Bibliotek) bokslag(bok string) string {
 	if bok == "grammatik" {
 		return "aasen"
+	}
+	if bk, ok := b.bok[bok]; ok {
+		return maalAv(bk)
 	}
 	return "ibsen"
 }
@@ -110,7 +121,7 @@ func (b *Bibliotek) slaaUpp(ctx context.Context, ord, bok string) Ordside {
 	if ord == "" {
 		return side
 	}
-	slag := bokslag(bok)
+	slag := b.bokslag(bok)
 	nykel := slag + "|" + ord
 	if s, ok := b.minne.hent(nykel); ok {
 		return s

@@ -2,8 +2,9 @@
 // uppslaget: eit kort av ordet eller av replikken.
 //
 // Gjeld i grammatikken (#innhald .bolk) og i Ibsen-stykka
-// (.stykkeark). Ordet som er trykt, vert merkt gult medan panelet er
-// ope, med CSS Custom Highlight naar nettlesaren kann det.
+// (.stykkeark). Svaret opnar seg i ei rift under lina (rift.js). Ordet
+// som er trykt, vert merkt gult medan rifta er open, med CSS Custom
+// Highlight naar nettlesaren kann det.
 (function () {
   "use strict";
 
@@ -14,46 +15,31 @@
   var stykke = document.querySelector(".stykkeark");
   var BOK = stykke ? stykke.dataset.bok : "grammatik";
 
-  // ---- Panelet ------------------------------------------------------
-  var flak = document.createElement("aside");
-  flak.className = "flak apparat";
-  flak.hidden = true;
-  flak.setAttribute("role", "dialog");
-  flak.innerHTML =
-    '<button class="flak-att" type="button" aria-label="Lat att">' +
-    "×</button><div class=\"flak-innhald\"></div>";
-  document.body.appendChild(flak);
-  var innhald = flak.querySelector(".flak-innhald");
-  var merkt = null; // knappen som er merkt medan panelet er ope
+  // ---- Rifta --------------------------------------------------------
+  var innhald = null; // innhaldet i rifta som er open no
+  var merkt = null; // knappen som er merkt medan rifta er open
   var tal = 0; // kvart uppslag fær eit nummer; gamle svar vert kasta
 
-  function plasser(rect) {
-    var smal = window.innerWidth < 700;
-    flak.classList.toggle("botn", smal);
-    if (smal) {
-      flak.style.left = flak.style.top = "";
-      return;
-    }
-    var breidd = Math.min(420, window.innerWidth - 24);
-    var venstre = Math.max(12,
-      Math.min(rect.left, window.innerWidth - breidd - 12));
-    flak.style.left = (venstre + scrollX) + "px";
-    flak.style.top = (rect.bottom + scrollY + 10) + "px";
-  }
-
-  function opna(rect, html) {
-    innhald.innerHTML = html;
-    flak.hidden = false;
-    plasser(rect);
-  }
-
-  function latAtt() {
-    flak.hidden = true;
-    innhald.innerHTML = "";
+  function rydd() {
+    innhald = null;
     tal++;
     if (window.CSS && CSS.highlights) CSS.highlights.delete("trykt");
     if (merkt) { merkt.classList.remove("trykt"); merkt = null; }
   }
+
+  // opna gjev rifta, eller null naar ingen stad finst aa opne henne.
+  function opna(anker, html) {
+    var r = window.Rift && Rift.opne(anker, function (inn) {
+      inn.innerHTML = html;
+    }, { eigar: "ord", vedLukk: rydd });
+    if (!r) return null;
+    innhald = r.innhald;
+    innhald.setAttribute("role", "dialog");
+    return r;
+  }
+
+  function ope() { return !!innhald && Rift.eigar() === "ord"; }
+  function latAtt() { if (ope()) Rift.lukk(); }
 
   function esc(s) {
     return s.replace(/[&<>"]/g, function (c) {
@@ -178,6 +164,7 @@
 
   // ---- Trykk --------------------------------------------------------
   function tekstflate(el) {
+    if (el.closest(".rift")) return null;
     if (stykke) return el.closest(".stykkeark .tekst");
     var p = el.closest("#innhald .bolk p");
     return p && !el.closest(".oppsett") ? p : null;
@@ -189,18 +176,16 @@
     if (stykke) {
       del = parseInt(stykke.dataset.del || "0", 10);
       if (replikk) nr = parseInt(replikk.dataset.nr, 10);
-      tekst = flate.textContent.replace(/\s+/g, " ").trim();
+      // Ein replikk er heil; i ei bok er setningi nok.
+      tekst = replikk ? flate.textContent.replace(/\s+/g, " ").trim()
+        : setningAv(flate, funne.range);
     } else {
       var bolk = flate.closest(".bolk");
       del = parseInt(bolk ? bolk.dataset.del : "0", 10);
       tekst = setningAv(flate, funne.range);
     }
-    if (window.CSS && CSS.highlights && window.Highlight) {
-      CSS.highlights.set("trykt", new Highlight(funne.range));
-    }
-    var nummer = ++tal;
     var ord = funne.ord;
-    opna(funne.range.getBoundingClientRect(),
+    var r = opna({ range: funne.range },
       '<header class="flak-hovud"><span class="flak-ord">' + esc(ord) +
       "</span></header>" +
       '<div class="flak-svar">' + VENTAR + "</div>" +
@@ -209,34 +194,40 @@
       (nr ? '<button type="button" data-kort="replikk">' +
         "Kort av replikken</button>" : "") +
       "</div>");
+    if (!r) return;
+    var nummer = ++tal;
+    if (window.CSS && CSS.highlights && window.Highlight) {
+      CSS.highlights.set("trykt", new Highlight(r.range || funne.range));
+    }
     var data = { bok: BOK, del: del, nr: nr, ord: ord, tekst: tekst };
-    flak.querySelectorAll("[data-kort]").forEach(function (k) {
+    innhald.querySelectorAll("[data-kort]").forEach(function (k) {
       k.addEventListener("click", function () {
         var d = Object.assign({}, data, { slag: k.dataset.kort });
         lagKort(k, d);
       });
     });
-    hent(ordAdr(ord), flak.querySelector(".flak-svar"), nummer);
+    hent(ordAdr(ord), innhald.querySelector(".flak-svar"), nummer);
   }
 
   function trykkNamn(knapp) {
     if (!knapp.dataset.rolle) return;
-    if (merkt) merkt.classList.remove("trykt");
-    merkt = knapp;
-    knapp.classList.add("trykt");
+    var r = opna({ el: knapp }, VENTAR);
+    if (!r) return;
     var nummer = ++tal;
-    opna(knapp.getBoundingClientRect(), VENTAR);
+    // Knappen kann ha lege i kopien under ei eldre rift; rifta gjev
+    // same knappen i originalen.
+    merkt = r.el || knapp;
+    merkt.classList.add("trykt");
     hent(veg("/rolle/" + encodeURIComponent(BOK) + "/" +
       encodeURIComponent(knapp.dataset.rolle)), innhald, nummer);
   }
 
   document.addEventListener("click", function (e) {
-    if (e.target.closest(".flak-att")) { latAtt(); return; }
-    if (e.target.closest(".flak")) return;
+    if (e.target.closest(".rift")) return;
     var namn = e.target.closest(".talar, .rollenamn");
     if (namn) { trykkNamn(namn); return; }
     if (e.target.closest("a, button, input, label")) {
-      if (!flak.hidden) latAtt();
+      latAtt();
       return;
     }
     var flate = tekstflate(e.target);
@@ -245,25 +236,17 @@
       var funne = ordVed(e.clientX, e.clientY);
       if (funne) { trykkOrd(e, flate, funne); return; }
     }
-    if (!flak.hidden) latAtt();
+    latAtt();
   });
 
   // Uppslaget byrjar alt naar fingeren eller musa gjeng ned, so svaret
   // er paa veg fyrr klikket er ferdig.
   document.addEventListener("pointerdown", function (e) {
-    if (e.button !== 0 || e.target.closest(".flak, a, button")) return;
+    if (e.button !== 0 || e.target.closest(".rift, a, button")) return;
     if (!tekstflate(e.target)) return;
     var funne = ordVed(e.clientX, e.clientY);
     if (funne) tekstAv(ordAdr(funne.ord)).catch(function () {});
   });
 
-  document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && !flak.hidden) latAtt();
-  });
-
-  // Grammatikken byter bolk med htmx; eit ope panel høyrer til den
-  // gamle.
-  document.body.addEventListener("htmx:afterSwap", function () {
-    if (!flak.hidden) latAtt();
-  });
+  // Escape og htmx-byte tek rift.js seg av.
 })();

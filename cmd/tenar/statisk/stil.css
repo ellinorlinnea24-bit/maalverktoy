@@ -383,65 +383,6 @@ main {
    gonger satsbreidda, altso 95,4 % av arket. */
 .bolk > .oppsett { width: var(--satsdel); max-width: none; }
 
-/* Dei to helvtene av eit rive ark. Snittet er eit snitt, ikkje ein
-   arkkant: der skal det korkje vera margbotn eller den store luft-marga
-   arket elles har mot kanten sin. Skuggen ved snittet vender utover -
-   ned frå den øvre helvta, opp frå den nedre - av di det er kantar som
-   ligg over skrivebordet, ikkje hol i arket. */
-/* z-index maa staa her. Skuggen frå den øvre helvta fell ned i opninga,
-   men baade rifta og den nedre helvta kjem etter henne i treet, og
-   bakgrunnane deira mala han over. Med eit eige stablingslag legg
-   kantane seg over luka - som dei skal, av di dei ligg paa henne. */
-/* Det øvre arket ligg over det nedre. Ljoset kjem ovanfraa, so det er
-   overkanten som kastar - ned i opninga, og paa det som ligg under naar
-   opninga er smal. Det nedre arket kastar ikkje oppover; ingenting lyser
-   nedanfraa.
-   Dette er heile grunnen til at .nedre ikkje lenger maalar oppaa .øvre:
-   ho har ingen oppoverskugge aa maale med, og ho ligg under.
-   Skuggen er arket sin eigen box-shadow - ikkje eit felt inne i rifta.
-   Eit felt der blir klipt av «overflow: hidden» ved arkkanten, og ein
-   klipt skugge kan aldri møte ein uklipt: anten stoggar han brått, eller
-   han naar ikkje fram. Som arkets eigen skugge er han samanhengande heile
-   vegen rundt kanten av seg sjølv. */
-.bolk.øvre, .bolk.nedre { position: relative; }
-.bolk.nedre { z-index: 1; }
-.bolk.øvre { z-index: 2; }
-.bolk.øvre {
-  /* Halve blokkgapet paa kvar side av snittet. Det er nettopp det gapet
-     dei to blokkene hadde som sysken før delinga, so sjølve delinga endrar
-     ingen ting: 24 px før, 12 + 0 + 12 etter. Limet er like nøytralt andre
-     vegen. Utan dette voks avstanden med eit blokkgap i det helvtene
-     smelta saman, og alt under snittet rykte 24 px. */
-  margin-bottom: 0; padding-bottom: calc(var(--blokkgap) / 2);
-  /* Snittskuggen fylgjer opninga, so han er borte naar gapet er det.
-     Lista maa ha like mange lekkar i baae stodene for aa mellomreknast. */
-  box-shadow: 0 0 0 1px var(--linje),
-              0 2px 18px rgb(var(--skugge) / var(--skuggestyrke)),
-              0 12px 20px -6px transparent;
-}
-.bolk.øvre.open {
-  box-shadow: 0 0 0 1px var(--linje),
-              0 2px 18px rgb(var(--skugge) / var(--skuggestyrke)),
-              0 12px 20px -6px rgb(var(--skugge) / calc(var(--skuggestyrke) * 1.15));
-}
-.bolk.nedre {
-  padding-top: calc(var(--blokkgap) / 2);
-}
-/* Snittmarga veks fram med opninga, ho slaar ikkje til. Kvar helvt tek si
-   eiga side av snittet, so papiret opnar seg frå baae kantar samstundes.
-   Overgangen ligg i ei eiga klasse av di han ikkje maa vera paa medan
-   delinga skjer: i det augeblinken arket blir delt, fell botnmarga paa den
-   øvre helvta frå 7,8em til null, og var overgangen live daa, ville dei
-   5,6em krympe seg gjennom teksten i staden for berre aa vera borte.
-   lesar.js slaar henne paa fyrst etter at den stoda er fest. */
-.bolk.mjuk {
-  transition: padding-top var(--riftetid) var(--riftekurve),
-              padding-bottom var(--riftetid) var(--riftekurve),
-              box-shadow var(--riftetid) var(--riftekurve);
-}
-.bolk.øvre.open { padding-bottom: calc(var(--blokkgap) / 2 + 2.2em); }
-.bolk.nedre.open { padding-top: calc(var(--blokkgap) / 2 + 2.2em); }
-
 /* Ei Afdeling har berre namnet sitt; teksten ligg i seksjonane under.
    Arket hennar er difor ei deltittelside, slik bøker har. */
 .deltittel { min-height: 46vh; justify-content: center; }
@@ -494,10 +435,6 @@ main {
 .bolk > .merknad + p:not(.merknad):not(.oppslag):not(.døme):not(.punkt),
 .bolk > .oppsett + p:not(.merknad):not(.oppslag):not(.døme):not(.punkt) { text-indent: 1.4em; }
 .merknad + .merknad { text-indent: 1.4em; }
-/* Fyrste blokka i den nedre arkhelvta har ingen sysken lenger, so
-   innrykksregelen over naar henne ikkje. lesar.js set denne klassa naar
-   blokka var innrykt før arket vart rive. */
-.bolk.nedre > .rykk { text-indent: 1.4em; }
 
 /* §-nummera heng i margen: dei er handtaka teksten siterer seg sjølv med. */
 .paragraf { position: relative; }
@@ -770,62 +707,56 @@ button:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
 .lastar { flex: 0 1 auto; min-width: 0; font-size: 0.75rem; color: var(--blekk-mjuk); opacity: 0; transition: opacity var(--rørsle); }
 .lastar.htmx-request { opacity: 1; }
 
-/* Lukene ligg paa skrivebordet, under papiret. Naar ei av dei opnar seg,
-   blir arket rive tvers over der lesaren staar: blokkene nedanfor rifta
-   flyttar seg over i eit nytt ark, og luka kjem fram i opninga imellom.
-   Alt ligg i flyten - ingen fast plassering - so rifta rullar med
-   teksten og kan ikkje hamne ein annan stad enn der ho vart laga. */
+/* Lukene og svara ligg paa skrivebordet, under papiret. Naar ei av dei
+   opnar seg, vert arket skore tvers over under lina lesaren er paa, og
+   skrivebordet kjem fram i gapet (rift.js). Det er ikkje eit nytt
+   materiale: gapet ER skrivebordet, og dei to snittkantane er vanlege
+   arkkantar som ligg paa det.
+   Rifta er 24 px breiare enn arket paa kvar side (BLØDING i rift.js),
+   so ho dekkjer skuggen arket kastar langs sidene der arket ikkje er. */
 .rift {
   display: grid; grid-template-rows: 0fr;
-  /* Berre rada blir animert. Ingenting inne i luka skal røre paa seg medan
-     opninga veks - eit einaste hakk gjer at det ser ut som teksten renn i
-     staden for at arket opnar seg. Difor ligg lufta inne i luka og ikkje
-     her: animerte vi utfylling paa rifta, skauv ho luka 63 px nedover
-     gjennom heile rørsla. No staar luka bom stille og blir avdekt fraa
-     toppen, slik ei rullegardin gaar opp. */
-  overflow: hidden;
+  /* Berre rada vert animert; innhaldet stend still og vert avdekt
+     ovanfraa. overflow: hidden klipper kantskuggane til gapet. */
+  overflow: hidden; position: relative;
   transition: grid-template-rows var(--riftetid) var(--riftekurve);
-  width: 100%;
-  max-width: min(var(--arkbreidd), calc(100% - 2 * var(--minidesk)));
-  margin: 0 auto;
-  /* Ingen takhøgd, og ingen rulling inne i opninga. Eit rive ark syner alt
-     som ligg i rifta paa ein gong; ei rullestong der ville røpe at luka er
-     eit felt med eige innhald og ikkje ein stad papiret er delt. Er lista
-     lang, blir opninga lang, og ein rullar sida slik ein rullar teksten
-     elles - rifta ligg i flyten og fylgjer med. */
+  background: var(--skrivebord);
+  font-family: var(--antiqua); font-size: 1rem; line-height: 1.45;
+  text-align: left;
 }
 .rift.open { grid-template-rows: 1fr; }
-/* Arkkantane kastar skugge NED I OPNINGA, ikkje paa kvarandre. To ark som
-   ligg flatt paa same bord ligg i same laget; at den nedre maala oppaa den
-   øvre var berre ei fylgje av at ho kjem etter henne i treet, og skuggen
-   hennar rakk 17 px opp forbi sin eigen kant.
-   Difor ligg kantskuggane her, inne i rifta. «overflow: hidden» klipper
-   dei, so dei kan ikkje naa papiret i det heile - og naar opninga er att,
-   er det ingen ting aa teikne. Ingen alpha aa tone, ingen rest aa ta att:
-   skuggen finst berre der gapet finst. */
-/* Innpakninga er det rada faldar saman. Ho ber inga utfylling sjølv - eit
-   barn med loddrett utfylling kan ikkje falle heilt saman, og daa byrja
-   opninga med eit ugjennomsiktig band i skrivebordsfarge i staden for aa
-   vekse fram frå ingenting. min-height: 0 er det som let henne krympe til
-   ingenting; utan han held innhaldet rada open. */
-.riftpakke { min-height: 0; }
-/* Ingen eiga reduced-motion-regel her: den globale nedst i fila slaar av
-   alle overgangar med !important, og ei snevrare regel kunne likevel ikkje
-   naa henne - ho stod berre og lova noko ho ikkje heldt. */
+/* Dei to snittkantane. Kvar er ein arkkant med null høgd, so han kastar
+   nett same skuggen som arket elles: same ring, same skugge, same ljos
+   ovanfraa (2 px ned). Han er like brei som arket - ikkje som rifta - so
+   skuggen rundar hjørna slik han gjer ved arkhjørna. Den øvre kanten
+   kastar meir ned i gapet enn den nedre kastar upp, av di ljoset kjem
+   ovanfraa. */
+.rift::before, .rift::after {
+  content: ""; position: absolute; left: 24px; right: 24px; height: 0;
+  z-index: 1; pointer-events: none;
+  box-shadow: 0 0 0 1px var(--linje),
+              0 2px 18px rgb(var(--skugge) / var(--skuggestyrke));
+}
+.rift::before { top: 0; }
+.rift::after { bottom: 0; }
+/* min-height: 0 lèt rada falle heilt saman. */
+.riftpakke { min-height: 0; position: relative; }
+.riftinnhald { overflow-y: auto; padding-block: 1.4rem 1.5rem; }
+.rift-att {
+  position: absolute; z-index: 2; top: 0.75rem; right: calc(24px + 0.5rem);
+  padding: 0 0.5rem; border: 0; background: none;
+  font-size: 1.5rem; line-height: 1; color: var(--blekk-mjuk);
+}
+.rift-att:hover { color: var(--indigo); background: none; }
+.rift p, .rift td {
+  text-align: left; hyphens: manual; -webkit-hyphens: manual;
+  text-indent: 0;
+}
+.rift h3, .rift h4 { text-align: left; }
+/* Kopien under snittet skal ikkje dra i rulleankeret. */
+.riftkopi { overflow-anchor: none; }
 
-/* Ingen ::before/::after med rivekant her lenger. Dei var teikna kantar
-   frå den tida luka laag over papiret; no er kantane ekte arkkantar med
-   sin eigen skugge, og dei to sette skugge paa skugge. */
-/* Lufta rundt lukene ligg paa rifta, ikkje her. Att staar berre eit hakk
-   loddrett: luka er sjølv rulleboksen, so ho klipper i eigen kant, og utan
-   dette hakket vart fokusringen rundt den fyrste knappen - 2 px strek med
-   2 px avstand - skoren av paa oversida, og fyrste rada i
-   forkortingstabellen laag klistra til klippekanten. */
-/* Lufta rundt luka bur her, inne i innpakninga. Ho blir difor avdekt
-   saman med teksten i staden for aa skuve han, og ho er den same som
-   mellom stonga og arkkanten. */
-.stilling, .luke { background: var(--skrivebord); padding-block: var(--sidemarg); }
-.luke { padding-inline: 1.5rem; font-size: 0.8125rem; line-height: 1.7; color: var(--blekk-mjuk); }
+.luke { font-size: 0.8125rem; line-height: 1.7; color: var(--blekk-mjuk); }
 .luke p { margin: 0 0 0.8rem; max-width: 46rem; }
 .luke p:last-child { margin-bottom: 0; }
 .luke strong { color: var(--blekk); font-weight: 600; }
@@ -839,7 +770,6 @@ button:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
    staden for versalar - var difor reint dekorative. */
 .stilling {
   font-size: 1rem;
-  padding-inline: 1.5rem;
   display: flex; flex-direction: column; gap: 0.55rem;
 }
 /* Berre graden er fast her. Familien kjem frå --apparat som elles, so
@@ -889,8 +819,9 @@ button:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
 .meme { color: var(--indigo); }
 .meme em { font-style: italic; }
 
-/* Vegen vidare, i foten under arket. Han ligg paa skrivebordet og ikkje
-   paa papiret: det er ikkje noko boka har, men noko lesaren treng.
+/* Vegen vidare: to papirlappar under arket, på skrivebordet, og til
+   saman like breie som arket. Dei er papir som arket - same flate,
+   same kant, same skugge - og ligg IKKJE oppaa arket som knappar.
    Viktigast paa telefon - der ligg ryggen øvst paa sida, so utan denne
    maatte ein rulle heile kapitlet attende berre for aa koma til neste
    avdeling. Han gjer same nytta paa brei skjerm. */
@@ -904,15 +835,15 @@ button:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
 .delnav-lenkje {
   flex: 1 1 0; min-width: 0;
   display: flex; flex-direction: column; gap: 0.15rem;
-  padding: 0.85rem 1rem;
+  padding: 1rem 1.25rem;
   text-decoration: none; color: var(--blekk-mjuk);
-  border: 1px solid var(--fals); border-radius: 2px;
-  background-color: color-mix(in srgb, var(--papir) 55%, transparent);
-  transition: color var(--rørsle), border-color var(--rørsle),
-              background-color var(--rørsle);
+  background-color: var(--papir);
+  box-shadow: 0 0 0 1px var(--linje),
+              0 2px 18px rgb(var(--skugge) / var(--skuggestyrke));
+  transition: color var(--rørsle);
 }
 .delnav-lenkje.neste { text-align: right; }
-.delnav-lenkje:hover { color: var(--indigo); border-color: var(--indigo); }
+.delnav-lenkje:hover { color: var(--indigo); }
 .delnav-lenkje:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
 .delnav-merke {
   font-size: 0.6875rem; letter-spacing: 0.09em; text-transform: uppercase;

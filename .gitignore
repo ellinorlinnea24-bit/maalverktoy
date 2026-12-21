@@ -34,3 +34,7 @@
 # CC BY-NC 4.0, og om me kann leggja han ut att i dette repoet er enno
 # ikkje avgjort - difor stend han utanfor git, og fetcharen hentar han.
 /bøker/ibsen/
+
+# Lesaren sine eigne EPUB-bøker. Dei er verna av opphavsrett og skal
+# ALDRI til GitHub: korkje filene, utdrag, testdata eller skjermbilete.
+/bøker/epub/

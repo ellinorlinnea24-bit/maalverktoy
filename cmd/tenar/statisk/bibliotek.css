@@ -155,30 +155,49 @@ p.anvisning { margin: 0.9rem 0; padding-left: 2em; }
 .stykkeark .tekst { cursor: text; }
 ::highlight(trykt) { background-color: var(--stjerne-vask); }
 
-.stykke-sida .delnav { margin-top: 2.5rem; }
+/* Lappane under arket: same breidd som det, litt luft imellom. */
+.stykke-sida .delnav { max-width: 46rem; margin: 0 auto 4rem; }
+.stykke-sida .ark-flate:has(+ .delnav) { margin-bottom: 1.25rem; }
+@media (max-width: 600px) {
+  .stykke-sida .delnav { margin-inline: 0; padding-inline: 0; }
+}
 
-/* -- Panelet: uppslag og rollekort --------------------------------- */
-.flak {
-  position: absolute; z-index: 20;
-  width: min(420px, calc(100vw - 24px));
-  max-height: min(70vh, 34rem); overflow-y: auto;
-  padding: 0.9rem 1.1rem 1rem;
-  background: var(--papir); color: var(--blekk);
-  border: 1px solid var(--knappekant); border-radius: 10px;
-  box-shadow: 0 12px 36px rgb(0 0 0 / 0.18);
-  font-family: var(--antiqua); font-size: 1rem; line-height: 1.45;
+/* -- EPUB-bøkene --------------------------------------------------- */
+.kapittelliste ol { list-style: none; margin: 1.5rem 0 0; padding: 0; }
+.kapittelliste li { border-bottom: 1px solid var(--linje); }
+.kapittelliste a {
+  display: block; padding: 0.5rem 0;
+  color: var(--blekk); text-decoration: none;
 }
-.flak.botn {
-  position: fixed; left: 0; right: 0; bottom: 0; top: auto;
-  width: auto; max-height: 62vh;
-  border-radius: 14px 14px 0 0; border-bottom: 0;
+.kapittelliste a:hover { color: var(--indigo); }
+.bokark .tekst { margin: 0; }
+.bokark p.tekst {
+  text-align: justify; hyphens: auto; -webkit-hyphens: auto;
+  hyphenate-limit-chars: 6 3 2;
 }
-.flak-att {
-  position: sticky; top: 0; float: right;
-  margin: -0.3rem -0.4rem 0 0.5rem; padding: 0 0.5rem;
-  border: 0; background: none; font-size: 1.5rem; line-height: 1;
-  color: var(--blekk-mjuk);
+.bokark p.tekst + p.tekst:not(.vers) { text-indent: 1.4em; }
+.bokark h2.tekst, .bokark h3.tekst {
+  text-align: center; font-weight: 500; letter-spacing: 0.08em;
+  margin: 2.2rem 0 1.2rem; text-wrap: balance;
 }
+.bokark h2.tekst { font-size: 1.2em; text-transform: uppercase; }
+.bokark h3.tekst { font-size: 1em; }
+.bokark > .tekst:first-child { margin-top: 0; }
+/* Vers: kvar line for seg, venstrestilt, med hengande innrykk um lina
+   bryt seg. Ny strofe fær luft over. */
+.bokark p.vers {
+  text-align: left; hyphens: manual; -webkit-hyphens: manual;
+  padding-left: 1.5em; text-indent: -1.5em;
+}
+.bokark p.vers.strofe { margin-top: 0.9em; }
+.bokark .inn { margin-inline: 1.5em; }
+.bokark hr.skil {
+  border: 0; height: 1.5rem; margin: 0.6rem 0;
+}
+.kap { font-variant: small-caps; letter-spacing: 0.04em; }
+
+/* -- I rifta: uppslag og rollekort -------------------------------- */
+/* Rifta sjølv (stil.css) er gapet; dette er det som ligg i det. */
 .flak-ord {
   display: block; margin: 0 0 0.5rem;
   font-size: 1.45rem; font-weight: 500;

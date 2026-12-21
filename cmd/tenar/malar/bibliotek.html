@@ -75,6 +75,21 @@
     </ul>
   </section>
   {{- end}}
+  {{- range .Grupper}}
+  <section class="forfattar">
+    <h2>{{.Forfattar}}</h2>
+    <ul class="bokliste">
+      {{- range .Bøker}}
+      <li>
+        <a class="bok" href="{{veg "/bok/%s" .Id}}">
+          <span class="boktittel">{{.Tittel}}</span>
+        </a>
+        <p class="kjeldenote">EPUB</p>
+      </li>
+      {{- end}}
+    </ul>
+  </section>
+  {{- end}}
 </main>
 </body>
 </html>
@@ -119,6 +134,7 @@
   </nav>
   {{template "kjeldenote" .S}}
 </main>
+<script src="{{veg "/statisk/rift.js"}}" defer></script>
 <script src="{{veg "/statisk/bibliotek.js"}}" defer></script>
 </body>
 </html>
@@ -158,7 +174,9 @@
   </div>
   {{- end}}
   {{- end}}
-  <nav class="delnav apparat" aria-label="Akter">
+  {{template "kjeldenote" .S}}
+</main>
+<nav class="delnav apparat" aria-label="Akter">
     {{- if .Førre}}
     <a class="delnav-lenkje forrige" href="{{veg "/ibsen/%s/%d" .S.Id .Førre}}">
       <span class="delnav-merke">Førre</span>
@@ -171,9 +189,8 @@
       <span class="delnav-tittel">{{akttittel .S .Neste}}</span>
     </a>
     {{- end}}
-  </nav>
-  {{template "kjeldenote" .S}}
-</main>
+</nav>
+<script src="{{veg "/statisk/rift.js"}}" defer></script>
 <script src="{{veg "/statisk/bibliotek.js"}}" defer></script>
 </body>
 </html>
@@ -277,4 +294,70 @@
   <a class="knapp" href="{{veg "/"}}">Bibliotek</a>
 </div>
 {{- end}}
+{{end}}
+
+{{define "bok.html"}}<!doctype html>
+<html lang="nn">
+<head>
+{{template "hovud"}}
+<title>{{.B.Tittel}} — {{.Forfattar}}</title>
+</head>
+<body class="stykke-sida">
+<nav class="hylletopp apparat">
+  <a href="{{veg "/"}}">Bibliotek</a>
+  {{template "kortlenkje" 0}}
+</nav>
+<main class="ark-flate" lang="{{.Maal}}">
+  <header class="tittelblad">
+    <p class="forfattar-namn">{{.Forfattar}}</p>
+    <h1>{{.B.Tittel}}</h1>
+  </header>
+  <nav class="kapittelliste apparat">
+    <ol>
+      {{- range $i, $k := .B.Kapittel}}
+      <li><a href="{{veg "/bok/%s/%d" $.B.Id (pluss $i 1)}}">
+        {{- stutt $k.Tittel 60}}</a></li>
+      {{- end}}
+    </ol>
+  </nav>
+</main>
+</body>
+</html>
+{{end}}
+
+{{define "kapittel.html"}}<!doctype html>
+<html lang="nn">
+<head>
+{{template "hovud"}}
+<title>{{.K.Tittel}} — {{.B.Tittel}}</title>
+</head>
+<body class="stykke-sida">
+<nav class="hylletopp apparat">
+  <a href="{{veg "/"}}">Bibliotek</a>
+  <span class="stigskil">›</span>
+  <a href="{{veg "/bok/%s" .B.Id}}">{{.B.Tittel}}</a>
+  {{template "kortlenkje" 0}}
+</nav>
+<main class="ark-flate stykkeark bokark" lang="{{.Maal}}"
+      data-bok="{{.B.Id}}" data-del="{{pluss .Nr -1}}">
+{{.K.Sats}}
+</main>
+<nav class="delnav apparat" aria-label="Kapittel">
+  {{- if .Førre}}
+  <a class="delnav-lenkje forrige" href="{{veg "/bok/%s/%d" .B.Id .Førre}}">
+    <span class="delnav-merke">Førre</span>
+    <span class="delnav-tittel">{{stutt (kapitteltittel .B .Førre) 60}}</span>
+  </a>
+  {{- else}}<span></span>{{end}}
+  {{- if .Neste}}
+  <a class="delnav-lenkje neste" href="{{veg "/bok/%s/%d" .B.Id .Neste}}">
+    <span class="delnav-merke">Neste</span>
+    <span class="delnav-tittel">{{stutt (kapitteltittel .B .Neste) 60}}</span>
+  </a>
+  {{- end}}
+</nav>
+<script src="{{veg "/statisk/rift.js"}}" defer></script>
+<script src="{{veg "/statisk/bibliotek.js"}}" defer></script>
+</body>
+</html>
 {{end}}

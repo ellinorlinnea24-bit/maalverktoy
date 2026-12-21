@@ -110,6 +110,9 @@ func main() {
 		"adressa til slaaupp, med grunnstigen hans")
 	upphav := flag.String("upphav", "",
 		"tenaren med /kjede (upphav); tom: same som -ordbok")
+	// EPUB-ane er lesaren sine eigne bøker; mappa er utanfor git.
+	epubMappe := flag.String("epub", "bøker/epub",
+		"mappa med EPUB-bøkene (utanfor git)")
 	kortmappe := flag.String("kort", standardKortmappe(),
 		"mappa korta og svarloggen ligg i")
 	flag.Parse()
@@ -172,6 +175,7 @@ func main() {
 	// Biblioteket er framsida no; tittelbladet til grammatikken
 	// ligg paa /del/0, som før.
 	b := nyttBibliotek(&verk, *ibsen, *ordbok, *upphav, *kortmappe)
+	b.lesEpub(*epubMappe)
 	b.ruter(mux, mal)
 
 	mux.HandleFunc("GET /del/{id}", func(w http.ResponseWriter, r *http.Request) {

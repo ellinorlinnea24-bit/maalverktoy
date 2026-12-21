@@ -16,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"aasen/internal/epub"
 	"aasen/internal/grunn"
 	"aasen/internal/tei"
 )
@@ -40,6 +41,8 @@ type Bibliotek struct {
 	verk   *Verk
 	stykke []*tei.Stykke
 	etter  map[string]*tei.Stykke // id -> stykke
+	bøker  []*epub.Bok            // EPUB-ane, sortert
+	bok    map[string]*epub.Bok   // id -> bok
 	ordbok string                 // slaaupp, med grunnstigen
 	upphav string                 // tenaren med /kjede
 	kort   *kortstokk
@@ -131,6 +134,13 @@ var bibliotekFunc = template.FuncMap{
 		}
 		return s.Akter[n-1].Tittel
 	},
+	// kapitteltittel gjev tittelen paa kapittel nr n (fraa 1).
+	"kapitteltittel": func(b *epub.Bok, n int) string {
+		if n < 1 || n > len(b.Kapittel) {
+			return b.Tittel
+		}
+		return b.Kapittel[n-1].Tittel
+	},
 	// stuttKjelde gjev stuttnamnet i parentes: «… (HISe)» -> «HISe».
 	"stuttKjelde": func(k string) string {
 		i, j := strings.LastIndex(k, "("), strings.LastIndex(k, ")")
@@ -156,6 +166,7 @@ var bibliotekFunc = template.FuncMap{
 type bibliotekside struct {
 	Verk     *Verk
 	Stykke   []*tei.Stykke
+	Grupper  []bokgruppe
 	Forfalne int
 }
 
@@ -196,6 +207,7 @@ func (b *Bibliotek) ruter(mux *http.ServeMux, mal *template.Template) {
 		r *http.Request) {
 		vis(w, "bibliotek.html", bibliotekside{
 			Verk: b.verk, Stykke: b.stykke,
+			Grupper:  b.bokgrupper(),
 			Forfalne: b.kort.forfalne(),
 		})
 	})
@@ -254,5 +266,6 @@ func (b *Bibliotek) ruter(mux *http.ServeMux, mal *template.Template) {
 			r.URL.Query().Get("ord"), r.URL.Query().Get("bok")))
 	})
 
+	b.epubruter(mux, vis)
 	b.kortruter(mux, vis)
 }

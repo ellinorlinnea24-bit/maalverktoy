@@ -1,0 +1,376 @@
+// Rifta: arket opnar seg under lina du trykte paa.
+//
+// Same rifta for alt som opnar seg i ei bok: uppslag, rollekort, og
+// lukene i grammatikken (Vis, Forkortingar, Om). Tri reglar:
+//
+//   1. Snittet gjeng under ei LINA, ikkje mellom to blokker. Daa er eit
+//      avsnitt paa ti tusen teikn ikkje verre enn eit svar paa to ord.
+//   2. Lina du les, stend still. Berre det som er under snittet flyt
+//      nedover; ingen rulling fyre, ingen rulling i kvar biletramme.
+//   3. Snittet er ei maske. Blokka vert teikna to gonger: ho sjølv,
+//      klipt over lina, og ein kopi, klipt under. Lineskifta vert
+//      dei same til pikselen, og ingenting i treet flyt paa seg.
+//
+// Arket ligg paa skrivebordet. Rifta skjer det tvers over under lina,
+// og skrivebordet kjem fram i gapet; dei to snittkantane er vanlege
+// arkkantar med same skuggen som resten av arket (stil.css, .rift).
+//
+// Den gamle rifta delte arket mellom blokker, rulla sida til snittet,
+// opna seg baae vegar og flytte blokker inn i eit nytt ark. Maalt:
+// 140 px hopp fyre opninga (635 paa telefon), og 87-635 px fraa staden
+// etter lukking. Sjaa .context/framlegg-papir.html.
+(function () {
+  "use strict";
+
+  var TID = 340;      // same som --riftetid
+  // Rifta er so mykje breiare enn arket paa kvar side, so ho dekkjer
+  // sideskuggen arket kastar der arket ikkje er. Same tal som left/right
+  // paa .rift::before i stil.css; hald dei like.
+  var BLØDING = 24;
+  var mjuk = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var no = null;      // den opne rifta
+  var gaar = null;    // ei rift som er i ferd med aa lata seg att
+
+  function stong() { return document.querySelector(".topp, .hylletopp"); }
+  function toppline() {
+    var s = stong();
+    return s ? Math.max(0, s.getBoundingClientRect().bottom) : 0;
+  }
+
+  function arkAv(el) {
+    return el && el.closest ? el.closest("#innhald .bolk, .ark-flate") : null;
+  }
+
+  // eininga er barnet av arket som held el: det som vert klipt.
+  function eininga(el, ark) {
+    while (el && el.parentElement !== ark) el = el.parentElement;
+    return el;
+  }
+
+  function erBlokk(el) {
+    var d = getComputedStyle(el).display;
+    return d === "block" || d === "list-item" || d === "flex" ||
+      d === "grid" || d === "table";
+  }
+
+  // snittUnder gjev y (i vindauget) for snittet under lina som held
+  // rect, inne i blokka L. Lina er rekna av linehøgda, so snittet ligg
+  // mellom to liner og aldri gjenom bokstavar.
+  function snittUnder(rect, L) {
+    var s = getComputedStyle(L);
+    var lr = L.getBoundingClientRect();
+    var lh = parseFloat(s.lineHeight);
+    if (!lh) lh = parseFloat(s.fontSize) * 1.2;
+    var topp = lr.top + parseFloat(s.paddingTop) + parseFloat(s.borderTopWidth);
+    var botn = lr.bottom - parseFloat(s.paddingBottom) -
+      parseFloat(s.borderBottomWidth);
+    var midt = (rect.top + rect.bottom) / 2;
+    var i = Math.max(0, Math.floor((midt - topp) / lh));
+    return Math.min(botn, topp + (i + 1) * lh);
+  }
+
+  function linjeblokk(node) {
+    var el = node.nodeType === 1 ? node : node.parentElement;
+    while (el && !erBlokk(el)) el = el.parentElement;
+    return el;
+  }
+
+  // sti og fylg: ein node i kopien har same plass i originalen.
+  function sti(rot, node) {
+    var s = [];
+    while (node && node !== rot) {
+      s.unshift(Array.prototype.indexOf.call(node.parentNode.childNodes,
+        node));
+      node = node.parentNode;
+    }
+    return node === rot ? s : null;
+  }
+  function fylg(rot, s) {
+    var n = rot;
+    for (var i = 0; i < s.length && n; i++) n = n.childNodes[s[i]];
+    return n;
+  }
+  function tilOriginal(range) {
+    if (!no || !no.kopi) return range;
+    var k = no.kopi;
+    if (!k.contains(range.startContainer)) return range;
+    var a = sti(k, range.startContainer), b = sti(k, range.endContainer);
+    if (!a || !b) return range;
+    var r = document.createRange();
+    r.setStart(fylg(no.blokk, a), range.startOffset);
+    r.setEnd(fylg(no.blokk, b), range.endOffset);
+    return r;
+  }
+
+  // punktet er der lukene opnar seg: 40 % ned i leseflata.
+  function punktAnker(ark) {
+    var tl = toppline();
+    var y = tl + (innerHeight - tl) * 0.4;
+    var ar = ark.getBoundingClientRect();
+    var x = ar.left + ar.width / 2;
+    var bitar = Array.prototype.slice.call(ark.children).filter(function (e) {
+      return !e.classList.contains("rift") && e.getClientRects().length;
+    });
+    if (!bitar.length) return null;
+    var fyrste = bitar[0].getBoundingClientRect();
+    if (y <= fyrste.top) return { el: bitar[0], y: fyrste.top };
+    for (var i = 0; i < bitar.length; i++) {
+      var r = bitar[i].getBoundingClientRect();
+      if (y >= r.bottom) continue;
+      var c = document.caretRangeFromPoint ? document.caretRangeFromPoint(x, y)
+        : null;
+      if (c && bitar[i].contains(c.startContainer) &&
+          c.startContainer.nodeType === 3) {
+        var L = linjeblokk(c.startContainer);
+        var rr = c.getBoundingClientRect();
+        if (L && rr.height) return { el: bitar[i], y: snittUnder(rr, L) };
+      }
+      return { el: bitar[i], y: r.bottom };
+    }
+    var siste = bitar[bitar.length - 1];
+    return { el: siste, y: siste.getBoundingClientRect().bottom };
+  }
+
+  function px(v) { return Math.round(v * 100) / 100 + "px"; }
+
+  // ---- Opne ---------------------------------------------------------
+  //   anker: { range } | { el } | { punkt: true }
+  //   fyll(innhald): legg innhaldet inn
+  //   val: { vedLukk, eigar }
+  function opne(anker, fyll, val) {
+    val = val || {};
+    var range = anker.range ? tilOriginal(anker.range) : null;
+    if (anker.el && no && no.kopi && no.kopi.contains(anker.el)) {
+      var s0 = sti(no.kopi, anker.el);
+      if (s0) anker = { el: fylg(no.blokk, s0) };
+    }
+    lukk(true);
+    fullfør();
+
+    var el, y;
+    if (range) {
+      el = range.startContainer.nodeType === 1 ? range.startContainer
+        : range.startContainer.parentElement;
+      var rr = range.getBoundingClientRect();
+      var L = linjeblokk(range.startContainer);
+      y = L ? snittUnder(rr, L) : rr.bottom;
+    } else if (anker.el) {
+      el = anker.el;
+      var er = el.getBoundingClientRect();
+      y = er.bottom;
+    }
+    var ark = arkAv(el) ||
+      document.querySelector("#innhald .bolk, .ark-flate");
+    if (!ark) return null;
+    if (anker.punkt) {
+      var p = punktAnker(ark);
+      if (!p) return null;
+      el = p.el; y = p.y;
+    }
+    var blokk = eininga(el, ark);
+    if (!blokk) return null;
+
+    var br = blokk.getBoundingClientRect();
+    var h = br.height;
+    var c = Math.max(0, Math.min(h, Math.round(y - br.top)));
+    var neste = blokk.nextElementSibling;
+    var nesteTopp = neste ? neste.getBoundingClientRect().top : null;
+
+    var rift = document.createElement("div");
+    rift.className = "rift";
+    // Arket kann vera dansk; rifta er nynorsk, so skjermlesaren les
+    // henne med rett uttale.
+    rift.lang = "nn";
+    rift.innerHTML = '<div class="riftpakke"><div class="riftinnhald">' +
+      "</div></div>";
+    var pakke = rift.firstChild, innhald = pakke.firstChild;
+    var att = document.createElement("button");
+    att.type = "button";
+    att.className = "rift-att";
+    att.setAttribute("aria-label", "Lat att");
+    att.textContent = "×";
+    pakke.appendChild(att);
+
+    var stil = blokk.getAttribute("style");
+    var kopi = null;
+    var bs = getComputedStyle(blokk);
+    if (c > 0 && c < h - 1) {
+      kopi = blokk.cloneNode(true);
+      kopi.removeAttribute("id");
+      kopi.querySelectorAll("[id]").forEach(function (n) {
+        n.removeAttribute("id");
+      });
+      kopi.classList.remove("landa");
+      kopi.classList.add("riftkopi");
+      kopi.setAttribute("aria-hidden", "true");
+      // Innrykk og toppmarg kann koma av syskenet fyre; kopien har eit
+      // anna sysken, so han fær dei same verdiane beinveges.
+      kopi.style.textIndent = bs.textIndent;
+      var vidt = "-100vw";
+      blokk.style.clipPath = "polygon(" + vidt + " -100vh, 200vw -100vh, " +
+        "200vw " + c + "px, " + vidt + " " + c + "px)";
+      kopi.style.clipPath = "polygon(" + vidt + " " + c + "px, 200vw " + c +
+        "px, 200vw 200vh, " + vidt + " 200vh)";
+      blokk.parentNode.insertBefore(rift, blokk.nextSibling);
+      rift.parentNode.insertBefore(kopi, rift.nextSibling);
+      // Rett geometrien med maaling i staden for aa rekne paa gap og
+      // margar: rifta skal byrja ved snittet, kopien skal liggja beint
+      // oppaa originalen naar rifta er att.
+      blokk.style.marginBottom = px(parseFloat(bs.marginBottom) - (h - c));
+      kopi.style.marginTop = px(-c);
+      for (var i = 0; i < 3; i++) {
+        var d1 = br.top + c - rift.getBoundingClientRect().top;
+        if (Math.abs(d1) > 0.5) {
+          blokk.style.marginBottom = px(parseFloat(blokk.style.marginBottom) +
+            d1);
+        }
+        var d2 = blokk.getBoundingClientRect().top -
+          kopi.getBoundingClientRect().top;
+        if (Math.abs(d2) > 0.5) {
+          kopi.style.marginTop = px(parseFloat(kopi.style.marginTop) + d2);
+        }
+        if (Math.abs(d1) <= 0.5 && Math.abs(d2) <= 0.5) break;
+      }
+    } else {
+      if (c <= 0) blokk.parentNode.insertBefore(rift, blokk);
+      else blokk.parentNode.insertBefore(rift, blokk.nextSibling);
+    }
+    // Det som kjem etter, skal staa der det stod naar rifta er att.
+    if (neste && nesteTopp !== null) {
+      for (var j = 0; j < 3; j++) {
+        var d3 = nesteTopp - neste.getBoundingClientRect().top;
+        if (Math.abs(d3) <= 0.5) break;
+        var sist = kopi || rift;
+        var m = parseFloat(sist.style.marginBottom ||
+          getComputedStyle(sist).marginBottom);
+        sist.style.marginBottom = px(m + d3);
+      }
+    }
+
+    // Gapet gjeng tvers over heile arket og litt til; innhaldet i det
+    // stend i lodd med satsen.
+    var ar = ark.getBoundingClientRect();
+    var rl = rift.getBoundingClientRect();
+    var ml = parseFloat(getComputedStyle(rift).marginLeft);
+    rift.style.width = px(ar.width + 2 * BLØDING);
+    rift.style.maxWidth = "none";
+    rift.style.marginLeft = px(ml + (ar.left - BLØDING - rl.left));
+    rift.style.marginRight = "0";
+    rl = rift.getBoundingClientRect();
+    var br2 = blokk.getBoundingClientRect();
+    innhald.style.paddingLeft = px(Math.max(BLØDING + 12, br2.left - rl.left));
+    innhald.style.paddingRight = px(Math.max(BLØDING + 12,
+      rl.right - br2.right));
+    // Aldri so høgt at lina du trykte paa og det som kjem etter, er ute
+    // av syne.
+    innhald.style.maxHeight = px(Math.max(160,
+      (innerHeight - toppline()) * 0.6));
+
+    no = {
+      rift: rift, kopi: kopi, blokk: blokk, stil: stil,
+      vedLukk: val.vedLukk, eigar: val.eigar || "", skuv: 0, rullTil: 0
+    };
+    blokk.dataset.riftStil = stil === null ? "" : stil;
+    document.documentElement.style.overflowAnchor = "none";
+
+    fyll(innhald);
+
+    void rift.offsetHeight;
+    rift.classList.add("open");
+
+    // Ber det ikkje, rull ein gong, mjukt, so heile opninga syner. Aldri
+    // so langt at lina du trykte paa kjem under stonga.
+    var hoeg = innhald.offsetHeight;
+    var botn = rift.getBoundingClientRect().top + hoeg;
+    var over = botn + 16 - innerHeight;
+    var maks = (y - 40) - toppline() - 12;
+    var s = Math.round(Math.min(over, maks));
+    if (s > 0) {
+      no.skuv = s;
+      no.rullTil = Math.round(scrollY + s);
+      scrollBy({ top: s, behavior: mjuk ? "smooth" : "auto" });
+    }
+    return { innhald: innhald, range: range, rift: rift,
+      el: anker.el || null };
+  }
+
+  // ---- Lukk ---------------------------------------------------------
+  function rydd(n) {
+    if (n.rift.parentNode) n.rift.remove();
+    if (n.kopi && n.kopi.parentNode) n.kopi.remove();
+    if (n.stil === null) n.blokk.removeAttribute("style");
+    else n.blokk.setAttribute("style", n.stil);
+    delete n.blokk.dataset.riftStil;
+    document.documentElement.style.overflowAnchor = "";
+    if (n.vedLukk) n.vedLukk();
+  }
+
+  function fullfør() {
+    if (!gaar) return;
+    var n = gaar;
+    gaar = null;
+    clearTimeout(n.timar);
+    rydd(n);
+  }
+
+  function lukk(snøgt) {
+    if (!no) return false;
+    var n = no;
+    no = null;
+    // Rulla vi for aa faa plass, gjeng vi attende same vegen - men
+    // berre um lesaren ikkje har rulla sjølv i mellomtidi.
+    if (n.skuv && Math.abs(Math.round(scrollY) - n.rullTil) < 4) {
+      scrollBy({ top: -n.skuv,
+        behavior: snøgt || !mjuk ? "auto" : "smooth" });
+    }
+    if (snøgt || !mjuk) { rydd(n); return true; }
+    fullfør();
+    gaar = n;
+    n.rift.classList.remove("open");
+    var ferdig = function (e) {
+      if (e && (e.target !== n.rift ||
+          e.propertyName !== "grid-template-rows")) return;
+      n.rift.removeEventListener("transitionend", ferdig);
+      if (gaar === n) fullfør();
+    };
+    n.rift.addEventListener("transitionend", ferdig);
+    n.timar = setTimeout(function () { if (gaar === n) fullfør(); },
+      TID + 80);
+    return true;
+  }
+
+  // Ei side som kjem attende fraa historia, kann ha ei rift i seg.
+  function ryddGamle() {
+    document.querySelectorAll(".rift, .riftkopi").forEach(function (e) {
+      e.remove();
+    });
+    document.querySelectorAll("[data-rift-stil]").forEach(function (b) {
+      var s = b.dataset.riftStil;
+      if (s) b.setAttribute("style", s); else b.removeAttribute("style");
+      delete b.dataset.riftStil;
+    });
+  }
+
+  document.addEventListener("click", function (e) {
+    if (e.target.closest(".rift-att")) lukk();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && no) lukk();
+  });
+  // htmx byter ut arket; rifta maa vera att fyrst, og ikkje koma med i
+  // historia.
+  ["htmx:beforeSwap", "htmx:beforeHistorySave"].forEach(function (n) {
+    document.addEventListener(n, function () { lukk(true); fullfør(); });
+  });
+  document.addEventListener("htmx:historyRestore", function () {
+    no = null; gaar = null; ryddGamle();
+  });
+  ryddGamle();
+
+  window.Rift = {
+    opne: opne,
+    lukk: lukk,
+    open: function () { return !!no; },
+    eigar: function () { return no ? no.eigar : ""; }
+  };
+})();
