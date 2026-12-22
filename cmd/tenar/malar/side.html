@@ -28,25 +28,7 @@
   </nav>
 
   <div class="lesefelt">
-    <div class="topp">
-    <div class="styring apparat">
-      <a class="heimknapp knapp" href="{{veg "/"}}">Bibliotek</a>
-      <form class="hoppform" action="{{veg "/paragraf/0"}}"
-            id="paragrafform" role="search">
-        <label for="paragrafnr" class="visuelt-skjult">Hopp til paragraf</label>
-        <input id="paragrafnr" name="nr" type="number" min="1" max="{{.Verk.SisteP}}"
-               inputmode="numeric" placeholder="§ 1–{{.Verk.SisteP}}" autocomplete="off">
-        <button type="submit">Hopp</button>
-      </form>
-      <button id="opnastilling" type="button" aria-expanded="false" aria-controls="stilling">Vis</button>
-      <button id="opnastutt" type="button" aria-expanded="false" aria-controls="stutt">Forkortingar</button>
-      <button id="opnaom" type="button" aria-expanded="false" aria-controls="om">Om</button>
-      <span class="skil"></span>
-      <span id="lastar" class="lastar" aria-hidden="true">hentar …</span>
-    </div>
-
-
-    </div>
+    {{template "topp" .Topp}}
 
     <div id="stilling" class="stilling apparat" hidden>
       <div class="stillingsrad">
@@ -125,6 +107,8 @@
       (SIL OFL).</p>
     </div>
 
+    {{template "innhaldsliste" .Topp}}
+
     <main id="innhald" lang="da">
       {{- template "del.html" .}}
     </main>
@@ -134,6 +118,7 @@
 </div>
 
 <script src="{{veg "/statisk/rift.js"}}" defer></script>
+<script src="{{veg "/statisk/plass.js"}}" defer></script>
 <script src="{{veg "/statisk/lesar.js"}}" defer></script>
 <script src="{{veg "/statisk/bibliotek.js"}}" defer></script>
 </body>

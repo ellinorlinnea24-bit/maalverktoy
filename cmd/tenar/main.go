@@ -49,6 +49,7 @@ type Verk struct {
 	Paragraf  map[string]int // §-nummer -> del
 	SisteP    string
 	Stutt     []Forkorting // forkortingane boka forklarar
+	Bok       *hyllebok    // det stonga og innhaldslista treng
 }
 
 // bolkar deler delane i framstykke, verk og bakstykke etter om dei ber
@@ -110,9 +111,9 @@ func main() {
 		"adressa til slaaupp, med grunnstigen hans")
 	upphav := flag.String("upphav", "",
 		"tenaren med /kjede (upphav); tom: same som -ordbok")
-	// EPUB-ane er lesaren sine eigne bøker; mappa er utanfor git.
-	epubMappe := flag.String("epub", "bøker/epub",
-		"mappa med EPUB-bøkene (utanfor git)")
+	// Desse er lesaren sine eigne bøker; mappone er utanfor git.
+	epubMappe := flag.String("epub", "bøker/epub,bøker/vesaas",
+		"mappone med .epub- og .md-bøker, med komma imillom")
 	kortmappe := flag.String("kort", standardKortmappe(),
 		"mappa korta og svarloggen ligg i")
 	login := loginFlags() // the login, auth.go
@@ -143,6 +144,7 @@ func main() {
 		SisteP:    høgste(indeks),
 		Stutt:     forkortingar(delar),
 	}
+	verk.Bok = grammatikkbok(&verk)
 	log.Printf("%d delar, %d paragrafar tolka frå %s", len(verk.Delar), len(indeks), *inn)
 
 	mal := template.Must(template.New("").Funcs(template.FuncMap{

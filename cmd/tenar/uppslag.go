@@ -26,7 +26,12 @@ type Ordside struct {
 	// lærkefuglen -> fugl, iaften -> aften, Bøiningsformer ->
 	// bøjningsformer.
 	Form string
+	// Utg er utgaava av forma her. Eit gamalt svar i minnet vert spurt
+	// um att, men gjeld naar ordbøkene ikkje svarar.
+	Utg int
 }
+
+const ordutgaave = 2
 
 // Ordkjelda er det éi ordbok sa, slik /tyding gjev det.
 type Ordkjelda struct {
@@ -39,6 +44,7 @@ type Ordkjelda struct {
 		Kjoen    string   `json:"kjoen"`
 		Tydingar []string `json:"tydingar"`
 		Upphav   []string `json:"upphav"`
+		Tal      int      `json:"tal"` // tydingar i alt, fyre kutt
 	} `json:"uppslag"`
 	Linor []string `json:"linor"`
 }
@@ -46,43 +52,6 @@ type Ordkjelda struct {
 // Kjedeledd er eitt steg i upphavet: maal og ord.
 type Kjedeledd struct {
 	Maal, Ord, Tyding string
-}
-
-// Samandrag er det rifta syner: ordet, ordklassa, eitt steg attende og
-// éi tyding paa éi line. Alt anna ligg i flisene paa skrivebordet.
-type Samandrag struct {
-	Lemma, Klassa  string
-	Steg           *Kjedeledd
-	Kjelda, Tyding string
-}
-
-// Samandrag tek det fyrste ordboki med ordklassa og tyding segjer.
-func (s Ordside) Samandrag() Samandrag {
-	sm := Samandrag{Lemma: s.Ord}
-	if s.Form != "" {
-		sm.Lemma = s.Form
-	}
-	for _, k := range s.Kjelder {
-		for _, u := range k.Uppslag {
-			if sm.Klassa == "" && u.Klassa != "" {
-				sm.Klassa = u.Klassa
-				if u.Lemma != "" {
-					sm.Lemma = u.Lemma
-				}
-				if u.Kjoen != "" {
-					sm.Klassa += ", " + u.Kjoen
-				}
-			}
-			if sm.Tyding == "" && len(u.Tydingar) > 0 {
-				sm.Kjelda = k.Tittel
-				sm.Tyding = stuttTyding(u.Tydingar[0])
-			}
-		}
-	}
-	if len(s.Kjede) > 1 {
-		sm.Steg = &s.Kjede[1]
-	}
-	return sm
 }
 
 // stuttTyding kortar ei tyding ved eit semikolon, so ho fær plass paa
@@ -131,7 +100,7 @@ var kjedeMaal = map[string][]string{
 
 // Kor mykje kvar kjelda fær syna i panelet.
 const (
-	fleireUppslag  = 2
+	fleireUppslag  = 4 // eitt per ordklassa og kjøn
 	fleireTydingar = 3
 	fleireLinor    = 3
 )
@@ -192,9 +161,11 @@ func (b *Bibliotek) slaaUpp(ctx context.Context,
 		return b.slaaUppNorrønt(ctx, ord)
 	}
 	nykel := slag + "|" + ord
-	if s, ok := b.minne.hent(nykel); ok {
-		return s
+	gamal, finst := b.minne.hent(nykel)
+	if finst && gamal.Utg == ordutgaave {
+		return gamal
 	}
+	side.Utg = ordutgaave
 	var vent sync.WaitGroup
 	vent.Add(1)
 	go func() {
@@ -204,6 +175,9 @@ func (b *Bibliotek) slaaUpp(ctx context.Context,
 	form, k, err := b.fyrsteTreff(ctx, kandidatar(ord))
 	vent.Wait()
 	if err != nil {
+		if finst {
+			return gamal
+		}
 		side.Feil = "Ordboki svarar ikkje."
 		return side
 	}
@@ -223,11 +197,16 @@ func (b *Bibliotek) slaaUpp(ctx context.Context,
 func (b *Bibliotek) slaaUppNorrønt(ctx context.Context,
 	ord string) Ordside {
 	side := Ordside{Ord: ord}
-	if s, ok := b.minne.hent("non|" + ord); ok {
-		return s
+	gamal, finst := b.minne.hent("non|" + ord)
+	if finst && gamal.Utg == ordutgaave {
+		return gamal
 	}
+	side.Utg = ordutgaave
 	k, err := b.tydingar(ctx, ord, norrønKjelder)
 	if err != nil {
+		if finst {
+			return gamal
+		}
 		side.Feil = "Ordboki svarar ikkje."
 		return side
 	}
@@ -328,11 +307,19 @@ func ordna(k []Ordkjelda, rekkje []string) []Ordkjelda {
 		return rang(k[i].Kjelde) < rang(k[j].Kjelde)
 	})
 	for i := range k {
-		u := k[i].Uppslag
-		if len(u) > fleireUppslag {
-			u = u[:fleireUppslag]
+		// Eitt uppslag per ordklassa, grunnform og kjøn; ei ordbok kann
+		// ha same ordet fraa fleire bøker.
+		u := k[i].Uppslag[:0:0]
+		sett := map[string]bool{}
+		for _, x := range k[i].Uppslag {
+			n := x.Klassa + "|" + x.Lemma + "|" + x.Kjoen
+			if !sett[n] && len(u) < fleireUppslag {
+				sett[n] = true
+				u = append(u, x)
+			}
 		}
 		for j := range u {
+			u[j].Tal = len(u[j].Tydingar)
 			if len(u[j].Tydingar) > fleireTydingar {
 				u[j].Tydingar = u[j].Tydingar[:fleireTydingar]
 			}
@@ -344,7 +331,7 @@ func ordna(k []Ordkjelda, rekkje []string) []Ordkjelda {
 }
 
 // reineLinor tek burt liner som er meinte for terminalen: adresser og
-// rettleiingar um bufferen.
+// rettleiingar um bufferen. Formene stend i bøygningi.
 func reineLinor(l []string) []string {
 	var ut []string
 	for _, s := range l {
@@ -356,6 +343,7 @@ func reineLinor(l []string) []string {
 		}
 		if t == "" || strings.HasPrefix(s, "  ") ||
 			strings.HasPrefix(t, "artikkel:") ||
+			strings.HasPrefix(t, "former:") ||
 			strings.Contains(t, "http") {
 			continue
 		}

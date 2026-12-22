@@ -10,12 +10,9 @@
 @media (min-width: 30rem) { .login { margin-top: 12vh; } }
 @media (max-width: 30rem) { .login { max-width: none; } }
 .login h1 { margin: 0 0 1.5rem; font-weight: 400; overflow-wrap: anywhere; }
-.login .knapp, .readers .knapp, .hylletopp form .knapp {
+.login .knapp, .readers .knapp {
   padding: 0.5rem 1rem; border-radius: 999px; font-size: 1rem;
 }
-.hylletopp form .knapp { padding: 0.3rem 0.8rem; line-height: inherit; }
-.hylletopp form { margin: 0; }
-.hylletopp form.last { margin-left: auto; }
 .login > .knapp {
   display: block; box-sizing: border-box; width: 100%;
   margin: 0 0 0.75rem; text-align: center;

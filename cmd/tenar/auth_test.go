@@ -74,7 +74,7 @@ func newRig(t *testing.T) rig {
 
 	cards := t.TempDir()
 	b := nyttBibliotek(&Verk{Tittel: "Grammatik",
-		Delar: []tekst.Del{{}}}, t.TempDir(), "", "", cards)
+		Delar: []tekst.Del{{}, {Id: 1}}}, t.TempDir(), "", "", cards)
 	bk := &epub.Bok{Id: "eiga", Tittel: "Oppdikta bok",
 		Kapittel: []epub.Kapittel{
 			{Tittel: "Ein", Tekst: "Katten søv"}}}

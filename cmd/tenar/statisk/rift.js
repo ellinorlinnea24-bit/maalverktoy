@@ -385,6 +385,8 @@
     opne: opne,
     lukk: lukk,
     open: function () { return !!no; },
+    // rull er kvar sida stend naar opningi hev rulla seg til ro.
+    rull: function () { return no && no.skuv ? no.rullTil : scrollY; },
     eigar: function () { return no ? no.eigar : ""; }
   };
 })();

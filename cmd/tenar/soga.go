@@ -156,7 +156,7 @@ var maaltid = map[string]string{
 }
 
 const (
-	sogaSitat = 3 // daterte sitat attaat det store
+	sogaSitat = 12 // per ordklassa; eitt prikk i flisa for kvart
 	sogaFrist = "8000"
 )
 
@@ -386,8 +386,9 @@ func boygning(m sogaMatrise) SogaTabell {
 }
 
 // veljSitat gjev det store sitatet - ein sentens eller ei verselina
-// fyrst - og nokre andre med aarstal og forfattar, eldste fyrst. Lange
-// sitat fær ikkje plass paa ei flis; dei vert verande i slaaupp.
+// fyrst - og nokre andre med aarstal og forfattar, eldste fyrst og jamt
+// spreidde yver tidi. Lange sitat fær ikkje plass paa ei flis; dei vert
+// verande i slaaupp.
 func veljSitat(alle []Sitat) (*Sitat, []Sitat) {
 	stutt := func(s Sitat) bool {
 		return s.Aar != "" && s.Forfattar != "" &&
@@ -418,10 +419,27 @@ func veljSitat(alle []Sitat) (*Sitat, []Sitat) {
 	sort.SliceStable(ut, func(i, j int) bool {
 		return ut[i].Aar < ut[j].Aar
 	})
-	if len(ut) > sogaSitat {
-		ut = ut[:sogaSitat]
+	return fram, spreidde(ut)
+}
+
+// spreidde tek høgst sogaSitat fraa kvar ordklassa, jamt or rekkja.
+func spreidde(alle []Sitat) []Sitat {
+	tal := map[string]int{}
+	for _, s := range alle {
+		tal[s.Klassa]++
 	}
-	return fram, ut
+	var ut []Sitat
+	nr := map[string]int{}
+	for _, s := range alle {
+		i, n := nr[s.Klassa], tal[s.Klassa]
+		nr[s.Klassa]++
+		// Ta med nr i um han opnar ein ny tolvtepart av rekkja.
+		if n <= sogaSitat || i*sogaSitat/n != (i-1)*sogaSitat/n ||
+			i == 0 {
+			ut = append(ut, s)
+		}
+	}
+	return ut
 }
 
 func (b *Bibliotek) sogaruter(mux *http.ServeMux,

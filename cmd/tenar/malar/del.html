@@ -1,7 +1,9 @@
 {{define "stumpar"}}{{range .}}{{if .Kursiv}}<em>{{rom .Tekst}}</em>{{else if .Feit}}<strong>{{rom .Tekst}}</strong>{{else}}{{rom .Tekst}}{{end}}{{end}}{{end}}
 
 {{define "del.html"}}
-{{if .Oob}}{{template "register.html" .}}{{end}}
+{{if .Oob}}{{template "register.html" .}}
+{{- with .Topp}}{{template "her" .}}{{template "teljing" .}}
+{{- template "linja" .}}{{template "innhaldsliste" .}}{{end}}{{end}}
 <section class="bolk papir{{if not .Aktiv.HarTekst}} deltittel{{end}}" data-del="{{.Aktiv.Id}}" data-tittel="{{.Aktiv.Tittel}}">
 {{- if .Tittelblad}}
 <div class="tittelark">

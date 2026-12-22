@@ -1,9 +1,9 @@
 package main
 
-// EPUB-bøkene: kvar .epub i -epub-mappa vert ei bok i biblioteket, med
-// eit kapittel per side. Bøkene er lesaren sine eigne og ligg utanfor
-// git (bøker/epub/ er i .gitignore); ingenting av teksten skal til
-// GitHub.
+// Lesaren sine eigne bøker: kvar .epub og .md i -epub-mappone vert ei
+// bok i biblioteket, med eit kapittel per side. Dei ligg utanfor git
+// (bøker/epub/ og bøker/vesaas/ er i .gitignore); ingenting av teksten
+// skal til GitHub. Venene ser dei ikkje (friendView i auth.go).
 
 import (
 	"log"
@@ -14,18 +14,22 @@ import (
 	"aasen/internal/epub"
 )
 
-// lesEpub les bøkene i mappa inn i biblioteket.
-func (b *Bibliotek) lesEpub(mappe string) {
-	bøker, feil := epub.LesMappe(mappe)
-	for _, f := range feil {
-		log.Printf("EPUB: %v", f)
-	}
-	b.bøker = bøker
+// lesEpub les bøkene i mappone (med komma imillom) inn i biblioteket.
+func (b *Bibliotek) lesEpub(mappor string) {
 	b.bok = map[string]*epub.Bok{}
-	for _, bk := range bøker {
-		b.bok[bk.Id] = bk
+	for _, mappe := range strings.Split(mappor, ",") {
+		bøker, feil := epub.LesMappe(strings.TrimSpace(mappe))
+		for _, f := range feil {
+			log.Printf("bøker: %v", f)
+		}
+		log.Printf("%d eigne bøker frå %s", len(bøker), mappe)
+		for _, bk := range bøker {
+			if b.bok[bk.Id] == nil && b.etter[bk.Id] == nil {
+				b.bok[bk.Id] = bk
+				b.bøker = append(b.bøker, bk)
+			}
+		}
 	}
-	log.Printf("%d EPUB-bøker frå %s", len(bøker), mappe)
 }
 
 // maalAv gjev «nn» eller «nb» for boki. Mange EPUB-ar seier berre
@@ -59,33 +63,15 @@ func namnFram(s string) string {
 	return s
 }
 
-// bokgruppe er bøkene til éin forfattar paa framsida.
-type bokgruppe struct {
-	Forfattar string
-	Bøker     []*epub.Bok
-}
-
-func (b *Bibliotek) bokgrupper() []bokgruppe {
-	var ut []bokgruppe
-	for _, bk := range b.bøker {
-		namn := namnFram(bk.Forfattar)
-		if n := len(ut); n > 0 && ut[n-1].Forfattar == namn {
-			ut[n-1].Bøker = append(ut[n-1].Bøker, bk)
-			continue
-		}
-		ut = append(ut, bokgruppe{Forfattar: namn,
-			Bøker: []*epub.Bok{bk}})
-	}
-	return ut
-}
-
 type bokside struct {
+	Topp      toppdata
 	B         *epub.Bok
 	Forfattar string
 	Maal      string
 }
 
 type kapittelside struct {
+	Topp      toppdata
 	B         *epub.Bok
 	Forfattar string
 	Maal      string
@@ -109,7 +95,7 @@ func (b *Bibliotek) epubruter(mux *http.ServeMux,
 			http.NotFound(w, r)
 			return
 		}
-		vis(w, "bok.html", bokside{B: bk,
+		vis(w, "bok.html", bokside{Topp: b.topp(bk.Id, -1), B: bk,
 			Forfattar: namnFram(bk.Forfattar), Maal: maalAv(bk)})
 	})
 	mux.HandleFunc("GET /bok/{id}/{nr}", func(w http.ResponseWriter,
@@ -120,8 +106,9 @@ func (b *Bibliotek) epubruter(mux *http.ServeMux,
 			http.NotFound(w, r)
 			return
 		}
-		side := kapittelside{B: bk, Forfattar: namnFram(bk.Forfattar),
-			Maal: maalAv(bk), K: bk.Kapittel[n-1], Nr: n}
+		side := kapittelside{Topp: b.topp(bk.Id, n-1), B: bk,
+			Forfattar: namnFram(bk.Forfattar),
+			Maal:      maalAv(bk), K: bk.Kapittel[n-1], Nr: n}
 		if side.K.Bitar != nil {
 			side.Vising = b.vising.hent(bk.Id)
 			side.Val = visval3(side.K.Maal, side.Vising)

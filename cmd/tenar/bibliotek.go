@@ -48,6 +48,8 @@ type Bibliotek struct {
 	kort   *kortstokk
 	minne  *uppslagsminne
 	vising *visingar // korleis kvar tvimaalt bok vert synt
+	plass  *leseplassar
+	hyllebygg
 	klient *http.Client
 	// sogaminne held upphav, bøygning og sitat medan tenaren gjeng.
 	sogaminne sogaMinne
@@ -145,7 +147,7 @@ var bibliotekFunc = template.FuncMap{
 		if n < 1 || n > len(b.Kapittel) {
 			return b.Tittel
 		}
-		return b.Kapittel[n-1].Tittel
+		return b.Kapittel[n-1].Namn()
 	},
 	// stuttKjelde gjev stuttnamnet i parentes: «… (HISe)» -> «HISe».
 	"stuttKjelde": func(k string) string {
@@ -169,19 +171,13 @@ var bibliotekFunc = template.FuncMap{
 	},
 }
 
-type bibliotekside struct {
-	Verk     *Verk
-	Stykke   []*tei.Stykke
-	Grupper  []bokgruppe
-	Forfalne int
-	Account  string
-}
-
 type stykkeside struct {
-	S *tei.Stykke
+	Topp toppdata
+	S    *tei.Stykke
 }
 
 type aktside struct {
+	Topp  toppdata
 	S     *tei.Stykke
 	Akt   tei.Akt
 	Nr    int // fraa 1
@@ -210,16 +206,6 @@ func (b *Bibliotek) ruter(mux *http.ServeMux, mal *template.Template) {
 		w.WriteHeader(http.StatusNoContent)
 	})
 
-	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter,
-		r *http.Request) {
-		vis(w, "bibliotek.html", bibliotekside{
-			Verk: b.verk, Stykke: b.stykke,
-			Grupper:  b.bokgrupper(),
-			Forfalne: b.kort.forfalne(),
-			Account:  b.account,
-		})
-	})
-
 	mux.HandleFunc("GET /ibsen/{id}", func(w http.ResponseWriter,
 		r *http.Request) {
 		s, ok := b.etter[r.PathValue("id")]
@@ -227,7 +213,7 @@ func (b *Bibliotek) ruter(mux *http.ServeMux, mal *template.Template) {
 			http.NotFound(w, r)
 			return
 		}
-		vis(w, "stykke.html", stykkeside{S: s})
+		vis(w, "stykke.html", stykkeside{b.topp(s.Id, -1), s})
 	})
 
 	mux.HandleFunc("GET /ibsen/{id}/{akt}", func(w http.ResponseWriter,
@@ -238,7 +224,8 @@ func (b *Bibliotek) ruter(mux *http.ServeMux, mal *template.Template) {
 			http.NotFound(w, r)
 			return
 		}
-		side := aktside{S: s, Akt: s.Akter[n-1], Nr: n}
+		side := aktside{Topp: b.topp(s.Id, n-1), S: s,
+			Akt: s.Akter[n-1], Nr: n}
 		if n > 1 {
 			side.Førre = n - 1
 		}
@@ -275,6 +262,7 @@ func (b *Bibliotek) ruter(mux *http.ServeMux, mal *template.Template) {
 			q.Get("bok"), q.Get("maal")))
 	})
 
+	b.hylleruter(mux, vis)
 	b.epubruter(mux, vis)
 	b.sogaruter(mux, vis)
 	b.kortruter(mux, vis)

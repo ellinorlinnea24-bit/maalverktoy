@@ -1,0 +1,104 @@
+{{/* Stonga øvst og innhaldslista, dei same paa kvar side i kvar bok
+     (topp.go). Bitane med id vert bytte ut kvar for seg naar htmx hentar
+     ein ny del i Grammatikken. */}}
+
+{{define "topp"}}
+<nav class="hylletopp apparat{{if .Reiskap}} topp{{end}}"
+     aria-label="Bok og stad">
+  <span class="vinstre"><a class="knapp" href="{{veg "/"}}">‹
+    Bibliotek</a></span>
+  {{template "her" .}}
+  <span class="hogre">
+    {{template "teljing" .}}
+    {{template "kortlenkje" .Forfalne}}
+  </span>
+  {{- with .Reiskap}}{{template "reiskap" .}}{{end}}
+  {{template "linja" .}}
+</nav>
+{{end}}
+
+{{define "her"}}
+<p class="her" id="her"{{if .Oob}} hx-swap-oob="true"{{end}}>
+  <a class="namn{{if not .No}} aaleine{{end}}" href="{{.Bok.Lenkja}}">
+    {{- .Bok.Rund}}</a>
+  {{- with .No}}
+  <a class="knapp del" href="{{$.Bok.Lenkja}}" data-innhald
+     aria-haspopup="dialog" aria-expanded="false"><span>{{.Namn}}</span></a>
+  {{- end}}
+</p>
+{{end}}
+
+{{define "teljing"}}
+<span class="teljing" id="teljing"{{if .Oob}} hx-swap-oob="true"{{end}}>
+  {{- if .No}}{{.Teljing}}<span id="prosent"></span>
+  {{- else if .Stad}}{{.Bok.Prosent .Stad}} %{{end}}</span>
+{{end}}
+
+{{define "linja"}}
+<span class="linja" id="linja" data-bok="{{.Bok.Id}}" data-del="{{.Del}}"
+      {{- if .Oob}} hx-swap-oob="true"{{end}} aria-hidden="true">
+  {{- range .Bitar}}<i style="--n:{{.Ord}};--p:{{.Lesen}}%"></i>{{end}}</span>
+{{end}}
+
+{{/* Radene i innhaldslista: i rifta og paa tittelbladet. */}}
+{{define "innhaldsrader"}}
+<ol class="innh{{if .Rutor}} rutor{{else if .Mange}} tett{{end}}">
+  {{- range .Bitar}}
+  {{- if and .Fyrst .Bolk}}
+  <li class="bolknamn">{{.Bolk}}</li>
+  {{- end}}
+  <li class="{{if .No}}no{{else if eq .Lesen 100}}lesen{{end}}">
+    <a class="knapp stille" href="{{.Lenkja}}"
+       {{- if .No}} aria-current="page"{{end}}>
+      <span class="tittel">{{.Tittel}}</span>
+      <span class="linja" aria-hidden="true"><i
+        style="--p:{{.Lesen}}%"></i></span>
+      <span class="merk">{{if .No}}du er her{{else}}{{.Merk}}{{end}}</span>
+    </a></li>
+  {{- end}}
+</ol>
+{{end}}
+
+{{define "innhaldsliste"}}
+<div id="innhaldsliste"{{if .Oob}} hx-swap-oob="true"{{end}} hidden>
+  <div class="innhaldsluke">
+    <h3 class="bolktittel">{{.Bok.Rund}}</h3>
+    {{template "innhaldsrader" .}}
+    <p class="knapperad">
+      {{- if .Bok.Personar}}
+      <a class="knapp" href="{{.Bok.Lenkja}}#personar">Personane</a>
+      {{- end}}
+      <a class="knapp" href="{{.Bok.Lenkja}}">Tittelbladet</a>
+      <span class="skil"></span>
+      <a class="knapp" href="{{veg "/"}}">‹ Bibliotek</a>
+    </p>
+  </div>
+</div>
+{{end}}
+
+{{define "haldfram"}}
+{{- with .Stad}}
+<p class="haldfram"><a class="knapp" href="{{$.Bok.Attende .}}">Hald fram:
+  {{$.Bok.Her .}}</a></p>
+{{- end}}
+{{end}}
+
+{{/* Reiskapen i Grammatikken: paragrafhoppet og lukene. */}}
+{{define "reiskap"}}
+<div class="styring">
+  <form class="hoppform" action="{{veg "/paragraf/0"}}"
+        id="paragrafform" role="search">
+    <label for="paragrafnr" class="visuelt-skjult">Hopp til paragraf</label>
+    <input id="paragrafnr" name="nr" type="number" min="1" max="{{.}}"
+           inputmode="numeric" placeholder="§ 1–{{.}}" autocomplete="off">
+    <button type="submit">Hopp</button>
+  </form>
+  <button id="opnastilling" type="button" aria-expanded="false"
+          aria-controls="stilling">Vis</button>
+  <button id="opnastutt" type="button" aria-expanded="false"
+          aria-controls="stutt">Forkortingar</button>
+  <button id="opnaom" type="button" aria-expanded="false"
+          aria-controls="om">Om</button>
+  <span id="lastar" class="lastar" aria-hidden="true">hentar …</span>
+</div>
+{{end}}

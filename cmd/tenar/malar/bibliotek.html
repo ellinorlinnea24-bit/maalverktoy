@@ -33,68 +33,6 @@
 {{- end}}
 {{- end}}
 
-{{define "bibliotek.html"}}<!doctype html>
-<html lang="nn">
-<head>
-{{template "hovud"}}
-<title>Bibliotek</title>
-</head>
-<body class="hylle-sida">
-<nav class="hylletopp apparat">
-  {{template "account" .Account}}
-  {{template "kortlenkje" .Forfalne}}
-</nav>
-<main class="hylle ark-flate papir">
-  <section class="forfattar">
-    <h2>Ivar Aasen</h2>
-    <ul class="bokliste">
-      <li>
-        <a class="bok frak knapp stille" href="{{veg "/del/0"}}">
-          <span class="boktittel">{{.Verk.Tittel}}</span>
-          <span class="aar">1864</span>
-        </a>
-        <p class="kjeldenote">Det Norske Samlaget, elektronisk
-          utgåve 1997.</p>
-      </li>
-    </ul>
-  </section>
-  {{- if .Stykke}}
-  <section class="forfattar">
-    <h2>Henrik Ibsen</h2>
-    <ul class="bokliste ibsenliste">
-      {{- range .Stykke}}
-      <li>
-        <a class="bok knapp stille" href="{{veg "/ibsen/%s" .Id}}">
-          <span class="boktittel">{{.Tittel}}</span>
-          <span class="aar">{{.Aar}}</span>
-        </a>
-        <p class="kjeldenote">{{stuttKjelde .Kjelde}} ·
-          <a href="{{.LisensURL}}" rel="noreferrer">{{.Lisens}}</a></p>
-      </li>
-      {{- end}}
-    </ul>
-  </section>
-  {{- end}}
-  {{- range .Grupper}}
-  <section class="forfattar">
-    <h2>{{.Forfattar}}</h2>
-    <ul class="bokliste">
-      {{- range .Bøker}}
-      <li>
-        <a class="bok knapp stille" href="{{veg "/bok/%s" .Id}}">
-          <span class="boktittel">{{.Tittel}}</span>
-        </a>
-        <p class="kjeldenote">EPUB</p>
-      </li>
-      {{- end}}
-    </ul>
-  </section>
-  {{- end}}
-</main>
-</body>
-</html>
-{{end}}
-
 {{define "stykke.html"}}<!doctype html>
 <html lang="nn">
 <head>
@@ -102,18 +40,16 @@
 <title>{{.S.Tittel}} — Henrik Ibsen</title>
 </head>
 <body class="stykke-sida">
-<nav class="hylletopp apparat">
-  <a class="knapp" href="{{veg "/"}}">Bibliotek</a>
-  {{template "kortlenkje" 0}}
-</nav>
+{{template "topp" .Topp}}
 <main class="ark-flate papir stykkeark" lang="da" data-bok="{{.S.Id}}">
   <header class="tittelblad">
     <p class="forfattar-namn">Henrik Ibsen</p>
     <h1>{{.S.Tittel}}</h1>
     {{- with .S.Undertittel}}<p class="undertittel">{{.}}</p>{{end}}
     <p class="aar">{{.S.Aar}}</p>
+    {{template "haldfram" .Topp}}
   </header>
-  <section class="personar">
+  <section class="personar" id="personar">
     <h2>{{or .S.Personar "Personerne"}}</h2>
     <ul>
       {{- range .S.Roller}}
@@ -124,17 +60,13 @@
     </ul>
     {{- with .S.Stad}}<p class="stad">{{.}}</p>{{end}}
   </section>
-  <nav class="aktliste apparat">
-    <ol>
-      {{- range $i, $a := .S.Akter}}
-      <li><a class="knapp" href="{{veg "/ibsen/%s/%d" $.S.Id (pluss $i 1)}}">
-        {{- or $a.Tittel $.S.Tittel}}</a></li>
-      {{- end}}
-    </ol>
+  <nav class="innhaldsnav apparat" lang="nn" aria-label="Akter">
+    {{template "innhaldsrader" .Topp}}
   </nav>
   {{template "kjeldenote" .S}}
 </main>
 <script src="{{veg "/statisk/rift.js"}}" defer></script>
+<script src="{{veg "/statisk/plass.js"}}" defer></script>
 <script src="{{veg "/statisk/bibliotek.js"}}" defer></script>
 </body>
 </html>
@@ -147,12 +79,7 @@
 <title>{{.Akt.Tittel}} — {{.S.Tittel}}</title>
 </head>
 <body class="stykke-sida">
-<nav class="hylletopp apparat">
-  <a class="knapp" href="{{veg "/"}}">Bibliotek</a>
-  <span class="stigskil">›</span>
-  <a class="knapp" href="{{veg "/ibsen/%s" .S.Id}}">{{.S.Tittel}}</a>
-  {{template "kortlenkje" 0}}
-</nav>
+{{template "topp" .Topp}}
 <main class="ark-flate papir stykkeark" lang="da" data-bok="{{.S.Id}}"
       data-del="{{pluss .Nr -1}}">
   {{- with .Akt.Tittel}}<h2 class="akttittel">{{.}}</h2>{{end}}
@@ -192,7 +119,9 @@
     </a>
     {{- end}}
 </nav>
+{{template "innhaldsliste" .Topp}}
 <script src="{{veg "/statisk/rift.js"}}" defer></script>
+<script src="{{veg "/statisk/plass.js"}}" defer></script>
 <script src="{{veg "/statisk/bibliotek.js"}}" defer></script>
 </body>
 </html>
@@ -219,127 +148,6 @@
 </div>
 {{end}}
 
-{{define "ord.html"}}
-{{- $s := .Samandrag}}
-<div class="samandrag" data-klassa="{{$s.Klassa}}">
-  <p class="hovud"><span class="ord">{{$s.Lemma}}</span>
-    {{- with $s.Klassa}} <span class="klassa">{{.}}</span>{{end}}
-    {{- with $s.Steg}} <span class="steg">← <span
-      class="merk">{{.Maal}}</span>{{.Ord}}</span>{{end}}</p>
-  {{- if $s.Tyding}}
-  <p class="tyding"><span class="merk">{{$s.Kjelda}}</span>{{$s.Tyding}}</p>
-  {{- end}}
-  <p class="former" hidden><span class="merk">Former</span><span></span></p>
-  {{- if .Feil}}<p class="feil">{{.Feil}}</p>{{end}}
-  {{- if and (not .Kjelder) (not .Feil)}}<p class="tomt">–</p>{{end}}
-</div>
-{{- if .Kjelder}}
-<template data-modul="ordbok" data-tal="{{len .Kjelder}}">
-<header><h4>Ordbøker</h4></header>
-{{- range .Kjelder}}
-<section class="kjelda">
-  <h5>{{if .Lenkja}}<a class="i-tekst" href="{{.Lenkja}}" rel="noreferrer"
-      target="_blank">{{.Tittel}}</a>{{else}}{{.Tittel}}{{end}}</h5>
-  {{- range .Uppslag}}
-  <p class="lemma"><b>{{.Lemma}}</b>
-    {{- with .Klassa}} <span class="klassa">{{.}}</span>{{end}}
-    {{- with .Kjoen}} <span class="klassa">{{.}}</span>{{end}}</p>
-  {{- if .Tydingar}}
-  <ol class="tydingar">{{range .Tydingar}}<li>{{.}}</li>{{end}}</ol>
-  {{- end}}
-  {{- range .Upphav}}<p class="upphav">{{.}}</p>{{end}}
-  {{- end}}
-  {{- range .Linor}}<p class="lina">{{.}}</p>{{end}}
-</section>
-{{- end}}
-</template>
-{{- end}}
-{{end}}
-
-{{define "soga.html"}}
-{{- if .Upphav}}
-<template data-modul="upphav">
-<header><h4>Upphav</h4></header>
-{{- range .Upphav}}
-<div class="klassedel" data-klassa="{{.Klassa}}">
-  <ol class="stomn">
-    {{- if .Ord}}
-    <li class="ledd"><b>{{.Ord}}</b>
-      {{- with .Idag}}<span class="sp">{{.}}</span>{{end}}</li>
-    {{- end}}
-    {{- range $i, $l := .Stamme}}
-    <li class="ledd{{if eq $i 0}} rot{{end}}{{if $l.Svak}} svak{{end}}">
-      <b>{{$l.Ord}}</b><span class="sp">{{$l.Maal}}
-      {{- with $l.Tid}} <span class="tid">{{.}}</span>{{end}}</span>
-      {{- with $l.Glose}}<span class="gl">{{.}}</span>{{end}}</li>
-    {{- end}}
-  </ol>
-  {{- range .Notar}}
-  <p class="note"><span class="merk">{{.Kjelda}}</span>{{.Tekst}}</p>
-  {{- end}}
-</div>
-{{- end}}
-</template>
-{{- end}}
-{{- if .Boygning}}
-<template data-modul="boygning">
-<header><h4>Bøygning</h4></header>
-{{- range $t := .Boygning}}
-<div class="klassedel" data-klassa="{{.Klassa}}"
-     data-former="{{join .Former " · "}}">
-  {{- if .Radar}}
-  <table class="boy"><thead><tr><th></th>
-    {{- range .Spaltor}}<th data-maal="{{.}}">{{.}}</th>{{end}}</tr></thead>
-    <tbody>
-    {{- range .Radar}}
-    <tr{{if .Ny}} class="ny"{{end}}><th{{if .Inn}} class="inn"{{end}}>
-      {{- .Vis}}</th>{{range $i, $r := .Ruter}}<td
-      data-maal="{{index $t.Spaltor $i}}">{{with $r}}{{index . 0}}{{end}}</td>
-      {{- end}}</tr>
-    {{- end}}
-  </tbody></table>
-  {{- end}}
-  {{- range .Sideformer}}
-  <p class="note" data-maal="{{.Kjelda}}"><span
-    class="merk">{{.Kjelda}}</span>òg {{.Tekst}}</p>
-  {{- end}}
-  {{- with .Kasus}}
-  <p class="kasustittel"><span class="merk">norrønt</span><i>{{.Ord}}</i></p>
-  <table class="boy kasus"><thead><tr><th></th><th>eint.</th>
-    <th>bunde</th><th>fleirt.</th><th>bunde</th></tr></thead><tbody>
-    {{- range .Radar}}
-    <tr><th>{{.Vis}}</th>{{range .Ruter}}<td>{{join . " · "}}</td>{{end}}</tr>
-    {{- end}}
-  </tbody></table>
-  {{- end}}
-</div>
-{{- end}}
-</template>
-{{- end}}
-{{- if .Fram}}
-<template data-modul="sitat" data-tal="{{.SitatTal}}">
-<header><h4>Sitat</h4>
-  {{- if gt .SitatTal 1}} <span class="att">{{.SitatTal}} i alt</span>{{end}}
-</header>
-{{- with .Fram}}
-<figure class="fram"><q>{{.Tekst}}</q>
-  <figcaption><span class="namn">{{.Forfattar}}</span>
-    {{- with .Verk}}, <i>{{.}}</i>{{end}}{{with .Aar}}, {{.}}{{end}}
-  </figcaption></figure>
-{{- end}}
-{{- if .Sitat}}
-<hr class="skilje">
-<div class="daterte">
-  {{- range .Sitat}}
-  <span class="aar">{{.Aar}}</span><span>{{.Tekst}}
-    <span class="namn">{{.Forfattar}}</span></span>
-  {{- end}}
-</div>
-{{- end}}
-</template>
-{{- end}}
-{{end}}
-
 {{define "kort.html"}}<!doctype html>
 <html lang="nn">
 <head>
@@ -348,8 +156,10 @@
 </head>
 <body class="kort-sida">
 <nav class="hylletopp apparat">
-  <a class="knapp" href="{{veg "/"}}">Bibliotek</a>
-  <div class="framgang" id="framgang">
+  <span class="vinstre"><a class="knapp" href="{{veg "/"}}">‹
+    Bibliotek</a></span>
+  <p class="her"><b class="namn aaleine">Kort</b></p>
+  <div class="hogre framgang" id="framgang">
     <span class="stjerner">★ <b data-f="stjerner">{{.Stjerner}}</b></span>
     <span><b data-f="dagar">{{.Dagar}}</b> <span class="dageining">
       {{- if eq .Dagar 1}}dag{{else}}dagar{{end}}</span></span>
@@ -398,24 +208,23 @@
 <title>{{.B.Tittel}} — {{.Forfattar}}</title>
 </head>
 <body class="stykke-sida">
-<nav class="hylletopp apparat">
-  <a class="knapp" href="{{veg "/"}}">Bibliotek</a>
-  {{template "kortlenkje" 0}}
-</nav>
+{{template "topp" .Topp}}
 <main class="ark-flate papir" lang="{{.Maal}}">
   <header class="tittelblad">
     <p class="forfattar-namn">{{.Forfattar}}</p>
     <h1>{{.B.Tittel}}</h1>
+    {{- with .B.Undertittel}}<p class="undertittel">{{.}}</p>{{end}}
+    {{- with .B.Aar}}<p class="aar">{{.}}</p>{{end}}
+    {{template "haldfram" .Topp}}
   </header>
-  <nav class="kapittelliste apparat">
-    <ol>
-      {{- range $i, $k := .B.Kapittel}}
-      <li><a class="knapp stille"
-             href="{{veg "/bok/%s/%d" $.B.Id (pluss $i 1)}}">
-        {{- stutt $k.Tittel 60}}</a></li>
-      {{- end}}
-    </ol>
+  <nav class="innhaldsnav apparat" lang="nn" aria-label="Kapittel">
+    {{template "innhaldsrader" .Topp}}
   </nav>
+  {{- if .B.Utgjeving}}
+  <p class="kjeldenote" lang="nn">{{.B.Utgjeving}}
+    {{- with .B.Kjelde}} · <a href="{{.}}" rel="noreferrer"
+      target="_blank">Skanningi</a>{{end}}</p>
+  {{- end}}
 </main>
 </body>
 </html>
@@ -451,15 +260,10 @@
 <html lang="nn">
 <head>
 {{template "hovud"}}
-<title>{{.K.Tittel}} — {{.B.Tittel}}</title>
+<title>{{.K.Namn}} — {{.B.Tittel}}</title>
 </head>
 <body class="stykke-sida">
-<nav class="hylletopp apparat">
-  <a class="knapp" href="{{veg "/"}}">Bibliotek</a>
-  <span class="stigskil">›</span>
-  <a class="knapp" href="{{veg "/bok/%s" .B.Id}}">{{.B.Tittel}}</a>
-  {{template "kortlenkje" 0}}
-</nav>
+{{template "topp" .Topp}}
 <main class="ark-flate papir stykkeark bokark{{if .Val}} tvimaalt{{end}}"
       lang="{{.Maal}}" data-bok="{{.B.Id}}" data-del="{{pluss .Nr -1}}"
       {{- if .Val}} data-vising="{{.Vising}}"{{end}}>
@@ -488,7 +292,9 @@
   </a>
   {{- end}}
 </nav>
+{{template "innhaldsliste" .Topp}}
 <script src="{{veg "/statisk/rift.js"}}" defer></script>
+<script src="{{veg "/statisk/plass.js"}}" defer></script>
 <script src="{{veg "/statisk/bibliotek.js"}}" defer></script>
 </body>
 </html>

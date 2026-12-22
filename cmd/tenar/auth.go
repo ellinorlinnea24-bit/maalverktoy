@@ -438,11 +438,12 @@ func (g *gate) show(w http.ResponseWriter, name string, data any) {
 
 // loadOwn reads what each reader has for themself from their folder:
 // the owner's is the card folder, a friend's is decks/<account> in it.
-// Anything new that belongs to one reader, such as the reading place,
-// is loaded here, and is then per reader with no more ado.
+// Anything new that belongs to one reader is loaded here, and is then
+// per reader with no more ado.
 func (b *Bibliotek) loadOwn(dir string) {
 	b.kort = lesKortstokk(dir)
 	b.vising = lesVisingar(dir)
+	b.plass = lesLeseplassar(dir)
 }
 
 // friendView is the library without the owner's EPUBs, and with the
