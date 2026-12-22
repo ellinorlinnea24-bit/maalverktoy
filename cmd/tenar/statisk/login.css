@@ -1,0 +1,51 @@
+/* The login and the readers page. Paper and buttons come from stil.css;
+   only the form is set here. */
+/* Antiqua throughout: a code or a link must be read letter by letter. */
+.login, .readers {
+  padding: 2.5rem clamp(1.25rem, 8%, 4rem) 3rem;
+  font-family: var(--apparat);
+}
+.login h1, .readers h2 { font-family: inherit; }
+.login { max-width: 26rem; margin-inline: auto; }
+@media (min-width: 30rem) { .login { margin-top: 12vh; } }
+@media (max-width: 30rem) { .login { max-width: none; } }
+.login h1 { margin: 0 0 1.5rem; font-weight: 400; overflow-wrap: anywhere; }
+.login .knapp, .readers .knapp, .hylletopp form .knapp {
+  padding: 0.5rem 1rem; border-radius: 999px; font-size: 1rem;
+}
+.hylletopp form .knapp { padding: 0.3rem 0.8rem; line-height: inherit; }
+.hylletopp form { margin: 0; }
+.hylletopp form.last { margin-left: auto; }
+.login > .knapp {
+  display: block; box-sizing: border-box; width: 100%;
+  margin: 0 0 0.75rem; text-align: center;
+}
+.login > .knapp[hidden] { display: none; }
+.login form { margin: 1.75rem 0 0; }
+.login label { display: block; margin: 0 0 0.35rem;
+  color: var(--blekk-mjuk); }
+.login #message { min-height: 1.5em; margin: 1.25rem 0 0.75rem; }
+
+.row { display: flex; gap: 0.5rem; }
+.row input {
+  flex: 1; min-width: 0; padding: 0.5rem 0.75rem;
+  font: inherit; font-size: 1rem; color: var(--blekk);
+  background: transparent; border: 1px solid var(--knappekant);
+  border-radius: 6px;
+}
+.row input:focus-visible {
+  outline: 2px solid var(--indigo); outline-offset: 1px;
+}
+.row.made { margin: 0 0 1rem; }
+
+.readers section + section { margin-top: 2.5rem; }
+.readers h2 { margin: 0 0 0.75rem; font-weight: 400; }
+.readers ul { list-style: none; margin: 0 0 1rem; padding: 0; }
+.readers li {
+  display: flex; align-items: center; gap: 0.75rem;
+  min-height: 3rem; border-bottom: 1px solid var(--linje);
+}
+.readers li > :first-child { flex: 1; min-width: 0;
+  overflow-wrap: anywhere; }
+.readers li form { margin: 0; }
+.readers .until { color: var(--blekk-mjuk); }

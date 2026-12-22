@@ -115,8 +115,10 @@ func main() {
 		"mappa med EPUB-bøkene (utanfor git)")
 	kortmappe := flag.String("kort", standardKortmappe(),
 		"mappa korta og svarloggen ligg i")
+	login := loginFlags() // the login, auth.go
 	flag.Parse()
 	grunnSti = grunn.Rein(*grunnFlagg)
+	login.start(*kortmappe)
 	if *upphav == "" {
 		*upphav = *ordbok
 	}
@@ -208,7 +210,8 @@ func main() {
 	if grunnSti != "" {
 		log.Printf("alle vegar under %s/", grunnSti)
 	}
-	err = http.ListenAndServe(*adr, grunn.Handler(grunnSti, mux))
+	låst := login.lock(b, mux, mal, *kortmappe)
+	err = http.ListenAndServe(*adr, grunn.Handler(grunnSti, låst))
 	if err != nil {
 		log.Fatal(err)
 	}

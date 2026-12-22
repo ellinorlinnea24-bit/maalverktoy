@@ -51,6 +51,8 @@ type Bibliotek struct {
 	klient *http.Client
 	// sogaminne held upphav, bøygning og sitat medan tenaren gjeng.
 	sogaminne sogaMinne
+	// account: accountOwner, accountFriend, or "" without login
+	account string
 }
 
 func standardKortmappe() string {
@@ -173,6 +175,7 @@ type bibliotekside struct {
 	Stykke   []*tei.Stykke
 	Grupper  []bokgruppe
 	Forfalne int
+	Account  string
 }
 
 type stykkeside struct {
@@ -214,6 +217,7 @@ func (b *Bibliotek) ruter(mux *http.ServeMux, mal *template.Template) {
 			Verk: b.verk, Stykke: b.stykke,
 			Grupper:  b.bokgrupper(),
 			Forfalne: b.kort.forfalne(),
+			Account:  b.account,
 		})
 	})
 
