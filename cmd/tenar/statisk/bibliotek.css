@@ -787,7 +787,7 @@ a.merke:hover, a.merke:focus-visible {
   .stjerneblink.blinkar { animation-duration: 0.01s; }
 }
 
-/* ---- Utan nett (fraakopla.js) ---------------------------------------
+/* ---- Utan nett (offline.js) ---------------------------------------
    Knappen fyller seg medan boki kjem. Er nettet burte, stend det i
    stonga, og paa hylla er det bøkene ein hev med seg som lyser. */
 .tamed[aria-pressed="true"] { --eigen: var(--indigo); }

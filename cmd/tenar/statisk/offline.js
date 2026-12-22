@@ -110,7 +110,7 @@ window.Fraakopla = (function () {
   // innlogga: hev nettlesaren noko som høyrer ein annan til, skal det
   // korkje synast eller sendast.
   async function frisk() {
-    const r = await fetch(GRUNN + "/kort/bunke",
+    const r = await fetch(GRUNN + "/cards/deck",
       { signal: AbortSignal.timeout(8000) });
     if (!r.ok || r.redirected) throw new Error(r.status);
     const b = await r.json();
@@ -153,7 +153,7 @@ window.Fraakopla = (function () {
   // ---- Bøker som er med ----------------------------------------------
 
   const full = (sti) => new URL(sti, location.href).href;
-  const stod = (id) => GRUNN + "/med/" + encodeURIComponent(id);
+  const stod = (id) => GRUNN + "/offline/" + encodeURIComponent(id);
   const hent = (sti, hovud) => fetch(sti, {
     headers: Object.assign({ "X-Med": "1" }, hovud) }).then((r) => {
       if (!r.ok || r.redirected) throw new Error(sti + ": " + r.status);
@@ -180,7 +180,7 @@ window.Fraakopla = (function () {
     const alt = m.sidor.map((s) => [full(s), s, {}])
       .concat((m.hx || []).map((s) =>
         [full(s) + "?_=hx", s, { "HX-Request": "true" }]))
-      .concat([[full(stod(id) + "/ord"), stod(id) + "/ord", {}]]);
+      .concat([[full(stod(id) + "/lookups"), stod(id) + "/lookups", {}]]);
     let ferdige = 0;
     const kø = alt.slice();
     await Promise.all([1, 2, 3, 4].map(async () => {

@@ -119,6 +119,18 @@ part, at most two letters longer or shorter.
   breaks it. It is repaired by 20 right answers for today and 20 for
   each day missed, on one day, when at most 3 were missed.
 
+## Offline on the web
+
+The web reader keeps books in the browser through addresses of its own.
+They serve finished HTML and may change; another reader uses the zip and
+the log instead.
+
+    GET /offline/{id}          the pages of a book, and its rev
+    GET /offline/{id}/lookups  the words looked up in it
+    GET /cards/deck            the cards due within two days
+
+What is done offline goes to `POST /api/v1/log` like everything else.
+
 ## Vectors
 
 `vectors/log.json`: logs, and the state after every event. Made by
