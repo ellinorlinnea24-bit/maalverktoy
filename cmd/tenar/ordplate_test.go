@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
 )
 
@@ -78,5 +79,34 @@ func TestReineLinor(t *testing.T) {
 		"upphav: ikkje lagra", "hent sida"})
 	if len(ut) != 2 || ut[1] != "1. bygning" {
 		t.Errorf("%q", ut)
+	}
+}
+
+// Ingi ordklassa vert burte, korkje i kvar ordbok eller i fanone.
+func TestAlleKlassor(t *testing.T) {
+	klassor := []string{"namnord", "namnord", "namnord", "namnord",
+		"namnord", "gjerningord", "kjenneord", "biord", "pronomen"}
+	var u []string
+	for i, k := range klassor {
+		u = append(u, fmt.Sprintf(`{"lemma":"gvo%d","klassa":"%s",`+
+			`"tydingar":["gvo"]}`, i, k))
+	}
+	var k []Ordkjelda
+	err := json.Unmarshal([]byte(`[{"kjelde":"naob","uppslag":[`+
+		strings.Join(u, ",")+`]}]`), &k)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := Ordside{Ord: "gvo", Kjelder: ordna(k, nil)}
+	if n := len(s.Kjelder[0].Uppslag); n != 8 {
+		t.Errorf("%d uppslag, vil ha 4 namnord og 4 til", n)
+	}
+	var fekk []string
+	for _, p := range s.Plator() {
+		fekk = append(fekk, p.Klassa)
+	}
+	if f := strings.Join(fekk, " "); f !=
+		"namnord gjerningord kjenneord biord pronomen" {
+		t.Errorf("platone er %s", f)
 	}
 }

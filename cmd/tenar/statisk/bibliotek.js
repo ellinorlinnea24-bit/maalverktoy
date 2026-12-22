@@ -358,11 +358,62 @@
     });
   }
 
+  // ordnaFaner syner so mange faner som fær plass, og set resten bak «+2».
+  // Den valde fana er alltid framme.
+  function ordnaFaner() {
+    if (!innhald) return;
+    innhald.querySelectorAll(".faner").forEach(function (f) {
+      var knapp = f.querySelector(".fleire");
+      if (!knapp) return;
+      var resten = f.querySelector(".resten");
+      Array.from(resten.children).forEach(function (b) {
+        f.insertBefore(b, knapp);
+      });
+      lukkFaner(f);
+      knapp.hidden = true;
+      f.classList.remove("trong");
+      var alle = Array.from(f.querySelectorAll("[data-fane]"));
+      alle.sort(function (a, b) { return a.dataset.fane - b.dataset.fane; });
+      alle.forEach(function (b) { f.insertBefore(b, knapp); });
+      while (f.scrollWidth > f.clientWidth + 1) {
+        var sist = alle.filter(function (b) {
+          return b.parentNode === f &&
+            b.getAttribute("aria-current") !== "true";
+        }).pop();
+        if (!sist) { // berre den valde att: ho lyt krympa
+          f.classList.add("trong");
+          break;
+        }
+        resten.insertBefore(sist, resten.firstChild);
+        knapp.hidden = false;
+        var n = resten.children.length;
+        knapp.textContent = "+" + n;
+        knapp.setAttribute("aria-label", n === 1
+          ? "éi ordklassa til" : n + " ordklassor til");
+      }
+    });
+  }
+
+  function lukkFaner(f) {
+    f.querySelector(".resten").hidden = true;
+    f.querySelector(".fleire").setAttribute("aria-expanded", "false");
+  }
+
+  function vekslFaner(knapp) {
+    var f = knapp.closest(".faner"), resten = f.querySelector(".resten");
+    if (!resten.hidden) return lukkFaner(f);
+    resten.hidden = false;
+    knapp.setAttribute("aria-expanded", "true");
+  }
+
   function byteFane(nr) {
     var p = innhald.querySelectorAll(".ordet");
     p.forEach(function (o, i) { o.toggleAttribute("data-gøymd", i !== nr); });
     u.klassa = p[nr].dataset.klassa;
-    var f = p[nr].querySelectorAll(".fane")[nr];
+    innhald.querySelectorAll(".faner").forEach(function (f) {
+      if (f.querySelector(".fleire")) lukkFaner(f);
+    });
+    var f = p[nr].querySelector('[data-fane="' + nr + '"]');
     if (f) f.focus({ preventScroll: true });
     leggFliser();
   }
@@ -595,6 +646,7 @@
     if (!b || !u) return;
     if (b.dataset.modul) veksle(b.dataset.modul);
     else if (b.dataset.fane) byteFane(+b.dataset.fane);
+    else if (b.classList.contains("fleire")) vekslFaner(b);
     else if (b.dataset.maalval) {
       try { localStorage.setItem(MAALLAGER, b.dataset.maalval); }
       catch (feil) {}
@@ -624,6 +676,7 @@
     if (fraaSoga) u.sogaFerdig = true;
     else if (!fraaUttale) u.ordFerdig = true;
     fyllPlator();
+    ordnaFaner();
     teiknRad();
     leggFliser();
   }
@@ -631,7 +684,10 @@
   var gjenteikn = 0;
   addEventListener("resize", function () {
     clearTimeout(gjenteikn);
-    gjenteikn = setTimeout(leggFliser, 120);
+    gjenteikn = setTimeout(function () {
+      ordnaFaner();
+      leggFliser();
+    }, 120);
   });
 
   // blokkAv er den varige id-en til blokki ordet stend i.
