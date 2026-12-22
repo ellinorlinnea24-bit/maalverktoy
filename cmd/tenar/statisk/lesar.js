@@ -276,7 +276,9 @@
       el.classList.remove("landa");
       el.removeEventListener("animationend", av);
     });
-    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: still ? "auto" : "smooth",
+      block: "start" });
   }
 
   function merkIRegister(ankar) {

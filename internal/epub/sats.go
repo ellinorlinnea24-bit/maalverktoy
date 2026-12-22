@@ -44,6 +44,7 @@ func kapittel(raatt []byte) Kapittel {
 	s.slutt()
 
 	vers, kropp := versklassar(s.blokker)
+	kven := talarklassar(s.blokker, vers)
 	var ut, tekst strings.Builder
 	var tittel string
 	skriv := func(b *blokk, s string) {
@@ -64,7 +65,10 @@ func kapittel(raatt []byte) Kapittel {
 			tittel = t
 		}
 		klasse := "tekst"
-		if b.slag == "p" && vers[b.klasse] {
+		talar := b.slag == "p" && kven[b.klasse]
+		if talar {
+			klasse += " kven"
+		} else if b.slag == "p" && vers[b.klasse] {
 			klasse += " vers"
 			// Ein sjeldnare versklasse etter ei anna line er fyrste
 			// lina i ei ny strofe (Edda: verse1 fyre verse).
@@ -73,7 +77,7 @@ func kapittel(raatt []byte) Kapittel {
 			}
 		}
 		førre = ""
-		if b.slag == "p" && vers[b.klasse] {
+		if !talar && b.slag == "p" && vers[b.klasse] {
 			førre = b.klasse
 		}
 		if b.inn {
@@ -118,6 +122,43 @@ func versklassar(bb []*blokk) (map[string]bool, string) {
 		}
 	}
 	return ut, kropp
+}
+
+// talarklassar finn klassane som ber namnet paa den som talar i eit
+// skodespel. Forma røper dei: stutte liner som aldri stend tvo i rad,
+// og der minst tvo namn kjem att og att. Det som stend i parentes
+// («(hviskende)»), høyrer ikkje til namnet.
+func talarklassar(bb []*blokk, vers map[string]bool) map[string]bool {
+	ut, namn := map[string]bool{}, map[string]map[string]int{}
+	tal, førre := map[string]int{}, ""
+	rad := map[string]bool{}
+	for _, b := range bb {
+		t := rein(b.tekst.String())
+		if t == "" {
+			continue
+		}
+		k := b.klasse
+		if b.slag != "p" || !vers[k] {
+			førre = ""
+			continue
+		}
+		if k == førre {
+			rad[k] = true
+		}
+		førre = k
+		t, _, _ = strings.Cut(t, "(")
+		if namn[k] == nil {
+			namn[k] = map[string]int{}
+		}
+		namn[k][strings.TrimRight(t, " .,:")]++
+		tal[k]++
+	}
+	for k, n := range tal {
+		if m := len(namn[k]); !rad[k] && m > 1 && m*3 <= n {
+			ut[k] = true
+		}
+	}
+	return ut
 }
 
 func finn(n *html.Node, a atom.Atom) *html.Node {

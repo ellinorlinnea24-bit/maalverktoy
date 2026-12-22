@@ -47,9 +47,11 @@
 }
 
 .ark-flate {
-  max-width: 46rem; margin: 1.5rem auto 4rem;
-  padding: 2.25rem clamp(1.1rem, 5vw, 3.5rem) 2rem;
-  font-size: var(--grunn); line-height: 1.55;
+  /* 33 em sats paa eit ark paa 43: breitt nok til aa lesa i, og endaa
+     rom til ordboki attmed paa ein vanleg skjerm. */
+  max-width: calc(43 * var(--grunn)); margin: 1.5rem auto 4rem;
+  padding: var(--dobbel) clamp(1.1rem, 8vw, calc(5 * var(--grunn)));
+  font-size: var(--grunn); line-height: var(--linehogd);
 }
 /* Paa telefon gjeng arket kant i kant; stoffet er det same (.papir). */
 @media (max-width: 600px) {
@@ -57,7 +59,7 @@
 }
 
 .kjeldenote {
-  margin: 2.5rem 0 0; padding-top: 0.8rem;
+  margin: var(--dobbel) 0 0; padding-top: var(--halv);
   border-top: 1px solid var(--linje);
   font-family: var(--apparat);
   font-size: 0.8rem; line-height: 1.45; color: var(--blekk-mjuk);
@@ -89,28 +91,31 @@
 .bokliste .kjeldenote { margin: 0.1rem 0 0; padding: 0; border: 0; }
 
 /* -- Stykket ------------------------------------------------------- */
-.tittelblad { text-align: center; margin: 1rem 0 2.5rem; }
+.tittelblad { text-align: center; margin: 0 0 var(--dobbel); }
 .tittelblad h1 {
-  margin: 0.3rem 0; font-size: 2.2em; font-weight: 500;
-  letter-spacing: 0.02em;
+  margin: var(--kvart) 0; font-size: 2.2em; font-weight: 500;
+  letter-spacing: 0.02em; line-height: 1.2;
 }
 .forfattar-namn, .undertittel {
   margin: 0; letter-spacing: 0.12em; text-transform: uppercase;
   font-size: 0.8em; color: var(--blekk-mjuk);
 }
-.tittelblad .aar { margin: 0.6rem 0 0; }
+.tittelblad .aar { margin: var(--halv) 0 0; }
 
 .personar h2, .akttittel {
   text-align: center; font-size: 1.05em; font-weight: 500;
   letter-spacing: 0.14em; text-transform: uppercase;
+  margin: 0 0 var(--heil);
 }
-.personar ul { list-style: none; padding: 0; margin: 0 0 1rem; }
-.personar li { padding: 0.15rem 0; }
+.personar ul { list-style: none; padding: 0; margin: 0 0 var(--heil); }
+.personar li + li { margin-top: var(--kvart); }
 .skildring { font-style: italic; }
-.stad { font-style: italic; text-align: center; color: var(--blekk-mjuk); }
+.stad {
+  margin: 0; font-style: italic; text-align: center; color: var(--blekk-mjuk);
+}
 
 .aktliste ol {
-  list-style: none; padding: 0; margin: 2rem 0 0;
+  list-style: none; padding: 0; margin: var(--dobbel) 0 0;
   display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem;
 }
 .aktliste a { padding: 0.35rem 0.9rem; border-radius: 999px; }
@@ -126,28 +131,34 @@
 
 .scenetittel {
   text-align: center; font-size: 0.95em; font-weight: 500;
-  margin: 2rem 0 1rem;
+  margin: var(--dobbel) 0 var(--heil);
 }
-.replikk { margin: 0 0 0.75rem; }
-.replikk .talar { display: block; margin-bottom: 0.05rem; }
+/* Namnet eig replikken: ingi luft under det, ei halv line over. Ei
+   anvisning beint etter namnet høyrer til namnet («AASE, foran ham»). */
+* + .replikk { margin-top: var(--halv); }
+.replikk .talar { display: block; }
 .tale p { margin: 0; }
-.tale p + p { margin-top: 0.35rem; }
-.tale p.vers + p.vers { margin-top: 0; }
+.tale p + p { margin-top: var(--kvart); }
+.tale p.vers + p.vers, .tale .anvisning:first-child + p { margin-top: 0; }
 .tale .vers { padding-left: 1.5em; text-indent: -1.5em; }
 .anvisning, .anv { font-style: italic; color: var(--blekk-mjuk); }
-p.anvisning { margin: 0.9rem 0; padding-left: 2em; }
-.stykkeark .tekst { cursor: text; }
+p.anvisning { padding-left: 2em; }
+/* Luft berre ovanfraa: margane paa arket fell ikkje saman. */
+.replikk + .anvisning, .anvisning + .anvisning,
+.anvisning + .replikk { margin-top: var(--heil); }
 ::highlight(trykt) { background-color: var(--stjerne-vask); }
 
 /* Lappane under arket: same breidd som det, litt luft imellom. */
-.stykke-sida .delnav { max-width: 46rem; margin: 0 auto 4rem; }
+.stykke-sida .delnav {
+  max-width: calc(43 * var(--grunn)); margin: 0 auto 4rem;
+}
 .stykke-sida .ark-flate:has(+ .delnav) { margin-bottom: 1.25rem; }
 @media (max-width: 600px) {
   .stykke-sida .delnav { margin-inline: 0; padding-inline: 0; }
 }
 
 /* -- EPUB-bøkene --------------------------------------------------- */
-.kapittelliste ol { list-style: none; margin: 1.5rem 0 0; padding: 0; }
+.kapittelliste ol { list-style: none; margin: var(--heil) 0 0; padding: 0; }
 .kapittelliste li { border-bottom: 1px solid var(--linje); }
 .kapittelliste a {
   display: block; padding: 0.5rem 0.6rem; margin-inline: -0.6rem;
@@ -160,8 +171,9 @@ p.anvisning { margin: 0.9rem 0; padding-left: 2em; }
 .bokark p.tekst + p.tekst:not(.vers) { text-indent: 1.4em; }
 .bokark h2.tekst, .bokark h3.tekst {
   text-align: center; font-weight: 500; letter-spacing: 0.08em;
-  margin: 2.2rem 0 1.2rem; text-wrap: balance;
+  margin: var(--dobbel) 0 var(--heil); text-wrap: balance;
 }
+.bokark h2.tekst + h3.tekst { margin-top: calc(var(--kvart) - var(--heil)); }
 .bokark h2.tekst { font-size: 1.2em; text-transform: uppercase; }
 .bokark h3.tekst { font-size: 1em; }
 .bokark > .tekst:first-child { margin-top: 0; }
@@ -171,60 +183,84 @@ p.anvisning { margin: 0.9rem 0; padding-left: 2em; }
   text-align: left; hyphens: manual; -webkit-hyphens: manual;
   padding-left: 1.5em; text-indent: -1.5em;
 }
-.bokark p.vers.strofe { margin-top: 0.9em; }
+.bokark p.vers.strofe, .bokark p.vers + p.tekst:not(.vers),
+.bokark p.tekst:not(.vers) + p.vers { margin-top: var(--heil); }
+/* Skodespel i ei EPUB: namnet eig replikken, som hjaa Ibsen (.talar). */
+.bokark p.kven {
+  text-align: left; font-variant: small-caps; letter-spacing: 0.06em;
+  text-transform: lowercase;
+}
+.bokark p.kven em {
+  font-variant: normal; letter-spacing: 0; text-transform: none;
+  color: var(--blekk-mjuk);
+}
+.bokark p.tekst + p.tekst.kven { margin-top: var(--halv); text-indent: 0; }
+.bokark p.tekst.kven + p.tekst { margin-top: 0; text-indent: 0; }
+.bokark p.tekst.kven + p.vers { text-indent: -1.5em; }
 .bokark .inn { margin-inline: 1.5em; }
 .bokark hr.skil {
-  border: 0; height: 1.5rem; margin: 0.6rem 0;
+  border: 0; height: 0; margin: var(--heil) 0 0;
 }
-/* Tvimaalte bøker: kvart strofepar ligg tvers yver arket, originalen
-   til vinstre, umsetjingi til høgre, nummeret i midten. Baae sidone
-   hev same skrift og linehøgd, so strofene stend line mot line, og
-   rifta skjer reint millom linone paa baae. */
-.tvimaalt { max-width: 48rem; container-type: inline-size; }
-.stykke-sida .tvimaalt + .delnav { max-width: 48rem; }
-.bokark.tvimaalt h2.tekst { margin: 0 0 0.3rem; font-size: 1.35em; }
-.bokark.tvimaalt h3.tekst {
-  margin: 0 0 1.4rem; font-size: 0.9em; color: var(--blekk-mjuk);
+/* Tvimaalte bøker: kvart strofepar er éi rad tvers yver arket. Ei tunn
+   line gjeng yver heile rada, nummeret heng under henne i margen og
+   gjeld baae maali; so originalen, ei fast renna, og umsetjingi. Baae
+   sidone er jamn-breide og hev same skrift og linehøgd, so strofene
+   stend line mot line, og rifta skjer reint millom linone paa baae. */
+.tvimaalt {
+  padding-inline: clamp(1.1rem, 5vw, calc(3.4 * var(--grunn)));
+  container-type: inline-size;
 }
+.bokark.tvimaalt h2.tekst { margin-top: 0; font-size: 1.35em; }
+.bokark.tvimaalt h3.tekst { font-size: 0.9em; color: var(--blekk-mjuk); }
 .visval {
   display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem;
-  margin: 0 0 2.4rem;
+  margin: 0 0 var(--heil);
 }
 .visval button {
   padding: 0.3rem 1rem; font-family: var(--antiqua); font-size: 0.95rem;
 }
 .strofepar {
-  --side: 16.5em;
-  display: grid; justify-content: center; margin: 0 0 1.55em;
-  grid-template-columns: minmax(0, var(--side)) 3.4rem
-    minmax(0, var(--side));
+  /* 13,4 em er den lengste lina i Eddaen, paa baae maal. Den tome
+     spalta til høgre er like breid som nummeret, so satsen stend midt
+     paa arket. */
+  --side: 14em; --nr: 2.4em; --renna: 2.4em;
+  position: relative; display: grid; justify-content: center;
+  grid-template-columns: var(--nr) minmax(0, var(--side)) var(--renna)
+    minmax(0, var(--side)) var(--nr);
+  padding-top: var(--halv); margin: 0 0 var(--halv);
   scroll-margin-top: 5.5rem;
 }
+.strofepar::before {
+  content: ""; position: absolute; top: 0; left: 0; right: 0;
+  grid-column: 1 / 5; border-top: 1px solid var(--linje);
+}
 .strofepar .nr {
-  grid-area: 1 / 2; text-align: center; color: var(--blekk-mjuk);
+  grid-area: 1 / 1; color: var(--blekk-mjuk);
   font-variant-numeric: oldstyle-nums;
 }
 .strofepar .side { grid-row: 1; }
-.strofepar .side:nth-of-type(1) { grid-column: 1; }
-.strofepar .side:nth-of-type(2) { grid-column: 3; }
-/* Berre det eine maalet: nummeret i margen, strofa midt paa arket. */
+.strofepar .side:nth-of-type(1) { grid-column: 2; }
+.strofepar .side:nth-of-type(2) { grid-column: 4; }
+/* Berre det eine maalet: same rada, med éi side. */
 .tvimaalt[data-vising="fyrste"] .side:nth-of-type(2),
 .tvimaalt[data-vising="andre"] .side:nth-of-type(1) { display: none; }
 .tvimaalt:not([data-vising="saman"]) .strofepar {
-  grid-template-columns: 3.4rem minmax(0, var(--side)) 3.4rem;
+  grid-template-columns: var(--nr) minmax(0, var(--side)) var(--nr);
 }
-.tvimaalt:not([data-vising="saman"]) .nr { grid-column: 1; }
+.tvimaalt:not([data-vising="saman"]) .strofepar::before {
+  grid-column: 1 / 3;
+}
 .tvimaalt:not([data-vising="saman"]) .side { grid-column: 2; }
 /* Smalt: umsetjingi under originalen, rykt inn, so auga ser kva som er
-   kva utan aa lesa. */
+   kva utan aa lesa. Lina og nummeret held dei saman. */
 @container (max-width: 36rem) {
   .tvimaalt .strofepar, .tvimaalt:not([data-vising="saman"]) .strofepar {
-    grid-template-columns: 2.1rem minmax(0, 1fr); margin-bottom: 1.9em;
+    --nr: 2em; grid-template-columns: var(--nr) minmax(0, 1fr);
   }
-  .tvimaalt .strofepar .nr { grid-area: 1 / 1; text-align: left; }
+  .tvimaalt .strofepar::before { grid-column: 1 / 3; }
   .tvimaalt .strofepar .side { grid-column: 2; }
   .tvimaalt[data-vising="saman"] .side:nth-of-type(2) {
-    grid-row: 2; margin: 0.5em 0 0 1.6rem;
+    grid-row: 2; margin: var(--halv) 0 0 1.5em;
   }
 }
 .kap { font-variant: small-caps; letter-spacing: 0.04em; }
@@ -301,10 +337,12 @@ p.anvisning { margin: 0.9rem 0; padding-left: 2em; }
 .fliser.paa-bordet {
   position: absolute; z-index: 4; width: var(--flisbreidd, 300px);
 }
-/* Arket glid mot ryggen so spalta fær plass. */
+.fliser.nytt { animation: tonfram 0.26s ease-out; }
+@keyframes tonfram { from { opacity: 0; } }
+/* Arket ligg til vinstre so spalta fær plass (flyttArk i bibliotek.js). */
 .med-fliser #innhald .bolk, .med-fliser #innhald .delnav,
 .med-fliser .stykke-sida .ark-flate, .med-fliser .stykke-sida .delnav {
-  margin-left: 40px; margin-right: auto;
+  margin-left: 24px; margin-right: auto;
 }
 /* Same luft til fyrste blekket ovanfraa som fraa venstre: text-box
    skjer burt luftrommet over versalane og under grunnlina. */

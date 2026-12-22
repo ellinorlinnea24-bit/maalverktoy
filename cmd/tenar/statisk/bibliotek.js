@@ -24,7 +24,8 @@
     innhald = null;
     u = null;
     if (bord) { bord.remove(); bord = null; }
-    document.documentElement.classList.remove("med-fliser");
+    // Arket vert liggjande der det ligg: neste ordet skal ikkje flytta
+    // det att og fram.
     tal++;
     if (window.CSS && CSS.highlights) CSS.highlights.delete("trykt");
     if (merkt) { merkt.classList.remove("trykt"); merkt = null; }
@@ -326,6 +327,48 @@
   }
 
   // leggFliser legg dei opne flisene paa bordet eller i gapet.
+  // flyttArk gjev plass til flisene attmed arket, eller legg arket
+  // attende midt paa bordet. Oppsettet vert rett med ein gong; det ein
+  // ser, er ein transform som glid fraa den gamle staden, so
+  // nettlesaren teiknar arket éin gong og berre skyv det. Gjev rommet
+  // til høgre for arket.
+  var GLID = 260, gliande = [];
+  function flyttArk(vil) {
+    gliande.forEach(function (a) { a.finish(); });
+    gliande = [];
+    var rot = document.documentElement;
+    var ark = document.querySelector(".ark-flate") ||
+      document.querySelector("#innhald .bolk");
+    if (!ark) return 0;
+    var rom = function () {
+      return rot.clientWidth - ark.getBoundingClientRect().right -
+        BORDLUFT - 24;
+    };
+    var alle = Array.prototype.slice.call(document.querySelectorAll(
+      ".ark-flate, #innhald .bolk, .delnav"));
+    var fyrr = alle.map(function (e) { return e.getBoundingClientRect(); });
+    var hadde = rot.classList.contains("med-fliser");
+    rot.classList.remove("med-fliser");
+    // Er det rom nok der arket ligg, rører me det ikkje.
+    if (vil && rom() < MINST) {
+      rot.classList.add("med-fliser");
+      if (rom() < MINST) rot.classList.remove("med-fliser");
+    }
+    var plass = rom();
+    if (rot.classList.contains("med-fliser") !== hadde &&
+        !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      alle.forEach(function (e, i) {
+        var d = fyrr[i].left - e.getBoundingClientRect().left;
+        var syner = fyrr[i].bottom > 0 && fyrr[i].top < innerHeight;
+        if (!d || !syner) return;
+        gliande.push(e.animate(
+          [{ transform: "translateX(" + d + "px)" }, { transform: "none" }],
+          { duration: GLID, easing: "cubic-bezier(0.32, 0, 0.24, 1)" }));
+      });
+    }
+    return plass;
+  }
+
   function leggFliser() {
     if (!u || !ope()) return;
     var gap = innhald.querySelector(".fliser.i-gapet");
@@ -336,22 +379,24 @@
     var namn = MODULAR.map(function (m) { return m[0]; })
       .filter(function (n) { return opne.indexOf(n) >= 0; });
     gap.innerHTML = "";
+    var nytt = !bord;
     if (bord) { bord.remove(); bord = null; }
-    // Lat arket glida, og maal so kvar det enda: er det ikkje plass
-    // til ei flis til høgre for det, gjeng flisene i gapet.
-    var rot = document.documentElement;
-    rot.classList.toggle("med-fliser", namn.length > 0 && !smal());
-    var ar = ark ? ark.getBoundingClientRect() : null;
-    var rom = ar ? rot.clientWidth - ar.right - BORDLUFT - 24 : 0;
-    var paaBordet = rot.classList.contains("med-fliser") && rom >= MINST;
-    if (!paaBordet) rot.classList.remove("med-fliser");
+    // Er det ikkje plass til ei flis attmed arket, gjeng ho i gapet.
+    // Berre valet til lesaren flytter arket; eit ord utan flisar gjer
+    // det ikkje, for daa vilde arket fara att og fram.
+    var rom = flyttArk(!smal() && opneModular().length > 0);
     var maal = gap;
-    if (paaBordet) {
-      var rr = rift.getBoundingClientRect();
+    if (ark && rom >= MINST && namn.length) {
+      // Kanten av det øvre stykket er der gapet byrjar. Høgrekanten er
+      // rekna or rommet, for arket kann vera midt i glidingi.
+      var topp = rift.querySelector(".riftstykke.over")
+        .getBoundingClientRect().bottom;
+      var hogre = document.documentElement.clientWidth - rom -
+        BORDLUFT - 24;
       bord = document.createElement("div");
-      bord.className = "fliser paa-bordet";
-      bord.style.left = (ar.right + BORDLUFT + scrollX) + "px";
-      bord.style.top = (rr.top + scrollY) + "px";
+      bord.className = "fliser paa-bordet" + (nytt ? " nytt" : "");
+      bord.style.left = (hogre + BORDLUFT + scrollX) + "px";
+      bord.style.top = (topp + scrollY) + "px";
       bord.style.setProperty("--flisbreidd", Math.min(340, rom) + "px");
       bord.addEventListener("click", paaKlikk);
       document.body.appendChild(bord);
@@ -446,6 +491,7 @@
       data: { bok: BOK, del: del, nr: nr, ord: ord, tekst: tekst } };
     innhald.addEventListener("click", paaKlikk);
     teiknRad();
+    leggFliser();
     tekstAv(ordAdr(ord, maal)).then(function (html) {
       mottak(html, nummer, false);
     }).catch(function () {
@@ -516,7 +562,8 @@
     e.preventDefault();
     latAtt();
     var topp = document.querySelector(".hylletopp")
-      .getBoundingClientRect().bottom;
+      .getBoundingClientRect().bottom +
+      parseFloat(getComputedStyle(stykke).lineHeight); // ei heil line syner
     var par = Array.prototype.find.call(
       document.querySelectorAll(".strofepar"), function (p) {
         return p.getBoundingClientRect().bottom > topp;
@@ -532,14 +579,15 @@
       .catch(function () {});
   });
 
-  // Ordet under musa fær ein prikka strek (::highlight(peik) i
-  // stil.css) og peikarhand, so ein ser at kvart ord kan slaast upp.
-  // Berre med mus: paa ein skjerm utan peikar finst det inkje «under».
+  // Ordet musa kviler paa, fær ein prikka strek (::highlight(peik) i
+  // stil.css), so ein ser at kvart ord kan slaast upp. Medan musa er i
+  // rørsle, syner han ikkje: ein strek som hoppar fraa ord til ord er
+  // uro. Berre med mus: ein fingerskjerm hev inkje «under».
   var PEIK = window.CSS && CSS.highlights && window.Highlight &&
     window.matchMedia && matchMedia("(hover: hover)").matches;
-  var peikRam = 0, peikHending = null;
+  var KVIL = 160;     // ms musa maa standa still
+  var peikTid = 0, peikHending = null, peikSynt = false;
   function peik() {
-    peikRam = 0;
     var e = peikHending, funne = null;
     if (e && e.target.closest &&
         !e.target.closest(".rift, a, button") && tekstflate(e.target)) {
@@ -547,16 +595,25 @@
     }
     if (funne) CSS.highlights.set("peik", new Highlight(funne.range));
     else CSS.highlights.delete("peik");
-    document.documentElement.classList.toggle("peikar-ord", !!funne);
+    peikSynt = !!funne;
+  }
+  function burtPeik() {
+    clearTimeout(peikTid);
+    if (peikSynt) CSS.highlights.delete("peik");
+    peikSynt = false;
   }
   if (PEIK) {
+    // Teksten flytter seg under musa naar ein trykkjer eller rullar.
+    document.addEventListener("pointerdown", burtPeik);
+    addEventListener("scroll", burtPeik, { passive: true });
     document.addEventListener("pointermove", function (e) {
       if (e.pointerType !== "mouse") return;
       peikHending = e;
-      if (!peikRam) peikRam = requestAnimationFrame(peik);
+      burtPeik();
+      peikTid = setTimeout(peik, KVIL);
     }, { passive: true });
     document.documentElement.addEventListener("mouseleave", function () {
-      peikHending = null; peik();
+      peikHending = null; clearTimeout(peikTid); peik();
     });
   }
 

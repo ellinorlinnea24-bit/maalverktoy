@@ -12,8 +12,8 @@
 //      dei same til pikselen, og ingenting i treet flyt paa seg.
 //
 // Arket ligg paa skrivebordet. Rifta skjer det tvers over under lina,
-// og skrivebordet kjem fram i gapet; dei to snittkantane er vanlege
-// arkkantar med same skuggen som resten av arket (stil.css, .rift).
+// og skrivebordet kjem fram i gapet. Medan ho er open, er arket to
+// papirstykke med kvar sin skugge (stil.css, .riftstykke).
 //
 // Den gamle rifta delte arket mellom blokker, rulla sida til snittet,
 // opna seg baae vegar og flytte blokker inn i eit nytt ark. Maalt:
@@ -23,11 +23,9 @@
   "use strict";
 
   var TID = 340;      // same som --riftetid
-  // Rifta er so mykje breiare enn arket paa kvar side, so ho dekkjer
-  // sideskuggen arket kastar der arket ikkje er. Same tal som left/right
-  // paa .rift::before i stil.css; hald dei like.
-  var BLØDING = 24;
-  var mjuk = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var INNRYKK = 14;   // minste luft fraa arkkanten til innhaldet
+  var still = matchMedia("(prefers-reduced-motion: reduce)");
+  function mjuk() { return !still.matches; }
   var no = null;      // den opne rifta
   var gaar = null;    // ei rift som er i ferd med aa lata seg att
 
@@ -181,9 +179,12 @@
     // Arket kann vera dansk; rifta er nynorsk, so skjermlesaren les
     // henne med rett uttale.
     rift.lang = "nn";
-    rift.innerHTML = '<div class="riftpakke"><div class="riftinnhald">' +
-      "</div></div>";
-    var pakke = rift.firstChild, innhald = pakke.firstChild;
+    rift.innerHTML = ["over", "under"].map(function (d) {
+      return '<div class="riftstykke papir ' + d + '"></div>' +
+        '<div class="riftstykke papir framsida ' + d + '"></div>';
+    }).join("") + '<div class="riftmaske"><div class="riftpakke">' +
+      '<div class="riftinnhald"></div></div></div>';
+    var pakke = rift.lastChild.firstChild, innhald = pakke.firstChild;
     var att = document.createElement("button");
     att.type = "button";
     att.className = "rift-att";
@@ -247,32 +248,33 @@
       }
     }
 
-    // Gapet gjeng tvers over heile arket og litt til; innhaldet i det
-    // stend i lodd med satsen.
+    // Gapet gjeng tvers over heile arket; innhaldet i det stend i lodd
+    // med satsen.
     var ar = ark.getBoundingClientRect();
     var rl = rift.getBoundingClientRect();
     var ml = parseFloat(getComputedStyle(rift).marginLeft);
-    rift.style.width = px(ar.width + 2 * BLØDING);
+    rift.style.width = px(ar.width);
     rift.style.maxWidth = "none";
-    rift.style.marginLeft = px(ml + (ar.left - BLØDING - rl.left));
+    rift.style.marginLeft = px(ml + (ar.left - rl.left));
     rift.style.marginRight = "0";
     rl = rift.getBoundingClientRect();
     var br2 = blokk.getBoundingClientRect();
-    innhald.style.paddingLeft = px(Math.max(BLØDING + 12, br2.left - rl.left));
-    innhald.style.paddingRight = px(Math.max(BLØDING + 12,
+    innhald.style.paddingLeft = px(Math.max(INNRYKK, br2.left - rl.left));
+    innhald.style.paddingRight = px(Math.max(INNRYKK,
       rl.right - br2.right));
     // Ingen høgdegrense og ingen rulling i rifta: ho er so høg som det
     // ho ber, og sida rullar. Det som ikkje fær plass i eit samandrag,
     // ligg i flisene paa skrivebordet (bibliotek.js).
 
     no = {
-      rift: rift, kopi: kopi, blokk: blokk, stil: stil,
+      rift: rift, kopi: kopi, blokk: blokk, stil: stil, ark: ark,
       vedLukk: val.vedLukk, eigar: val.eigar || "", skuv: 0, rullTil: 0
     };
     blokk.dataset.riftStil = stil === null ? "" : stil;
     document.documentElement.style.overflowAnchor = "none";
 
     fyll(innhald);
+    skjer(no);
 
     void rift.offsetHeight;
     rift.classList.add("open");
@@ -287,14 +289,24 @@
     if (s > 0) {
       no.skuv = s;
       no.rullTil = Math.round(scrollY + s);
-      scrollBy({ top: s, behavior: mjuk ? "smooth" : "auto" });
+      scrollBy({ top: s, behavior: mjuk() ? "smooth" : "auto" });
     }
     return { innhald: innhald, range: range, rift: rift,
       el: anker.el || null };
   }
 
+  // skjer maaler dei to stykki og legg arket sitt eige stoff av.
+  function skjer(n) {
+    var a = n.ark.getBoundingClientRect(), r = n.rift.getBoundingClientRect();
+    n.rift.style.setProperty("--over", px(r.top - a.top));
+    n.rift.style.setProperty("--under", px(a.bottom - r.bottom));
+    n.ark.classList.add("riven");
+  }
+  addEventListener("resize", function () { if (no) skjer(no); });
+
   // ---- Lukk ---------------------------------------------------------
   function rydd(n) {
+    n.ark.classList.remove("riven");
     if (n.rift.parentNode) n.rift.remove();
     if (n.kopi && n.kopi.parentNode) n.kopi.remove();
     if (n.stil === null) n.blokk.removeAttribute("style");
@@ -320,14 +332,14 @@
     // berre um lesaren ikkje har rulla sjølv i mellomtidi.
     if (n.skuv && Math.abs(Math.round(scrollY) - n.rullTil) < 4) {
       scrollBy({ top: -n.skuv,
-        behavior: snøgt || !mjuk ? "auto" : "smooth" });
+        behavior: snøgt || !mjuk() ? "auto" : "smooth" });
     }
-    if (snøgt || !mjuk) { rydd(n); return true; }
+    if (snøgt || !mjuk()) { rydd(n); return true; }
     fullfør();
     gaar = n;
     n.rift.classList.remove("open");
     var ferdig = function (e) {
-      if (e && (e.target !== n.rift ||
+      if (e && (e.target !== n.rift.lastChild ||
           e.propertyName !== "grid-template-rows")) return;
       n.rift.removeEventListener("transitionend", ferdig);
       if (gaar === n) fullfør();
@@ -342,6 +354,9 @@
   function ryddGamle() {
     document.querySelectorAll(".rift, .riftkopi").forEach(function (e) {
       e.remove();
+    });
+    document.querySelectorAll(".riven").forEach(function (a) {
+      a.classList.remove("riven");
     });
     document.querySelectorAll("[data-rift-stil]").forEach(function (b) {
       var s = b.dataset.riftStil;

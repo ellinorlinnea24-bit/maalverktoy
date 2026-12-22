@@ -2,6 +2,7 @@ package epub
 
 import (
 	"archive/zip"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -125,5 +126,37 @@ func TestVers(t *testing.T) {
 	}
 	if strings.Contains(string(b.Kapittel[0].Sats), "vers") {
 		t.Error("prosa vart rekna som vers")
+	}
+}
+
+// Namni paa dei som talar, vert kjende paa forma: dei kjem att, og
+// dei stend aldri tvo i rad. Fyrstelinone i eit dikt gjer ikkje det.
+func TestKven(t *testing.T) {
+	var spel, dikt strings.Builder
+	for i := 0; i < 6; i++ {
+		fmt.Fprintf(&spel, `<p class="n">Ola (ler nr %d).</p>`+
+			`<p class="v">Lina er %d.</p><p class="v">Ei til.</p>`+
+			`<p class="n">Kari.</p>`+
+			`<p class="v">Svar %d.</p>`, i, i, i)
+	}
+	for i := 0; i < 12; i++ {
+		fmt.Fprintf(&dikt, `<p class="n">Strofe som byrjar med %d</p>`+
+			`<p class="v">og held fram</p>`+
+			`<p class="v">til endes</p>`, i)
+	}
+	set := func(b *strings.Builder) string {
+		return string(kapittel([]byte(
+			"<body>" + b.String() + "</body>")).Sats)
+	}
+	sats := set(&spel)
+	if n := strings.Count(sats, `"tekst kven"`); n != 12 {
+		t.Errorf("venta 12 namn, fekk %d:\n%s", n, sats)
+	}
+	if strings.Contains(sats, "strofe") {
+		t.Errorf("lina etter namnet er ikkje ei ny strofe:\n%s", sats)
+	}
+	sats = set(&dikt)
+	if strings.Contains(sats, "kven") {
+		t.Errorf("strofene i eit dikt er ikkje namn:\n%s", sats)
 	}
 }
