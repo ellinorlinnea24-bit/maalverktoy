@@ -308,9 +308,10 @@
   }
   function smal() { return innerWidth < 600; }
 
-  function sogaAdr(ord, maal) {
+  function sogaAdr(ord, maal, sitat) {
     return veg("/soga?ord=" + encodeURIComponent(ord) + "&bok=" +
-      encodeURIComponent(BOK) + (maal ? "&maal=" + maal : ""));
+      encodeURIComponent(BOK) + (maal ? "&maal=" + maal : "") +
+      (sitat ? "&quotes=1" : ""));
   }
 
   function reinKlassa(k) {
@@ -431,6 +432,7 @@
     MODULAR.forEach(function (m) {
       var namn = m[0], mm = u.maler[namn];
       var ferdig = FRAA_SOGA[namn] ? u.sogaFerdig : u.ordFerdig;
+      if (namn === "sitat" && u.sitatVentar) ferdig = false;
       // Uttalen finst berre for norrønt, so ingen ventar paa han.
       if (!mm && (ferdig || namn === "uttale")) return;
       h += '<button type="button" data-modul="' + namn + '"' +
@@ -513,7 +515,10 @@
     med = med.slice(0, 12).sort(function (a, b) {
       return a.dataset.aar - b.dataset.aar;
     });
-    var fyrst = alle.find(function (s) { return med.indexOf(s) >= 0; });
+    // Det lesaren hev bladt til, stend naar fleire sitat kjem.
+    var fyrst = med.find(function (s) {
+      return s.textContent === u.sitat;
+    }) || alle.find(function (s) { return med.indexOf(s) >= 0; });
     alle.forEach(function (s) { if (med.indexOf(s) < 0) s.remove(); });
     var rad = f.querySelector(".prikkar");
     if (med.length < 2) { rad.remove(); return; }
@@ -525,6 +530,7 @@
       b.setAttribute("aria-label", s.dataset.aar || "utan år");
       b.setAttribute("aria-current", s === fyrst);
       b.addEventListener("click", function () {
+        u.sitat = s.textContent;
         med.forEach(function (x, i) {
           x.toggleAttribute("data-gøymd", x !== s);
           rad.children[i].setAttribute("aria-current", x === s);
@@ -677,8 +683,10 @@
       u.maler[m.dataset.modul] = { html: m.innerHTML,
         tal: m.dataset.tal || "" };
     });
-    if (fraaSoga) u.sogaFerdig = true;
-    else if (!fraaUttale) u.ordFerdig = true;
+    if (fraaSoga) {
+      u.sogaFerdig = true;
+      u.sitatVentar = !!t.content.querySelector("[data-pending]");
+    } else if (!fraaUttale) u.ordFerdig = true;
     fyllPlator();
     ordnaFaner();
     teiknRad();
@@ -755,13 +763,19 @@
       u.ordFerdig = true;
       teiknRad();
     });
-    tekstAv(sogaAdr(ord, maal)).then(function (html) {
-      mottak(html, nummer, true);
-    }).catch(function () {
-      if (nummer !== tal || !u) return;
-      u.sogaFerdig = true;
-      teiknRad();
-    });
+    // Wikiquote er treg: fyrst alt det andre, so sitati derifraa.
+    var soga = function (sitat) {
+      tekstAv(sogaAdr(ord, maal, sitat)).then(function (html) {
+        mottak(html, nummer, true);
+        if (!sitat && nummer === tal && u && u.sitatVentar) soga(true);
+      }).catch(function () {
+        if (nummer !== tal || !u) return;
+        u.sogaFerdig = true;
+        u.sitatVentar = false;
+        teiknRad();
+      });
+    };
+    soga(false);
   }
 
   function trykkNamn(knapp) {

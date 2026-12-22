@@ -424,6 +424,16 @@ som `/sok`, men utan matrisone: kvar kjelda med lemma, ordklassa,
 kjønn, tydingar og upphav, eller dei rå linorne naar kjelda ikkje hev
 strukturerte uppslag (`tydingsvar.go`).
 
+`late` i svaret er kjeldone som ikkje rakk det, eller som sa 429 eller 5xx.
+Er ho der, løner det seg aa spyrja att seinare.
+
+### `/quotes`: sitati som kjem etterpaa
+
+Wikiquote er tregast og gjev berre sitat. Sida (`/strom`) kjem difor i tvo
+hendingar: `ferdig` naar alle dei hine hev svara, og `quotes` naar sitati
+er med. Lesaren gjer det same med `/soga?ord=bok&quotes=0` og so
+`/quotes?ord=bok` (`quotes.go`).
+
 ## Flagg
 
 ```

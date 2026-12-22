@@ -9,7 +9,6 @@ import (
 	"encoding/json"
 	"net/http"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 )
@@ -37,6 +36,10 @@ func sogaVeg(tid time.Duration) http.HandlerFunc {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
+		// Den som set quotes=0, hentar resten av sitati or /quotes.
+		if q.Get("quotes") == "0" {
+			valde, _ = delAttpaa(valde)
+		}
 		// Yver nettet gjev ISLEX berre jamningar, og dei er ikkje med
 		// her. Er han burte, skal ikkje svaret vera «late» for det.
 		if _, base := finnIslexBase(); !base {
@@ -44,13 +47,8 @@ func sogaVeg(tid time.Duration) http.HandlerFunc {
 				return k.namn == "islex"
 			})
 		}
-		grense := tid
-		if ms, err := strconv.Atoi(q.Get("frist")); err == nil && ms > 0 {
-			if f := time.Duration(ms) * time.Millisecond; f < grense {
-				grense = f
-			}
-		}
-		ctx, stogg := context.WithTimeout(r.Context(), grense)
+		ctx, stogg := context.WithTimeout(r.Context(),
+			fristAv(q.Get("frist"), tid))
 		defer stogg()
 
 		jamfor := strings.TrimSpace(q.Get("jamfor"))

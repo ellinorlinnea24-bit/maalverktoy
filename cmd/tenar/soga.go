@@ -11,9 +11,11 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
+	"time"
 )
 
 // sogaSvar er det me les av /soga i slaaupp.
@@ -88,6 +90,9 @@ type Soga struct {
 	Fram     *Sitat       `json:"fram,omitempty"` // det store sitatet
 	Sitat    []Sitat      `json:"sitat"`          // dei andre, etter aar
 	SitatTal int          `json:"sitat_tal"`      // alle slaaupp fann
+	// Pending: det kjem fleire sitat, og bibliotek.js hentar deim.
+	Pending bool `json:"-"`
+	Late    bool `json:"-"` // ei ordbok vantar; neste gong spyr me att
 }
 
 // SogaUpphav er stomnen fraa ordet i dag og ned til det eldste
@@ -159,37 +164,86 @@ var maaltid = map[string]string{
 const (
 	sogaSitat = 12 // per ordklassa; eitt prikk i flisa for kvart
 	sogaFrist = "8000"
+	// sogaVent er kor lenge eit svar der ei ordbok vantar, fær standa.
+	sogaVent = time.Minute
 )
+
+// sogaPost er det me hugsar um eit ord.
+type sogaPost struct {
+	svar  sogaSvar
+	sitat bool      // sitati som kjem etterpaa, er med
+	til   time.Time // ei ordbok vantar: spyr att etter dette
+}
 
 type sogaMinne struct {
 	sync.Mutex
-	ord map[string]Soga
+	ord map[string]sogaPost
 }
 
-func (b *Bibliotek) soga(ctx context.Context, ord string) (Soga, bool) {
-	b.sogaminne.Lock()
-	if s, ok := b.sogaminne.ord[ord]; ok {
-		b.sogaminne.Unlock()
-		return s, true
+func (m *sogaMinne) hent(ord string) (sogaPost, bool) {
+	m.Lock()
+	defer m.Unlock()
+	p, ok := m.ord[ord]
+	return p, ok && (p.til.IsZero() || time.Now().Before(p.til))
+}
+
+func (m *sogaMinne) legg(ord string, p *sogaPost, late []string) {
+	p.til = time.Time{}
+	if len(late) > 0 {
+		p.til = time.Now().Add(sogaVent)
 	}
-	b.sogaminne.Unlock()
-	var svar sogaSvar
-	adr := b.ordbok + "/soga?frist=" + sogaFrist + "&ord=" +
+	m.Lock()
+	defer m.Unlock()
+	if m.ord == nil {
+		m.ord = map[string]sogaPost{}
+	}
+	m.ord[ord] = *p
+}
+
+// soga hentar upphavet, bøygningi og sitati. Sitati fraa Wikiquote tek
+// lengst tid; utan quotes ventar me ikkje paa deim, og Pending segjer at
+// det kjem fleire.
+func (b *Bibliotek) soga(ctx context.Context, ord string,
+	quotes bool) (Soga, bool) {
+	sporsmaal := "?quotes=0&frist=" + sogaFrist + "&ord=" +
 		url.QueryEscape(ord)
-	if b.hentJSON(ctx, adr, &svar) != nil {
-		return Soga{}, false
+	p, ok := b.sogaminne.hent(ord)
+	if !ok {
+		p = sogaPost{}
+		if b.hentJSON(ctx, b.ordbok+"/soga"+sporsmaal, &p.svar) != nil {
+			return Soga{}, false
+		}
+		b.sogaminne.legg(ord, &p, p.svar.Late)
 	}
-	s := byggSoga(svar)
-	if len(svar.Late) > 0 {
-		return s, true // neste gong spyr me att
+	if quotes && !p.sitat {
+		var fleire sogaSvar
+		err := b.hentJSON(ctx, b.ordbok+"/quotes"+sporsmaal, &fleire)
+		if err == nil {
+			p.sitat = true
+			p.svar.Sitat = medSitat(p.svar.Sitat, fleire.Sitat)
+			b.sogaminne.legg(ord, &p, append(fleire.Late,
+				p.svar.Late...))
+		}
 	}
-	b.sogaminne.Lock()
-	if b.sogaminne.ord == nil {
-		b.sogaminne.ord = map[string]Soga{}
-	}
-	b.sogaminne.ord[ord] = s
-	b.sogaminne.Unlock()
+	s := byggSoga(p.svar)
+	s.Pending = !quotes && !p.sitat
+	s.Late = !p.til.IsZero()
 	return s, true
+}
+
+// medSitat legg dei nye sist, so det store sitatet ikkje skifter medan
+// nokon les det.
+func medSitat(alle, nye []Sitat) []Sitat {
+	ut := slices.Clone(alle)
+	for _, n := range nye {
+		if !slices.ContainsFunc(ut, func(s Sitat) bool {
+			return s.Maal == n.Maal &&
+				strings.EqualFold(s.Tekst, n.Tekst)
+		}) {
+			ut = append(ut, n)
+		}
+	}
+	return ut
 }
 
 func byggSoga(svar sogaSvar) Soga {
@@ -448,7 +502,7 @@ func spreidde(alle []Sitat) []Sitat {
 
 func (b *Bibliotek) sogaruter(mux *http.ServeMux,
 	vis func(http.ResponseWriter, string, any)) {
-	finn := func(r *http.Request) (Soga, bool) {
+	finn := func(r *http.Request, quotes bool) (Soga, bool) {
 		q := r.URL.Query()
 		side := b.slaaUpp(r.Context(), q.Get("ord"), q.Get("bok"),
 			q.Get("maal"))
@@ -462,7 +516,7 @@ func (b *Bibliotek) sogaruter(mux *http.ServeMux,
 		if ord == "" {
 			return Soga{}, false
 		}
-		s, ok := b.soga(r.Context(), strings.ToLower(ord))
+		s, ok := b.soga(r.Context(), strings.ToLower(ord), quotes)
 		if b.bokslag(q.Get("bok"), q.Get("maal")) == "non" {
 			s = berreNorrønt(s, strings.ToLower(ord))
 		}
@@ -470,13 +524,17 @@ func (b *Bibliotek) sogaruter(mux *http.ServeMux,
 	}
 	mux.HandleFunc("GET /soga", func(w http.ResponseWriter,
 		r *http.Request) {
-		if s, ok := finn(r); ok {
+		quotes := r.URL.Query().Get("quotes") != ""
+		if s, ok := finn(r, quotes); ok {
+			if s.Late {
+				w.Header().Set("X-Late", "1") // bibliotek.js
+			}
 			vis(w, "soga.html", s)
 		}
 	})
 	mux.HandleFunc("GET /soga.json", func(w http.ResponseWriter,
 		r *http.Request) {
-		s, ok := finn(r)
+		s, ok := finn(r, true)
 		if !ok {
 			http.NotFound(w, r)
 			return

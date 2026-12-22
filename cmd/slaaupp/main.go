@@ -93,7 +93,9 @@ type kjelde struct {
 	kviler string // grunnen, tom naar kjelda er i bruk
 	// frist er kor lenge me ventar paa kjelda; 0 er nettfrist.
 	frist time.Duration
-	sok   func(context.Context, string) (Svar, error)
+	// attpaa: sida ventar ikkje paa kjelda. Sjaa quotes.go.
+	attpaa bool
+	sok    func(context.Context, string) (Svar, error)
 }
 
 // kjeldor stend i den rekkjefylgdi dei skal skrivast ut i: fyrst norskt —
@@ -113,7 +115,7 @@ var kjeldor = []kjelde{
 		kviler: "kvilar — sitati er ikkje utvalde; kall deim fram med -berre nb",
 		sok:    sokNb},
 	{namn: "wikiquote", tittel: "Wikiquote", nett: true,
-		frist: 5 * time.Second, sok: sokWikiquote},
+		frist: 5 * time.Second, attpaa: true, sok: sokWikiquote},
 	{namn: "svenska", tittel: "Svenska Akademien", nett: true, sok: sokSvenska},
 	{namn: "dansk", tittel: "Danske ordbøker", nett: false, sok: sokDansk},
 	{namn: "islex", tittel: "ISLEX — nordisk jamning", nett: true, sok: sokIslex},

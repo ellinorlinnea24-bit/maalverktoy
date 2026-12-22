@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 )
@@ -70,13 +69,8 @@ func tydingVeg(tid time.Duration) http.HandlerFunc {
 		}
 		// frist (ms) kortar tidsgrensa for dette uppslaget: lesaren vil
 		// heller ha det som er klart enn venta paa ei treg kjelda.
-		grense := tid
-		ms, err := strconv.Atoi(q.Get("frist"))
-		frist := time.Duration(ms) * time.Millisecond
-		if err == nil && ms > 0 && frist < grense {
-			grense = frist
-		}
-		ctx, stogg := context.WithTimeout(r.Context(), grense)
+		ctx, stogg := context.WithTimeout(r.Context(),
+			fristAv(q.Get("frist"), tid))
 		defer stogg()
 		svar := spyrAlle(ctx, valde, ord)
 		andreSvar(ctx, valde, svar, ord)

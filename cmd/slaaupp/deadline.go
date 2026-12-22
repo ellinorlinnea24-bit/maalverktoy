@@ -163,9 +163,16 @@ func (k kjelde) spyr(ctx context.Context, ord string) (Svar, error) {
 	return spyrNett(ctx, vakt, k.namn, frist,
 		func(ctx context.Context) (Svar, error) {
 			svar, feil := k.sok(ctx, ord)
-			// Kjelda gav det ho hadde, men ikkje alt.
-			svar.Sein = feil == nil && merketI(ctx).mellombels()
-			return svar, feil
+			if feil != nil || !merketI(ctx).mellombels() {
+				return svar, feil
+			}
+			// Kjelda gav det ho hadde, men ikkje alt. Hadde ho
+			// ingen ting, veit me ikkje um ordet finst der.
+			if len(svar.Bolkar) == 0 {
+				return svar, seinFeil{"kunde ikkje svara no"}
+			}
+			svar.Sein = true
+			return svar, nil
 		})
 }
 

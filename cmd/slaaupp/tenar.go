@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"os"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -68,7 +69,7 @@ func (a *tenarAdresse) Set(v string) error {
 //
 // grunnSti er stigen bak framdøra (-grunn), t.d. «/ordbok», eller tom.
 // Sida bed um /strom gjenom veg, so ho finn han under grunnen.
-func køyrTenar(adresse, grunnSti string, tid time.Duration) error {
+func vegar(grunnSti string, tid time.Duration) (*http.ServeMux, error) {
 	// Ingen ANSI-fargar i HTML. Kjeldorne bakar merkingi inn i strengerne
 	// naar dei byggja bolkarne sine, so dette lyt setjast fyrr fyrste kall.
 	tty = false
@@ -102,7 +103,7 @@ func køyrTenar(adresse, grunnSti string, tid time.Duration) error {
 		},
 	}).ParseFS(webFiler, "web/*.html")
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	mux := http.NewServeMux()
@@ -114,7 +115,7 @@ func køyrTenar(adresse, grunnSti string, tid time.Duration) error {
 	// utan nett.
 	filer, err := fs.Sub(webFiler, "web")
 	if err != nil {
-		return err
+		return nil, err
 	}
 	for _, namn := range []string{"garamond.woff2", "garamond-kursiv.woff2"} {
 		fil := namn
@@ -136,6 +137,8 @@ func køyrTenar(adresse, grunnSti string, tid time.Duration) error {
 	mux.HandleFunc("GET /tyding", tydingVeg(tid))
 	// Upphav, bøygning og sitat som JSON, for lesaren. Sjaa sogasvar.go.
 	mux.HandleFunc("GET /soga", sogaVeg(tid))
+	// Sitati som kjem etterpaa. Sjaa quotes.go.
+	mux.HandleFunc("GET /quotes", quotesVeg(tid))
 
 	mux.HandleFunc("GET /sok", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -273,46 +276,84 @@ func køyrTenar(adresse, grunnSti string, tid time.Duration) error {
 		ctx, stogg := context.WithTimeout(r.Context(), tid)
 		defer stogg()
 
-		knippen, _ := finnKnippe(ord, jamfor)
-		svar := spyrAlleMed(ctx, valde, ord, func(s Svar) {
+		naar := func(s Svar) {
 			kjoen, klassa := fyrsteMerke(s)
 			send("kjelda", melding{
 				Namn: s.Kjelde, Tittel: s.Tittel, Ms: s.Millisekund,
 				Treff: len(s.Bolkar) > 0, Feil: s.Feil,
 				Kjoen: kjoen, Klassa: klassa,
 			})
-		})
+		}
+
+		raske, attpaa := delAttpaa(valde)
+		grunnformer := make(chan []string, 1)
+		seinare := make(chan []Svar, 1)
+		go func() {
+			seinare <- spyrAttpaa(ctx, attpaa, ord, grunnformer,
+				naar)
+		}()
+
+		knippen, _ := finnKnippe(ord, jamfor)
+		svar := spyrAlleMed(ctx, raske, ord, naar)
+		grunnformer <- alleGrunnformer(svar)
 
 		send("steg", "slær upp att under grunnformerne")
-		andreUmgangen(ctx, valde, svar, ord, nil)
+		andreUmgangen(ctx, raske, svar, ord, nil)
 		send("steg", "spyr kvart maal um sitt eige ord")
-		knippeUmgangen(ctx, valde, svar, ord, knippen)
-		norroentUmgangen(ctx, valde, svar, ord)
+		knippeUmgangen(ctx, raske, svar, ord, knippen)
+		norroentUmgangen(ctx, raske, svar, ord)
 
 		send("steg", "set saman sida")
 		matriser := byggMatriser(ord, jamfor, sankaUppslag(svar), knippen)
 		upphav := byggEtymologiar(ctx, ord, svar)
-		sitat := sankaSitat(svar)
 		var jamningar []Jamning
 		for i := range svar {
 			jamningar = append(jamningar, svar[i].Jamningar...)
 		}
-		var bygg strings.Builder
-		if feil := mal.ExecuteTemplate(&bygg, "svar.html", sidedata{
-			Ord:      ord,
-			Bolkar:   byggKlassebolkar(upphav, matriser, sitat, jamningar),
-			Matriser: matriser,
-			Upphav:   upphav,
-			Sitat:    sitat,
-			Svar:     svar,
-		}); feil != nil {
-			log.Println("mal:", feil)
-			send("steg", "det gjekk gale: "+feil.Error())
-			return
+		// teikn sender sida. Med ventar kjem ho ein gong til, og daa er
+		// det berre sitati og svari fraa kjeldone som er nye.
+		teikn := func(hending string, svar []Svar, ventar bool) bool {
+			sitat := sankaSitat(svar)
+			bolkar := byggKlassebolkar(upphav, matriser, sitat,
+				jamningar)
+			var bygg strings.Builder
+			data := sidedata{
+				Ord:      ord,
+				Bolkar:   bolkar,
+				Matriser: matriser,
+				Upphav:   upphav,
+				Sitat:    sitat,
+				Svar:     svar,
+				Ventar:   ventar,
+			}
+			feil := mal.ExecuteTemplate(&bygg, "svar.html", data)
+			if feil != nil {
+				log.Println("mal:", feil)
+				send("steg", "det gjekk gale: "+feil.Error())
+				return false
+			}
+			send(hending, bygg.String())
+			return true
 		}
-		send("ferdig", bygg.String())
+		gjekk := teikn("ferdig", svar, len(attpaa) > 0)
+		if !gjekk {
+			stogg()
+		}
+		// Vent alltid: naar me gjeng ut herifraa, er w ikkje vaar.
+		sist := <-seinare
+		if gjekk && len(attpaa) > 0 {
+			alle := append(slices.Clone(svar), sist...)
+			teikn("quotes", iRekkja(valde, alle...), false)
+		}
 	})
+	return mux, nil
+}
 
+func køyrTenar(adresse, grunnSti string, tid time.Duration) error {
+	mux, err := vegar(grunnSti, tid)
+	if err != nil {
+		return err
+	}
 	tenar := &http.Server{
 		Addr:              adresse,
 		Handler:           grunn.Handler(grunnSti, mux),
@@ -388,6 +429,8 @@ type sidedata struct {
 	Upphav   []Etymologi
 	Sitat    []Sitat
 	Svar     []Svar
+	// Ventar: sitati fraa Wikiquote er ikkje komne endaa.
+	Ventar bool
 }
 
 // Klassebolk er alt sida hev aa segja um ordet i éi ordklassa.

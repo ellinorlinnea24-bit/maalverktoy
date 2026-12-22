@@ -76,6 +76,7 @@
 {{end}}
 
 {{define "soga.html"}}
+{{- if .Pending}}<template data-pending="quotes"></template>{{end}}
 {{- range .Upphav}}
 <template data-steg="{{.Klassa}}">{{template "esker" .Steg}}</template>
 {{- end}}
