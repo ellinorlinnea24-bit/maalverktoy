@@ -89,6 +89,7 @@ func sokWikiquote(ctx context.Context, ord string) (Svar, error) {
 		b := Bolk{Yverskrift: maal}
 		u := nyttUppslag(maal, "Wikiquote", ord, klasseUkjend, maalRang(maal))
 		for _, s := range etterMaal[maal] {
+			s.Samling = "Wikiquote"
 			u.leggSitat(s)
 			b.Linor = append(b.Linor, dim("· ")+avkort(s.Tekst, 190)+dim(sitatKjelda(s)))
 		}

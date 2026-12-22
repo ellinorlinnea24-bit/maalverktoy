@@ -191,3 +191,48 @@ func TestStraumenSluttarMedLesaren(t *testing.T) {
 		t.Error("straumen heng att")
 	}
 }
+
+// Eit datert sitat fraa Wikiquote høyrer til ordet, og sida lyt vita det:
+// skriptet syner det daa attmed kvart kort. Eit datert ordbokssitat høyrer
+// til kortet sitt, og hev ikkje merket.
+func TestDatertSitatFraaSamling(t *testing.T) {
+	sitatprøve(t, nil)
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	for _, m := range wikiquoteMaal {
+		stig, err := bufferFil("wikiquote-"+m.kode, "gvelv")
+		if err != nil {
+			t.Fatal(err)
+		}
+		gøymt := ""
+		if m.kode == "nn" {
+			gøymt = `[{"maal":"nynorsk","aar":"1871","verk":"Loket",
+				"tekst":"Ein gvelv utan lok er eit hol."}]`
+		}
+		osSkriv(stig, []byte(gøymt))
+	}
+	ordbok := kjeldor[0].sok
+	kjeldor[0].sok = func(ctx context.Context, ord string) (Svar, error) {
+		s, err := ordbok(ctx, ord)
+		s.Uppslag[0].leggSitat(Sitat{Maal: "nynorsk", Aar: "1890",
+			Tekst: "Gvelven stod open heile natti."})
+		return s, err
+	}
+	kjeldor[1] = kjelde{namn: "wikiquote", tittel: "Wikiquote", nett: true,
+		attpaa: true, frist: time.Minute, sok: sokWikiquote}
+
+	sida := fram(t, strøym(t, "/strom?ord=gvelv"), "quotes")
+	merke := `<li data-collection="Wikiquote">`
+	_, etter, _ := strings.Cut(sida, merke)
+	etter, _, _ = strings.Cut(etter, "</li>")
+	for _, vil := range []string{"1871", "er eit hol",
+		"Loket · nynorsk · Wikiquote"} {
+		if !strings.Contains(etter, vil) {
+			t.Errorf("vantar %q i %q", vil, etter)
+		}
+	}
+	if strings.Count(sida, merke) != 1 ||
+		!strings.Contains(sida, "heile natti") {
+		t.Errorf("ordbokssitatet: %s", sida)
+	}
+}

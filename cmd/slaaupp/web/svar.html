@@ -279,11 +279,15 @@
     <div>
       <ol class="tidslinja">
         {{range .}}
-        <li>
+        <li{{with .Samling}} data-collection="{{.}}"{{end}}>
           <span class="aar">{{if .Aar}}{{.Aar}}{{else}}—{{end}}</span>
           <span class="sitattekst"><span class="gaas fyre">«</span>{{.Tekst}}<span class="gaas">»</span></span>
           {{if or .Forfattar .Verk .Maal}}
-          <span class="sitatkjelde">{{.Forfattar}}{{if and .Forfattar .Verk}}, {{end}}{{.Verk}}{{if and (or .Forfattar .Verk) .Maal}} · {{end}}{{.Maal}}</span>
+          <span class="sitatkjelde">
+            {{- .Forfattar}}{{if and .Forfattar .Verk}}, {{end}}{{.Verk}}
+            {{- if and (or .Forfattar .Verk) .Maal}} · {{end}}{{.Maal}}
+            {{- with .Samling}} · {{.}}{{end -}}
+          </span>
           {{end}}
         </li>
         {{end}}
