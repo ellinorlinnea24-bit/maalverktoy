@@ -333,30 +333,6 @@ func (b *Bibliotek) kortruter(mux *http.ServeMux,
 		svarJSON(w, map[string]any{"id": c.Id,
 			"forfalne": k.forfalne()})
 	})
-
-	mux.HandleFunc("POST /kort/svar", func(w http.ResponseWriter,
-		r *http.Request) {
-		no := lesartid(r)
-		e := drill.Event{T: no, Type: drill.Answer,
-			Card: r.FormValue("id"), Chose: r.FormValue("valt"),
-			Choices: r.Form["val"]}
-		e.Ms, _ = strconv.Atoi(r.FormValue("ms"))
-		finst := false
-		// Kortet avgjer um svaret er rett, og ikkje nettlesaren.
-		k.Look(func(s *drill.State) {
-			_, finst = s.Info[e.Card]
-			e.Right = s.Right(e)
-		})
-		if !finst {
-			http.Error(w, "ukjent kort", http.StatusNotFound)
-			return
-		}
-		if err := k.Add(e); err != nil {
-			vartIkkjeLagra(w, err)
-			return
-		}
-		svarJSON(w, k.framgangNo(no))
-	})
 }
 
 // neste gjev det kortet som hev venta lengst, eller naar det neste

@@ -13,10 +13,19 @@
   var blink = document.querySelector(".stjerneblink");
   var t0 = 0;
   var ventar = null;
+  var sendt = Promise.resolve(); // det siste svaret, paa veg til tenaren
 
   function neste() {
     ventar = null;
-    fetch(veg("/kort/neste")).then(function (r) { return r.text(); })
+    // Tenaren lyt ha svaret fyrr han kann velja det neste kortet. Utan
+    // nett kjem kortet or bunken (fraakopla.js).
+    sendt.then(function () {
+      return fetch(veg("/kort/neste"),
+        { signal: AbortSignal.timeout(6000) });
+    }).then(function (r) {
+      if (!r.ok || r.redirected) throw new Error(r.status);
+      return r.text();
+    }).catch(Fraakopla.nesteKort)
       .then(function (html) {
         rom.innerHTML = html;
         t0 = performance.now();
@@ -52,17 +61,13 @@
       void blink.offsetWidth; // start animasjonen paa nytt
       blink.classList.add("blinkar");
     }
+    var bunke = Fraakopla.svara(sp.dataset.id, rett);
     // data-rett er berre til fargen; tenaren finn sjølv ut um det er rett.
-    var skjema = new URLSearchParams({
-      id: sp.dataset.id, ms: String(ms), valt: knapp.dataset.val
-    });
-    sp.querySelectorAll(".svarval").forEach(function (b) {
-      skjema.append("val", b.dataset.val);
-    });
-    fetch(veg("/kort/svar"), { method: "POST", body: skjema })
-      .then(function (r) { return r.json(); })
-      .then(framgang)
-      .catch(function () {});
+    sendt = Fraakopla.hending({ type: "answer", card: sp.dataset.id,
+      choices: Array.from(sp.querySelectorAll(".svarval"),
+        function (b) { return b.dataset.val; }),
+      chose: knapp.dataset.val, right: rett, ms: ms
+    }).then(function (j) { framgang(j || bunke && bunke.framgang || {}); });
     ventar = setTimeout(neste, rett ? 700 : 1800);
   }
 

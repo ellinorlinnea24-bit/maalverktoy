@@ -783,3 +783,21 @@ a.merke:hover, a.merke:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .stjerneblink.blinkar { animation-duration: 0.01s; }
 }
+
+/* ---- Utan nett (fraakopla.js) ---------------------------------------
+   Knappen fyller seg medan boki kjem. Er nettet burte, stend det i
+   stonga, og paa hylla er det bøkene ein hev med seg som lyser. */
+.tamed[aria-pressed="true"] { --eigen: var(--indigo); }
+.tamed[aria-pressed="true"]::before { content: "✓ "; }
+.tamed[aria-busy] {
+  background-image: linear-gradient(color-mix(in srgb, var(--indigo) 28%,
+    transparent) 0 0);
+  background-repeat: no-repeat; background-size: var(--p, 0%) 100%;
+}
+.utan-nett .teljing::before { content: "Utan nett · "; }
+@media (max-width: 760px) { /* teljingi er løynd her, men dette lyt syna */
+  .utan-nett .hylle-sida .hylletopp .teljing { display: block; font-size: 0; }
+  .utan-nett .teljing::before { content: "Utan nett"; font-size: 0.95rem; }
+}
+.utan-nett .bib :is(.bokrygg, .hylleliste a[href], .sistekort a):not(
+  .med, [data-byt]) { opacity: 0.35; }

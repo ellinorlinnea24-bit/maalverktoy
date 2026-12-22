@@ -114,12 +114,21 @@
     var s = staden(), t = s.toString();
     if (t === sist) return;
     sist = t;
-    if (gøymd === true && navigator.sendBeacon) {
+    if (!navigator.onLine) {
+      seinare(s);
+    } else if (gøymd === true && navigator.sendBeacon) {
       navigator.sendBeacon(GRUNN + "/leseplass", s);
     } else {
       fetch(GRUNN + "/leseplass", { method: "POST", body: s })
-        .catch(function () { sist = ""; });
+        .catch(function () { seinare(s); });
     }
+  }
+
+  // seinare legg staden i utboksen; tenaren fær honom naar nettet er
+  // attende (fraakopla.js).
+  function seinare(s) {
+    Fraakopla.hending({ type: "place", book: bok, part: "a" + (del + 1),
+      block: s.get("blokk"), frac: +s.get("brok"), n: +s.get("nr") });
   }
 
   var ventar = false, rulla = false;

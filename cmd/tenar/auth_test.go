@@ -172,6 +172,7 @@ func TestLockedWithoutLogin(t *testing.T) {
 	for _, p := range []string{"/", "/del/0", "/bok/eiga/1", "/ibsen/x",
 		"/ord?ord=a", "/soga.json", "/kort", "/kort/neste",
 		"/api/v1/library", "/readers", "/not-made-yet",
+		"/sw.js", "/med/eiga", "/med/eiga/ord", "/kort/bunke",
 		"/statisk/../del/0", "//del/0", "/login/../del/0"} {
 		w := x.do("GET", p, "", "")
 		x.want(w, 401)
@@ -180,7 +181,7 @@ func TestLockedWithoutLogin(t *testing.T) {
 		}
 		x.want(x.do("GET", p, "no-such-session", ""), 401)
 	}
-	for _, p := range []string{"/kort", "/kort/svar",
+	for _, p := range []string{"/kort", "/api/v1/log",
 		"/readers/invite", "/readers/phone"} {
 		x.want(x.do("POST", p, "", ""), 401)
 	}

@@ -277,4 +277,5 @@ func (b *Bibliotek) ruter(mux *http.ServeMux, mal *template.Template) {
 	b.sogaruter(mux, vis)
 	b.kortruter(mux, vis)
 	b.apiruter(mux)
+	b.fraakoplaruter(mux, mal)
 }

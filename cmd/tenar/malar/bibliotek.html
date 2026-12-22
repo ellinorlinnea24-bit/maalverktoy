@@ -8,6 +8,15 @@
 <script src="{{veg "/statisk/drakt.js"}}"></script>
 <link rel="stylesheet" href="{{veg "/statisk/stil.css"}}">
 <link rel="stylesheet" href="{{veg "/statisk/bibliotek.css"}}">
+{{template "fraakopla"}}
+{{end}}
+
+{{/* Lesing utan nett, og eit ikon paa telefonen. */}}
+{{define "fraakopla"}}
+<link rel="manifest" href="{{veg "/statisk/manifest.webmanifest"}}">
+<link rel="icon" type="image/png" href="{{veg "/statisk/ikon-192.png"}}">
+<link rel="apple-touch-icon" href="{{veg "/statisk/ikon-192.png"}}">
+<script src="{{veg "/statisk/fraakopla.js"}}" defer></script>
 {{end}}
 
 {{define "kortlenkje"}}

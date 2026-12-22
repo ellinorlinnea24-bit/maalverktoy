@@ -190,7 +190,56 @@
           }
         }
         if (f) f.textContent = j.forfalne;
-      }).catch(function () { knapp.disabled = false; });
+      }).catch(function (e) {
+        if (!(e instanceof TypeError)) { knapp.disabled = false; return; }
+        kortUtanNett(data).then(function () {
+          knapp.classList.add("lagra");
+          knapp.textContent = "✓ " + knapp.textContent;
+        }).catch(function () { knapp.disabled = false; });
+      });
+  }
+
+  // kortUtanNett legg kortet i utboksen (fraakopla.js), slik tenaren
+  // sjølv hadde laga det.
+  function kortUtanNett(d) {
+    var h = { type: "card.add", book: d.bok, part: "a" + (d.del + 1),
+      block: d.blokk };
+    var svar;
+    if (d.slag === "ord") {
+      svar = d.ord.toLowerCase();
+      h.kind = "word";
+      h.form = d.ord;
+      h.card = "word:" + d.bok + ":" + svar;
+    } else {
+      // Namnet stend paa rollekortet, som er med naar boki er det.
+      h.kind = "line";
+      h.card = "line:" + d.bok + ":" + d.blokk;
+      svar = tekstAv(rolleAdr(d.rolle)).then(function (html) {
+        return new DOMParser().parseFromString(html, "text/html")
+          .querySelector(".flak-ord").textContent;
+      });
+    }
+    return Promise.resolve(svar).then(function (s) {
+      h.answer = s;
+      h.text = d.tekst;
+      Fraakopla.hending(h);
+    });
+  }
+
+  function rolleAdr(rolle) {
+    return veg("/rolle/" + BOK + "/" + encodeURIComponent(rolle));
+  }
+
+  // replikktekst er replikken utan sceneanvisningane, og med skraastrek
+  // millom verslinone, som tenaren skriv honom.
+  function replikktekst(tale) {
+    var liner = Array.from(tale.querySelectorAll("p:not(.anvisning)"));
+    var vers = liner.some(function (p) { return p.matches(".vers"); });
+    return liner.map(function (p) {
+      p = p.cloneNode(true);
+      p.querySelectorAll(".anv").forEach(function (a) { a.remove(); });
+      return p.textContent.replace(/\s+/g, " ").trim();
+    }).filter(Boolean).join(vers ? " / " : " ");
   }
 
   // ---- Trykk --------------------------------------------------------
@@ -550,7 +599,7 @@
       del = parseInt(stykke.dataset.del || "0", 10);
       if (replikk) nr = parseInt(replikk.dataset.nr, 10);
       // Ein replikk er heil; i ei bok er setningi nok.
-      tekst = replikk ? flate.textContent.replace(/\s+/g, " ").trim()
+      tekst = replikk ? replikktekst(flate)
         : flate.matches(".bokark .vers") ? strofaAv(flate)
         : setningAv(flate, funne.range);
     } else {
@@ -578,7 +627,8 @@
     u = { maler: {}, klassa: "", soga: null, ordFerdig: false,
       sogaFerdig: false,
       data: { bok: BOK, del: del, nr: nr, ord: ord, tekst: tekst,
-        blokk: blokkAv(flate) } };
+        blokk: blokkAv(flate), rolle: replikk &&
+          replikk.querySelector(".talar").dataset.rolle } };
     innhald.addEventListener("click", paaKlikk);
     teiknRad();
     leggFliser();
