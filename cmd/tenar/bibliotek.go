@@ -86,9 +86,8 @@ func nyttBibliotek(verk *Verk, ibsen, ordbok, upphav,
 		b.etter[s.Id] = s
 	}
 	log.Printf("%d Ibsen-stykke frå %s", len(stykke), ibsen)
-	b.kort = lesKortstokk(kortmappe)
+	b.loadOwn(kortmappe) // kort, vising: det kvar lesar hev for seg
 	b.minne = lesMinne(kortmappe)
-	b.vising = lesVisingar(kortmappe)
 	log.Printf("%d ord i uppslagsminnet", len(b.minne.ord))
 	log.Printf("%d kort i %s", len(b.kort.innhald), kortmappe)
 	return b

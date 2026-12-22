@@ -369,6 +369,32 @@ func TestDecksApart(t *testing.T) {
 	}
 }
 
+// How a book is shown is each reader's own choice, and is still there
+// after a restart. Friends have no EPUBs yet, so this asks the views.
+func TestVisingApart(t *testing.T) {
+	dir := t.TempDir()
+	owner := nyttBibliotek(&Verk{}, t.TempDir(), "", "", dir)
+	kari := owner.friendView(filepath.Join(dir, "decks", "kari"))
+	ola := owner.friendView(filepath.Join(dir, "decks", "ola"))
+	if err := kari.vising.set("bok", visFyrste); err != nil {
+		t.Fatal(err)
+	}
+	if err := owner.vising.set("bok", visAndre); err != nil {
+		t.Fatal(err)
+	}
+	again := owner.friendView(filepath.Join(dir, "decks", "kari"))
+	for _, c := range []struct {
+		who  string
+		b    *Bibliotek
+		want string
+	}{{"owner", owner, visAndre}, {"kari", kari, visFyrste},
+		{"kari again", again, visFyrste}, {"ola", ola, visSaman}} {
+		if got := c.b.vising.hent("bok"); got != c.want {
+			t.Errorf("%s: %q, want %q", c.who, got, c.want)
+		}
+	}
+}
+
 func TestReadersPage(t *testing.T) {
 	x := newRig(t)
 	owner := x.in(ownerID, "Eigar", true)

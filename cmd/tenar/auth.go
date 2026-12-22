@@ -412,18 +412,28 @@ func (g *gate) show(w http.ResponseWriter, name string, data any) {
 
 // --- what a friend sees ---
 
-// friendView is the library without the owner's EPUBs, and with cards
-// of its own. Only what is named here is shared: a field added to
-// Bibliotek stays the owner's until it is added here too.
-func (b *Bibliotek) friendView(deckDir string) *Bibliotek {
-	if err := os.MkdirAll(deckDir, 0o700); err != nil {
-		log.Printf("kort: %v", err)
+// loadOwn reads what each reader has for themself from their folder:
+// the owner's is the card folder, a friend's is decks/<account> in it.
+// Anything new that belongs to one reader, such as the reading place,
+// is loaded here, and is then per reader with no more ado.
+func (b *Bibliotek) loadOwn(dir string) {
+	b.kort = lesKortstokk(dir)
+	b.vising = lesVisingar(dir)
+}
+
+// friendView is the library without the owner's EPUBs, and with the
+// friend's own things. Only what is named here is shared: a field added
+// to Bibliotek stays the owner's until it is added here too.
+func (b *Bibliotek) friendView(dir string) *Bibliotek {
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		log.Printf("reader's folder: %v", err)
 	}
-	return &Bibliotek{verk: b.verk,
+	f := &Bibliotek{verk: b.verk,
 		stykke: append([]*tei.Stykke(nil), b.stykke...),
 		etter:  b.etter, ordbok: b.ordbok, upphav: b.upphav,
-		klient: b.klient, minne: b.minne,
-		kort: lesKortstokk(deckDir), account: accountFriend}
+		klient: b.klient, minne: b.minne, account: accountFriend}
+	f.loadOwn(dir)
+	return f
 }
 
 // friendRoutes are the pages a friend has: the library's own, and the
