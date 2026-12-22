@@ -1,0 +1,105 @@
+package epub
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// Teksten her er oppdikta.
+const mdBok = `---
+title: Katten i kjellaren
+subtitle: roman
+author: Kari Prøve
+year: 1931
+published: Oslo:Prøveforlaget, 1931
+source: https://example.org/katt
+pages: 'merke: [s. N]'
+---
+
+# I
+
+## 1
+
+[s. 9] Katten sat i kjellaren og *venta*. Det var mørkt [s. 10] og kaldt.
+
+* * *
+
+– Mjau, sa katten.
+
+## 2
+
+Ei mus kom.
+
+[s. 11] Ho gjekk att.
+
+# II
+
+## 3
+
+[s. 12] Katten song:  
+Mørkt er det her.  
+Kaldt er det her.
+`
+
+func TestMd(t *testing.T) {
+	b, err := tolkMd("katt", mdBok)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b.Tittel != "Katten i kjellaren" || b.Aar != "1931" ||
+		b.Undertittel != "roman" || b.Forfattar != "Kari Prøve" ||
+		b.Sider != 12 || b.Kjelde != "https://example.org/katt" {
+		t.Errorf("hovudet: %+v", b)
+	}
+	if len(b.Kapittel) != 3 {
+		t.Fatalf("%d kapittel, venta 3", len(b.Kapittel))
+	}
+	for i, v := range []struct {
+		namn string
+		side int
+	}{{"I · 1", 9}, {"I · 2", 10}, {"II · 3", 12}} {
+		k := b.Kapittel[i]
+		if k.Namn() != v.namn || k.Side != v.side {
+			t.Errorf("kapittel %d: %q side %d, venta %q side %d",
+				i, k.Namn(), k.Side, v.namn, v.side)
+		}
+		if strings.Contains(k.Tekst, "[s.") {
+			t.Errorf("sidemerke i teksten: %q", k.Tekst)
+		}
+	}
+	ein := string(b.Kapittel[0].Sats)
+	for _, v := range []string{`<p class="bokbolk">I</p>`,
+		`id="side10" data-side="10"></span>og kaldt`,
+		"<em>venta</em>", `<hr class="skil">`} {
+		if !strings.Contains(ein, v) {
+			t.Errorf("vantar %q i %s", v, ein)
+		}
+	}
+	if strings.Contains(string(b.Kapittel[1].Sats), "bokbolk") {
+		t.Error("bolktittelen kom att i kapittel 2")
+	}
+	if n := strings.Count(string(b.Kapittel[2].Sats), " vers"); n != 3 {
+		t.Errorf("%d verseliner, venta 3", n)
+	}
+}
+
+// Finst same boki som .md og .epub, vert ho lesi éin gong, or .md.
+func TestMdFyreEpub(t *testing.T) {
+	dir := t.TempDir()
+	for namn, s := range map[string]string{"katt.md": mdBok,
+		"katt.epub": "ikkje ein zip", "LESMEG.md": "Berre ei fil."} {
+		err := os.WriteFile(filepath.Join(dir, namn), []byte(s), 0o600)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	bøker, feil := LesMappe(dir)
+	if len(bøker) != 1 || bøker[0].Tittel != "Katten i kjellaren" {
+		t.Errorf("bøker: %v", bøker)
+	}
+	if len(feil) != 1 {
+		t.Errorf("feil: %v, venta éin (LESMEG.md)", feil)
+	}
+}

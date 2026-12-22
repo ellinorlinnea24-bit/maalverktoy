@@ -39,5 +39,8 @@
 # ALDRI til GitHub: korkje filene, utdrag, testdata eller skjermbilete.
 /bøker/epub/
 
+# Det same gjeld skanna og korrekturlesne bøker (Vesaas).
+/bøker/vesaas/
+
 # Zoëga-ordboki (fri; sjaa cmd/slaaupp/zoega.go for kvar ho er henta).
 /bøker/ordbok/

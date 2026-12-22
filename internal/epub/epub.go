@@ -21,18 +21,25 @@ import (
 	"golang.org/x/net/html/atom"
 )
 
-// Bok er ei EPUB-bok.
+// Bok er ei EPUB-bok, eller ei bok i Markdown (md.go).
 type Bok struct {
-	Id        string // filnamnet utan .epub
-	Tittel    string
-	Forfattar string
-	Maal      string // dc:language, t.d. «nn», «nb», «no»
-	Kapittel  []Kapittel
+	Id          string // filnamnet utan .epub
+	Tittel      string
+	Undertittel string // «roman»
+	Forfattar   string
+	Aar         string // utgjevingsaaret, um boki segjer det
+	Utgjeving   string // «Oslo: Gyldendal, 1957»
+	Kjelde      string // adressa skanningi er henta fraa
+	Maal        string // dc:language, t.d. «nn», «nb», «no»
+	Sider       int    // siste prenta sida, um sidone er merkte
+	Kapittel    []Kapittel
 }
 
 // Kapittel er eitt dokument i lesestigen (spine).
 type Kapittel struct {
 	Tittel string
+	Bolk   string        // bolken i boki: «I. Siss og Unn»
+	Side   int           // prenta sida kapitlet byrjar paa, eller 0
 	Sats   template.HTML // blokkene, kvar med class="tekst"
 	Tekst  string        // rein tekst, til kort og ordtilfang
 	// Bitar er kapitlet i strofepar naar det er tvimaalt, elles nil.
@@ -40,22 +47,35 @@ type Kapittel struct {
 	Maal  [2]string // maalet paa kvar sida av pari
 }
 
-// LesMappe les alle .epub-filene i mappa, sortert etter forfattar og
-// tittel. Ei fil som ikkje lèt seg lesa, vert hoppa yver med ein feil.
+// LesMappe les alle .md- og .epub-filene i mappa, sortert etter
+// forfattar og tittel. Finst same boki i baae formene, gjeld .md: ho
+// hev sidetali. Ei fil som ikkje lèt seg lesa, vert hoppa yver med ein
+// feil.
 func LesMappe(mappe string) ([]*Bok, []error) {
-	filer, err := filepath.Glob(filepath.Join(mappe, "*.epub"))
+	md, err := filepath.Glob(filepath.Join(mappe, "*.md"))
 	if err != nil {
 		return nil, []error{err}
 	}
+	filer, _ := filepath.Glob(filepath.Join(mappe, "*.epub"))
 	var bøker []*Bok
 	var feil []error
-	for _, f := range filer {
-		b, err := Les(f)
+	sett := map[string]bool{}
+	for _, f := range append(md, filer...) {
+		stomn := strings.TrimSuffix(f, filepath.Ext(f))
+		if sett[stomn] {
+			continue
+		}
+		les := Les
+		if strings.HasSuffix(f, ".md") {
+			les = LesMd
+		}
+		b, err := les(f)
 		if err != nil {
 			namn := filepath.Base(f)
 			feil = append(feil, fmt.Errorf("%s: %w", namn, err))
 			continue
 		}
+		sett[stomn] = true
 		bøker = append(bøker, b)
 	}
 	sort.SliceStable(bøker, func(i, j int) bool {
@@ -114,6 +134,7 @@ func Les(sti string) (*Bok, error) {
 		Tittel:    rein(fyrst(p.Meta.Tittel)),
 		Forfattar: rein(fyrst(p.Meta.Forfattar)),
 		Maal:      strings.ToLower(rein(fyrst(p.Meta.Maal))),
+		Aar:       p.aar(),
 	}
 	if b.Tittel == "" {
 		b.Tittel = b.Id
@@ -196,6 +217,10 @@ type pakke struct {
 		Tittel    []string `xml:"title"`
 		Forfattar []string `xml:"creator"`
 		Maal      []string `xml:"language"`
+		Dato      []struct {
+			Hending string `xml:"event,attr"`
+			Dato    string `xml:",chardata"`
+		} `xml:"date"`
 	} `xml:"metadata"`
 	Manifest []element `xml:"manifest>item"`
 	Spine    struct {
@@ -205,6 +230,22 @@ type pakke struct {
 			Linear string `xml:"linear,attr"`
 		} `xml:"itemref"`
 	} `xml:"spine"`
+}
+
+// aar er utgjevingsaaret: datoen merkt «publication», elles den fyrste.
+// EPUB 2 fører gjerne òg naar fili sist vart endra; det er eit anna aar.
+func (p pakke) aar() string {
+	ut := ""
+	for _, d := range p.Meta.Dato {
+		t := strings.TrimSpace(d.Dato)
+		if len(t) < 4 || d.Hending == "modification" {
+			continue
+		}
+		if ut == "" || d.Hending == "publication" {
+			ut = t[:4]
+		}
+	}
+	return ut
 }
 
 type element struct {
