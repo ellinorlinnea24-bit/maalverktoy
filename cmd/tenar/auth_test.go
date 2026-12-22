@@ -101,6 +101,7 @@ func newRig(t *testing.T) rig {
 	if err != nil {
 		t.Fatal(err)
 	}
+	g.pauses = []time.Duration{0, 0}
 	return rig{t, grunn.Handler(grunnSti, g), g, cards, ended}
 }
 
@@ -265,6 +266,55 @@ func TestBadSessionAtGehoer(t *testing.T) {
 	x.g.accounts = "http://127.0.0.1:1/x" // nobody there
 	if c, _ := x.login(friendID, ""); c != 502 {
 		t.Errorf("Gehør away: %d", c)
+	}
+}
+
+// Only 401 from konto means signed out. A 5xx or a lost connection is
+// asked again, and never costs anyone the session they have here.
+func TestGehoerInTrouble(t *testing.T) {
+	const lost = 0 // the connection breaks
+	for _, c := range []struct {
+		status, times int // konto fails so, this many times
+		want, asked   int
+	}{
+		{500, 1, 204, 2}, {500, 2, 204, 3}, {500, 9, 502, 3},
+		{503, 9, 502, 3}, {lost, 1, 204, 2}, {lost, 9, 502, 3},
+		{401, 9, 401, 1},
+	} {
+		x := newRig(t)
+		cookie := x.in(friendID, "Kari", false)
+		asked := 0
+		s := httptest.NewServer(http.HandlerFunc(
+			func(w http.ResponseWriter, r *http.Request) {
+				if r.Method == http.MethodPost {
+					w.WriteHeader(204)
+					return
+				}
+				asked++
+				switch {
+				case asked > c.times:
+					svarJSON(w, map[string]string{
+						"konto": friendID})
+				case c.status == lost:
+					panic(http.ErrAbortHandler)
+				default:
+					w.WriteHeader(c.status)
+				}
+			}))
+		x.g.accounts = s.URL
+		w := x.do("POST", "/login", cookie,
+			`{"session":"at-`+friendID+`"}`)
+		// Go itself may ask once more when a connection breaks
+		if w.Code != c.want || asked < c.asked ||
+			(c.status != lost && asked != c.asked) {
+			t.Errorf("%+v: got %d, asked %d", c, w.Code, asked)
+		}
+		if c.want != 204 && len(w.Result().Cookies()) != 0 {
+			t.Errorf("%+v: the cookie was touched", c)
+		}
+		x.want(x.do("GET", "/", cookie, ""), 200)
+		s.Close()
+		x.want(x.do("GET", "/", cookie, ""), 200) // Gehør is gone
 	}
 }
 

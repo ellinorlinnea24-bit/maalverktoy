@@ -29,7 +29,8 @@
     return res.status === 204 ? null : res.json();
   }
   const gehoer = (path, body) =>
-    post(page.dataset.accounts + "/" + path, body);
+    post(page.dataset.accounts + "/" + path, body)
+      .catch((e) => { e.atGehoer = true; throw e; });
   const challenge = async () =>
     fromB64((await gehoer("utfordring")).utfordring);
 
@@ -73,6 +74,10 @@
     if (e.status === 403) return "Denne kontoen har ikkje tilgang.";
     if (e.status === 404) return "Kontoen finst ikkje.";
     if (e.status === 429) return "For mange forsøk. Vent eitt minutt.";
+    // 502: the reader could not reach Gehør, or got no good answer
+    if (e.status === 502 || (e.atGehoer && e.status >= 500)) {
+      return "Gehør svarar ikkje no. Prøv att om litt.";
+    }
     return "Det gjekk ikkje. Prøv ein gong til.";
   }
 

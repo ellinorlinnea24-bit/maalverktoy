@@ -107,7 +107,8 @@ type gate struct {
 	accounts string // Gehør's account service, seen from here
 	client   *http.Client
 	mal      *template.Template
-	owner    http.Handler // all the books
+	owner    http.Handler    // all the books
+	pauses   []time.Duration // before asking Gehør again
 	openMux  *http.ServeMux
 	ownMux   *http.ServeMux // the readers page, for the owner
 
@@ -131,7 +132,9 @@ func newGate(a *access, accounts string, mal *template.Template,
 	}
 	g := &gate{access: a, accounts: accounts, mal: mal, owner: owner,
 		friend: friend, friends: map[string]http.Handler{},
-		client: &http.Client{Timeout: 10 * time.Second}}
+		client: &http.Client{Timeout: 5 * time.Second},
+		pauses: []time.Duration{500 * time.Millisecond,
+			1500 * time.Millisecond}}
 	g.openRoutes(u.Path)
 	g.ownerRoutes()
 	a.tidy()
@@ -366,12 +369,33 @@ func (g *gate) endAtGehoer(ctx context.Context, gs string) error {
 	return err
 }
 
-// accountOf asks Gehør whose session it is.
+// accountOf asks Gehør whose session it is. Only a 401 means signed
+// out. Anything else that goes wrong is Gehør's trouble (a file it
+// could not read, a restart), so it is asked again after each pause.
+// Sessions here are not touched by any of it: Gehør is asked at login
+// only.
 func (g *gate) accountOf(ctx context.Context, gs string) (string,
 	error) {
 	if !accountRE.MatchString(gs) { // a token has the same letters
 		return "", errSignedOut
 	}
+	account, err := g.askAccount(ctx, gs)
+	for _, pause := range g.pauses {
+		if err == nil || errors.Is(err, errSignedOut) {
+			break
+		}
+		select {
+		case <-ctx.Done():
+			return "", ctx.Err()
+		case <-time.After(pause):
+		}
+		account, err = g.askAccount(ctx, gs)
+	}
+	return account, err
+}
+
+func (g *gate) askAccount(ctx context.Context, gs string) (string,
+	error) {
 	res, err := g.ask(ctx, http.MethodGet, "/konto", gs)
 	if err != nil {
 		return "", err
