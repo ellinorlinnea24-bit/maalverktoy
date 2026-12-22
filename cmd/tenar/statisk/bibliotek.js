@@ -80,9 +80,11 @@
   var VENTAR = '<div class="ventar" aria-busy="true">' +
     "<span></span><span></span><span></span></div>";
 
-  function ordAdr(ord, maal) {
+  // stad er kvar i boki ordet stend (ordstad); han segjer tenaren kva
+  // setning han skal lesa.
+  function ordAdr(ord, maal, stad) {
     return veg("/ord?ord=" + encodeURIComponent(ord) + "&bok=" +
-      encodeURIComponent(BOK) + (maal ? "&maal=" + maal : ""));
+      encodeURIComponent(BOK) + (maal ? "&maal=" + maal : "") + stad);
   }
 
   // maalVed gjev maalet paa den sida av eit strofepar flata stend paa.
@@ -126,6 +128,26 @@
     if (x < rr.left - 4 || x > rr.right + 4 ||
         y < rr.top - 4 || y > rr.bottom + 4) return null;
     return { ord: t.slice(a, b), range: range };
+  }
+
+  // ordstad er staden til ordet: blokki, og kor mange gonger same forma
+  // kjem fyrr i henne. Teksten sjølv vert aldri send.
+  var ORD = /[\p{L}ſ]+(?:[-'’][\p{L}ſ]+)*/gu; // som reOrd i kort.go
+  function ordstad(flate, funne) {
+    var fyre = document.createRange(), n = 0;
+    var tel = function (t) {
+      (t.match(ORD) || []).forEach(function (o) { if (o === funne.ord) n++; });
+    };
+    var rot = flate.closest(".strofepar .side, [data-b]") || flate;
+    var p = rot === flate ? [flate]
+      : Array.from(rot.querySelectorAll("p, td, figcaption"));
+    p.slice(0, Math.max(0, p.indexOf(flate))).forEach(function (e) {
+      tel(e.textContent);
+    });
+    fyre.setStart(flate, 0);
+    fyre.setEnd(funne.range.startContainer, funne.range.startOffset);
+    tel(fyre.toString());
+    return "&block=" + encodeURIComponent(blokkAv(flate)) + "&nth=" + n;
   }
 
   // setningAv gjev setningi ordet stend i, i grammatikken.
@@ -632,6 +654,7 @@
       tekst = setningAv(flate, funne.range);
     }
     var ord = funne.ord, maal = maalVed(flate);
+    var stad = ordstad(flate, funne);
     var r = opna({ range: funne.range },
       '<div class="plator"><div class="ordet"><div class="hode">' +
       '<span class="o">' + esc(ord) + "</span></div>" + VENTAR +
@@ -662,7 +685,7 @@
         .then(function (html) { mottak(html, nummer, false, true); })
         .catch(function () {});
     }
-    tekstAv(ordAdr(ord, maal)).then(function (html) {
+    tekstAv(ordAdr(ord, maal, stad)).then(function (html) {
       mottak(html, nummer, false);
     }).catch(function () {
       if (nummer !== tal || !u) return;
@@ -721,7 +744,8 @@
     var funne = ordVed(e.clientX, e.clientY);
     if (!funne) return;
     var maal = maalVed(flate);
-    tekstAv(ordAdr(funne.ord, maal)).catch(function () {});
+    tekstAv(ordAdr(funne.ord, maal, ordstad(flate, funne)))
+      .catch(function () {});
     tekstAv(sogaAdr(funne.ord, maal)).catch(function () {});
   });
 

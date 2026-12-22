@@ -251,17 +251,8 @@ func ordbokapiUppslag(ordbok, bok, ord, klasse string, kjoen *string, homograf i
 	if !kjend {
 		return nil
 	}
-	var klassa ordklassa
-	switch strings.ToLower(klasse) {
-	case "substantiv":
-		klassa = klasseNamnord
-	case "verb":
-		klassa = klasseGjerningord
-	case "adjektiv":
-		klassa = klasseKjenneord
-	case "adverb":
-		klassa = klasseBiord
-	default:
+	klassa := lesKlassa(klasse)
+	if klassa == klasseUkjend {
 		return nil
 	}
 

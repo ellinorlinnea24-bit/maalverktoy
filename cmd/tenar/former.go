@@ -37,6 +37,21 @@ var endingar = []struct{ av, paa string }{
 	{"r", ""}, {"e", ""}, {"s", ""},
 }
 
+// Smaaordi hjaa Ibsen og Aasen er danske, og ordbøkene hev deim under
+// den nye forma. Baae formene vert spurde um: «hende» er «henne», men òg
+// verbet i «det kan hende».
+var nyForm = map[string]string{
+	"mig": "meg", "dig": "deg", "sig": "seg", "os": "oss",
+	"hende": "henne", "hvad": "hva", "mit": "mitt", "dit": "ditt",
+	"sit": "sitt", "noget": "noe", "nogen": "noen", "nogle": "noen",
+	"af": "av", "ad": "åt", "efter": "etter", "mellem": "mellom",
+	"end": "enn", "ind": "inn", "ud": "ut", "op": "opp", "nu": "nå",
+	"igen": "igjen", "lidt": "litt", "alligevel": "allikevel",
+	"havde": "hadde", "vilde": "ville", "skulde": "skulle",
+	"kunde": "kunne", "blev": "ble", "gør": "gjør", "gjør": "gjøre",
+	"nej": "nei",
+}
+
 // minst er den kortaste forma me spør um.
 const minst = 3
 

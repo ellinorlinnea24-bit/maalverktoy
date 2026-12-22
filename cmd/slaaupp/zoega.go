@@ -302,10 +302,13 @@ func (z zoegaOrd) klassa() (ordklassa, string) {
 		return klasseGjerningord, ""
 	case "a.", "pp.", "pr. p.":
 		return klasseKjenneord, ""
-	case "adv.":
-		return klasseBiord, ""
 	}
-	return klasseUkjend, ""
+	// «pers. pron.» og «card. numb.» hev slaget i siste ordet.
+	f := strings.Fields(z.Slag)
+	if len(f) == 0 {
+		return klasseUkjend, ""
+	}
+	return lesKlassa(f[len(f)-1]), ""
 }
 
 // finn gjev artiklane ordet kann høyra til, den beste fyrst.

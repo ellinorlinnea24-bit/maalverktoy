@@ -407,18 +407,7 @@ func ordbankKlassa(tagg string) ordklassa {
 	if len(bitar) == 0 {
 		return klasseUkjend
 	}
-	switch bitar[0] {
-	case "subst":
-		return klasseNamnord
-	case "verb":
-		return klasseGjerningord
-	case "adj":
-		return klasseKjenneord
-	case "adv":
-		return klasseBiord
-	default:
-		return klasseUkjend
-	}
+	return lesKlassa(bitar[0])
 }
 
 // ordbankSlot omset ordbanken sine merke til ein slot. Merki er ei mengd,

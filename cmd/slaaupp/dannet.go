@@ -156,28 +156,13 @@ func sokDanNet(ctx context.Context, ord string) ([]dannetTyding, error) {
 		}
 		ut = append(ut, dannetTyding{
 			ordklasse: dannetOrdklasse(klasse[id]),
-			klassa:    dannetKlassa(klasse[id]),
+			klassa:    lesKlassa(klasse[id]),
 			gloss:     g,
 			døme:      d,
 			synonym:   syn,
 		})
 	}
 	return ut, nil
-}
-
-func dannetKlassa(s string) ordklassa {
-	switch strings.ToLower(s) {
-	case "noun":
-		return klasseNamnord
-	case "verb":
-		return klasseGjerningord
-	case "adjective":
-		return klasseKjenneord
-	case "adverb":
-		return klasseBiord
-	default:
-		return klasseUkjend
-	}
 }
 
 func dannetOrdklasse(s string) string {

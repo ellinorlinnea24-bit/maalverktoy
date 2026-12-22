@@ -180,17 +180,8 @@ func naobBolk(a naobArtikkel) Bolk {
 // naobUppslag legg NAOB inn i bokmaalskolonna. Han deler kolonna med
 // Bokmaalsordboka: ho gjev formerne, han gjev tydingsdjupna og sitati.
 func naobUppslag(a naobArtikkel) *Uppslag {
-	var klassa ordklassa
-	switch {
-	case strings.HasPrefix(a.Ordklasse, "substantiv"):
-		klassa = klasseNamnord
-	case strings.HasPrefix(a.Ordklasse, "verb"):
-		klassa = klasseGjerningord
-	case strings.HasPrefix(a.Ordklasse, "adjektiv"):
-		klassa = klasseKjenneord
-	case strings.HasPrefix(a.Ordklasse, "adverb"):
-		klassa = klasseBiord
-	default:
+	klassa := lesKlassa(a.Ordklasse)
+	if klassa == klasseUkjend {
 		return nil
 	}
 
@@ -281,8 +272,14 @@ var (
 	// Ordklassa som heilt ord. Utan ordgrensone slær «substantiv» til
 	// inne i «verbalsubstantiv». Fyrste treffet i teksti vinn, so
 	// rekkjefylgdi her er likegyld.
-	naobOrdklasse = regexp.MustCompile(`\b(substantiv|verb|adjektiv|adverb|pronomen|preposisjon)\b`)
-	naobKlasseRe  = func(k string) *regexp.Regexp {
+	naobOrdklasse = regexp.MustCompile(`\b(substantiv|verb|adjektiv|` +
+		`adverb|pronomen|preposisjon|determinativ|konjunksjon|` +
+		`subjunksjon|interjeksjon)\b`)
+	// Ordklassa stend i si eigi eska. Artiklane um «pronomen» og
+	// «verb» hev klassenamnet i uppslagsordet òg.
+	naobKlasseledd = regexp.MustCompile(
+		`(?is)class="ordklasseledd[^"]*"[^>]*>(.*?)</div>`)
+	naobKlasseRe = func(k string) *regexp.Regexp {
 		return regexp.MustCompile(`(?is)<(div|span|p)[^>]*class="[^"]*\b` + k + `\b[^"]*"[^>]*>`)
 	}
 )
@@ -310,9 +307,11 @@ func naobTolk(h, ord string) naobArtikkel {
 	// «verbalsubstantiv» inneheld «substantiv», so verbet «gange» — det
 	// ein gjer naar ein gongar tvo tal — vart lagt inn som eit namnord,
 	// og NAOB sine tvo verb vart til eitt.
-	if m := naobOrdklasse.FindString(flat); m != "" {
-		a.Ordklasse = m
+	ledd := flat
+	if m := naobKlasseledd.FindStringSubmatch(hovud); m != nil {
+		ledd = reinsHTML(m[1])
 	}
+	a.Ordklasse = naobOrdklasse.FindString(ledd)
 	// Kjønnet lyt heita det same som hjaa dei hine kjeldorne, elles stend
 	// «inkjekjøn · nøytrum» i cella og segjer det same tvo gonger.
 	for raatt, vaart := range map[string]string{

@@ -4,7 +4,10 @@ package main
 // vera, er ei plata med si eigi fane: grunnforma, éi tyding med kjelda,
 // og eitt steg attende. Resten ligg i flisene.
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // Ordplate er éi ordklassa av ordet.
 type Ordplate struct {
@@ -65,10 +68,37 @@ func (k Ordkjelda) Merke() string {
 // mestePlater er so mange faner som fær plass paa ein telefon.
 const mestePlater = 3
 
-// Plator gjev ei plata per ordklassa, i den rekkjefylgja ordbøkene for
-// boki hev deim. Grunnforma er den dei fleste ordbøkene er samde um: ei
-// ordbok kann ha funne noko som berre liknar («hu» for «hus»).
+// Plator gjev ei plata per ordklassa, i den rekkja klassone hev paa
+// staden, og elles den ordbøkene for boki hev. Grunnforma er den dei
+// fleste ordbøkene er samde um: ei ordbok kann ha funne noko som berre
+// liknar («hu» for «hus»).
 func (s Ordside) Plator() []Ordplate {
+	pl := s.alleKlassor()
+	ordnaPlator(pl, s.Rekkja)
+	// Ei plata utan tyding hev lite aa segja; ho kjem sist.
+	slices.SortStableFunc(pl, func(a, b Ordplate) int {
+		switch {
+		case (a.Tyding == "") == (b.Tyding == ""):
+			return 0
+		case a.Tyding != "":
+			return -1
+		}
+		return 1
+	})
+	if len(pl) > mestePlater && pl[0].Tyding != "" {
+		pl = pl[:mestePlater]
+	}
+	if len(pl) == 0 {
+		pl = []Ordplate{s.utanKlassa()}
+	}
+	if len(s.Kjede) > 0 && s.Kjede[0].Ord != "" {
+		pl[0].Steg = s.kjedesteg(pl[0].Lemma)
+	}
+	return pl
+}
+
+// alleKlassor er platone i den rekkja ordbøkene hev klassone.
+func (s Ordside) alleKlassor() []Ordplate {
 	type rom struct {
 		p     Ordplate
 		lemma map[string]int
@@ -120,27 +150,12 @@ func (s Ordside) Plator() []Ordplate {
 			}
 		}
 	}
-	// Ei plata utan tyding hev lite aa segja; ho kjem sist.
-	var med, utan []Ordplate
+	var pl []Ordplate
 	for _, r := range ut {
 		if r.p.Lemma == "" {
 			r.p.Lemma = s.grunnform()
 		}
-		if r.p.Tyding != "" {
-			med = append(med, r.p)
-		} else {
-			utan = append(utan, r.p)
-		}
-	}
-	pl := append(med, utan...)
-	if len(med) > 0 && len(pl) > mestePlater {
-		pl = pl[:mestePlater]
-	}
-	if len(pl) == 0 {
-		pl = []Ordplate{s.utanKlassa()}
-	}
-	if len(s.Kjede) > 0 && s.Kjede[0].Ord != "" {
-		pl[0].Steg = s.kjedesteg(pl[0].Lemma)
+		pl = append(pl, r.p)
 	}
 	return pl
 }

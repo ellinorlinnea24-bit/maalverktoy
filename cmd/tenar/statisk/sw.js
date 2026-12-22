@@ -201,6 +201,8 @@ async function ordUtanNett(url) {
   const slag = u.slag[url.searchParams.get("maal") || ""] || u.slag[""];
   const html = u.ord[slag + "|" + ord];
   if (!html) { // hugs det, og slaa det upp naar nettet er attende
+    url.searchParams.delete("block"); // same ordet éin gong
+    url.searchParams.delete("nth");
     await (await caches.open(VANTAR)).put(url.href, new Response(""));
   }
   const esc = ord.replace(/[&<>"]/g, (c) => "&#" + c.charCodeAt(0) + ";");

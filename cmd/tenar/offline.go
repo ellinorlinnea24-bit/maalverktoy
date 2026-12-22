@@ -93,6 +93,7 @@ func (b *Bibliotek) meduppslag(id string,
 		if !ok {
 			continue
 		}
+		s.Rekkja = vanlegRekkja(f.slag, f.form)
 		if m.Ord[f.nykel()], err = set("ord.html", s); err != nil {
 			return nil, err
 		}

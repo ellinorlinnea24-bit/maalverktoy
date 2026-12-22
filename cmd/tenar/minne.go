@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 )
@@ -26,6 +27,18 @@ func utanMistenkte(s Ordside) Ordside {
 			})
 	}
 	return s
+}
+
+// vantarSmaaord segjer um svaret er fraa fyrr smaaordi fekk ordklassa.
+// Daa var «meg» berre verbet «mige», og det er betre aa spyrja paa nytt.
+func vantarSmaaord(nykel string, s Ordside) bool {
+	if s.Utg >= 4 {
+		return false
+	}
+	slag, ord, _ := strings.Cut(nykel, "|")
+	r := vanlegRekkja(slag, ord)
+	return len(r) > 0 && !slices.Contains([]string{"namnord",
+		"gjerningord", "kjenneord", "biord"}, r[0])
 }
 
 type uppslagsminne struct {
@@ -48,6 +61,10 @@ func lesMinne(mappe string) *uppslagsminne {
 		}
 	}
 	for nykel, s := range m.ord {
+		if vantarSmaaord(nykel, s) {
+			delete(m.ord, nykel)
+			continue
+		}
 		m.ord[nykel] = utanMistenkte(s)
 	}
 	go m.skrivJamt()

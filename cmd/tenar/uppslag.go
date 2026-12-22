@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -29,10 +30,14 @@ type Ordside struct {
 	// Utg er utgaava av forma her. Eit gamalt svar i minnet vert spurt
 	// um att, men gjeld naar ordbøkene ikkje svarar.
 	Utg int
+	// Rekkja er ordklassone paa staden lesaren trykte, den likaste
+	// fyrst (word_class.go).
+	Rekkja []string `json:"-"`
 }
 
 // 3: berre uppslag som er ordet sjølv eller ei form av det.
-const ordutgaave = 3
+// 4: smaaordi hev ordklassa.
+const ordutgaave = 4
 
 // Ordkjelda er det éi ordbok sa, slik /tyding gjev det.
 type Ordkjelda struct {
@@ -179,8 +184,22 @@ func (b *Bibliotek) slaaUpp(ctx context.Context,
 		defer vent.Done()
 		side.Kjede = b.kjede(ctx, ord, kjedeMaal[slag])
 	}()
+	var nye []Ordkjelda
+	ny := nyForm[strings.ToLower(ord)]
+	if ny != "" && tavlemaal[slag] == "da" {
+		vent.Add(1)
+		go func() {
+			defer vent.Done()
+			// Svarar ingen her, stend me att med den gamle forma.
+			nye, _ = b.tydingar(ctx, ny, tydingKjelder)
+		}()
+	}
 	form, k, err := b.fyrsteTreff(ctx, kandidatar(ord))
 	vent.Wait()
+	if len(k) == 0 && len(nye) > 0 {
+		form, err = ny, nil
+	}
+	k = slaaSaman(nye, k)
 	if err != nil {
 		if finst {
 			return gamal
@@ -197,6 +216,27 @@ func (b *Bibliotek) slaaUpp(ctx context.Context,
 	}
 	b.minne.legg(nykel, side)
 	return side
+}
+
+// slaaSaman legg svari um tvo former av same ordet i hop, dei i a fyrst.
+func slaaSaman(a, b []Ordkjelda) []Ordkjelda {
+	ut := slices.Clone(a)
+	for _, k := range b {
+		i := slices.IndexFunc(ut, func(x Ordkjelda) bool {
+			return x.Kjelde == k.Kjelde
+		})
+		if i < 0 {
+			ut = append(ut, k)
+			continue
+		}
+		ut[i].Uppslag = append(slices.Clone(ut[i].Uppslag),
+			k.Uppslag...)
+		if len(ut[i].Uppslag) == 0 {
+			ut[i].Linor = append(slices.Clone(ut[i].Linor),
+				k.Linor...)
+		}
+	}
+	return ut
 }
 
 // slaaUppNorrønt spyr Zoëga, og hentar upphavet til grunnordet han
