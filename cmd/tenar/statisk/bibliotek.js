@@ -606,6 +606,9 @@
   }
 
   document.addEventListener("click", function (e) {
+    // Knappen kann vera teikna paa nytt av sitt eige trykk (teiknRad);
+    // daa er han ute av treet og stend ikkje lenger i rifta.
+    if (!e.target.isConnected) return;
     if (e.target.closest(".rift, .fliser")) return;
     var namn = e.target.closest(".talar, .rollenamn");
     if (namn) { trykkNamn(namn); return; }
