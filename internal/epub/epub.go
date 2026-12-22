@@ -35,6 +35,9 @@ type Kapittel struct {
 	Tittel string
 	Sats   template.HTML // blokkene, kvar med class="tekst"
 	Tekst  string        // rein tekst, til kort og ordtilfang
+	// Bitar er kapitlet i strofepar naar det er tvimaalt, elles nil.
+	Bitar []Bit
+	Maal  [2]string // maalet paa kvar sida av pari
 }
 
 // LesMappe les alle .epub-filene i mappa, sortert etter forfattar og

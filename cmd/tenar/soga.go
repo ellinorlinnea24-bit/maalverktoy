@@ -406,7 +406,8 @@ func (b *Bibliotek) sogaruter(mux *http.ServeMux,
 	vis func(http.ResponseWriter, string, any)) {
 	finn := func(r *http.Request) (Soga, bool) {
 		q := r.URL.Query()
-		side := b.slaaUpp(r.Context(), q.Get("ord"), q.Get("bok"))
+		side := b.slaaUpp(r.Context(), q.Get("ord"), q.Get("bok"),
+			q.Get("maal"))
 		ord := side.Ord
 		if side.Form != "" {
 			ord = side.Form

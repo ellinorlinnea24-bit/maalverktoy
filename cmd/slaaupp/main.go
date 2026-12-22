@@ -113,6 +113,12 @@ var kjeldor = []kjelde{
 	// og bruksdøme. ISLEX gav oss ordet; Sprotin gjev oss artikkelen.
 	{namn: "sprotin", tittel: "Føroysk orðabók (Sprotin)", nett: true, sok: sokSprotin},
 	{namn: "wiktionary", tittel: "Wiktionary", nett: true, sok: sokWiktionary},
+	// Zoëga svarar paa norrønt og paa engelsk. I eit uppslag paa eit
+	// norsk ord vert han støy; lesaren kallar honom naar teksten er
+	// norrøn.
+	{namn: "zoega", tittel: "Zoëga 1910", nett: false,
+		kviler: "kvilar — norrønt til engelsk; -berre zoega",
+		sok:    sokZoega},
 }
 
 func main() {

@@ -38,3 +38,6 @@
 # Lesaren sine eigne EPUB-bøker. Dei er verna av opphavsrett og skal
 # ALDRI til GitHub: korkje filene, utdrag, testdata eller skjermbilete.
 /bøker/epub/
+
+# Zoëga-ordboki (fri; sjaa cmd/slaaupp/zoega.go for kvar ho er henta).
+/bøker/ordbok/

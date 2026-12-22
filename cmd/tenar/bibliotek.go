@@ -47,6 +47,7 @@ type Bibliotek struct {
 	upphav string                 // tenaren med /kjede
 	kort   *kortstokk
 	minne  *uppslagsminne
+	vising *visingar // korleis kvar tvimaalt bok vert synt
 	klient *http.Client
 	// sogaminne held upphav, bøygning og sitat medan tenaren gjeng.
 	sogaminne sogaMinne
@@ -85,6 +86,7 @@ func nyttBibliotek(verk *Verk, ibsen, ordbok, upphav,
 	log.Printf("%d Ibsen-stykke frå %s", len(stykke), ibsen)
 	b.kort = lesKortstokk(kortmappe)
 	b.minne = lesMinne(kortmappe)
+	b.vising = lesVisingar(kortmappe)
 	log.Printf("%d ord i uppslagsminnet", len(b.minne.ord))
 	log.Printf("%d kort i %s", len(b.kort.innhald), kortmappe)
 	return b
@@ -265,8 +267,9 @@ func (b *Bibliotek) ruter(mux *http.ServeMux, mal *template.Template) {
 
 	mux.HandleFunc("GET /ord", func(w http.ResponseWriter,
 		r *http.Request) {
-		vis(w, "ord.html", b.slaaUpp(r.Context(),
-			r.URL.Query().Get("ord"), r.URL.Query().Get("bok")))
+		q := r.URL.Query()
+		vis(w, "ord.html", b.slaaUpp(r.Context(), q.Get("ord"),
+			q.Get("bok"), q.Get("maal")))
 	})
 
 	b.epubruter(mux, vis)

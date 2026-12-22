@@ -319,6 +319,7 @@ func køyrTenar(adresse, grunnSti string, tid time.Duration) error {
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	fmt.Printf("slaaupp lyder paa http://%s\n", adresse)
+	go varmZoega()
 	return tenar.ListenAndServe()
 }
 

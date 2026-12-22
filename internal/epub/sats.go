@@ -28,6 +28,7 @@ type blokk struct {
 	inn    bool   // i eit sitat (blockquote)
 	html   strings.Builder
 	tekst  strings.Builder
+	ut     string // blokka ferdig sett, tom naar ho ikkje er med
 }
 
 // kapittel gjer eit XHTML-dokument til flat sats.
@@ -45,11 +46,15 @@ func kapittel(raatt []byte) Kapittel {
 	vers, kropp := versklassar(s.blokker)
 	var ut, tekst strings.Builder
 	var tittel string
+	skriv := func(b *blokk, s string) {
+		b.ut = s
+		ut.WriteString(s)
+	}
 	førre := ""
 	for _, b := range s.blokker {
 		t := rein(b.tekst.String())
 		if b.slag == "hr" {
-			ut.WriteString(`<hr class="skil">` + "\n")
+			skriv(b, `<hr class="skil">`+"\n")
 			continue
 		}
 		if t == "" {
@@ -74,16 +79,18 @@ func kapittel(raatt []byte) Kapittel {
 		if b.inn {
 			klasse += " inn"
 		}
-		ut.WriteString("<" + b.slag + ` class="` + klasse + `">`)
-		ut.WriteString(strings.TrimSpace(b.html.String()))
-		ut.WriteString("</" + b.slag + ">\n")
+		skriv(b, "<"+b.slag+` class="`+klasse+`">`+
+			strings.TrimSpace(b.html.String())+"</"+b.slag+">\n")
 		tekst.WriteString(t)
 		tekst.WriteString("\n")
 	}
+	bitar, maal := parvis(s.blokker, vers)
 	return Kapittel{
 		Tittel: tittel,
 		Sats:   template.HTML(ut.String()),
 		Tekst:  strings.TrimSpace(tekst.String()),
+		Bitar:  bitar,
+		Maal:   maal,
 	}
 }
 
@@ -170,6 +177,20 @@ func burt(n *html.Node) bool {
 	return har(k, "footnote", "endnote", "pagebreak")
 }
 
+// avsnittslag: sume forlag set kapitteltittelen i eit vanleg avsnitt
+// og let klassen segja at det er ein tittel (Edda: chaptitle, og
+// chapauthor um undertittelen).
+func avsnittslag(n *html.Node) string {
+	k := strings.ToLower(attr(n, "class"))
+	switch {
+	case har(k, "chaptitle", "chapter-title", "kapitteltittel"):
+		return "h2"
+	case har(k, "chapauthor", "chapsubtitle"):
+		return "h3"
+	}
+	return "p"
+}
+
 // behaldar set innhaldet i ein behaldar (body, div, section …).
 func (s *setjar) behaldar(n *html.Node, inn bool) {
 	for c := n.FirstChild; c != nil; c = c.NextSibling {
@@ -188,7 +209,7 @@ func (s *setjar) behaldar(n *html.Node, inn bool) {
 		}
 		switch c.DataAtom {
 		case atom.P, atom.Li, atom.Dd, atom.Dt, atom.Pre:
-			s.inline(c, s.ny("p", attr(c, "class"), inn))
+			s.inline(c, s.ny(avsnittslag(c), attr(c, "class"), inn))
 			s.slutt()
 		case atom.H1, atom.H2:
 			s.inline(c, s.ny("h2", "", inn))

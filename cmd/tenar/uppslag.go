@@ -111,6 +111,7 @@ var kjeldeRekkje = map[string][]string{
 		"wiktionary", "dansk"},
 	"nb": {"naob", "ordbokapi", "ordbank", "dansk", "wiktionary",
 		"svenska", "aasen"},
+	"non": {"zoega"},
 }
 
 // Maal i /kjede som høver for boki, i den rekkjefylgja. /kjede gjev
@@ -125,6 +126,7 @@ var kjedeMaal = map[string][]string{
 		"bokmål"},
 	"nb": {"bokmål", "dansk", "Norwegian Bokmål", "Danish",
 		"norrønt"},
+	"non": {"norrønt", "Old Norse"},
 }
 
 // Kor mykje kvar kjelda fær syna i panelet.
@@ -147,7 +149,12 @@ func rettOrd(ord string) string {
 	return string(r)
 }
 
-func (b *Bibliotek) bokslag(bok string) string {
+// bokslag gjev kva ordbøker som skal svara. I ei tvimaalt bok segjer
+// sida ordet stend paa, kva maal det er (maal).
+func (b *Bibliotek) bokslag(bok, maal string) string {
+	if _, ok := kjeldeRekkje[maal]; ok {
+		return maal
+	}
 	if bok == "grammatik" {
 		return "aasen"
 	}
@@ -163,17 +170,27 @@ func (b *Bibliotek) bokslag(bok string) string {
 const tydingKjelder = "dansk,naob,ordbokapi,svenska,ordbank,aasen," +
 	"maallekken,wiktionary"
 
+// norrønKjelder: dei moderne ordbøkene svarar gjerne paa eit norrønt
+// ord, men med eit anna ord («veit», «er»). Berre Zoëga fær svara. Han
+// løyser sjølv upp bøygde former, so me spyr berre um ordet slik det
+// stend.
+const norrønKjelder = "zoega"
+
 // tydingFrist er det lengste slaaupp fær bruka paa ei form. Ei kjelda
 // som ikkje hev svara daa, er ikkje med.
 const tydingFrist = 6000 // ms
 
-func (b *Bibliotek) slaaUpp(ctx context.Context, ord, bok string) Ordside {
+func (b *Bibliotek) slaaUpp(ctx context.Context,
+	ord, bok, maal string) Ordside {
 	ord = rettOrd(ord)
 	side := Ordside{Ord: ord}
 	if ord == "" {
 		return side
 	}
-	slag := b.bokslag(bok)
+	slag := b.bokslag(bok, maal)
+	if slag == "non" {
+		return b.slaaUppNorrønt(ctx, ord)
+	}
 	nykel := slag + "|" + ord
 	if s, ok := b.minne.hent(nykel); ok {
 		return s
@@ -201,6 +218,32 @@ func (b *Bibliotek) slaaUpp(ctx context.Context, ord, bok string) Ordside {
 	return side
 }
 
+// slaaUppNorrønt spyr Zoëga, og hentar upphavet til grunnordet han
+// fann. Upphavet stend under ǫ hjaa Wiktionary, der Zoëga skriv ö.
+func (b *Bibliotek) slaaUppNorrønt(ctx context.Context,
+	ord string) Ordside {
+	side := Ordside{Ord: ord}
+	if s, ok := b.minne.hent("non|" + ord); ok {
+		return s
+	}
+	k, err := b.tydingar(ctx, ord, norrønKjelder)
+	if err != nil {
+		side.Feil = "Ordboki svarar ikkje."
+		return side
+	}
+	side.Kjelder = ordna(k, kjeldeRekkje["non"])
+	grunn := ord
+	if len(k) > 0 && len(k[0].Uppslag) > 0 {
+		grunn = strings.ReplaceAll(k[0].Uppslag[0].Lemma, "ö", "ǫ")
+	}
+	if grunn != ord {
+		side.Form = grunn
+	}
+	side.Kjede = b.kjede(ctx, grunn, kjedeMaal["non"])
+	b.minne.legg("non|"+ord, side)
+	return side
+}
+
 // fyrsteTreff spør um formene bylgja for bylgja: alle formene i ei
 // bylgja samstundes, og den fyrste i rekkja som gav noko, vinn. Fyrst
 // naar ei heil bylgja kom tom att, gjeng me vidare til den neste.
@@ -215,7 +258,8 @@ func (b *Bibliotek) fyrsteTreff(ctx context.Context,
 			vent.Add(1)
 			go func(i int, f string) {
 				defer vent.Done()
-				svar[i], feil[i] = b.tydingar(ctx, f)
+				svar[i], feil[i] = b.tydingar(ctx, f,
+					tydingKjelder)
 			}(i, f)
 		}
 		vent.Wait()
@@ -255,12 +299,12 @@ func (b *Bibliotek) hentJSON(ctx context.Context, adr string,
 }
 
 func (b *Bibliotek) tydingar(ctx context.Context,
-	ord string) ([]Ordkjelda, error) {
+	ord, kjelder string) ([]Ordkjelda, error) {
 	var svar struct {
 		Kjelder []Ordkjelda `json:"kjelder"`
 	}
 	adr := b.ordbok + "/tyding?ord=" + url.QueryEscape(ord) +
-		"&kjelder=" + tydingKjelder +
+		"&kjelder=" + kjelder +
 		"&frist=" + fmt.Sprint(tydingFrist)
 	if err := b.hentJSON(ctx, adr, &svar); err != nil {
 		return nil, err

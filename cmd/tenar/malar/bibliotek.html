@@ -417,6 +417,32 @@
 </html>
 {{end}}
 
+{{/* Eit strofepar er eitt barn av arket, so rifta skjer tvers yver
+     baae sidene. */}}
+{{define "strofepar"}}
+<div class="strofepar" id="s{{.Nr}}">
+  <span class="nr">{{.Nr}}</span>
+  {{- range .Side}}
+  <div class="side" lang="{{.Maal}}">
+    {{- range .Liner}}
+    <p class="tekst vers">{{.}}</p>
+    {{- end}}
+  </div>
+  {{- end}}
+</div>
+{{end}}
+
+{{define "visval"}}
+<form class="visval" method="post" role="group" aria-label="Vising"
+      action="{{veg "/bok/%s/vising" .B.Id}}">
+  <input type="hidden" name="nr" value="{{.Nr}}">
+  {{- range .Val}}
+  <button class="knapp" name="vising" value="{{.Verdi}}"
+          aria-pressed="{{.Vald}}">{{.Namn}}</button>
+  {{- end}}
+</form>
+{{end}}
+
 {{define "kapittel.html"}}<!doctype html>
 <html lang="nn">
 <head>
@@ -430,9 +456,17 @@
   <a class="knapp" href="{{veg "/bok/%s" .B.Id}}">{{.B.Tittel}}</a>
   {{template "kortlenkje" 0}}
 </nav>
-<main class="ark-flate papir stykkeark bokark" lang="{{.Maal}}"
-      data-bok="{{.B.Id}}" data-del="{{pluss .Nr -1}}">
+<main class="ark-flate papir stykkeark bokark{{if .Val}} tvimaalt{{end}}"
+      lang="{{.Maal}}" data-bok="{{.B.Id}}" data-del="{{pluss .Nr -1}}"
+      {{- if .Val}} data-vising="{{.Vising}}"{{end}}>
+{{- if .Val}}
+{{- range $i, $b := .K.Bitar}}
+{{- if eq $i $.FyrstePar}}{{template "visval" $}}{{end}}
+{{- with .Par}}{{template "strofepar" .}}{{else}}{{.Sats}}{{end}}
+{{- end}}
+{{- else}}
 {{.K.Sats}}
+{{- end}}
 </main>
 <nav class="delnav apparat" aria-label="Kapittel">
   {{- if .Førre}}

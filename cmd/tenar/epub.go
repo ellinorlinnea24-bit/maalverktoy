@@ -28,14 +28,8 @@ func (b *Bibliotek) lesEpub(mappe string) {
 	log.Printf("%d EPUB-bøker frå %s", len(bøker), mappe)
 }
 
-// Nynorskmerke: ord som nesten berre finst i nynorsk. Mange EPUB-ar
-// seier berre «no» um maalet; teksten seier meir.
-var nynorskMerke = []string{" ikkje ", " eg ", " berre ", " noko ",
-	" kva ", " korleis ", " heile ", " mykje ", " dei ", " ho "}
-var bokmaalMerke = []string{" ikke ", " jeg ", " bare ", " noe ",
-	" hva ", " hvordan ", " hele ", " mye ", " de ", " hun "}
-
-// maalAv gjev «nn» eller «nb» for boki.
+// maalAv gjev «nn» eller «nb» for boki. Mange EPUB-ar seier berre
+// «no» um maalet; teksten seier meir.
 func maalAv(bk *epub.Bok) string {
 	switch bk.Maal {
 	case "nn", "nn-no", "no-nn":
@@ -48,16 +42,9 @@ func maalAv(bk *epub.Bok) string {
 		if t.Len() > 200000 {
 			break
 		}
-		t.WriteString(" " + strings.ToLower(k.Tekst) + " ")
+		t.WriteString(k.Tekst + "\n")
 	}
-	s := strings.Join(strings.Fields(t.String()), " ")
-	s = " " + s + " "
-	nn, nb := 0, 0
-	for i := range nynorskMerke {
-		nn += strings.Count(s, nynorskMerke[i])
-		nb += strings.Count(s, bokmaalMerke[i])
-	}
-	if nn > nb {
+	if epub.GjetMaal(t.String(), "nb", "nn") == "nn" {
 		return "nn"
 	}
 	return "nb"
@@ -106,6 +93,11 @@ type kapittelside struct {
 	Nr        int // fraa 1
 	Førre     int // 0: ingen
 	Neste     int
+	// Berre for tvimaalte kapittel: visingi, vali, og kvar i Bitar
+	// fyrste paret stend (veljaren kjem rett fyre det).
+	Vising    string
+	Val       []visval
+	FyrstePar int
 }
 
 func (b *Bibliotek) epubruter(mux *http.ServeMux,
@@ -130,6 +122,13 @@ func (b *Bibliotek) epubruter(mux *http.ServeMux,
 		}
 		side := kapittelside{B: bk, Forfattar: namnFram(bk.Forfattar),
 			Maal: maalAv(bk), K: bk.Kapittel[n-1], Nr: n}
+		if side.K.Bitar != nil {
+			side.Vising = b.vising.hent(bk.Id)
+			side.Val = visval3(side.K.Maal, side.Vising)
+			for side.K.Bitar[side.FyrstePar].Par == nil {
+				side.FyrstePar++
+			}
+		}
 		if n > 1 {
 			side.Førre = n - 1
 		}
@@ -138,4 +137,5 @@ func (b *Bibliotek) epubruter(mux *http.ServeMux,
 		}
 		vis(w, "kapittel.html", side)
 	})
+	b.visingrute(mux)
 }

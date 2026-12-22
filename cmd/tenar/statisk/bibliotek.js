@@ -79,9 +79,15 @@
   var VENTAR = '<div class="ventar" aria-busy="true">' +
     "<span></span><span></span><span></span></div>";
 
-  function ordAdr(ord) {
+  function ordAdr(ord, maal) {
     return veg("/ord?ord=" + encodeURIComponent(ord) + "&bok=" +
-      encodeURIComponent(BOK));
+      encodeURIComponent(BOK) + (maal ? "&maal=" + maal : ""));
+  }
+
+  // maalVed gjev maalet paa den sida av eit strofepar flata stend paa.
+  function maalVed(flate) {
+    var s = flate.closest(".strofepar .side");
+    return s ? s.lang : "";
   }
 
   // ---- Ordet under fingeren -----------------------------------------
@@ -138,6 +144,27 @@
     if (s.length > 320) s = s.slice(Math.max(0, pos - start - 150))
       .slice(0, 300).trim();
     return s;
+  }
+
+  // strofaAv gjev heile strofa ei versline stend i, med skraastrek
+  // millom linone. Éi line aaleine er sjeldan ei meining.
+  function strofaAv(lina) {
+    var side = lina.closest(".strofepar .side"), liner;
+    if (side) {
+      liner = Array.prototype.slice.call(side.querySelectorAll(".vers"));
+    } else {
+      var a = lina;
+      var fyrre = function (e) {
+        var p = e.previousElementSibling;
+        return !e.matches(".strofe") && p && p.matches(".vers") ? p : null;
+      };
+      while (fyrre(a)) a = fyrre(a);
+      for (liner = [a]; (a = a.nextElementSibling) &&
+        a.matches(".vers:not(.strofe)");) liner.push(a);
+    }
+    return liner.map(function (l) {
+      return l.textContent.replace(/\s+/g, " ").trim();
+    }).filter(function (t) { return !/^\d*\.?$/.test(t); }).join(" / ");
   }
 
   // ---- Kort ---------------------------------------------------------
@@ -201,9 +228,9 @@
   }
   function smal() { return innerWidth < 600; }
 
-  function sogaAdr(ord) {
+  function sogaAdr(ord, maal) {
     return veg("/soga?ord=" + encodeURIComponent(ord) + "&bok=" +
-      encodeURIComponent(BOK));
+      encodeURIComponent(BOK) + (maal ? "&maal=" + maal : ""));
   }
 
   function reinKlassa(k) {
@@ -391,13 +418,14 @@
       if (replikk) nr = parseInt(replikk.dataset.nr, 10);
       // Ein replikk er heil; i ei bok er setningi nok.
       tekst = replikk ? flate.textContent.replace(/\s+/g, " ").trim()
+        : flate.matches(".bokark .vers") ? strofaAv(flate)
         : setningAv(flate, funne.range);
     } else {
       var bolk = flate.closest(".bolk");
       del = parseInt(bolk ? bolk.dataset.del : "0", 10);
       tekst = setningAv(flate, funne.range);
     }
-    var ord = funne.ord;
+    var ord = funne.ord, maal = maalVed(flate);
     var r = opna({ range: funne.range },
       '<div class="samandrag"><p class="hovud"><span class="ord">' +
       esc(ord) + "</span></p>" + VENTAR + "</div>" +
@@ -418,7 +446,7 @@
       data: { bok: BOK, del: del, nr: nr, ord: ord, tekst: tekst } };
     innhald.addEventListener("click", paaKlikk);
     teiknRad();
-    tekstAv(ordAdr(ord)).then(function (html) {
+    tekstAv(ordAdr(ord, maal)).then(function (html) {
       mottak(html, nummer, false);
     }).catch(function () {
       if (nummer !== tal || !u) return;
@@ -427,7 +455,7 @@
       u.ordFerdig = true;
       teiknRad();
     });
-    tekstAv(sogaAdr(ord)).then(function (html) {
+    tekstAv(sogaAdr(ord, maal)).then(function (html) {
       mottak(html, nummer, true);
     }).catch(function () {
       if (nummer !== tal || !u) return;
@@ -470,11 +498,38 @@
   // er paa veg fyrr klikket er ferdig.
   document.addEventListener("pointerdown", function (e) {
     if (e.button !== 0 || e.target.closest(".rift, a, button")) return;
-    if (!tekstflate(e.target)) return;
+    var flate = tekstflate(e.target);
+    if (!flate) return;
     var funne = ordVed(e.clientX, e.clientY);
     if (!funne) return;
-    tekstAv(ordAdr(funne.ord)).catch(function () {});
-    tekstAv(sogaAdr(funne.ord)).catch(function () {});
+    var maal = maalVed(flate);
+    tekstAv(ordAdr(funne.ord, maal)).catch(function () {});
+    tekstAv(sogaAdr(funne.ord, maal)).catch(function () {});
+  });
+
+  // ---- Visingi av ei tvimaalt bok -----------------------------------
+  // Skjemaet verkar utan skript; her byter me paa staden, og strofa
+  // lesaren er ved, stend still.
+  document.addEventListener("submit", function (e) {
+    var b = e.submitter;
+    if (!e.target.matches(".visval") || !b) return;
+    e.preventDefault();
+    latAtt();
+    var topp = document.querySelector(".hylletopp")
+      .getBoundingClientRect().bottom;
+    var par = Array.prototype.find.call(
+      document.querySelectorAll(".strofepar"), function (p) {
+        return p.getBoundingClientRect().bottom > topp;
+      });
+    var y = par && par.getBoundingClientRect().top;
+    stykke.dataset.vising = b.value;
+    e.target.querySelectorAll("button").forEach(function (k) {
+      k.setAttribute("aria-pressed", k === b);
+    });
+    if (par) scrollBy(0, par.getBoundingClientRect().top - y);
+    fetch(e.target.action, { method: "POST", redirect: "manual",
+      body: new URLSearchParams({ vising: b.value }) })
+      .catch(function () {});
   });
 
   // Ordet under musa fær ein prikka strek (::highlight(peik) i
