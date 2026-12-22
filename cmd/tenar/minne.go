@@ -18,6 +18,7 @@ type uppslagsminne struct {
 	sti   string
 	ord   map[string]Ordside
 	skitt bool
+	utg   int // aukar for kvart nytt svar
 }
 
 func lesMinne(mappe string) *uppslagsminne {
@@ -51,7 +52,14 @@ func (m *uppslagsminne) legg(nykel string, s Ordside) {
 	m.Lock()
 	m.ord[nykel] = s
 	m.skitt = true
+	m.utg++
 	m.Unlock()
+}
+
+func (m *uppslagsminne) utgaava() int {
+	m.Lock()
+	defer m.Unlock()
+	return m.utg
 }
 
 // skrivJamt skriv fila naar noko er nytt, høgst eingong i sekundet.

@@ -41,6 +41,7 @@ type State struct {
 	Info     map[string]Event // the card.add of each card there is
 	Cards    map[string]fsrs.Card
 	Progress Progress
+	Places   map[string]Event // the last place in each book
 
 	scheduler *fsrs.FSRS
 }
@@ -49,6 +50,7 @@ type State struct {
 func NewState() *State {
 	return &State{Info: map[string]Event{},
 		Cards:     map[string]fsrs.Card{},
+		Places:    map[string]Event{},
 		scheduler: fsrs.NewFSRS(fsrs.DefaultParam())}
 }
 
@@ -73,6 +75,8 @@ func (s *State) Apply(e Event) {
 			s.Info[e.Card] = e
 			s.Cards[e.Card] = fsrs.NewCard(e.T)
 		}
+	case Place:
+		s.Places[e.Book] = e
 	case CardRemove:
 		delete(s.Info, e.Card)
 		delete(s.Cards, e.Card)

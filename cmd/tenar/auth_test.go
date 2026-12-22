@@ -81,6 +81,7 @@ func newRig(t *testing.T) rig {
 			{Tittel: "Ein", Tekst: "Katten søv"}}}
 	b.bøker = []*epub.Bok{bk}
 	b.bok = map[string]*epub.Bok{bk.Id: bk}
+	b.modell.legg(epubmodell(bk), "")
 	b.account = accountOwner
 
 	mux := http.NewServeMux()
@@ -90,7 +91,6 @@ func newRig(t *testing.T) rig {
 		io.WriteString(w, "secret")
 	}
 	mux.HandleFunc("GET /del/{id}", ok)
-	mux.HandleFunc("GET /api/v1/library", ok)
 
 	gehoer, ended := fakeGehoer(t)
 	a, err := openAccess(filepath.Join(cards, "access"))
@@ -388,9 +388,19 @@ func TestFriendSeesNoEPUB(t *testing.T) {
 	}
 	x.want(x.do("GET", "/del/0", friend, ""), 200)
 	for _, p := range []string{"/bok/eiga", "/bok/eiga/1", "/readers",
-		"/api/v1/library"} {
+		"/api/v1/books/eiga.zip"} {
 		x.want(x.do("GET", p, friend, ""), 404)
 	}
+	// the API gives each what the pages do
+	for cookie, sees := range map[string]bool{owner: true, friend: false} {
+		w := x.do("GET", "/api/v1/library", cookie, "")
+		x.want(w, 200)
+		if s := w.Body.String(); !strings.Contains(s, "grammatik") ||
+			strings.Contains(s, "Oppdikta") != sees {
+			t.Errorf("library: %s", s)
+		}
+	}
+	x.want(x.do("GET", "/api/v1/books/eiga.zip", owner, ""), 200)
 	x.want(x.do("POST", "/kort", friend,
 		"slag=ord&bok=eiga&ord=katten&tekst=katten"), 400)
 	for _, p := range []string{"invite", "remove", "phone"} {

@@ -52,6 +52,7 @@ type Bibliotek struct {
 	minne  *uppslagsminne
 	vising *visingar // korleis kvar tvimaalt bok vert synt
 	plass  *leseplassar
+	pakkar *pakkar // bokpakkone til /api/v1 (pakke.go)
 	hyllebygg
 	klient *http.Client
 	// sogaminne held upphav, bøygning og sitat medan tenaren gjeng.
@@ -77,6 +78,7 @@ func nyttBibliotek(verk *Verk, ibsen, ordbok, upphav,
 		upphav: upphav,
 		klient: &http.Client{Timeout: 30 * time.Second},
 		modell: modellar{},
+		pakkar: &pakkar{p: map[string]*pakke{}},
 	}
 	b.modell.leggGrammatikk(verk, kortmappe)
 	stykke, err := tei.LesMappe(ibsen)
@@ -274,4 +276,5 @@ func (b *Bibliotek) ruter(mux *http.ServeMux, mal *template.Template) {
 	b.epubruter(mux, vis)
 	b.sogaruter(mux, vis)
 	b.kortruter(mux, vis)
+	b.apiruter(mux)
 }

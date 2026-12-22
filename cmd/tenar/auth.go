@@ -456,7 +456,8 @@ func (b *Bibliotek) friendView(dir string) *Bibliotek {
 	f := &Bibliotek{verk: b.verk, modell: b.friendModels(),
 		stykke: append([]*tei.Stykke(nil), b.stykke...),
 		etter:  b.etter, ordbok: b.ordbok, upphav: b.upphav,
-		klient: b.klient, minne: b.minne, account: accountFriend}
+		klient: b.klient, minne: b.minne, pakkar: b.pakkar,
+		account: accountFriend}
 	f.loadOwn(dir)
 	return f
 }

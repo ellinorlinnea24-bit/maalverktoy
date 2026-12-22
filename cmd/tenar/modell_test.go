@@ -46,7 +46,7 @@ func TestGrammatikkmodell(t *testing.T) {
 	m := modellar{}
 	m.leggGrammatikk(v, "")
 	bl := m[grammatikkId].Delar[0].Blokker
-	if bl[0].Nr != "7" || bl[0].Tekst() != "Um Ord" ||
+	if bl[0].Nr != "§ 7" || bl[0].Tekst() != "Um Ord" ||
 		!bl[0].Bitar[1].Kursiv || v.Delar[0].Blokker[1].Id != "a1.b2" {
 		t.Errorf("%+v", bl[0])
 	}

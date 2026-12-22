@@ -237,7 +237,7 @@
 {{/* Eit strofepar er eitt barn av arket, so rifta skjer tvers yver
      baae sidene. */}}
 {{define "strofepar"}}
-<div class="strofepar" id="s{{.Nr}}">
+<div class="strofepar" id="s{{.Nr}}" data-b="{{.Id}}">
   <span class="nr">{{.Nr}}</span>
   {{- range .Side}}
   <div class="side" lang="{{.Maal}}">

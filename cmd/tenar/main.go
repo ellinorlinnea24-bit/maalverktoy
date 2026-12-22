@@ -4,6 +4,7 @@
 package main
 
 import (
+	"context"
 	"embed"
 	"encoding/json"
 	"flag"
@@ -116,6 +117,8 @@ func main() {
 		"mappone med .epub- og .md-bøker, med komma imillom")
 	kortmappe := flag.String("kort", standardKortmappe(),
 		"mappa korta og svarloggen ligg i")
+	fyll := flag.String("fyll", "",
+		"slaa upp alle ordi i denne boki, so ho kann lesast utan nett")
 	login := loginFlags() // the login, auth.go
 	flag.Parse()
 	grunnSti = grunn.Rein(*grunnFlagg)
@@ -180,6 +183,9 @@ func main() {
 	// ligg paa /del/0, som før.
 	b := nyttBibliotek(&verk, *ibsen, *ordbok, *upphav, *kortmappe)
 	b.lesEpub(*epubMappe, *kortmappe)
+	if *fyll != "" {
+		go b.fyll(context.Background(), *fyll)
+	}
 	b.ruter(mux, mal)
 
 	mux.HandleFunc("GET /del/{id}", func(w http.ResponseWriter, r *http.Request) {

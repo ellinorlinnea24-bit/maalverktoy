@@ -117,7 +117,8 @@ func OpenLog(dir string) *Log {
 				l.half = int64(len(data) - len(s.Bytes()))
 				continue
 			}
-			l.broken = fmt.Errorf("%s, line %d: %w", LogFile, n, err)
+			l.broken = fmt.Errorf("%s, line %d: %w", LogFile, n,
+				err)
 			return l
 		}
 		l.events = append(l.events, e)

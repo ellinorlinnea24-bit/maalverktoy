@@ -99,6 +99,9 @@ func parvis(bb []*blokk, vers map[string]bool) ([]Bit, [2]string) {
 	return ut, maal
 }
 
+// Id er id-en til den fyrste blokki i paret.
+func (p *Par) Id() string { return p.Side[0].sats[0].Id }
+
 // merk segjer kvar blokk i paret kva strofa og kva maal ho høyrer til.
 func (p *Par) merk(maal [2]string) {
 	for i := range p.Side {

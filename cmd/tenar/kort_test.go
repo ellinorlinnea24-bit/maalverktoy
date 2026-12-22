@@ -48,7 +48,8 @@ func TestFlyttKort(t *testing.T) {
 	for range 2 { // andre gongen or loggen
 		prøvebibliotek(t, m).kort.Look(func(s *drill.State) {
 			if len(s.Info) != 2 || s.Progress.Stars != 1 {
-				t.Errorf("%d kort, %+v", len(s.Info), s.Progress)
+				t.Errorf("%d kort, %+v", len(s.Info),
+					s.Progress)
 			}
 			c := s.Info["line:prøve:a1.b2"]
 			if c.Answer != "KARI" ||

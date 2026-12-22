@@ -102,6 +102,7 @@
     var blokker = arket().children, i = fyrsteSynt(blokker);
     return new URLSearchParams({ bok: bok, del: del, brok: b.toFixed(4),
       merke: b === 0 ? "" : blokker[i].id || "b" + i,
+      blokk: blokker[i].dataset.b || blokker[i].id,
       nr: nummer(blokker, i) });
   }
 
@@ -137,10 +138,13 @@
   });
 
   // ---- Attende til staden --------------------------------------------
-  // Blokker utan eige anker heiter «b» og nummeret sitt i arket.
+  // Ei blokk heiter id-en sin («a3.b17»), og stundom hev ho eit anna
+  // anker attaat. Eldre bokmerke hev «b» og nummeret i arket.
   function attende() {
-    var m = /^#b(\d+)$/.exec(location.hash);
-    var e = m && arket() && arket().children[+m[1]];
+    var h = location.hash.slice(1), m = /^b(\d+)$/.exec(h);
+    var e = m ? arket() && arket().children[+m[1]]
+      : /^a\d+\.b\d+$/.test(h) &&
+        document.querySelector('[id="' + h + '"],[data-b="' + h + '"]');
     if (e) e.scrollIntoView({ block: "start" });
     return !!e;
   }

@@ -148,8 +148,8 @@ func (m modellar) leggGrammatikk(v *Verk, mappe string) {
 }
 
 func grammatikkblokk(b *tekst.Blokk) *bok.Blokk {
-	ut := &bok.Blokk{Slag: bok.Avsnitt, Nr: b.Nummer, Inn: b.IMerknad,
-		Bitar: stumpar(b.Stumpar)}
+	ut := &bok.Blokk{Slag: bok.Avsnitt, Nr: nummerteikn(b),
+		Inn: b.IMerknad, Bitar: stumpar(b.Stumpar)}
 	if n := tekst.Overskriftsnivå(b.Slag); n > 0 {
 		ut.Slag, ut.Nivaa = bok.Yverskrift, n
 		t := b.Tittel
@@ -178,6 +178,21 @@ func grammatikkblokk(b *tekst.Blokk) *bok.Blokk {
 		}
 	}
 	return ut
+}
+
+// nummerteikn er nummeret slik det stend prenta: «§ 112», «a)», «II.».
+func nummerteikn(b *tekst.Blokk) string {
+	switch {
+	case b.Nummer == "" || b.Slag == tekst.Oppslag:
+		return b.Nummer
+	case b.Slag == tekst.Paragraf:
+		return "§ " + b.Nummer
+	case b.Slag == tekst.Listepunkt, b.Slag == tekst.Underpunkt:
+		return b.Nummer + ")"
+	case b.Slag == tekst.Døme:
+		return b.Nummer + ","
+	}
+	return b.Nummer + tekst.Skiljeteikn(b.Nummer)
 }
 
 func stumpar(st []tekst.Stump) []bok.Bit {

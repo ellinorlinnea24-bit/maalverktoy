@@ -22,6 +22,7 @@ import (
 type lesestad struct {
 	Del   int       `json:"del"`          // indeks i hyllebok.Delar
 	Merke string    `json:"merke"`        // ankeret i delen: «r812»
+	Blokk string    `json:"blokk"`        // id-en til blokki, um kjend
 	Brok  float64   `json:"brok"`         // kor langt inn i delen, 0–1
 	Nr    int       `json:"nr,omitempty"` // side, § eller strofe
 	Tid   time.Time `json:"tid"`
@@ -171,9 +172,14 @@ func (b *Bibliotek) plassruter(mux *http.ServeMux) {
 			return
 		}
 		nr, _ := strconv.Atoi(r.FormValue("nr"))
+		blokk := r.FormValue("blokk")
+		if _, ok := b.modell.finn(bk.Id, blokk); !ok {
+			blokk = ""
+		}
 		lagra(w, b.plass.endra(func() {
 			b.plass.Bok[bk.Id] = lesestad{Del: del, Merke: merke,
-				Brok: brok, Nr: max(0, nr), Tid: time.Now()}
+				Blokk: blokk, Brok: brok, Nr: max(0, nr),
+				Tid: time.Now()}
 		}))
 	})
 	// Korleis hylla syner seg: hylle eller liste, og rekkjefylgja.
