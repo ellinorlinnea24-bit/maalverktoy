@@ -248,17 +248,8 @@ func aasenFramlegg(naerved map[string]bool) string {
 // ending i ei formkolonne er ei lygn. Namnord gjev han ingi bøygning for
 // i det heile; kjønnet stend i staden.
 func aasenUppslag(a aasenOrd) *Uppslag {
-	klassa := klasseUkjend
-	switch a.Slag {
-	case "namnord":
-		klassa = klasseNamnord
-	case "gjerningord":
-		klassa = klasseGjerningord
-	case "kjenneord":
-		klassa = klasseKjenneord
-	case "bioord":
-		klassa = klasseBiord
-	default:
+	klassa := lesKlassa(a.Slag)
+	if klassa == klasseUkjend {
 		return nil
 	}
 

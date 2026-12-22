@@ -30,12 +30,17 @@ import (
 	"time"
 	"unicode"
 	"unicode/utf8"
+
+	"aasen/internal/grunn"
 )
 
 // Bolk er eitt uppslag innanfor ei kjelda: ei yverskrift og linorne under.
 type Bolk struct {
 	Yverskrift string   `json:"yverskrift"`
 	Linor      []string `json:"linor,omitempty"`
+	// Nemner er sann naar linone berre nemner ordet, og er artiklar
+	// um andre ord.
+	Nemner bool `json:"nemner,omitempty"`
 }
 
 // Svar er alt ei einskild kjelda hev å segja um ordet.
@@ -72,6 +77,9 @@ type Svar struct {
 	// Millisekund er kor lenge kjelda brukte. Utan det er eit tregt
 	// uppslag berre tregt, og ein veit ikkje kven som held dei hine att.
 	Millisekund int64 `json:"millisekund,omitempty"`
+
+	// Sein er sann naar kjelda ikkje rakk aa svara. Sjaa deadline.go.
+	Sein bool `json:"sein,omitempty"`
 }
 
 // kjelde bind namnet paa ei ordbok til soknaden hennar.
@@ -83,6 +91,10 @@ type kjelde struct {
 	// ikkje teki burt — ho stend i lista og kann kallast fram med
 	// `-berre <namn>` — men ho er ikkje med i eit vanlegt uppslag.
 	kviler string // grunnen, tom naar kjelda er i bruk
+	// frist er kor lenge me ventar paa kjelda; 0 er nettfrist.
+	frist time.Duration
+	// attpaa: sida ventar ikkje paa kjelda. Sjaa quotes.go.
+	attpaa bool
 	sok    func(context.Context, string) (Svar, error)
 }
 
@@ -102,7 +114,8 @@ var kjeldor = []kjelde{
 	{namn: "nb", tittel: "Nasjonalbiblioteket", nett: true,
 		kviler: "kvilar — sitati er ikkje utvalde; kall deim fram med -berre nb",
 		sok:    sokNb},
-	{namn: "wikiquote", tittel: "Wikiquote", nett: true, sok: sokWikiquote},
+	{namn: "wikiquote", tittel: "Wikiquote", nett: true,
+		frist: 5 * time.Second, attpaa: true, sok: sokWikiquote},
 	{namn: "svenska", tittel: "Svenska Akademien", nett: true, sok: sokSvenska},
 	{namn: "dansk", tittel: "Danske ordbøker", nett: false, sok: sokDansk},
 	{namn: "islex", tittel: "ISLEX — nordisk jamning", nett: true, sok: sokIslex},
@@ -111,6 +124,12 @@ var kjeldor = []kjelde{
 	// og bruksdøme. ISLEX gav oss ordet; Sprotin gjev oss artikkelen.
 	{namn: "sprotin", tittel: "Føroysk orðabók (Sprotin)", nett: true, sok: sokSprotin},
 	{namn: "wiktionary", tittel: "Wiktionary", nett: true, sok: sokWiktionary},
+	// Zoëga svarar paa norrønt og paa engelsk. I eit uppslag paa eit
+	// norsk ord vert han støy; lesaren kallar honom naar teksten er
+	// norrøn.
+	{namn: "zoega", tittel: "Zoëga 1910", nett: false,
+		kviler: "kvilar — norrønt til engelsk; -berre zoega",
+		sok:    sokZoega},
 }
 
 func main() {
@@ -125,12 +144,21 @@ func main() {
 	flag.Var(&kortTenar, "t", "køyr som vevtenar paa "+standardTenar+"; «-t=:9000» vel ein annan port")
 	ddoMot := flag.String("ddo-mottak", "", "tak imot DDO-sidor fraa nettlesaren paa denne adressa, t.d. :8123")
 	jamfor := flag.String("jamfor", "Aasen", "kva maal samanlikningi er ankra i — spaltor med anna upphav vert merkte")
-	tid := flag.Duration("tid", 20*time.Second, "tidsgrense for nettkjeldorne")
+	tid := flag.Duration("tid", 20*time.Second,
+		"tidsgrense for heile uppslaget")
+	// Bak framdøra ligg ordboki under ein stig, t.d. /ordbok. Tom
+	// grunn er det same som før. Adressa (-t, -tenar) kann bindast til
+	// 127.0.0.1, t.d. -t=127.0.0.1:8091, so berre framdøra naar henne.
+	grunnFlagg := flag.String("grunn", "",
+		"stigen tenaren ligg under bak framdøra, t.d. /ordbok")
+	flag.StringVar(&ordbankVald, "ordbank", "",
+		"stig til fullform_nn.txt.xz; elles leitar han sjølv")
 	flag.Usage = bruk
 	flag.Parse()
+	grunnSti := grunn.Rein(*grunnFlagg)
 
 	if *ddoMot != "" {
-		if err := ddoMottak(*ddoMot); err != nil {
+		if err := ddoMottak(*ddoMot, grunnSti); err != nil {
 			fmt.Fprintln(os.Stderr, "slaaupp:", err)
 			os.Exit(1)
 		}
@@ -144,7 +172,7 @@ func main() {
 		adresse = *tenar
 	}
 	if adresse != "" {
-		if err := køyrTenar(adresse, *tid); err != nil {
+		if err := køyrTenar(adresse, grunnSti, *tid); err != nil {
 			fmt.Fprintln(os.Stderr, "slaaupp:", err)
 			os.Exit(1)
 		}
@@ -163,6 +191,13 @@ func main() {
 		os.Exit(2)
 	}
 
+	// Den som nemner kjelda med namn, vil venta paa henne.
+	if *berre != "" {
+		for i := range valde {
+			valde[i].frist = *tid
+		}
+	}
+
 	ctx, stogg := context.WithTimeout(context.Background(), *tid)
 	defer stogg()
 
@@ -173,7 +208,7 @@ func main() {
 	knippen, _ := finnKnippe(ord, *jamfor)
 	svar := spyrAlle(ctx, valde, ord)
 	fyrste := time.Since(byrja)
-	andreUmgangen(ctx, valde, svar, ord)
+	andreUmgangen(ctx, valde, svar, ord, nil)
 	knippeUmgangen(ctx, valde, svar, ord, knippen)
 	norroentUmgangen(ctx, valde, svar, ord)
 	heile := time.Since(byrja)
@@ -220,13 +255,19 @@ func spyrAlle(ctx context.Context, valde []kjelde, ord string) []Svar {
 // spinnar som ikkje segjer noko.
 func spyrAlleMed(ctx context.Context, valde []kjelde, ord string, naar func(Svar)) []Svar {
 	svar := make([]Svar, len(valde))
+	kort, stogg := fyrsteFrist(ctx)
+	defer stogg()
 	var vent sync.WaitGroup
 	for i, k := range valde {
 		vent.Add(1)
 		go func(i int, k kjelde) {
 			defer vent.Done()
 			byrja := time.Now()
-			s, err := k.sok(ctx, ord)
+			tid := ctx
+			if k.nett {
+				tid = kort
+			}
+			s, err := k.spyr(tid, ord)
 			s.Millisekund = time.Since(byrja).Milliseconds()
 			s.Kjelde, s.Tittel = k.namn, k.tittel
 			if s.Lenkja == "" {
@@ -234,6 +275,7 @@ func spyrAlleMed(ctx context.Context, valde []kjelde, ord string, naar func(Svar
 			}
 			if err != nil {
 				s.Feil = err.Error()
+				s.Sein = erSein(err)
 			}
 			svar[i] = s
 			if naar != nil {
@@ -255,7 +297,10 @@ const grunnformMaks = 3
 // som berre kjenner uppslagsformerne sine, kjem tomhendt. Daa laaner me
 // grunnformi or ordbanken og spyr Aasen ein gong til. Det er nett dette
 // steget som gjer at ein slepp aa tenkja paa bøygning fyrr ein slær upp.
-func andreUmgangen(ctx context.Context, valde []kjelde, svar []Svar, ord string) {
+//
+// gjeld segjer um ei grunnform gjeld for ei kjelda; nil er alltid ja.
+func andreUmgangen(ctx context.Context, valde []kjelde, svar []Svar,
+	ord string, gjeld func(kjelde, form string) bool) {
 	var grunn []string
 	sedd := map[string]bool{strings.ToLower(ord): true}
 	for _, s := range svar {
@@ -268,9 +313,6 @@ func andreUmgangen(ctx context.Context, valde []kjelde, svar []Svar, ord string)
 			grunn = append(grunn, g)
 		}
 	}
-	if len(grunn) > grunnformMaks {
-		grunn = grunn[:grunnformMaks]
-	}
 	if len(grunn) == 0 {
 		return
 	}
@@ -280,11 +322,26 @@ func andreUmgangen(ctx context.Context, valde []kjelde, svar []Svar, ord string)
 		if len(svar[i].Bolkar) > 0 || svar[i].Feil != "" {
 			continue
 		}
+		var mine []string
+		for _, g := range grunn {
+			if len(mine) < grunnformMaks &&
+				(gjeld == nil || gjeld(valde[i].namn, g)) {
+				mine = append(mine, g)
+			}
+		}
 		vent.Add(1)
 		go func(i int) {
 			defer vent.Done()
-			for _, g := range grunn {
-				nytt, err := valde[i].sok(ctx, g)
+			for _, g := range mine {
+				nytt, err := valde[i].spyr(ctx, g)
+				if erSein(err) {
+					svar[i].Feil = err.Error()
+					svar[i].Sein = true
+					return
+				}
+				if nytt.Sein {
+					svar[i].Sein = true
+				}
 				if err != nil || len(nytt.Bolkar) == 0 {
 					continue
 				}
@@ -345,13 +402,20 @@ func norroentUmgangen(ctx context.Context, valde []kjelde, svar []Svar, ord stri
 	}
 
 	for i := range valde {
-		if valde[i].namn != "wiktionary" {
+		if valde[i].namn != "wiktionary" || svar[i].Sein {
 			continue
 		}
 		for _, k := range kandidatar[:min(len(kandidatar), 2)] {
-			nytt, err := valde[i].sok(ctx, k)
+			nytt, err := valde[i].spyr(ctx, k)
+			if erSein(err) {
+				svar[i].Sein = true
+				return
+			}
 			if err != nil {
 				continue
+			}
+			if nytt.Sein {
+				svar[i].Sein = true
 			}
 			for _, u := range nytt.Uppslag {
 				if u.Maal == "norrønt" || u.Maal == "islandsk" {
@@ -398,7 +462,7 @@ Flagg:
 	fmt.Fprintf(os.Stderr, `
 Umgjevnadsvariablar:
   SLAAUPP_AASEN     stig til aasen-tolka.ndjson
-  SLAAUPP_ORDBANK   stig til fullform_nn.txt.xz
+  SLAAUPP_ORDBANK   stig til fullform_nn.txt.xz, som -ordbank
   SLAAUPP_TENAR     adressa «-t» tek naar han stend aaleine (standard :8073)
 
 Døme:
