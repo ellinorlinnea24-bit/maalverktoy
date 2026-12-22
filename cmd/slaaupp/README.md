@@ -37,7 +37,7 @@ slaaupp tilfang
 | Namn | Kva | Kvar | Nett |
 |---|---|---|---|
 | `aasen` | Norsk Ordbog 1873, tolka | `verktoy/tolkaasen/aasen-tolka.ndjson` | nei |
-| `ordbank` | Norsk ordbank, nynorsk fullformliste | `~/.local/share/oslo-bergen-tagger/…` | nei |
+| `ordbank` | Norsk ordbank, nynorsk fullformliste | `~/vakt/data/…` | nei |
 | `ordbokapi` | Nynorskordboka, Norsk Ordbok, Bokmålsordboka | `api.ordbokapi.org` | ja |
 | `naob` | Det Norske Akademis ordbok | `naob.no` (bufra per ord) | fyrste gong |
 | `nb` | nynorske sitat or 400 bøker, halvt lyrikk | `api.nb.no/dhlab` (bufra per ord) | fyrste gong |
@@ -399,6 +399,41 @@ Malarne er `web/sida.html` og `web/svar.html`, bakte inn i programfila med
 `go:embed`. Terminalen og nettsida byggja paa den same `Matrise`-strukturen
 (`matrise.go`), so dei kunna ikkje koma i utakt.
 
+### Bak framdøra: `-grunn`
+
+```sh
+slaaupp -t=127.0.0.1:8091 -grunn /ordbok
+```
+
+Med `-grunn` ligg alle vegane under stigen: `/ordbok/`, `/ordbok/strom`,
+`/ordbok/tyding`. Framdøra kann senda stigen vidare som han er, eller
+taka han av sjølv; begge gjeng (`internal/grunn`). `/ordbok` utan
+skråstrek vert sendt vidare til `/ordbok/`, so skrifti finst. Med
+`127.0.0.1` i adressa naar berre framdøra og maskini sjølv tenaren.
+`-ddo-mottak` fylgjer same grunnen.
+
+### `/tyding`: tydingane som JSON
+
+```
+GET /tyding?ord=juletræet
+GET /tyding?ord=bok&kjelder=aasen,ordbank
+```
+
+For lesaren i `cmd/tenar`. Fyrste og andre umgangen (grunnformerne)
+som `/sok`, men utan matrisone: kvar kjelda med lemma, ordklassa,
+kjønn, tydingar og upphav, eller dei rå linorne naar kjelda ikkje hev
+strukturerte uppslag (`tydingsvar.go`).
+
+`late` i svaret er kjeldone som ikkje rakk det, eller som sa 429 eller 5xx.
+Er ho der, løner det seg aa spyrja att seinare.
+
+### `/quotes`: sitati som kjem etterpaa
+
+Wikiquote er tregast og gjev berre sitat. Sida (`/strom`) kjem difor i tvo
+hendingar: `ferdig` naar alle dei hine hev svara, og `quotes` naar sitati
+er med. Lesaren gjer det same med `/soga?ord=bok&quotes=0` og so
+`/quotes?ord=bok` (`quotes.go`).
+
 ## Flagg
 
 ```
@@ -411,11 +446,21 @@ Malarne er `web/sida.html` og `web/svar.html`, bakte inn i programfila med
 -t                      køyr som vevtenar paa :8073
 -t=:9000                ... paa ein annan port
 -tenar :8080            det same, lang form
--tid 20s                tidsgrense for nettkjeldorne
+-tid 20s                tidsgrense for heile uppslaget
+-ordbank <stig>         fullformlista til Norsk ordbank, sjaa «Bygging»
+-grunn /ordbok          vegane ligg under denne stigen (bak framdøra)
 ```
 
 Utgangskoden er `1` når ordet ikkje vart funne i nokor kjelda — soleis kann
 verktøyet nyttast i eit skalprogram.
+
+Kvar nettkjelda hev si eigi grensa innanfor `-tid`: 3 sekund, og 5 for
+Wikiquote. Er ho ikkje ferdig daa, kjem svaret utan henne. Ei kjelda som
+ikkje svarar paa 10 sekund, eller som me ikkje fær samband med paa 2,5,
+kviler: ingen ventar paa henne, og tenaren prøver henne att i bakgrunnen,
+høgst kvart tridje minutt. Dei siste 3 sekundi av `-tid` er sette av til
+grunnformerne. Med `-berre` ventar uppslaget paa kjelda heile resten.
+Sjaa `deadline.go` og `client.go`.
 
 ## Bygging
 
@@ -431,4 +476,18 @@ Listorne vert henta på nytt når dei er ein månad gamle; slett fila i
 buffermappa um du vil hava dei ferske straks.
 
 Verktøyet finn ordboki ved å ganga uppover frå mappa si, so det verkar same
-kvar det vert kalla frå. `SLAAUPP_AASEN` og `SLAAUPP_ORDBANK` yverstyrer.
+kvar det vert kalla frå. `SLAAUPP_AASEN` yverstyrer.
+
+Fullformlista til Norsk ordbank (`fullform_nn.txt.xz`) ligg ikkje i git.
+Verktøyet tek den fyrste av desse som er sett eller finst:
+
+1. `-ordbank <stig>`
+2. `SLAAUPP_ORDBANK`
+3. `~/vakt/data/fullform_nn.txt.xz`
+4. `~/.local/share/oslo-bergen-tagger/mtag/data/fullform_nn.txt.xz`
+
+Ligg fila paa den tridje staden, treng ein tenar altso ikkje noko flagg.
+Tenaren skriv i loggen kva fil han fann, eller at han vantar henne. Er
+`-ordbank` eller `SLAAUPP_ORDBANK` sett til ei fil som ikkje finst, svarar
+ikkje ordbanken, og dei andre stadene vert ikkje prøvde. `xz` lyt vera
+innlagt; det trengst fyrste gongen lista vert pakka ut.

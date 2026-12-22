@@ -1,0 +1,98 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+func TestUtanAksent(t *testing.T) {
+	for ord, vil := range map[string]string{"gvòg": "gvog",
+		"gvól": "gvol", "gvôr": "gvor", "gvé": "gve",
+		"gvåø": "gvåø", "gvö": "gvö", "gva\u030a": "gvå"} {
+		if u := utanAksent(ord); u != vil {
+			t.Errorf("%s: %q, vil ha %q", ord, u, vil)
+		}
+	}
+}
+
+// ordbokapiProve er ein tenar som kastar ò, ó og ô, som den rette.
+func ordbokapiProve(t *testing.T, artiklar map[string]string) {
+	t.Helper()
+	kast := strings.NewReplacer("ò", "", "ó", "", "ô", "")
+	tenar := httptest.NewServer(http.HandlerFunc(
+		func(w http.ResponseWriter, r *http.Request) {
+			var s struct {
+				Variables struct {
+					Ord, Utan string
+					Aksent    bool
+				}
+			}
+			json.NewDecoder(r.Body).Decode(&s)
+			svar := func(ord string) string {
+				lite := strings.ToLower(ord)
+				a := artiklar[kast.Replace(lite)]
+				if a == "" {
+					return "null"
+				}
+				return `{"word":"` + ord + `","articles":[` +
+					a + `]}`
+			}
+			ut := `{"data":{"word":` + svar(s.Variables.Ord)
+			if s.Variables.Aksent {
+				ut += `,"utan":` + svar(s.Variables.Utan)
+			}
+			w.Write([]byte(ut + `}}`))
+		}))
+	gamal := ordbokapiEndepunkt
+	ordbokapiEndepunkt = tenar.URL
+	t.Cleanup(func() { tenar.Close(); ordbokapiEndepunkt = gamal })
+}
+
+func artikkel(id, klassa, tyding string, lemma ...string) string {
+	var l []string
+	for _, x := range lemma {
+		l = append(l, `{"lemma":"`+x+`"}`)
+	}
+	return `{"id":` + id + `,"dictionary":"Nynorskordboka",` +
+		`"wordClass":"` + klassa + `","flatDefinitions":[{"content":[` +
+		`{"textContent":"` + tyding + `"}]}],"lemmas":[` +
+		strings.Join(l, ",") + `]}`
+}
+
+// «gvòg» er adverbet, og korkje bokstaven «gvg» eller bindeordet «gvog».
+func TestOrdMedAksent(t *testing.T) {
+	ordbokapiProve(t, map[string]string{
+		"gvg": artikkel("1", "Substantiv", "bokstav", "gvg"),
+		"gvog": artikkel("2", "Konjunksjon", "bind saman", "gvog") +
+			"," + artikkel("3", "Adverb", "attpaa", "gvòg", "gvog"),
+	})
+	for _, d := range []struct{ ord, vil string }{
+		{"gvòg", "biord attpaa"},
+		{"Gvòg", "biord attpaa"},
+		// aksent for trykket: ingen artikkel hev «gvóg»
+		{"gvóg", "bindeord bind saman, biord attpaa"},
+		{"gvog", "bindeord bind saman, biord attpaa"},
+		{"gvg", "namnord bokstav"},
+		{"gvòl", ""},
+	} {
+		s, err := sokOrdbokapi(context.Background(), d.ord)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var fekk []string
+		for _, u := range s.Uppslag {
+			fekk = append(fekk, u.Klassa.namn()+" "+
+				u.Tydingar[0].Tekst)
+		}
+		if f := strings.Join(fekk, ", "); f != d.vil {
+			t.Errorf("%s: %q, vil ha %q", d.ord, f, d.vil)
+		}
+		if d.ord == "gvòg" && len(s.Grunnformer) > 0 {
+			t.Errorf("«gvog» er eit anna ord: %v", s.Grunnformer)
+		}
+	}
+}

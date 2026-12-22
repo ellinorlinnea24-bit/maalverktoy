@@ -1,4 +1,5 @@
 {{define "svar.html"}}
+{{if .Ventar}}<i data-pending="quotes" hidden></i>{{end}}
 {{if .Funne}}
 <!-- Uppslaget. Nettet under er registeret — det ein leitar i; dette er
      boki — det ein les. Skalet stend tomt her og vert fyllt av skriptet
@@ -61,7 +62,9 @@
 {{end}}
 
 
-{{if not .Funne}}
+{{if .Funne}}{{else if .Ventar}}
+<p class="tomt">Ventar paa sitat …</p>
+{{else}}
 <p class="tomt">Ikkje funne i nokor kjelda.</p>
 {{end}}
 

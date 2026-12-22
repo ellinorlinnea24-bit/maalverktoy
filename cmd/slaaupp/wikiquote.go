@@ -12,6 +12,8 @@ import (
 	"time"
 )
 
+var wikiquoteKlient = nettklient()
+
 // Wikiquote er den næraste me kjem ein sentens for norskt.
 //
 // Svensk ordbok hev ein sentens yver kvart uppslagsord — ei linja ein
@@ -137,7 +139,7 @@ func wikiquoteHent(ctx context.Context, kode, maal, ord string) ([]Sitat, error)
 	}
 	req.Header.Set("User-Agent", nettNamn)
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := wikiquoteKlient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("nettfeil: %w", err)
 	}
