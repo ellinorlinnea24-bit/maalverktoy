@@ -142,6 +142,8 @@ func main() {
 	// 127.0.0.1, t.d. -t=127.0.0.1:8091, so berre framdøra naar henne.
 	grunnFlagg := flag.String("grunn", "",
 		"stigen tenaren ligg under bak framdøra, t.d. /ordbok")
+	flag.StringVar(&ordbankVald, "ordbank", "",
+		"stig til fullform_nn.txt.xz; elles leitar han sjølv")
 	flag.Usage = bruk
 	flag.Parse()
 	grunnSti := grunn.Rein(*grunnFlagg)
@@ -422,7 +424,7 @@ Flagg:
 	fmt.Fprintf(os.Stderr, `
 Umgjevnadsvariablar:
   SLAAUPP_AASEN     stig til aasen-tolka.ndjson
-  SLAAUPP_ORDBANK   stig til fullform_nn.txt.xz
+  SLAAUPP_ORDBANK   stig til fullform_nn.txt.xz, som -ordbank
   SLAAUPP_TENAR     adressa «-t» tek naar han stend aaleine (standard :8073)
 
 Døme:

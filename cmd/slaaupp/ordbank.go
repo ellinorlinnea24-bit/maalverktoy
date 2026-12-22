@@ -13,8 +13,63 @@ import (
 	"strings"
 )
 
-// ordbankKjelde er der oslo-bergen-tagger legg fullformlista si.
-const ordbankKjelde = "~/.local/share/oslo-bergen-tagger/mtag/data/fullform_nn.txt.xz"
+// ordbankStader er der fullformlista plar liggja, den fyrste som finst,
+// vinn: vakt si mappa, og der oslo-bergen-tagger legg henne.
+var ordbankStader = []string{
+	"~/vakt/data/fullform_nn.txt.xz",
+	"~/.local/share/oslo-bergen-tagger/mtag/data/fullform_nn.txt.xz",
+}
+
+// ordbankVald er stigen fraa -ordbank; tom naar flagget ikkje er sett.
+var ordbankVald string
+
+// ordbankStig gjev stigen til fullformlista: -ordbank, so
+// SLAAUPP_ORDBANK, so dei vanlege stadene. Hev brukaren peikt ut ei fil
+// sjølv, skal han faa vita at ho ikkje finst, og ikkje faa eit svar or
+// ei onnor fil; daa er vald sann.
+func ordbankStig() (stig string, vald bool, err error) {
+	for _, v := range []struct{ namn, stig string }{
+		{"-ordbank", ordbankVald},
+		{"SLAAUPP_ORDBANK", os.Getenv("SLAAUPP_ORDBANK")},
+	} {
+		if v.stig == "" {
+			continue
+		}
+		s := heimStig(v.stig)
+		if _, err := os.Stat(s); err != nil {
+			return "", true, fmt.Errorf(
+				"%s peikar paa %s, som ikkje finst", v.namn, s)
+		}
+		return s, true, nil
+	}
+	for _, s := range ordbankStader {
+		if s = heimStig(s); finstFil(s) {
+			return s, false, nil
+		}
+	}
+	return "", false, feilVantar("fullformlista", ordbankStader[0],
+		"legg henne der, eller peik paa henne med -ordbank")
+}
+
+// ordbankMelding segjer kva fil ordbanken les, til loggen naar tenaren
+// startar: ei kjelda som tegjer, er elles vond aa leggja merke til.
+func ordbankMelding() string {
+	stig, vald, err := ordbankStig()
+	if err == nil {
+		return stig
+	}
+	if mappa, feil := bufferMappa(); feil == nil && !vald {
+		if ut := filepath.Join(mappa, ordbankBuffer); finstFil(ut) {
+			return err.Error() + "; les den upppakka " + ut
+		}
+	}
+	return err.Error()
+}
+
+func finstFil(stig string) bool {
+	_, err := os.Stat(stig)
+	return err == nil
+}
 
 // ordbankBuffer er namnet paa den upppakka, UTF-8-umsette utgaava me
 // leggja i buffermappa. Fila er kring 73 MB; ho vert skrivi ein gong og
@@ -249,28 +304,23 @@ func ordbankKlar(ctx context.Context) (string, error) {
 	}
 	ut := filepath.Join(mappa, ordbankBuffer)
 
-	kjelde := heimStig(os.Getenv("SLAAUPP_ORDBANK"))
-	sett := kjelde != ""
-	if !sett {
-		kjelde = heimStig(ordbankKjelde)
-	}
-	kInfo, kFeil := os.Stat(kjelde)
-
-	// Hev brukaren peikt ut ei fil sjølv, skal han faa vita at ho ikkje
-	// finst — ikkje eit gamalt bufferssvar or ei onnor fil.
-	if sett && kFeil != nil {
-		return "", fmt.Errorf("SLAAUPP_ORDBANK peikar paa %s, som ikkje finst", kjelde)
+	kjelde, vald, feil := ordbankStig()
+	if vald && feil != nil {
+		return "", feil
 	}
 
 	// Bruk bufferen um han finst og ikkje er eldre enn kjelda.
 	if uInfo, err := os.Stat(ut); err == nil && uInfo.Size() > 0 {
-		if kFeil != nil || !kInfo.ModTime().After(uInfo.ModTime()) {
+		if feil != nil {
+			return ut, nil
+		}
+		kInfo, err := os.Stat(kjelde)
+		if err != nil || !kInfo.ModTime().After(uInfo.ModTime()) {
 			return ut, nil
 		}
 	}
-	if kFeil != nil {
-		return "", feilVantar("fullformlista", ordbankKjelde,
-			"klon oslo-bergen-tagger, eller set SLAAUPP_ORDBANK")
+	if feil != nil {
+		return "", feil
 	}
 
 	if err := pakkUt(ctx, kjelde, ut); err != nil {

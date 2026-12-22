@@ -318,6 +318,7 @@ func køyrTenar(adresse, grunnSti string, tid time.Duration) error {
 		Handler:           grunn.Handler(grunnSti, mux),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
+	log.Println("ordbank:", ordbankMelding())
 	fmt.Printf("slaaupp lyder paa http://%s\n", adresse)
 	go varmZoega()
 	return tenar.ListenAndServe()

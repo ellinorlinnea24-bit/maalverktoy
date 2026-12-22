@@ -37,7 +37,7 @@ slaaupp tilfang
 | Namn | Kva | Kvar | Nett |
 |---|---|---|---|
 | `aasen` | Norsk Ordbog 1873, tolka | `verktoy/tolkaasen/aasen-tolka.ndjson` | nei |
-| `ordbank` | Norsk ordbank, nynorsk fullformliste | `~/.local/share/oslo-bergen-tagger/…` | nei |
+| `ordbank` | Norsk ordbank, nynorsk fullformliste | `~/vakt/data/…` | nei |
 | `ordbokapi` | Nynorskordboka, Norsk Ordbok, Bokmålsordboka | `api.ordbokapi.org` | ja |
 | `naob` | Det Norske Akademis ordbok | `naob.no` (bufra per ord) | fyrste gong |
 | `nb` | nynorske sitat or 400 bøker, halvt lyrikk | `api.nb.no/dhlab` (bufra per ord) | fyrste gong |
@@ -437,6 +437,7 @@ strukturerte uppslag (`tydingsvar.go`).
 -t=:9000                ... paa ein annan port
 -tenar :8080            det same, lang form
 -tid 20s                tidsgrense for nettkjeldorne
+-ordbank <stig>         fullformlista til Norsk ordbank, sjaa «Bygging»
 -grunn /ordbok          vegane ligg under denne stigen (bak framdøra)
 ```
 
@@ -457,4 +458,18 @@ Listorne vert henta på nytt når dei er ein månad gamle; slett fila i
 buffermappa um du vil hava dei ferske straks.
 
 Verktøyet finn ordboki ved å ganga uppover frå mappa si, so det verkar same
-kvar det vert kalla frå. `SLAAUPP_AASEN` og `SLAAUPP_ORDBANK` yverstyrer.
+kvar det vert kalla frå. `SLAAUPP_AASEN` yverstyrer.
+
+Fullformlista til Norsk ordbank (`fullform_nn.txt.xz`) ligg ikkje i git.
+Verktøyet tek den fyrste av desse som er sett eller finst:
+
+1. `-ordbank <stig>`
+2. `SLAAUPP_ORDBANK`
+3. `~/vakt/data/fullform_nn.txt.xz`
+4. `~/.local/share/oslo-bergen-tagger/mtag/data/fullform_nn.txt.xz`
+
+Ligg fila paa den tridje staden, treng ein tenar altso ikkje noko flagg.
+Tenaren skriv i loggen kva fil han fann, eller at han vantar henne. Er
+`-ordbank` eller `SLAAUPP_ORDBANK` sett til ei fil som ikkje finst, svarar
+ikkje ordbanken, og dei andre stadene vert ikkje prøvde. `xz` lyt vera
+innlagt; det trengst fyrste gongen lista vert pakka ut.
