@@ -306,8 +306,21 @@ window.Fraakopla = (function () {
   // Innloggingssida er ikkje lesaren si; der skal ingen ting i gang.
   if (!document.querySelector("[data-accounts]")) {
     if (kanMinnast) {
+      // Nettlesaren kann drygja lenge med ein ny arbeidar; me spør um
+      // honom med ein gong, og teiknar um att naar han segjer han er
+      // ferdig. Er tenaren nett starta um att, gjeng den fyrste spurnaden
+      // gjerne paa eit daudt samband, og nettlesaren prøver ikkje att.
+      const kvil = (ms) => new Promise((ok) => setTimeout(ok, ms));
       navigator.serviceWorker.register(GRUNN + "/sw.js",
-        { scope: GRUNN + "/", updateViaCache: "none" }).catch(() => {});
+        { scope: GRUNN + "/", updateViaCache: "none" })
+        .then((r) => r.update()
+          .catch(() => kvil(1000).then(() => r.update()))
+          .catch(() => kvil(3000).then(() => r.update())))
+        .catch(() => {});
+      navigator.serviceWorker.addEventListener("message", () => {
+        hylla();
+        knappar();
+      });
     }
     addEventListener("online", start);
     addEventListener("offline", () => nett(false));

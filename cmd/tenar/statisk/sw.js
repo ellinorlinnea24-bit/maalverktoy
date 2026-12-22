@@ -20,16 +20,20 @@ const SETTMEST = 400;
 const LESESIDOR =
   /^\/(|kort|soga|ord|statisk\/.+|(ibsen|bok|del|rolle|paragraf)\/.+)$/;
 
+// Ryk sambandet éin gong, skal ikkje heile arbeidaren falla burt.
 addEventListener("install", (e) => {
-  e.waitUntil(caches.open(FAST).then((c) => c.addAll(FILER))
-    .then(() => skipWaiting()));
+  const kvil = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  const alt = () => caches.open(FAST).then((c) => c.addAll(FILER));
+  e.waitUntil(alt().catch(() => kvil(1000).then(alt))
+    .catch(() => kvil(3000).then(alt)).then(() => skipWaiting()));
 });
 
 addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((alle) => Promise.all(alle
     .filter((n) => n.startsWith("fast:") && n !== FAST)
     .map((n) => caches.delete(n)))).then(nyeNamn)
-    .then(() => clients.claim()));
+    .then(() => clients.claim()).then(() => clients.matchAll())
+    .then((alle) => alle.forEach((s) => s.postMessage("nytt"))));
 });
 
 // Fyrr 22. desember 2026 heitte /offline/x/lookups /med/x/ord, og
@@ -44,7 +48,7 @@ async function nyeNamn() {
       if (!s.startsWith("/med/")) continue;
       u.pathname = GRUNN + s.replace("/med/", "/offline/")
         .replace(/\/ord$/, "/lookups");
-      await c.put(u.href, await c.match(gamal));
+      if (!await c.match(u.href)) await c.put(u.href, await c.match(gamal));
       await c.delete(gamal);
     }
   }
