@@ -262,6 +262,16 @@ func reinsTilvising(tekst string) string {
 // daa fær ein «norrønt ganga» midt inni fuglen. Kvar ordklassa skal difor
 // hava sitt eige upphavsfelt, med si eigi rot.
 func byggEtymologiar(ctx context.Context, ord string, svar []Svar) []Etymologi {
+	// Roti kjem fraa Wiktionary. Er han for sein alt, ventar me ikkje.
+	frist := nettfrist
+	for i := range svar {
+		if svar[i].Kjelde == "wiktionary" && svar[i].Sein {
+			frist = 0
+		}
+	}
+	ctx, stogg := context.WithTimeout(ctx, frist)
+	defer stogg()
+
 	iBolk := bolkinndeling(sankaUppslag(svar))
 
 	// Nykelen er ordklassa *og* lemmaet, ikkje ordklassa aaleine.
@@ -430,8 +440,16 @@ func byggEtymologi(ctx context.Context, ord string, svar []Svar, tak func(Uppsla
 		}
 		e.Rot, rotwiki = Rot{Maal: beste.visesom, Ord: ord}, beste.wiki
 		e.Rot.Aett, e.Rot.Form = aettFor(beste.wiki)
-		e.Rot.Kjoen, e.Rot.Tyding, e.Rot.Vidare, e.Rot.Former =
-			hentRot(ctx, beste.wiki, strings.TrimLeft(ord, "*"))
+		// Svarar han ikkje, er rot tom, og ordet stend aaleine.
+		rot, _ := spyrNett(ctx, vakt, "wiktionary", nettfrist,
+			func(ctx context.Context) (r Rot, _ error) {
+				r.Kjoen, r.Tyding, r.Vidare, r.Former =
+					hentRot(ctx, beste.wiki,
+						strings.TrimLeft(ord, "*"))
+				return r, nil
+			})
+		e.Rot.Kjoen, e.Rot.Tyding = rot.Kjoen, rot.Tyding
+		e.Rot.Vidare, e.Rot.Former = rot.Vidare, rot.Former
 	}
 
 	// Steg 3: merk kva linor som peika paa den roti me valde, og lat

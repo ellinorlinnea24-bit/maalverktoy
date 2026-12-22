@@ -16,6 +16,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"aasen/internal/grunn"
 )
 
 //go:embed web
@@ -63,12 +65,17 @@ func (a *tenarAdresse) Set(v string) error {
 // ei melding for kvar kjelda som svarar, so ho kann syna kva ho ventar
 // paa. Difor treng ho ikkje noko rammeverk — femti liner rein JS gjer
 // det htmx gjorde, og litt til.
-func køyrTenar(adresse string, tid time.Duration) error {
+//
+// grunnSti er stigen bak framdøra (-grunn), t.d. «/ordbok», eller tom.
+// Sida bed um /strom gjenom veg, so ho finn han under grunnen.
+func køyrTenar(adresse, grunnSti string, tid time.Duration) error {
 	// Ingen ANSI-fargar i HTML. Kjeldorne bakar merkingi inn i strengerne
 	// naar dei byggja bolkarne sine, so dette lyt setjast fyrr fyrste kall.
 	tty = false
 
+	veg := func(sti string) string { return grunn.Veg(grunnSti, sti) }
 	mal, err := template.New("").Funcs(template.FuncMap{
+		"veg":    veg,
 		"lenkja": lenkja,
 		// revers snur ei liste. Upphavskjeda er lagra med næraste
 		// forfaderen fyrst, men skal teiknast med den eldste ytst.
@@ -125,6 +132,11 @@ func køyrTenar(adresse string, tid time.Duration) error {
 		}
 	})
 
+	// Tydingane som JSON, for lesaren (cmd/tenar). Sjaa tydingsvar.go.
+	mux.HandleFunc("GET /tyding", tydingVeg(tid))
+	// Upphav, bøygning og sitat som JSON, for lesaren. Sjaa sogasvar.go.
+	mux.HandleFunc("GET /soga", sogaVeg(tid))
+
 	mux.HandleFunc("GET /sok", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
@@ -146,7 +158,7 @@ func køyrTenar(adresse string, tid time.Duration) error {
 
 		knippen, _ := finnKnippe(ord, jamfor)
 		svar := spyrAlle(ctx, valde, ord)
-		andreUmgangen(ctx, valde, svar, ord)
+		andreUmgangen(ctx, valde, svar, ord, nil)
 		knippeUmgangen(ctx, valde, svar, ord, knippen)
 		norroentUmgangen(ctx, valde, svar, ord)
 
@@ -272,7 +284,7 @@ func køyrTenar(adresse string, tid time.Duration) error {
 		})
 
 		send("steg", "slær upp att under grunnformerne")
-		andreUmgangen(ctx, valde, svar, ord)
+		andreUmgangen(ctx, valde, svar, ord, nil)
 		send("steg", "spyr kvart maal um sitt eige ord")
 		knippeUmgangen(ctx, valde, svar, ord, knippen)
 		norroentUmgangen(ctx, valde, svar, ord)
@@ -303,10 +315,12 @@ func køyrTenar(adresse string, tid time.Duration) error {
 
 	tenar := &http.Server{
 		Addr:              adresse,
-		Handler:           mux,
+		Handler:           grunn.Handler(grunnSti, mux),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
+	log.Println("ordbank:", ordbankMelding())
 	fmt.Printf("slaaupp lyder paa http://%s\n", adresse)
+	go varmZoega()
 	return tenar.ListenAndServe()
 }
 
