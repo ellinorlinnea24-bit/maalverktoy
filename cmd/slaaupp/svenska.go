@@ -170,7 +170,7 @@ func svenskaHent(ctx context.Context, kode, ord string) ([]svenskaArtikkel, erro
 	for _, h := range treff.Hits.Hits {
 		// APIet gjev ogso nære treff jamvel med exact_match; me vil berre
 		// hava artiklar som verkeleg stend under dette uppslagsordet.
-		if h.Source.Ortografi != "" && !jamnt(h.Source.Ortografi, ord) {
+		if !jamnt(h.Source.Ortografi, ord) {
 			continue
 		}
 		ut = append(ut, h.Source)
@@ -258,28 +258,12 @@ func svenskaTydingLinor(nr int, t svenskaTyding, innrykk string) []string {
 
 // ---- samanlikningsformer ----
 
-// svenskaKlassa omset SAOL si ordklasse-nemning.
-func svenskaKlassa(s string) ordklassa {
-	switch strings.ToLower(s) {
-	case "substantiv":
-		return klasseNamnord
-	case "verb":
-		return klasseGjerningord
-	case "adjektiv":
-		return klasseKjenneord
-	case "adverb":
-		return klasseBiord
-	default:
-		return klasseUkjend
-	}
-}
-
 // svenskaParadigme les böjningstabellen. Svenskarne setja tal og art i
 // kvar sin bolk: rubrikken segjer «Singular» eller «Plural», og
 // postskriptet «obestämd form» eller «bestämd form». Genitiven lata me
 // liggja — han er reglerett og ville berre gjera tabellen dubbelt so høg.
 func svenskaUppslag(a svenskaArtikkel, bok string) *Uppslag {
-	klassa := svenskaKlassa(a.Ordklass)
+	klassa := lesKlassa(a.Ordklass)
 	if klassa == klasseUkjend {
 		return nil
 	}

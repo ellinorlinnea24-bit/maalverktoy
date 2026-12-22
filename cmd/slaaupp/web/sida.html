@@ -3263,7 +3263,9 @@
       if (straum) { straum.close(); straum = null; }
       if (!ord) { maal.innerHTML = ''; veljFyrste(); return; }
 
-      var adr = '/strom?ord=' + encodeURIComponent(ord) +
+      // Grunnstigen bak framdøra (-grunn), t.d. /ordbok, kjem fraa
+      // tenaren; tom naar ordboki stend aaleine.
+      var adr = {{veg "/strom"}} + '?ord=' + encodeURIComponent(ord) +
                 (brytar && brytar.checked ? '&utan-nett=1' : '') +
                 (anker ? '&jamfor=' + encodeURIComponent(anker.value) : '');
       straum = new EventSource(adr);
