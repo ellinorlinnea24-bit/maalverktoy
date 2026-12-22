@@ -263,8 +263,10 @@
 {{- range .Upphav}}
 <div class="klassedel" data-klassa="{{.Klassa}}">
   <ol class="stomn">
+    {{- if .Ord}}
     <li class="ledd"><b>{{.Ord}}</b>
       {{- with .Idag}}<span class="sp">{{.}}</span>{{end}}</li>
+    {{- end}}
     {{- range $i, $l := .Stamme}}
     <li class="ledd{{if eq $i 0}} rot{{end}}{{if $l.Svak}} svak{{end}}">
       <b>{{$l.Ord}}</b><span class="sp">{{$l.Maal}}
@@ -285,6 +287,7 @@
 {{- range $t := .Boygning}}
 <div class="klassedel" data-klassa="{{.Klassa}}"
      data-former="{{join .Former " · "}}">
+  {{- if .Radar}}
   <table class="boy"><thead><tr><th></th>
     {{- range .Spaltor}}<th data-maal="{{.}}">{{.}}</th>{{end}}</tr></thead>
     <tbody>
@@ -295,6 +298,7 @@
       {{- end}}</tr>
     {{- end}}
   </tbody></table>
+  {{- end}}
   {{- range .Sideformer}}
   <p class="note" data-maal="{{.Kjelda}}"><span
     class="merk">{{.Kjelda}}</span>òg {{.Tekst}}</p>

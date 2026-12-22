@@ -246,6 +246,28 @@ func byggSoga(svar sogaSvar) Soga {
 	return s
 }
 
+// berreNorrønt tek burt alt som høyrer til dei moderne maali. Slaaupp
+// leitar etter likskap, so «maðr» gav «mare» og ein hest til stamfar.
+// Att stend det der det norrøne ordet sjølv er roti.
+func berreNorrønt(s Soga, ord string) Soga {
+	ut := Soga{Ord: ord}
+	for _, u := range s.Upphav {
+		if len(u.Stamme) == 0 || u.Stamme[0].Ord != ord ||
+			u.Stamme[0].Maal != "norrønt" {
+			continue
+		}
+		u.Ord, u.Idag = "", "" // stomnen byrjar i det norrøne
+		ut.Upphav = append(ut.Upphav, u)
+	}
+	for _, t := range s.Boygning {
+		if t.Kasus != nil && t.Kasus.Ord == ord {
+			ut.Boygning = append(ut.Boygning,
+				SogaTabell{Klassa: t.Klassa, Kasus: t.Kasus})
+		}
+	}
+	return ut
+}
+
 func leggTil(l []string, s string) []string {
 	for _, x := range l {
 		if x == s {
@@ -415,7 +437,11 @@ func (b *Bibliotek) sogaruter(mux *http.ServeMux,
 		if ord == "" {
 			return Soga{}, false
 		}
-		return b.soga(r.Context(), strings.ToLower(ord))
+		s, ok := b.soga(r.Context(), strings.ToLower(ord))
+		if b.bokslag(q.Get("bok"), q.Get("maal")) == "non" {
+			s = berreNorrønt(s, strings.ToLower(ord))
+		}
+		return s, ok
 	}
 	mux.HandleFunc("GET /soga", func(w http.ResponseWriter,
 		r *http.Request) {
