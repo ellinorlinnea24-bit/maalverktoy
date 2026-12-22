@@ -248,5 +248,33 @@
     if (funne) tekstAv(ordAdr(funne.ord)).catch(function () {});
   });
 
+  // Ordet under musa fær ein prikka strek (::highlight(peik) i
+  // stil.css) og peikarhand, so ein ser at kvart ord kan slaast upp.
+  // Berre med mus: paa ein skjerm utan peikar finst det inkje «under».
+  var PEIK = window.CSS && CSS.highlights && window.Highlight &&
+    window.matchMedia && matchMedia("(hover: hover)").matches;
+  var peikRam = 0, peikHending = null;
+  function peik() {
+    peikRam = 0;
+    var e = peikHending, funne = null;
+    if (e && e.target.closest &&
+        !e.target.closest(".rift, a, button") && tekstflate(e.target)) {
+      funne = ordVed(e.clientX, e.clientY);
+    }
+    if (funne) CSS.highlights.set("peik", new Highlight(funne.range));
+    else CSS.highlights.delete("peik");
+    document.documentElement.classList.toggle("peikar-ord", !!funne);
+  }
+  if (PEIK) {
+    document.addEventListener("pointermove", function (e) {
+      if (e.pointerType !== "mouse") return;
+      peikHending = e;
+      if (!peikRam) peikRam = requestAnimationFrame(peik);
+    }, { passive: true });
+    document.documentElement.addEventListener("mouseleave", function () {
+      peikHending = null; peik();
+    });
+  }
+
   // Escape og htmx-byte tek rift.js seg av.
 })();

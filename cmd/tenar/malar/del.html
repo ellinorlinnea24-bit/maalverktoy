@@ -45,7 +45,9 @@
   </div>
   {{- else if eq .Slag "paragraf"}}
   <p class="paragraf" id="p{{.Nummer}}">
-    <a class="tal" href="#p{{.Nummer}}" aria-label="Paragraf {{.Nummer}}">§&nbsp;{{.Nummer}}</a>{{template "stumpar" .Stumpar}}
+    <a class="tal i-tekst"
+       href="#p{{.Nummer}}"
+       aria-label="Paragraf {{.Nummer}}">§&nbsp;{{.Nummer}}</a>{{template "stumpar" .Stumpar}}
   </p>
   {{- else if eq .Slag "listepunkt"}}
   <p class="punkt{{if .IMerknad}} i-merknad{{end}}"><span class="tal">{{.Nummer}})</span><span>{{template "stumpar" .Stumpar}}</span></p>
@@ -69,7 +71,7 @@
 {{- if or .Førre .Neste}}
 <nav class="delnav apparat" aria-label="Bla i verket">
   {{- with .Førre}}
-  <a class="delnav-lenkje papir forrige" href="{{veg "/del/%d" .Id}}"
+  <a class="delnav-lenkje papir knapp forrige" href="{{veg "/del/%d" .Id}}"
      hx-get="{{veg "/del/%d" .Id}}" hx-target="#innhald"
      hx-swap="innerHTML scroll:top"
      hx-push-url="true" hx-indicator="#lastar">
@@ -78,7 +80,7 @@
   </a>
   {{- else}}<span></span>{{end}}
   {{- with .Neste}}
-  <a class="delnav-lenkje papir neste" href="{{veg "/del/%d" .Id}}"
+  <a class="delnav-lenkje papir knapp neste" href="{{veg "/del/%d" .Id}}"
      hx-get="{{veg "/del/%d" .Id}}" hx-target="#innhald"
      hx-swap="innerHTML scroll:top"
      hx-push-url="true" hx-indicator="#lastar">

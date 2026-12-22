@@ -11,7 +11,7 @@
 {{end}}
 
 {{define "kortlenkje"}}
-<a class="kortlenkje" href="{{veg "/kort"}}">Kort
+<a class="kortlenkje knapp" href="{{veg "/kort"}}">Kort
   {{- if .}} <span class="forfalne">{{.}}</span>{{end}}</a>
 {{end}}
 
@@ -49,7 +49,7 @@
     <h2>Ivar Aasen</h2>
     <ul class="bokliste">
       <li>
-        <a class="bok frak" href="{{veg "/del/0"}}">
+        <a class="bok frak knapp stille" href="{{veg "/del/0"}}">
           <span class="boktittel">{{.Verk.Tittel}}</span>
           <span class="aar">1864</span>
         </a>
@@ -64,7 +64,7 @@
     <ul class="bokliste ibsenliste">
       {{- range .Stykke}}
       <li>
-        <a class="bok" href="{{veg "/ibsen/%s" .Id}}">
+        <a class="bok knapp stille" href="{{veg "/ibsen/%s" .Id}}">
           <span class="boktittel">{{.Tittel}}</span>
           <span class="aar">{{.Aar}}</span>
         </a>
@@ -81,7 +81,7 @@
     <ul class="bokliste">
       {{- range .Bøker}}
       <li>
-        <a class="bok" href="{{veg "/bok/%s" .Id}}">
+        <a class="bok knapp stille" href="{{veg "/bok/%s" .Id}}">
           <span class="boktittel">{{.Tittel}}</span>
         </a>
         <p class="kjeldenote">EPUB</p>
@@ -103,7 +103,7 @@
 </head>
 <body class="stykke-sida">
 <nav class="hylletopp apparat">
-  <a href="{{veg "/"}}">Bibliotek</a>
+  <a class="knapp" href="{{veg "/"}}">Bibliotek</a>
   {{template "kortlenkje" 0}}
 </nav>
 <main class="ark-flate papir stykkeark" lang="da" data-bok="{{.S.Id}}">
@@ -117,7 +117,7 @@
     <h2>{{or .S.Personar "Personerne"}}</h2>
     <ul>
       {{- range .S.Roller}}
-      <li><button class="rollenamn" type="button"
+      <li><button class="rollenamn i-tekst" type="button"
             data-rolle="{{.Id}}">{{.Namn}}</button>
         {{- with .Skildring}}, <span class="skildring">{{.}}</span>{{end}}</li>
       {{- end}}
@@ -127,7 +127,7 @@
   <nav class="aktliste apparat">
     <ol>
       {{- range $i, $a := .S.Akter}}
-      <li><a href="{{veg "/ibsen/%s/%d" $.S.Id (pluss $i 1)}}">
+      <li><a class="knapp" href="{{veg "/ibsen/%s/%d" $.S.Id (pluss $i 1)}}">
         {{- or $a.Tittel $.S.Tittel}}</a></li>
       {{- end}}
     </ol>
@@ -148,9 +148,9 @@
 </head>
 <body class="stykke-sida">
 <nav class="hylletopp apparat">
-  <a href="{{veg "/"}}">Bibliotek</a>
+  <a class="knapp" href="{{veg "/"}}">Bibliotek</a>
   <span class="stigskil">›</span>
-  <a href="{{veg "/ibsen/%s" .S.Id}}">{{.S.Tittel}}</a>
+  <a class="knapp" href="{{veg "/ibsen/%s" .S.Id}}">{{.S.Tittel}}</a>
   {{template "kortlenkje" 0}}
 </nav>
 <main class="ark-flate papir stykkeark" lang="da" data-bok="{{.S.Id}}"
@@ -163,7 +163,7 @@
   <p class="anvisning tekst">{{range .Avsnitt}}{{template "bitar" .Bitar}}{{end}}</p>
   {{- else}}
   <div class="replikk" id="r{{.Nr}}" data-nr="{{.Nr}}">
-    <button class="talar" type="button"
+    <button class="talar i-tekst" type="button"
             data-rolle="{{fyrst .Kven}}">{{.Talar}}</button>
     <div class="tale tekst">
       {{- range .Avsnitt}}
@@ -178,13 +178,15 @@
 </main>
 <nav class="delnav apparat" aria-label="Akter">
     {{- if .Førre}}
-    <a class="delnav-lenkje papir forrige" href="{{veg "/ibsen/%s/%d" .S.Id .Førre}}">
+    <a class="delnav-lenkje papir knapp forrige"
+       href="{{veg "/ibsen/%s/%d" .S.Id .Førre}}">
       <span class="delnav-merke">Førre</span>
       <span class="delnav-tittel">{{akttittel .S .Førre}}</span>
     </a>
     {{- else}}<span></span>{{end}}
     {{- if .Neste}}
-    <a class="delnav-lenkje papir neste" href="{{veg "/ibsen/%s/%d" .S.Id .Neste}}">
+    <a class="delnav-lenkje papir knapp neste"
+       href="{{veg "/ibsen/%s/%d" .S.Id .Neste}}">
       <span class="delnav-merke">Neste</span>
       <span class="delnav-tittel">{{akttittel .S .Neste}}</span>
     </a>
@@ -207,7 +209,8 @@
   {{- if .FyrstAktN}}
   <p class="fyrst">
     <span class="fyrst-merke">Fyrst</span>
-    <a href="{{veg "/ibsen/%s/%d#r%d" .S.Id .FyrstAktN .R.FyrstReplikk}}">
+    <a class="knapp stille"
+       href="{{veg "/ibsen/%s/%d#r%d" .S.Id .FyrstAktN .R.FyrstReplikk}}">
       <span class="fyrst-stad">{{.FyrstAkt}}</span>
       <span class="fyrst-tekst" lang="da">{{stutt .R.FyrstTekst 140}}</span>
     </a>
@@ -221,7 +224,7 @@
 {{- if .Feil}}<p class="feil">{{.Feil}}</p>{{end}}
 {{- range .Kjelder}}
 <section class="kjelda">
-  <h4>{{if .Lenkja}}<a href="{{.Lenkja}}" rel="noreferrer"
+  <h4>{{if .Lenkja}}<a class="i-tekst" href="{{.Lenkja}}" rel="noreferrer"
       target="_blank">{{.Tittel}}</a>{{else}}{{.Tittel}}{{end}}</h4>
   {{- range .Uppslag}}
   <p class="lemma"><b>{{.Lemma}}</b>
@@ -253,7 +256,7 @@
 </head>
 <body class="kort-sida">
 <nav class="hylletopp apparat">
-  <a href="{{veg "/"}}">Bibliotek</a>
+  <a class="knapp" href="{{veg "/"}}">Bibliotek</a>
   <div class="framgang" id="framgang">
     <span class="stjerner">★ <b data-f="stjerner">{{.Stjerner}}</b></span>
     <span><b data-f="dagar">{{.Dagar}}</b> <span class="dageining">
@@ -304,7 +307,7 @@
 </head>
 <body class="stykke-sida">
 <nav class="hylletopp apparat">
-  <a href="{{veg "/"}}">Bibliotek</a>
+  <a class="knapp" href="{{veg "/"}}">Bibliotek</a>
   {{template "kortlenkje" 0}}
 </nav>
 <main class="ark-flate papir" lang="{{.Maal}}">
@@ -315,7 +318,8 @@
   <nav class="kapittelliste apparat">
     <ol>
       {{- range $i, $k := .B.Kapittel}}
-      <li><a href="{{veg "/bok/%s/%d" $.B.Id (pluss $i 1)}}">
+      <li><a class="knapp stille"
+             href="{{veg "/bok/%s/%d" $.B.Id (pluss $i 1)}}">
         {{- stutt $k.Tittel 60}}</a></li>
       {{- end}}
     </ol>
@@ -333,9 +337,9 @@
 </head>
 <body class="stykke-sida">
 <nav class="hylletopp apparat">
-  <a href="{{veg "/"}}">Bibliotek</a>
+  <a class="knapp" href="{{veg "/"}}">Bibliotek</a>
   <span class="stigskil">›</span>
-  <a href="{{veg "/bok/%s" .B.Id}}">{{.B.Tittel}}</a>
+  <a class="knapp" href="{{veg "/bok/%s" .B.Id}}">{{.B.Tittel}}</a>
   {{template "kortlenkje" 0}}
 </nav>
 <main class="ark-flate papir stykkeark bokark" lang="{{.Maal}}"
@@ -344,13 +348,15 @@
 </main>
 <nav class="delnav apparat" aria-label="Kapittel">
   {{- if .Førre}}
-  <a class="delnav-lenkje papir forrige" href="{{veg "/bok/%s/%d" .B.Id .Førre}}">
+  <a class="delnav-lenkje papir knapp forrige"
+       href="{{veg "/bok/%s/%d" .B.Id .Førre}}">
     <span class="delnav-merke">Førre</span>
     <span class="delnav-tittel">{{stutt (kapitteltittel .B .Førre) 60}}</span>
   </a>
   {{- else}}<span></span>{{end}}
   {{- if .Neste}}
-  <a class="delnav-lenkje papir neste" href="{{veg "/bok/%s/%d" .B.Id .Neste}}">
+  <a class="delnav-lenkje papir knapp neste"
+       href="{{veg "/bok/%s/%d" .B.Id .Neste}}">
     <span class="delnav-merke">Neste</span>
     <span class="delnav-tittel">{{stutt (kapitteltittel .B .Neste) 60}}</span>
   </a>

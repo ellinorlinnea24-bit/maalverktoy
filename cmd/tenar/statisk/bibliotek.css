@@ -33,20 +33,12 @@
   border-bottom: 1px solid var(--linje);
   font-size: 1rem;
 }
-.hylletopp a { color: var(--indigo); text-decoration: none; }
-.hylletopp a:hover { text-decoration: underline; }
 .hylletopp .stigskil { color: var(--blekk-mjuk); }
 .hylletopp .kortlenkje, .hylletopp .framgang { margin-left: auto; }
 
-.kortlenkje, .heimknapp {
-  display: inline-flex; align-items: center; gap: 0.35rem;
-  padding: 0.3rem 0.8rem;
-  border: 1px solid var(--knappekant); border-radius: 999px;
-  color: var(--blekk); text-decoration: none; line-height: 1.3;
-}
-.kortlenkje:hover, .heimknapp:hover {
-  color: var(--indigo); border-color: var(--indigo);
-  text-decoration: none;
+/* Pillene øvst. Stoffet er .knapp; her stend berre forma. */
+.kortlenkje, .heimknapp, .hylletopp .knapp {
+  padding: 0.3rem 0.8rem; border-radius: 999px;
 }
 .forfalne {
   min-width: 1.4em; padding: 0 0.35em; border-radius: 999px;
@@ -85,11 +77,12 @@
   grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
 }
 .bokliste li { padding: 0.45rem 0; border-bottom: 1px solid var(--linje); }
+/* Ei bok paa hylla er ein .knapp.stille: flat til ein peikar paa ho.
+   Den negative margen held titlane i lodd med overskrifta. */
 .bok {
   display: flex; align-items: baseline; gap: 0.75rem;
-  color: var(--blekk); text-decoration: none;
+  padding: 0.35rem 0.6rem; margin-inline: -0.6rem;
 }
-.bok:hover .boktittel { color: var(--indigo); }
 .boktittel { flex: 1; font-size: 1.1em; }
 .bok.frak .boktittel { font-family: var(--fraktur); font-size: 1.35em; }
 .aar { color: var(--blekk-mjuk); font-variant-numeric: lining-nums; }
@@ -120,23 +113,15 @@
   list-style: none; padding: 0; margin: 2rem 0 0;
   display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem;
 }
-.aktliste a {
-  display: inline-block; padding: 0.35rem 0.9rem;
-  border: 1px solid var(--knappekant); border-radius: 999px;
-  color: var(--blekk); text-decoration: none;
-}
-.aktliste a:hover { color: var(--indigo); border-color: var(--indigo); }
+.aktliste a { padding: 0.35rem 0.9rem; border-radius: 999px; }
 
-/* Namn ein kann trykkja paa: knappar som ser ut som satsen. */
+/* Namn ein kann trykkja paa: .i-tekst, sette som satsen. */
 .talar, .rollenamn {
-  font: inherit; font-variant: small-caps; letter-spacing: 0.06em;
+  font-variant: small-caps; letter-spacing: 0.06em;
   text-transform: lowercase;
-  padding: 0 0.15em; margin: 0 -0.15em;
-  border: 0; border-radius: 3px; background: none; color: inherit;
-  cursor: pointer;
+  padding: 0 0.15em; margin: 0 -0.15em; border-radius: 3px;
 }
 .rollenamn { text-transform: none; font-variant: normal; }
-.talar:hover, .rollenamn:hover { color: var(--indigo); background: none; }
 .talar.trykt, .rollenamn.trykt { background: var(--stjerne-vask); }
 
 .scenetittel {
@@ -165,10 +150,8 @@ p.anvisning { margin: 0.9rem 0; padding-left: 2em; }
 .kapittelliste ol { list-style: none; margin: 1.5rem 0 0; padding: 0; }
 .kapittelliste li { border-bottom: 1px solid var(--linje); }
 .kapittelliste a {
-  display: block; padding: 0.5rem 0;
-  color: var(--blekk); text-decoration: none;
+  display: block; padding: 0.5rem 0.6rem; margin-inline: -0.6rem;
 }
-.kapittelliste a:hover { color: var(--indigo); }
 .bokark .tekst { margin: 0; }
 .bokark p.tekst {
   text-align: justify; hyphens: auto; -webkit-hyphens: auto;
@@ -246,9 +229,7 @@ p.anvisning { margin: 0.9rem 0; padding-left: 2em; }
   border-top: 1px solid var(--linje);
 }
 .flak-knappar button { font-family: var(--antiqua); }
-.flak-knappar button.lagra {
-  border-color: var(--stjerne); color: var(--blekk);
-}
+.flak-knappar button.lagra { --eigen: var(--stjerne); }
 
 .rolletal { display: flex; gap: 1.5rem; margin: 0.5rem 0; }
 .rolletal dt {
@@ -263,8 +244,10 @@ p.anvisning { margin: 0.9rem 0; padding-left: 2em; }
   display: block; font-size: 0.75rem; letter-spacing: 0.06em;
   text-transform: uppercase; color: var(--blekk-mjuk);
 }
-.fyrst a { color: inherit; text-decoration: none; }
-.fyrst a:hover .fyrst-tekst { text-decoration: underline; }
+.fyrst a {
+  display: block; text-align: left;
+  padding: 0.3rem 0.5rem; margin-inline: -0.5rem;
+}
 .fyrst-stad { display: block; font-variant: small-caps; }
 .fyrst-tekst { font-style: italic; }
 
@@ -311,32 +294,20 @@ p.anvisning { margin: 0.9rem 0; padding-left: 2em; }
 .svarval {
   display: flex; align-items: center; gap: 0.6rem;
   padding: 0.7rem 0.9rem; text-align: left;
+  justify-content: flex-start;
   font-family: var(--antiqua); font-size: 1.1rem;
-  border: 1px solid var(--knappekant); border-radius: 8px;
-  background: var(--papir); color: var(--blekk);
-}
-.svarval:hover, .svarval:focus-visible {
-  border-color: var(--stjerne); color: var(--blekk);
-  box-shadow: 0 0 0 1px var(--stjerne) inset; outline: none;
+  border-radius: 8px; --eigen: var(--stjerne);
 }
 .svarval .tast {
   font-size: 0.75rem; color: var(--blekk-mjuk);
   font-variant-numeric: lining-nums;
 }
 .svara .svarval { pointer-events: none; }
-.svarval.rett {
-  border-color: var(--rett); box-shadow: 0 0 0 1px var(--rett) inset;
-  color: var(--rett);
-}
-.svarval.feil {
-  border-color: var(--feil); box-shadow: 0 0 0 1px var(--feil) inset;
-  color: var(--feil);
-}
+.svarval.rett { --eigen: var(--rett); color: var(--rett); }
+.svarval.feil { --eigen: var(--feil); color: var(--feil); }
 .sporsmaal.tomt { text-align: center; }
 .sporsmaal.tomt .knapp {
-  display: inline-block; margin-top: 0.5rem; padding: 0.35rem 0.9rem;
-  border: 1px solid var(--knappekant); border-radius: 999px;
-  color: var(--blekk); text-decoration: none;
+  margin-top: 0.5rem; padding: 0.35rem 0.9rem; border-radius: 999px;
 }
 
 .stjerneblink {

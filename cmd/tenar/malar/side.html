@@ -16,7 +16,7 @@
 <div class="rute">
 
   <nav class="register apparat" aria-label="Innhald">
-    <a class="register-topp{{if eq .Aktiv.Id 0}} aktiv{{end}}"
+    <a class="register-topp knapp{{if eq .Aktiv.Id 0}} aktiv{{end}}"
        href="{{veg "/del/0"}}"
        hx-get="{{veg "/del/0"}}" hx-target="#innhald"
        hx-swap="innerHTML scroll:top"
@@ -30,7 +30,7 @@
   <div class="lesefelt">
     <div class="topp">
     <div class="styring apparat">
-      <a class="heimknapp" href="{{veg "/"}}">Bibliotek</a>
+      <a class="heimknapp knapp" href="{{veg "/"}}">Bibliotek</a>
       <form class="hoppform" action="{{veg "/paragraf/0"}}"
             id="paragrafform" role="search">
         <label for="paragrafnr" class="visuelt-skjult">Hopp til paragraf</label>
