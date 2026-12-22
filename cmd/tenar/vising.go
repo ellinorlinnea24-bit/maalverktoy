@@ -83,8 +83,8 @@ func visval3(maal [2]string, no string) []visval {
 func (b *Bibliotek) visingrute(mux *http.ServeMux) {
 	mux.HandleFunc("POST /bok/{id}/vising", func(w http.ResponseWriter,
 		r *http.Request) {
-		bk, ok := b.bok[r.PathValue("id")]
-		if !ok {
+		id := r.PathValue("id")
+		if !b.egne.hev(id) {
 			http.NotFound(w, r)
 			return
 		}
@@ -95,13 +95,13 @@ func (b *Bibliotek) visingrute(mux *http.ServeMux) {
 			http.Error(w, "ukjend vising", http.StatusBadRequest)
 			return
 		}
-		if err := b.vising.set(bk.Id, val); err != nil {
+		if err := b.vising.set(id, val); err != nil {
 			log.Printf("vising: %v", err)
 			http.Error(w, "vart ikkje lagra",
 				http.StatusInternalServerError)
 			return
 		}
-		sti := "/bok/" + bk.Id
+		sti := "/bok/" + id
 		if nr := r.FormValue("nr"); erTal(nr) {
 			sti += "/" + nr
 		}

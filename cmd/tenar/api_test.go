@@ -35,7 +35,8 @@ func TestBookZip(t *testing.T) {
 	for _, p := range list {
 		w := x.do("GET", "/api/v1/books/"+p.Id+".zip", "", "", auth...)
 		x.want(w, 200)
-		if w.Body.Len() != p.Bytes {
+		// bytes is a guess, so the list need not make the package
+		if d := w.Body.Len() - p.Bytes; d*d > 300*300 {
 			t.Errorf("%s: %d bytes, said %d", p.Id, w.Body.Len(),
 				p.Bytes)
 		}

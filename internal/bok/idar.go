@@ -51,7 +51,9 @@ func GjevIdar(b *Bok, mappe string) error {
 			}
 		}
 	}
-	if !t.gjev(b) || mappe == "" {
+	ny := t.gjev(b)
+	b.bindNotar()
+	if !ny || mappe == "" {
 		return nil
 	}
 	raatt, err := json.Marshal(t)
@@ -65,6 +67,65 @@ func GjevIdar(b *Bok, mappe string) error {
 		return err
 	}
 	return os.Rename(sti+".tmp", sti)
+}
+
+// bindNotar skriv i kvart notemerke kvar noti stend, no daa ho hev id.
+func (b *Bok) bindNotar() {
+	del := map[*Blokk]string{}
+	for i := range b.Delar {
+		for _, bl := range b.Delar[i].Blokker {
+			if bl.Slag == Note {
+				del[bl] = b.Delar[i].Id
+			}
+		}
+	}
+	for i := range b.Delar {
+		for _, bl := range b.Delar[i].Blokker {
+			bl.Notemerke(func(n *NoteRef) {
+				if id := del[n.Til]; id != "" {
+					n.Part, n.Block = id, n.Til.Id
+				}
+			})
+		}
+	}
+}
+
+// Notemerke gjeng gjenom merki i blokki, dei i rutone i ein tabell òg.
+func (b *Blokk) Notemerke(f func(*NoteRef)) {
+	for i := range b.Bitar {
+		if n := b.Bitar[i].Note; n != nil {
+			f(n)
+		}
+	}
+	for _, r := range b.Rader {
+		for _, c := range r {
+			for i := range c.Bitar {
+				if n := c.Bitar[i].Note; n != nil {
+					f(n)
+				}
+			}
+		}
+	}
+}
+
+// Bilete gjeng gjenom bileti i blokki.
+func (b *Blokk) Bilete(f func(*Picture)) {
+	bitar := func(v []Bit) {
+		for i := range v {
+			if p := v[i].Picture; p != nil {
+				f(p)
+			}
+		}
+	}
+	if b.Picture != nil {
+		f(b.Picture)
+	}
+	bitar(b.Bitar)
+	for _, r := range b.Rader {
+		for _, c := range r {
+			bitar(c.Bitar)
+		}
+	}
 }
 
 // gjev set id-ane og segjer um tavla vart endra.

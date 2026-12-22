@@ -26,6 +26,7 @@ const (
 	Tabell     = "table"
 	Skil       = "break"  // eit skil i teksten, utan ord
 	Figure     = "figure" // a picture; the runs are its caption
+	Note       = "note"   // ei note; Nr er merket hennar
 )
 
 // Bok er ei heil bok.
@@ -71,8 +72,9 @@ type Blokk struct {
 	Talar string    `json:"speaker,omitempty"`
 	Maal  string    `json:"lang,omitempty"`  // naar han er ein annan
 	Par   string    `json:"pair,omitempty"`  // strofa i eit tvimaalt dikt
-	Fyrst bool      `json:"start,omitempty"` // opnar ei ny strofa
+	Fyrst bool      `json:"start,omitempty"` // opnar strofa, ramma
 	Inn   bool      `json:"quote,omitempty"` // sitat, med innrykk
+	Boks  bool      `json:"box,omitempty"`   // i ei ramma attmed
 	Bitar []Bit     `json:"runs,omitempty"`
 	Rader [][]Celle `json:"rows,omitempty"`
 
@@ -90,7 +92,18 @@ type Picture struct {
 // Celle er éi ruta i ein tabell.
 type Celle struct {
 	Spenn int   `json:"span,omitempty"`
+	Ned   int   `json:"down,omitempty"` // so mange rader fyller ho
+	Hovud bool  `json:"head,omitempty"`
 	Bitar []Bit `json:"runs"`
+}
+
+// NoteRef er merket i teksten som viser til ei note. Noti kann standa i
+// ein annan del av boki.
+type NoteRef struct {
+	Part  string `json:"part"`
+	Block string `json:"block"`
+	Mark  string `json:"mark"`
+	Til   *Blokk `json:"-"` // noti sjølv
 }
 
 // Bit er tekst med same merking. «\n» skil linone i ei blokk.
@@ -104,6 +117,15 @@ type Bit struct {
 	Senka    bool   `json:"sub,omitempty"`
 	Side     int    `json:"page,omitempty"` // her byrjar sida; T er tom
 	Href     string `json:"href,omitempty"` // a link to the web
+	// Eit bilete i lina, og eit notemerke. T er tom hjaa baae, so
+	// plassane i teksten er dei same med og utan.
+	Picture *Picture `json:"picture,omitempty"`
+	Note    *NoteRef `json:"note,omitempty"`
+}
+
+// utanTekst segjer um biten er eit merke i teksten og ikkje tekst.
+func (b *Bit) utanTekst() bool {
+	return b.Side > 0 || b.Picture != nil || b.Note != nil
 }
 
 // Tekst er blokki som rein tekst, slik plassane i henne vert talde.
@@ -138,7 +160,7 @@ func (b *Blokk) merke() string {
 // like segjer um tvo bitar hev same merkingi.
 func like(a, b Bit) bool {
 	a.T, b.T = "", ""
-	return a == b && a.Side == 0
+	return a == b && !a.utanTekst()
 }
 
 // Reins trekkjer i hop mellomrom slik ein nettlesar gjer det, og slær
@@ -148,8 +170,9 @@ func Reins(inn []Bit) []Bit {
 	var ut []Bit
 	rom := true // eit mellomrom her er alt teke med
 	for _, b := range inn {
-		if b.Side > 0 {
+		if b.utanTekst() {
 			b.T = ""
+			rom = rom && b.Side > 0
 			ut = append(ut, b)
 			continue
 		}
@@ -181,8 +204,11 @@ func Reins(inn []Bit) []Bit {
 	}
 	// Romet i enden av blokki syner ikkje.
 	for i := len(ut) - 1; i >= 0; i-- {
-		if ut[i].Side > 0 {
-			continue
+		if ut[i].utanTekst() {
+			if ut[i].Side > 0 {
+				continue
+			}
+			break // romet fyre biletet syner
 		}
 		ut[i].T = strings.TrimRight(ut[i].T, " \n")
 		if ut[i].T != "" {

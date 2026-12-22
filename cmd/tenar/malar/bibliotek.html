@@ -290,6 +290,10 @@
 {{.K.Sats}}
 {{- end}}
 </main>
+{{- /* Notone som stend i eit anna kapittel, til rifta. */}}
+{{- with .Notar}}
+<template class="notar">{{.}}</template>
+{{- end}}
 <nav class="delnav apparat" aria-label="Kapittel">
   {{- if .Førre}}
   <a class="delnav-lenkje papir knapp forrige"

@@ -53,12 +53,13 @@ func parvis(bb []*blokk, vers map[string]bool) ([]Bit, [2]string) {
 	var no *Strofe
 	for _, b := range bb {
 		t := rein(b.tekst.String())
-		if b.ut == nil {
+		if len(b.alle) == 0 {
 			continue
 		}
 		erVers := b.slag == "p" && vers[b.klasse]
 		switch {
-		case b.slag == "p" && erStrofenummer.MatchString(t):
+		case b.ut != nil && b.slag == "p" &&
+			erStrofenummer.MatchString(t):
 			no = &Strofe{Nr: strings.TrimSuffix(t, "."),
 				sats: []*bok.Blokk{b.ut}}
 			bolk = append(bolk, no)
@@ -69,7 +70,7 @@ func parvis(bb []*blokk, vers map[string]bool) ([]Bit, [2]string) {
 		default:
 			slepp()
 			no = nil
-			ut = append(ut, Bit{Blokker: []*bok.Blokk{b.ut}})
+			ut = append(ut, Bit{Blokker: b.alle})
 		}
 	}
 	slepp()

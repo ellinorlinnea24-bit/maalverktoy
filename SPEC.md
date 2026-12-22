@@ -13,7 +13,9 @@ reader does not know are kept and passed on.
         book.json              the book, with parts:[{id, title}]
         parts/a1.json          {id, title, blocks:[…]}
         lookup.jsonl           the words looked up so far
-    GET /api/v1/books/{id}/img/{src}  a picture in an article
+    GET /api/v1/books/{id}/img/{src}  a picture in a book or article
+
+`bytes` is about how big the package is. The zip has no pictures.
 
 A book is parts, a part is blocks, a block is runs. One model for plays,
 the grammar, the reader's own books and saved web articles. An article
@@ -34,25 +36,43 @@ has one part; those in the archive are left out of the library.
 | `n` | block | the number as printed: `§ 112`, `a)`, `•`; a speech's place |
 | `who`, `speaker` | speech | ids from `cast`; the name as printed |
 | `pair` | block | the stanza this belongs to in a bilingual poem |
-| `start` | verse | the first line of a stanza |
+| `start` | block | the first line of a stanza, or the first block of a box |
+| `box` | block | stands in a box beside the text |
 | `quote` | block | indented |
-| `runs` | block | `{t, dir, em, b, sc, sup, sub, href}`, or `{page: 84}` |
-| `rows` | table | rows of cells, `{span, runs}` |
+| `runs` | block | `{t, dir, em, b, sc, sup, sub, href}`, or a mark: |
+| `page` | run | `84`: a printed page begins here |
+| `picture` | run | a small picture in the line, as in a figure |
+| `note` | run | `{part, block, mark}`: a note mark, and its note |
+| `rows` | table | rows of cells, `{span, down, head, runs}` |
 | `picture` | figure | `{src, alt, width, height}`; may be missing |
 
 The kinds of blocks are `heading`, `speech`, `direction`, `para`,
-`verse`, `speaker`, `remark`, `table`, `figure` and `break`. The runs of
-a figure are its caption. `{page: 84}` is where a printed page begins.
+`verse`, `speaker`, `remark`, `table`, `figure`, `note` and `break`. The
+runs of a figure are its caption. A `note` has its mark in `n`, and
+stands last in the chapter, or where the book has its notes.
 
 Text is NFC, with white space collapsed as a browser does it. `\n` in a
 run is a line break. **Offsets count UTF-16 units** in the runs of a
-block joined together; page marks have no length.
+block joined together; pages, pictures and note marks have no length.
 
 **Block ids never change.** When a book is read in again, blocks that are
 the same keep their id, so does one whose text was corrected in place,
 and a number is never given twice. The part in an id is where the block
 was first seen; ask the book where it is now. Parts are only numbered:
 their ids may move.
+
+### The reader's own books
+
+The EPUBs lie in a folder. Two hand-made files beside them put right what
+the books say about themselves; both stay out of git, as the books do.
+
+    aar.txt      file name, a space, year
+    books.txt    file name | title | author | year
+
+The file name is without its ending. An empty field leaves things as
+they are, and `#` begins a comment. What the reader knows about each
+book is kept in `catalog.json`, among the cards. It may be thrown away;
+the next start makes it again.
 
 ### Lookups
 

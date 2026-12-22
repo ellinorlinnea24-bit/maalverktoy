@@ -5,7 +5,10 @@ package main
 // hev slege upp, finst framleis naar ordbøkene paa nettet ikkje svarar.
 
 import (
+	"cmp"
+	"encoding/binary"
 	"encoding/json"
+	"hash/fnv"
 	"log"
 	"os"
 	"path/filepath"
@@ -46,7 +49,50 @@ type uppslagsminne struct {
 	sti   string
 	ord   map[string]Ordside
 	skitt bool
-	utg   int // aukar for kvart nytt svar
+	merke []ordmerke // etter forma; nil naar noko er nytt
+}
+
+// ordmerke er kva svar me hev paa ei form, til merket paa bokpakkone.
+type ordmerke struct {
+	form uint32 // formtal
+	svar uint64
+	byte int // um lag det svaret tek i pakka
+}
+
+// summen skifter naar svaret paa ei av formene gjer det, eller eit nytt
+// kjem til. Formene er sorterte (pakkehovud).
+func (m *uppslagsminne) summen(former []byte) (sum uint64, n int) {
+	m.Lock()
+	if m.merke == nil {
+		m.merke = make([]ordmerke, 0, len(m.ord))
+		for nykel, s := range m.ord {
+			slag, form, _ := strings.Cut(nykel, "|")
+			raatt, _ := json.Marshal(ordform{slag, form}.line(s))
+			h := fnv.New64a()
+			h.Write(raatt)
+			m.merke = append(m.merke, ordmerke{formtal(nykel),
+				h.Sum64(), len(raatt) / 4})
+		}
+		slices.SortFunc(m.merke, func(a, b ordmerke) int {
+			return cmp.Compare(a.form, b.form)
+		})
+	}
+	merke := m.merke
+	m.Unlock()
+	for i := 0; len(former) >= 4 && i < len(merke); {
+		f := binary.BigEndian.Uint32(former)
+		switch {
+		case f < merke[i].form:
+			former = former[4:]
+		default:
+			if f == merke[i].form {
+				sum += merke[i].svar
+				n += merke[i].byte
+			}
+			i++
+		}
+	}
+	return sum, n
 }
 
 func lesMinne(mappe string) *uppslagsminne {
@@ -87,14 +133,8 @@ func (m *uppslagsminne) legg(nykel string, s Ordside) {
 	m.Lock()
 	m.ord[nykel] = s
 	m.skitt = true
-	m.utg++
+	m.merke = nil
 	m.Unlock()
-}
-
-func (m *uppslagsminne) utgaava() int {
-	m.Lock()
-	defer m.Unlock()
-	return m.utg
 }
 
 // skrivJamt skriv fila naar noko er nytt, høgst eingong i sekundet.

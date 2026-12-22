@@ -134,28 +134,11 @@ h1.her { font: inherit; }
   content: attr(data-n); position: absolute; left: 0;
 }
 .article > .article-item + p.article-item { margin-top: var(--kvart); }
-.article .article-table { margin: var(--halv) 0; overflow-x: auto; }
-.article-table table { border-collapse: collapse; font-size: 0.9em; }
-.article-table td {
-  padding: 0.35em 1em 0.35em 0; vertical-align: top;
-  border-bottom: 1px solid var(--linje);
-}
 .bokark.article hr.skil {
   width: 4em; margin: var(--heil) auto; height: 0;
   border-top: 1px solid var(--knappekant);
 }
-.article figure { margin: var(--heil) 0; }
 .article-head + figure { margin-top: 0; }
-/* The size stands in the page, so a picture has its room before it has
-   come: else the text would move away from the reading place. */
-.article figure img {
-  display: block; max-width: 100%; height: auto; max-height: 85vh;
-  margin-inline: auto; object-fit: contain;
-}
-.article figcaption {
-  margin-top: 0.5rem; font-size: 0.8em; line-height: 1.4;
-  color: var(--blekk-mjuk);
-}
 .article a.i-tekst { overflow-wrap: anywhere; }
 
 .article-foot {

@@ -138,9 +138,11 @@
     var tel = function (t) {
       (t.match(ORD) || []).forEach(function (o) { if (o === funne.ord) n++; });
     };
-    var rot = flate.closest(".strofepar .side, [data-b]") || flate;
+    // Ei ruta i ein tabell segjer sjølv kva blokk ho høyrer til.
+    var rot = flate.closest(".strofepar .side") || flate.dataset.b &&
+      flate.closest(".tabell, figure") || flate;
     var p = rot === flate ? [flate]
-      : Array.from(rot.querySelectorAll("p, td, figcaption"));
+      : Array.from(rot.querySelectorAll("p, caption, td, th, figcaption"));
     p.slice(0, Math.max(0, p.indexOf(flate))).forEach(function (e) {
       tel(e.textContent);
     });
@@ -715,6 +717,40 @@
       encodeURIComponent(knapp.dataset.rolle)), innhald, nummer);
   }
 
+  // ---- Notar --------------------------------------------------------
+  // Noti stend sist i kapitlet, eller i eit anna kapittel; daa ligg ho i
+  // malen «notar» paa sida. Ho opnar seg i rifta under lina, so ein
+  // slepp aa leita seg attende. Utan skript er merket ei vanleg lenkja.
+  function trykkNote(merke) {
+    var id = merke.dataset.note;
+    if (merkt && merkt.dataset.note === id && ope()) {
+      latAtt();
+      return true;
+    }
+    var mal = document.querySelector("template.notar");
+    var note = document.getElementById(id) ||
+      mal && mal.content.getElementById(id);
+    if (!note) return false;
+    var p = document.createElement("p");
+    p.className = "notetekst";
+    p.lang = stykke.lang;
+    p.dataset.n = merke.dataset.n;
+    p.innerHTML = note.innerHTML;
+    var rundt = document.createRange();
+    rundt.selectNode(merke);
+    var r = opna({ range: rundt }, "");
+    if (!r) return false;
+    innhald.appendChild(p);
+    // Merket kann ha lege i kopien under ei eldre rift.
+    merkt = merke.isConnected ? merke : null;
+    (r.range ? Array.from(r.range.commonAncestorContainer
+      .querySelectorAll(".notemerke")) : []).forEach(function (m) {
+      if (m.dataset.note === id && !merkt) merkt = m;
+    });
+    if (merkt) merkt.classList.add("trykt");
+    return true;
+  }
+
   document.addEventListener("click", function (e) {
     // Knappen kann vera teikna paa nytt av sitt eige trykk (teiknRad);
     // daa er han ute av treet og stend ikkje lenger i rifta.
@@ -722,6 +758,11 @@
     if (e.target.closest(".rift, .fliser")) return;
     var namn = e.target.closest(".talar, .rollenamn");
     if (namn) { trykkNamn(namn); return; }
+    var merke = e.target.closest(".notemerke");
+    if (merke && !e.metaKey && !e.ctrlKey && trykkNote(merke)) {
+      e.preventDefault();
+      return;
+    }
     if (e.target.closest("a, button, input, label")) {
       latAtt();
       return;

@@ -95,11 +95,15 @@ func TestMdFyreEpub(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	bøker, feil := LesMappe(dir)
-	if len(bøker) != 1 || bøker[0].Tittel != "Katten i kjellaren" {
-		t.Errorf("bøker: %v", bøker)
+	filer, err := Filer(dir)
+	if len(filer) != 2 || err != nil {
+		t.Fatalf("filer: %v %v", filer, err)
 	}
-	if len(feil) != 1 {
-		t.Errorf("feil: %v, venta éin (LESMEG.md)", feil)
+	if _, err := filer[0].Les(); filer[0].Id != "LESMEG" || err == nil {
+		t.Errorf("%s: %v, venta ein feil", filer[0].Id, err)
+	}
+	b, err := filer[1].Les()
+	if err != nil || b.Tittel != "Katten i kjellaren" {
+		t.Errorf("%v %v", b, err)
 	}
 }

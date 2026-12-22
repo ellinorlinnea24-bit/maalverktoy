@@ -57,10 +57,22 @@ func (b *Bibliotek) model(id string) *bok.Bok {
 	if m := b.modell[id]; m != nil {
 		return m
 	}
+	if bk := b.egne.les(id); bk != nil {
+		return bk.Modell
+	}
 	if e, ok := b.article(id); ok {
 		return e.Model
 	}
 	return nil
+}
+
+// hasBook is model without opening the book.
+func (b *Bibliotek) hasBook(id string) bool {
+	if b.modell[id] != nil || b.egne.hev(id) {
+		return true
+	}
+	_, ok := b.article(id)
+	return ok
 }
 
 func (b *Bibliotek) findBlock(book, id string) (blokkstad, bool) {
@@ -208,8 +220,6 @@ func (b *Bibliotek) articleRoutes(mux *http.ServeMux,
 		show(w, "article.html", articlePage{e, b.topp(e.Id(), 0)})
 	})
 	mux.HandleFunc("GET /articles/{id}/img/{name}", b.articlePicture)
-	mux.HandleFunc("GET /api/v1/books/{id}/img/{name}",
-		b.articlePicture)
 	mux.HandleFunc("POST /articles", ownPages(func(
 		w http.ResponseWriter, r *http.Request) {
 		addr := r.FormValue("url")

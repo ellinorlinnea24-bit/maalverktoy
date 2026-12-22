@@ -139,7 +139,7 @@
     {{- runs .}}</figcaption>{{end -}}
 </figure>
 {{- else if eq .Slag "table"}}
-<div class="article-table" id="{{.Id}}"><table>
+<div class="tabell" id="{{.Id}}"><table>
   {{- range .Rader}}<tr>
   {{- range .}}<td class="tekst" data-b="{{$id}}"
     {{- with .Spenn}} colspan="{{.}}"{{end}}>{{runs .Bitar}}</td>{{end -}}

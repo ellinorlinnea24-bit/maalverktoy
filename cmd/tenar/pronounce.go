@@ -168,7 +168,7 @@ func (b *Bibliotek) soundRoutes(mux *http.ServeMux,
 // every stanza. The words come along once they have been looked at, as
 // lookups do.
 func (b *Bibliotek) soundPages(book string) (out []string) {
-	bk := b.bok[book]
+	bk := b.egne.les(book)
 	if bk == nil {
 		return nil
 	}
@@ -206,7 +206,7 @@ type poem struct {
 var poems sync.Map
 
 func (b *Bibliotek) poem(book string, chapter int) (poem, bool) {
-	bk := b.bok[book]
+	bk := b.egne.les(book)
 	if bk == nil || chapter < 0 || chapter >= len(bk.Kapittel) {
 		return poem{}, false
 	}
@@ -279,7 +279,7 @@ func (b *Bibliotek) stanza(r *http.Request) (out stanzaMarks, ok bool) {
 
 // stanzaId is the lasting id of stanza i in the chapter.
 func (b *Bibliotek) stanzaId(book string, chapter, i int) string {
-	for _, bit := range b.bok[book].Kapittel[chapter].Bitar {
+	for _, bit := range b.egne.les(book).Kapittel[chapter].Bitar {
 		if bit.Par == nil {
 			continue
 		}

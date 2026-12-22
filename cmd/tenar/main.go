@@ -182,7 +182,7 @@ func main() {
 	// Biblioteket er framsida no; tittelbladet til grammatikken
 	// ligg paa /del/0, som før.
 	b := nyttBibliotek(&verk, *ibsen, *ordbok, *upphav, *kortmappe)
-	b.lesEpub(*epubMappe, *kortmappe)
+	b.finnEpub(*epubMappe, *kortmappe)
 	b.openArticles()
 	if *fyll != "" {
 		go b.fyll(context.Background(), *fyll)

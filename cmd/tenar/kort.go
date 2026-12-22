@@ -48,7 +48,7 @@ type kortstokk struct {
 
 // brukeleg segjer um boki kortet er fraa, er her framleis.
 func (k *kortstokk) brukeleg(c drill.Event) bool {
-	return k.b.model(c.Book) != nil
+	return k.b.hasBook(c.Book)
 }
 
 func (k *kortstokk) forfalne() (n int) {
@@ -211,8 +211,8 @@ func (b *Bibliotek) spursmaal(c Kort, r *rand.Rand) Spursmaal {
 		}
 	} else if e, ok := b.article(c.Bok); ok {
 		sp.Stad = e.Model.Tittel + " · " + e.Site
-	} else if bk := b.bok[c.Bok]; bk != nil {
-		sp.Stad = bk.Tittel
+	} else if bk := b.egne.syn(c.Bok); bk != nil {
+		sp.Stad = bk.Hovud.Tittel
 		if c.Del >= 0 && c.Del < len(bk.Kapittel) {
 			sp.Stad += " · " + bk.Kapittel[c.Del].Tittel
 		}
@@ -249,7 +249,7 @@ func (b *Bibliotek) ordtilfang(c Kort) map[string]bool {
 		ordI(e.Text(), ut)
 		return ut
 	}
-	if bk := b.bok[c.Bok]; bk != nil {
+	if bk := b.egne.les(c.Bok); bk != nil {
 		if c.Del >= 0 && c.Del < len(bk.Kapittel) {
 			ordI(bk.Kapittel[c.Del].Tekst, ut)
 		}
@@ -390,7 +390,7 @@ func (b *Bibliotek) nyttKort(r *http.Request) (Kort, bool) {
 	}
 	c.Del, _ = strconv.Atoi(r.FormValue("del"))
 	nr, _ := strconv.Atoi(r.FormValue("nr"))
-	if b.model(c.Bok) == nil {
+	if !b.hasBook(c.Bok) {
 		return c, false
 	}
 	s, kven := b.etter[c.Bok], ""

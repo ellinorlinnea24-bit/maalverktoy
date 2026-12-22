@@ -8,32 +8,48 @@ package main
 import (
 	"archive/zip"
 	"bytes"
+	"compress/flate"
 	"context"
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
+	"fmt"
+	"hash/fnv"
 	"log"
+	"slices"
 	"sort"
+	"strconv"
 	"sync"
 
 	"aasen/internal/bok"
 )
 
-// pakke er ei ferdig bokpakke. Rev skifter naar noko i henne gjer det.
-type pakke struct {
-	Rev  string
-	Zip  []byte
-	of   *bok.Bok
-	utg  int    // kor mykje uppslagsminnet heldt daa ho vart sett
-	ord  []byte // lookup.jsonl
-	form []ordform
+// pakkeform er kva utgaava av pakka dette er. Han skal aukast naar same
+// boki gjev ei onnor pakke enn fyrr.
+const pakkeform = 1
+
+// pakkehovud er det ein treng for aa segja kva pakka er, utan aa setja
+// henne. For lesaren sine eigne bøker ligg det i katalogen.
+type pakkehovud struct {
+	Merke string `json:"hash"`  // av delane
+	Byte  int    `json:"bytes"` // pakka utan uppslagi, um lag
+	// Former er formene i boki, sorterte, fire byte kvar (formtal).
+	Former []byte `json:"forms"`
 }
 
-// pakkar er sams for alle som les her: ein ven fær berre dei bøkene han
-// hev i modellen sin.
+// pakkar held hovudi til dei bøkene som ikkje er i katalogen. Dei er
+// sams for alle som les her: ein ven fær berre dei bøkene han hev i
+// modellen sin.
 type pakkar struct {
 	sync.Mutex
-	p map[string]*pakke
+	h map[string]gøymdHovud
+}
+
+type gøymdHovud struct {
+	av *bok.Bok
+	h  pakkehovud
 }
 
 // ordform er ei form som stend i boki, og ordbøkene ho skal til.
@@ -42,7 +58,8 @@ type ordform struct{ slag, form string }
 func (f ordform) nykel() string { return f.slag + "|" + f.form }
 
 // former gjev kvar form i boki éin gong, slik uppslaget spyr um henne.
-func (b *Bibliotek) former(m *bok.Bok) []ordform {
+// slagAv segjer kva ordbøker eit maal i boki gjeng til.
+func former(m *bok.Bok, slagAv func(maal string) string) []ordform {
 	sett := map[ordform]bool{}
 	slaget := map[string]string{} // maal -> ordbøker
 	var ut []ordform
@@ -50,8 +67,7 @@ func (b *Bibliotek) former(m *bok.Bok) []ordform {
 		for _, bl := range d.Blokker {
 			slag, ok := slaget[bl.Maal]
 			if !ok {
-				// Aa gjeta maalet i ei bok er seint; éin gong.
-				slag = b.bokslag(m.Id, bl.Maal)
+				slag = slagAv(bl.Maal)
 				slaget[bl.Maal] = slag
 			}
 			for _, o := range reOrd.FindAllString(bl.Tekst(), -1) {
@@ -67,6 +83,12 @@ func (b *Bibliotek) former(m *bok.Bok) []ordform {
 		return ut[i].nykel() < ut[j].nykel()
 	})
 	return ut
+}
+
+func (b *Bibliotek) former(m *bok.Bok) []ordform {
+	return former(m, func(maal string) string {
+		return b.bokslag(m.Id, maal)
+	})
 }
 
 type uppslagsline struct {
@@ -128,102 +150,170 @@ func (b *Bibliotek) uppslagi(former []ordform) []byte {
 	return ut.Bytes()
 }
 
-// pakka gjev pakka med boki, og set henne paa nytt berre naar nye
-// uppslag i boki er komne til.
-func (b *Bibliotek) pakka(id string) (*pakke, error) {
-	m := b.model(id)
-	if m == nil {
-		return nil, nil
+// formtal er forma i 32 bitar. Hev tvo former same talet, skifter
+// merket paa pakka ein gong for mykje; det gjer ingen skade.
+func formtal(nykel string) uint32 {
+	h := fnv.New32a()
+	h.Write([]byte(nykel))
+	return h.Sum32()
+}
+
+// delfiler er delane i boki som JSON, i rekkja.
+func delfiler(m *bok.Bok) (ut [][]byte, err error) {
+	for _, d := range m.Delar {
+		raatt, err := json.Marshal(d)
+		if err != nil {
+			return nil, err
+		}
+		ut = append(ut, raatt)
 	}
-	b.pakkar.Lock()
-	defer b.pakkar.Unlock()
-	utg := b.minne.utgaava()
-	p := b.pakkar.p[id]
-	if p != nil && p.of != m {
-		p = nil // an article was saved anew, or its author corrected
+	return ut, nil
+}
+
+type teljar int
+
+func (t *teljar) Write(p []byte) (int, error) {
+	*t += teljar(len(p))
+	return len(p), nil
+}
+
+func pakkehovudet(m *bok.Bok, form []ordform) (h pakkehovud, err error) {
+	filer, err := delfiler(m)
+	if err != nil {
+		return h, err
 	}
-	if p != nil && p.utg == utg {
-		return p, nil
+	personar, err := json.Marshal(m.Personar)
+	if err != nil {
+		return h, err
 	}
-	ny := &pakke{of: m, utg: utg}
-	if p != nil {
-		ny.form = p.form
+	sum := sha256.New()
+	var n teljar
+	z, _ := flate.NewWriter(&n, flate.BestSpeed)
+	for _, f := range append(filer, personar) {
+		sum.Write(f)
+		sum.Write([]byte{0})
+		z.Write(f)
+	}
+	z.Close()
+	h.Merke = hex.EncodeToString(sum.Sum(nil)[:8])
+	// Zip legg til namni paa filene, og book.json nemner alle delane.
+	h.Byte = int(n) + 400 + 160*len(filer)
+	tal := make([]uint32, len(form))
+	for i, f := range form {
+		tal[i] = formtal(f.nykel())
+	}
+	slices.Sort(tal)
+	for _, t := range slices.Compact(tal) {
+		h.Former = binary.BigEndian.AppendUint32(h.Former, t)
+	}
+	return h, nil
+}
+
+// bokpost er boki i /api/v1/library, med merket paa pakka. nil: ho
+// finst ikkje. Ei bok or katalogen vert ikkje lesi for dette.
+func (b *Bibliotek) bokpost(id string) (*bokpost, error) {
+	var p bokpost
+	var h pakkehovud
+	if o := b.egne.syn(id); o != nil {
+		p = bokpost{Id: id, Kind: "book", Title: o.Hovud.Tittel,
+			Author: namnFram(o.Hovud.Forfattar), Lang: o.Maal}
+		p.Year, _ = strconv.Atoi(o.Hovud.Aar)
+		h = o.Pakka
 	} else {
-		ny.form = b.former(m)
+		m := b.model(id)
+		if m == nil {
+			return nil, nil
+		}
+		p = bokpost{Id: m.Id, Kind: m.Slag, Title: rundS(m.Tittel),
+			Author: m.Forf, Lang: m.Maal, Year: m.Aar}
+		var err error
+		if h, err = b.gøymtHovud(m); err != nil {
+			return nil, err
+		}
 	}
-	ny.ord = b.uppslagi(ny.form)
-	if p != nil && bytes.Equal(p.ord, ny.ord) {
-		p.utg = utg
-		return p, nil
-	}
-	if err := ny.set(m); err != nil {
+	summen, n := b.minne.summen(h.Former)
+	p.Bytes = h.Byte + n
+	raatt, err := json.Marshal(p)
+	if err != nil {
 		return nil, err
 	}
-	b.pakkar.p[id] = ny
-	return ny, nil
+	sum := sha256.New()
+	fmt.Fprintf(sum, "%d %s %s %x", pakkeform, raatt, h.Merke, summen)
+	p.Rev = hex.EncodeToString(sum.Sum(nil)[:8])
+	return &p, nil
+}
+
+func (b *Bibliotek) gøymtHovud(m *bok.Bok) (pakkehovud, error) {
+	b.pakkar.Lock()
+	g, ok := b.pakkar.h[m.Id]
+	b.pakkar.Unlock()
+	if ok && g.av == m { // ein artikkel kann vera lagra paa nytt
+		return g.h, nil
+	}
+	h, err := pakkehovudet(m, b.former(m))
+	if err != nil {
+		return h, err
+	}
+	b.pakkar.Lock()
+	b.pakkar.h[m.Id] = gøymdHovud{m, h}
+	b.pakkar.Unlock()
+	return h, nil
+}
+
+// reknHovud reknar ut hovudi til bøkene som ikkje er i katalogen, so
+// dei er klaare naar nokon spyr etter biblioteket.
+func (b *Bibliotek) reknHovud() {
+	for _, m := range b.modell {
+		if _, err := b.gøymtHovud(m); err != nil {
+			log.Printf("pakke %s: %v", m.Id, err)
+		}
+	}
 }
 
 // orddeling er mynsteret ord i boki skal delast etter.
 var orddeling = map[string]string{"da": "da", "nn": "nn", "nb": "nb"}
 
-func (p *pakke) set(m *bok.Bok) error {
-	type fil struct {
-		namn string
-		data []byte
-	}
+// pakka set pakka med boki. Berre den som hentar henne, treng det;
+// merket veit bokpost.
+func (b *Bibliotek) pakka(m *bok.Bok, rev string) ([]byte, error) {
 	type delhovud struct {
 		Id     string `json:"id"`
 		Tittel string `json:"title"`
 	}
-	var filer []fil
-	var delar []delhovud
-	for _, d := range m.Delar {
-		raatt, err := json.Marshal(d)
-		if err != nil {
-			return err
-		}
-		filer = append(filer, fil{"parts/" + d.Id + ".json", raatt})
-		delar = append(delar, delhovud{d.Id, d.Tittel})
-	}
-	filer = append(filer, fil{"lookup.jsonl", p.ord})
 	hovud := struct {
 		*bok.Bok
 		Format int        `json:"format"`
 		Rev    string     `json:"rev"`
 		Hyph   string     `json:"hyph,omitempty"`
 		Delar  []delhovud `json:"parts"`
-	}{Bok: m, Format: 1, Hyph: orddeling[m.Maal], Delar: delar}
-	sum := sha256.New()
-	raatt, err := json.Marshal(hovud)
+	}{Bok: m, Format: 1, Rev: rev, Hyph: orddeling[m.Maal]}
+	delar, err := delfiler(m)
 	if err != nil {
-		return err
-	}
-	sum.Write(raatt)
-	for _, f := range filer {
-		sum.Write([]byte("\x00" + f.namn + "\x00"))
-		sum.Write(f.data)
-	}
-	p.Rev = hex.EncodeToString(sum.Sum(nil)[:8])
-	hovud.Rev = p.Rev
-	if raatt, err = json.Marshal(hovud); err != nil {
-		return err
+		return nil, err
 	}
 	var ut bytes.Buffer
 	z := zip.NewWriter(&ut)
-	for _, f := range append([]fil{{"book.json", raatt}}, filer...) {
-		w, err := z.Create(f.namn)
-		if err != nil {
-			return err
+	legg := func(namn string, data []byte) error {
+		w, err := z.Create(namn)
+		if err == nil {
+			_, err = w.Write(data)
 		}
-		if _, err := w.Write(f.data); err != nil {
-			return err
-		}
-	}
-	if err := z.Close(); err != nil {
 		return err
 	}
-	p.Zip = ut.Bytes()
-	return nil
+	for _, d := range m.Delar {
+		hovud.Delar = append(hovud.Delar, delhovud{d.Id, d.Tittel})
+	}
+	raatt, err := json.Marshal(hovud)
+	if err != nil {
+		return nil, err
+	}
+	err = legg("book.json", raatt)
+	for i, d := range m.Delar {
+		err = errors.Join(err, legg("parts/"+d.Id+".json", delar[i]))
+	}
+	err = errors.Join(err,
+		legg("lookup.jsonl", b.uppslagi(b.former(m))), z.Close())
+	return ut.Bytes(), err
 }
 
 // fyll slær upp kvart ord i boki som ikkje er slege upp fyrr, tvo um

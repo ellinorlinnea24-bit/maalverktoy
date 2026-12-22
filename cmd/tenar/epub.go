@@ -6,31 +6,31 @@ package main
 // skal til GitHub. Venene ser dei ikkje (friendView i auth.go).
 
 import (
-	"log"
+	"html/template"
 	"net/http"
 	"strconv"
 	"strings"
 
+	"aasen/internal/bok"
 	"aasen/internal/epub"
 )
 
-// lesEpub les bøkene i mappone (med komma imillom) inn i biblioteket.
-func (b *Bibliotek) lesEpub(mappor, kortmappe string) {
-	b.bok = map[string]*epub.Bok{}
-	for _, mappe := range strings.Split(mappor, ",") {
-		bøker, feil := epub.LesMappe(strings.TrimSpace(mappe))
-		for _, f := range feil {
-			log.Printf("bøker: %v", f)
-		}
-		log.Printf("%d eigne bøker frå %s", len(bøker), mappe)
-		for _, bk := range bøker {
-			if b.bok[bk.Id] == nil && b.etter[bk.Id] == nil {
-				b.bok[bk.Id] = bk
-				b.bøker = append(b.bøker, bk)
-				b.modell.legg(epubmodell(bk), kortmappe)
-			}
+// finnEpub finn bøkene i mappone (med komma imillom). Dei som er nye
+// eller endra, vert rekna inn i katalogen medan tenaren alt svarar.
+func (b *Bibliotek) finnEpub(mappor, kortmappe string) {
+	var alle []string
+	for _, m := range strings.Split(mappor, ",") {
+		if m = strings.TrimSpace(m); m != "" {
+			alle = append(alle, m)
 		}
 	}
+	b.egne = nyKatalog(alle, kortmappe, func(id string) bool {
+		return b.etter[id] != nil
+	})
+	go func() {
+		b.egne.rekn()
+		b.reknHovud()
+	}()
 }
 
 // maalAv gjev «nn» eller «nb» for boki. Mange EPUB-ar seier berre
@@ -66,19 +66,20 @@ func namnFram(s string) string {
 
 type bokside struct {
 	Topp      toppdata
-	B         *epub.Bok
+	B         *epub.Bok // utan kapittel
 	Forfattar string
 	Maal      string
 }
 
 type kapittelside struct {
 	Topp      toppdata
-	B         *epub.Bok
+	B         *lesiBok
 	Forfattar string
 	Maal      string
 	K         epub.Kapittel
-	Nr        int // fraa 1
-	Førre     int // 0: ingen
+	Notar     template.HTML // dei som stend i andre kapittel
+	Nr        int           // fraa 1
+	Førre     int           // 0: ingen
 	Neste     int
 	// Berre for tvimaalte kapittel: visingi, vali, og kvar i Bitar
 	// fyrste paret stend (veljaren kjem rett fyre det).
@@ -91,25 +92,27 @@ func (b *Bibliotek) epubruter(mux *http.ServeMux,
 	vis func(http.ResponseWriter, string, any)) {
 	mux.HandleFunc("GET /bok/{id}", func(w http.ResponseWriter,
 		r *http.Request) {
-		bk, ok := b.bok[r.PathValue("id")]
-		if !ok {
+		o := b.egne.syn(r.PathValue("id"))
+		if o == nil {
 			http.NotFound(w, r)
 			return
 		}
+		bk := &o.Hovud
 		vis(w, "bok.html", bokside{Topp: b.topp(bk.Id, -1), B: bk,
-			Forfattar: namnFram(bk.Forfattar), Maal: maalAv(bk)})
+			Forfattar: namnFram(bk.Forfattar), Maal: o.Maal})
 	})
 	mux.HandleFunc("GET /bok/{id}/{nr}", func(w http.ResponseWriter,
 		r *http.Request) {
-		bk, ok := b.bok[r.PathValue("id")]
+		bk := b.egne.les(r.PathValue("id"))
 		n, err := strconv.Atoi(r.PathValue("nr"))
-		if !ok || err != nil || n < 1 || n > len(bk.Kapittel) {
+		if bk == nil || err != nil || n < 1 || n > len(bk.Kapittel) {
 			http.NotFound(w, r)
 			return
 		}
 		side := kapittelside{Topp: b.topp(bk.Id, n-1), B: bk,
 			Forfattar: namnFram(bk.Forfattar),
-			Maal:      maalAv(bk), K: bk.Kapittel[n-1], Nr: n}
+			Maal:      bk.Modell.Maal, K: bk.Kapittel[n-1], Nr: n}
+		side.Notar = epub.Sats(notarUtanfor(bk.Modell, n-1))
 		if side.K.Bitar != nil {
 			side.Vising = b.vising.hent(bk.Id)
 			side.Val = visval3(side.K.Maal, side.Vising)
@@ -125,5 +128,49 @@ func (b *Bibliotek) epubruter(mux *http.ServeMux,
 		}
 		vis(w, "kapittel.html", side)
 	})
+	mux.HandleFunc("GET /bok/{id}/img/{name}", b.bilete)
 	b.visingrute(mux)
+}
+
+// notarUtanfor er notone del nr i viser til, men som stend i andre
+// delar, t.d. bak i boki. Sida lyt hava deim med seg.
+func notarUtanfor(m *bok.Bok, i int) (ut []*bok.Blokk) {
+	sett := map[string]bool{}
+	for _, bl := range m.Delar[i].Blokker {
+		bl.Notemerke(func(n *bok.NoteRef) {
+			if n.Block != "" && n.Part != m.Delar[i].Id &&
+				!sett[n.Block] {
+				sett[n.Block] = true
+				ut = append(ut, n.Til)
+			}
+		})
+	}
+	return ut
+}
+
+// bilete sender eit bilete or boki, eller or ein lagra artikkel.
+func (b *Bibliotek) bilete(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if !b.egne.hev(id) {
+		if b.articles != nil {
+			b.articlePicture(w, r)
+		} else {
+			http.NotFound(w, r)
+		}
+		return
+	}
+	raatt, slag, err := epub.OpnaBilete(b.egne.etter[id].fil.Stig,
+		r.PathValue("name"))
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	// Ei teikning (svg) kann hava skript i seg. Opnar nokon henne for
+	// seg sjølv, skal det ikkje koma nokon veg.
+	w.Header().Set("Content-Security-Policy",
+		"default-src 'none'; style-src 'unsafe-inline'; sandbox")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Cache-Control", "private, max-age=86400")
+	w.Header().Set("Content-Type", slag)
+	w.Write(raatt)
 }

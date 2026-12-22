@@ -133,8 +133,8 @@ func (b *Bibliotek) bokslag(bok, maal string) string {
 	if bok == "grammatik" {
 		return "aasen"
 	}
-	if bk, ok := b.bok[bok]; ok {
-		return maalAv(bk)
+	if o := b.egne.syn(bok); o != nil {
+		return o.Maal
 	}
 	if kind, ok := b.articleKind(bok); ok {
 		return kind

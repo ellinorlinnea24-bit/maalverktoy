@@ -42,13 +42,17 @@ func (m modellar) finn(bokId, id string) (blokkstad, bool) {
 // legg gjev blokkene id og legg boki til. Idtavlone ligg i mappa ids
 // attmed korti; dei er sams for alle som les her.
 func (m modellar) legg(b *bok.Bok, mappe string) {
-	if mappe != "" {
-		mappe = filepath.Join(mappe, "ids")
-	}
-	if err := bok.GjevIdar(b, mappe); err != nil {
+	if err := gjevIdar(b, mappe); err != nil {
 		log.Printf("idar: %v", err)
 	}
 	m[b.Id] = b
+}
+
+func gjevIdar(b *bok.Bok, kortmappe string) error {
+	if kortmappe != "" {
+		kortmappe = filepath.Join(kortmappe, "ids")
+	}
+	return bok.GjevIdar(b, kortmappe)
 }
 
 func delId(i int) string { return "a" + strconv.Itoa(i+1) }
@@ -206,9 +210,9 @@ func stumpar(st []tekst.Stump) []bok.Bit {
 
 // ---- Lesaren sine eigne bøker ---------------------------------------
 
-func epubmodell(e *epub.Bok) *bok.Bok {
+func epubmodell(e *epub.Bok, maal string) *bok.Bok {
 	b := &bok.Bok{Id: e.Id, Slag: "book", Tittel: e.Tittel,
-		Forf: namnFram(e.Forfattar), Maal: maalAv(e),
+		Forf: namnFram(e.Forfattar), Maal: maal,
 		Kjelde: e.Kjelde}
 	b.Aar, _ = strconv.Atoi(e.Aar)
 	for i, k := range e.Kapittel {

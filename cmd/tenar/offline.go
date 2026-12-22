@@ -19,6 +19,7 @@ import (
 	"strings"
 	"time"
 
+	"aasen/internal/bok"
 	"aasen/internal/drill"
 )
 
@@ -34,7 +35,7 @@ type medliste struct {
 }
 
 func (b *Bibliotek) medliste(id string) (*medliste, error) {
-	p, err := b.pakka(id)
+	p, err := b.bokpost(id)
 	bk := b.anyBook(id)
 	if err != nil || p == nil || bk == nil {
 		return nil, err
@@ -47,6 +48,22 @@ func (b *Bibliotek) medliste(id string) (*medliste, error) {
 	}
 	if e, ok := b.article(id); ok {
 		m.Sidor = append(m.Sidor, pictureLinks(e)...)
+	}
+	if bk := b.egne.les(id); bk != nil {
+		sett := map[string]bool{}
+		for _, d := range bk.Modell.Delar {
+			for _, bl := range d.Blokker {
+				bl.Bilete(func(p *bok.Picture) {
+					if sett[p.Src] {
+						return
+					}
+					sett[p.Src] = true
+					m.Sidor = append(m.Sidor,
+						veg("/bok/%s/img/%s", id,
+							url.PathEscape(p.Src)))
+				})
+			}
+		}
 	}
 	if s := b.etter[id]; s != nil {
 		for _, r := range s.Roller {
@@ -79,16 +96,17 @@ type meduppslag struct {
 
 func (b *Bibliotek) meduppslag(id string,
 	set func(string, any) (string, error)) (*meduppslag, error) {
-	p, err := b.pakka(id)
-	if err != nil || p == nil {
-		return nil, err
+	boki := b.model(id)
+	if boki == nil {
+		return nil, nil
 	}
 	m := &meduppslag{Slag: map[string]string{"": b.bokslag(id, "")},
 		Ord: map[string]string{}}
 	for maal := range kjeldeRekkje {
 		m.Slag[maal] = maal
 	}
-	for _, f := range p.form {
+	var err error
+	for _, f := range b.former(boki) {
 		s, ok := b.minne.hent(f.nykel())
 		if !ok {
 			continue

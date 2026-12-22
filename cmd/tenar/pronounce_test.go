@@ -56,8 +56,7 @@ func withPoem(t *testing.T) *Bibliotek {
 		t.Fatal(err)
 	}
 	b := prøvebibliotek(t, t.TempDir())
-	b.bok = map[string]*epub.Bok{bk.Id: bk}
-	b.modell.legg(epubmodell(bk), "")
+	b.egne = prøvekatalog(t, bk)
 	return b
 }
 
@@ -111,7 +110,7 @@ func TestSoundCards(t *testing.T) {
 		rhyme.Card != "rhyme:dikt:"+rhyme.Block+":hestr" {
 		t.Errorf("%+v", rhyme)
 	}
-	if st, ok := b.modell.finn("dikt", rhyme.Block); !ok || st.Del != 0 {
+	if st, ok := b.findBlock("dikt", rhyme.Block); !ok || st.Del != 0 {
 		t.Errorf("no block %q", rhyme.Block)
 	}
 

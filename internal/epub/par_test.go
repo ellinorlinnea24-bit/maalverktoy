@@ -37,7 +37,7 @@ func dikt(maalB string, sisteB int) string {
 
 func TestPar(t *testing.T) {
 	// 9 er eit prentefeil for 5; paret skal halda likevel.
-	k := kapittel([]byte(dikt("nn", 9)))
+	k := sats1(dikt("nn", 9))
 	if k.Maal != [2]string{"non", "nn"} {
 		t.Fatalf("maal: %q", k.Maal)
 	}
@@ -65,7 +65,7 @@ func TestPar(t *testing.T) {
 
 // Tvo dikt paa same maalet er ikkje ei umsetjing.
 func TestIkkjePar(t *testing.T) {
-	if k := kapittel([]byte(dikt("non", 5))); k.Bitar != nil {
+	if k := sats1(dikt("non", 5)); k.Bitar != nil {
 		t.Errorf("skulle ikkje vera par: %d bitar", len(k.Bitar))
 	}
 	b, err := Les(lagTestbok(t))

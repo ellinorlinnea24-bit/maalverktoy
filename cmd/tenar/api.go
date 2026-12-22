@@ -29,7 +29,7 @@ type bokpost struct {
 	Lang   string `json:"lang"`
 	Year   int    `json:"year,omitempty"`
 	Rev    string `json:"rev"`
-	Bytes  int    `json:"bytes"`
+	Bytes  int    `json:"bytes"` // um lag
 }
 
 const (
@@ -40,16 +40,15 @@ const (
 func (b *Bibliotek) apiruter(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/library", func(w http.ResponseWriter,
 		r *http.Request) {
+		b.egne.vent()
 		ut := []bokpost{}
 		for _, h := range b.allBooks() {
-			m := b.model(h.Id)
-			p, err := b.pakka(h.Id)
+			p, err := b.bokpost(h.Id)
 			if err != nil || p == nil {
 				log.Printf("pakke %s: %v", h.Id, err)
 				continue
 			}
-			ut = append(ut, bokpost{m.Id, m.Slag, h.Rund(), m.Forf,
-				m.Maal, m.Aar, p.Rev, len(p.Zip)})
+			ut = append(ut, *p)
 		}
 		svarJSON(w, ut)
 	})
@@ -61,21 +60,31 @@ func (b *Bibliotek) apiruter(mux *http.ServeMux) {
 			http.NotFound(w, r)
 			return
 		}
-		p, err := b.pakka(id)
+		p, err := b.bokpost(id)
+		if err == nil && p == nil {
+			http.NotFound(w, r)
+			return
+		}
+		var raatt []byte
+		if err == nil {
+			merke := `"` + p.Rev + `"`
+			w.Header().Set("ETag", merke)
+			if r.Header.Get("If-None-Match") == merke {
+				w.WriteHeader(http.StatusNotModified)
+				return
+			}
+			raatt, err = b.pakka(b.model(id), p.Rev)
+		}
 		if err != nil {
 			log.Printf("pakke %s: %v", id, err)
 			http.Error(w, "no package",
 				http.StatusInternalServerError)
 			return
 		}
-		if p == nil {
-			http.NotFound(w, r)
-			return
-		}
 		w.Header().Set("Content-Type", "application/zip")
-		w.Header().Set("ETag", `"`+p.Rev+`"`)
-		http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(p.Zip))
+		http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(raatt))
 	})
+	mux.HandleFunc("GET /api/v1/books/{id}/img/{name}", b.bilete)
 
 	mux.HandleFunc("GET /api/v1/log", func(w http.ResponseWriter,
 		r *http.Request) {

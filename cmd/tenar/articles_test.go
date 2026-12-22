@@ -66,7 +66,7 @@ func testReader(t *testing.T) (*Bibliotek, *http.ServeMux) {
 		// any call to the Norwegian dictionaries fails the lookup
 		ordbok: "http://127.0.0.1:1",
 		minne:  &uppslagsminne{ord: map[string]Ordside{}},
-		pakkar: &pakkar{p: map[string]*pakke{}}}
+		pakkar: &pakkar{h: map[string]gøymdHovud{}}}
 	b.loadOwn(t.TempDir())
 	mux := http.NewServeMux()
 	show := func(http.ResponseWriter, string, any) {}

@@ -61,27 +61,30 @@ type hylle struct {
 	etter map[string]*hyllebok
 }
 
-// hyllebygg held hylla. Ho vert bygd fyrste gongen nokon spyr, daa
-// alle bøkene er lesne inn.
+// hyllebygg held hylla. Ho vert bygd fyrste gongen nokon spyr, og paa
+// nytt naar katalogen hev fenge fleire bøker.
 type hyllebygg struct {
-	ein sync.Once
-	h   hylle
+	sync.Mutex
+	h   *hylle
+	utg int64 // utgaava av katalogen
 }
 
-// hylla gjev bøkene denne lesaren hev. Ein ven hev ingen b.bøker
-// (friendView i auth.go), og difor finst dei ikkje her heller.
+// hylla gjev bøkene denne lesaren hev. Ein ven hev ingen katalog
+// (friendView i auth.go), og difor finst dei eigne ikkje her heller.
 func (b *Bibliotek) hylla() *hylle {
-	b.hyllebygg.ein.Do(func() {
-		h := &b.hyllebygg.h
-		h.etter = map[string]*hyllebok{}
+	b.hyllebygg.Lock()
+	defer b.hyllebygg.Unlock()
+	utg := b.egne.utgaava()
+	if b.hyllebygg.h == nil || b.hyllebygg.utg != utg {
+		h := &hylle{etter: map[string]*hyllebok{}}
 		if b.verk != nil && len(b.verk.Delar) > 1 {
 			h.legg(grammatikkbok(b.verk))
 		}
 		for _, s := range b.stykke {
 			h.legg(stykkebok(s))
 		}
-		for _, bk := range b.bøker {
-			h.legg(epubbok(bk))
+		for _, o := range b.egne.ferdige() {
+			h.legg(eigahyllebok(o))
 		}
 		h.samla()
 		førre := -1
@@ -94,8 +97,9 @@ func (b *Bibliotek) hylla() *hylle {
 				u.Farge = bk.Farge
 			}
 		}
-	})
-	return &b.hyllebygg.h
+		b.hyllebygg.h, b.hyllebygg.utg = h, utg
+	}
+	return b.hyllebygg.h
 }
 
 func (h *hylle) legg(bk *hyllebok) {
@@ -173,27 +177,26 @@ func stykkebok(s *tei.Stykke) *hyllebok {
 	return bk
 }
 
-func epubbok(e *epub.Bok) *hyllebok {
+func eigahyllebok(o *oversyn) *hyllebok {
+	e := &o.Hovud
 	bk := &hyllebok{Id: e.Id, Tittel: e.Tittel,
-		Forfattar: namnFram(e.Forfattar), Slag: slagAv(e),
+		Forfattar: namnFram(e.Forfattar), Slag: o.Slag,
 		Lenkja: veg("/bok/%s", e.Id), Farge: ryggfarge(e.Id),
 		DelOrd: "kapittel"}
 	bk.Aar, _ = strconv.Atoi(e.Aar)
 	bk.Utgaava = e.Utgjeven
-	for _, k := range e.Kapittel {
+	for _, k := range o.Kapittel {
 		for _, m := range k.Maal {
-			if m != "" {
-				bk.Maal = leggTil(bk.Maal, maalnamn[m])
-			}
+			bk.Maal = leggTil(bk.Maal, maalnamn[m])
 		}
 	}
 	if len(bk.Maal) == 0 {
-		bk.Maal = []string{maalnamn[maalAv(e)]}
+		bk.Maal = []string{maalnamn[o.Maal]}
 	}
-	for i, k := range e.Kapittel {
-		d := bokdel{Tittel: k.Tittel, Namn: k.Namn(), Bolk: k.Bolk,
+	for i, k := range o.Kapittel {
+		d := bokdel{Tittel: k.Tittel, Namn: k.Namn, Bolk: k.Bolk,
 			Lenkja: veg("/bok/%s/%d", e.Id, i+1),
-			Ord:    ordtal(k.Tekst), Tal: k.BerreTal()}
+			Ord:    k.Ord, Tal: k.Tal}
 		if k.Side > 0 {
 			d.Merk = "s. " + strconv.Itoa(k.Side)
 			if !d.Tal {

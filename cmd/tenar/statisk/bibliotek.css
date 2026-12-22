@@ -343,6 +343,75 @@ p.anvisning { padding-left: 2em; }
 .bokark hr.skil {
   border: 0; height: 0; margin: var(--heil) 0 0;
 }
+/* Bilete, tabellar og rammor, i bøker og artiklar. Kvar av deim er eitt
+   barn av arket, so rifta kann skjera under deim òg. Storleiken paa
+   biletet stend i sida, so teksten ikkje flyt paa seg naar det kjem. */
+.bokark figure { margin: var(--heil) 0; }
+.bokark figure img {
+  display: block; max-width: 100%; height: auto; max-height: 85vh;
+  margin-inline: auto; object-fit: contain;
+}
+.bokark figcaption {
+  margin-top: 0.5rem; font-size: 0.8em; line-height: 1.4;
+  color: var(--blekk-mjuk); text-align: center; text-wrap: balance;
+}
+.bokark img.i-lina {
+  max-width: 100%; height: auto; vertical-align: middle; text-indent: 0;
+}
+/* Kvitt i biletet vert til papiret. */
+:root:not([data-theme="dark"]) .bokark img { mix-blend-mode: multiply; }
+/* Strekteikningar er svarte paa ingenting. Paa mørkt papir treng dei
+   det kvite papiret sitt. */
+:root[data-theme="dark"] .bokark img { background: #f4f1ea; }
+.bokark .tabell { margin: var(--halv) 0; overflow-x: auto; }
+.tabell table { border-collapse: collapse; font-size: 0.9em; }
+.tabell caption {
+  padding-bottom: 0.4em; font-size: 0.9em; text-align: left;
+  color: var(--blekk-mjuk);
+}
+.tabell td, .tabell th {
+  padding: 0.35em 1em 0.35em 0; vertical-align: top; text-align: left;
+  border-bottom: 1px solid var(--linje);
+}
+.tabell th { font-weight: 600; }
+/* Ei ramma attmed teksten: ei strek langs heile henne. Blokkone i henne
+   ligg inntil kvarandre, so streken er heil. */
+.bokark .boks {
+  margin-block: 0; margin-left: 0; padding: 0.35em 0 0.35em 1.2em;
+  border-left: 3px solid var(--linje); font-size: 0.92em;
+}
+.bokark h2.boks, .bokark h3.boks { text-align: left; }
+.bokark p.boks.tekst { text-indent: 0; }
+.bokark .boks.opnar, .bokark .boks + .tekst:not(.boks) {
+  margin-top: var(--heil);
+}
+/* Notone: talet i teksten er teikna av stilarket, som sidetali. Flata
+   ein trykkjer paa, er større enn talet. */
+.notemerke {
+  position: relative; padding: 0 0.12em; color: var(--indigo);
+  text-decoration: none; white-space: nowrap;
+}
+.notemerke::before {
+  content: attr(data-n); font-size: 0.68em; line-height: 0;
+  vertical-align: 0.55em; font-style: normal;
+  font-feature-settings: "liga" 1, "lnum" 1;
+}
+.notemerke::after { content: ""; position: absolute; inset: -0.5em -0.45em; }
+.notemerke.trykt { background: var(--stjerne-vask); }
+.bokark p.note, .notetekst {
+  position: relative; padding-left: 2.6em; text-indent: 0;
+  font-size: 0.86em; line-height: 1.5; text-align: left;
+}
+.bokark p.note + p.note { margin-top: 0.5em; text-indent: 0; }
+.bokark p.note::before, .notetekst::before {
+  content: attr(data-n); position: absolute; left: 0;
+  color: var(--blekk-mjuk); font-feature-settings: "liga" 1, "lnum" 1;
+}
+.bokark :not(.note) + p.tekst.note {
+  margin-top: var(--heil); padding-top: 0.8em; text-indent: 0;
+  border-top: 1px solid var(--linje);
+}
+.notetekst { margin: 0; font-size: 1em; }
 /* Tvimaalte bøker: kvart strofepar er éi rad tvers yver arket. Ei tunn
    line gjeng yver heile rada, nummeret heng under henne i margen og
    gjeld baae maali; so originalen, ei fast renna, og umsetjingi. Baae

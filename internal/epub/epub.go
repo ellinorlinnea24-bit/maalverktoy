@@ -2,29 +2,31 @@
 // sats: kvar blokk (avsnitt, overskrift, line i eit dikt) vert eit
 // barn av arket, so rifta i lesaren kann skjera under ei line.
 //
-// Berre tekst og enkel utheving vert med. Bilete, lenkjor, stilark og
-// klassar fell burt; dei høyrer til forlaget si sats, ikkje til boki.
+// Tekst, enkel utheving, bilete, tabellar og notar vert med. Lenkjor,
+// stilark og klassar fell burt; dei høyrer til forlaget si sats.
 package epub
 
 import (
 	"archive/zip"
 	"encoding/xml"
-	"errors"
 	"fmt"
-	"io"
-	"io/fs"
-	"os"
+	"net/url"
 	"path"
 	"path/filepath"
-	"regexp"
-	"sort"
+	"slices"
 	"strings"
+	"unicode"
 
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
 
 	"aasen/internal/bok"
 )
+
+// Versjon er kva utgaava av tolken dette er. Han skal aukast naar same
+// fili gjev ei onnor bok enn fyrr, so det som er gøymt um boki
+// (cmd/tenar/catalog.go), vert reikna ut paa nytt.
+const Versjon = 1
 
 // Bok er ei EPUB-bok, eller ei bok i Markdown (md.go).
 type Bok struct {
@@ -53,88 +55,6 @@ type Kapittel struct {
 	Maal  [2]string // maalet paa kvar sida av pari
 }
 
-// LesMappe les alle .md- og .epub-filene i mappa, sortert etter
-// forfattar og tittel. Finst same boki i baae formene, gjeld .md: ho
-// hev sidetali. Ei fil som ikkje lèt seg lesa, vert hoppa yver med ein
-// feil.
-func LesMappe(mappe string) ([]*Bok, []error) {
-	md, err := filepath.Glob(filepath.Join(mappe, "*.md"))
-	if err != nil {
-		return nil, []error{err}
-	}
-	filer, _ := filepath.Glob(filepath.Join(mappe, "*.epub"))
-	var bøker []*Bok
-	var feil []error
-	sett := map[string]bool{}
-	for _, f := range append(md, filer...) {
-		stomn := strings.TrimSuffix(f, filepath.Ext(f))
-		if sett[stomn] {
-			continue
-		}
-		les := Les
-		if strings.HasSuffix(f, ".md") {
-			les = LesMd
-		}
-		b, err := les(f)
-		if err != nil {
-			namn := filepath.Base(f)
-			feil = append(feil, fmt.Errorf("%s: %w", namn, err))
-			continue
-		}
-		sett[stomn] = true
-		bøker = append(bøker, b)
-	}
-	aar, err := lesAar(filepath.Join(mappe, Aartavla))
-	if err != nil {
-		feil = append(feil, err)
-	}
-	for _, b := range bøker {
-		if a, ok := aar[b.Id]; ok {
-			b.Aar = a
-		}
-	}
-	sort.SliceStable(bøker, func(i, j int) bool {
-		a, b := bøker[i], bøker[j]
-		if a.Forfattar != b.Forfattar {
-			return a.Forfattar < b.Forfattar
-		}
-		return a.Tittel < b.Tittel
-	})
-	return bøker, feil
-}
-
-// Aartavla er fila attmed bøkene der aari er skrivne for hand: kvar
-// line er filnamnet utan ending og aaret verket vart skrive. Ei EPUB
-// fører berre naar utgaava kom, og det er eit anna aar.
-const Aartavla = "aar.txt"
-
-var reAar = regexp.MustCompile(`^\d{3,4}$`)
-
-// lesAar les tavla. Det som stend etter «#», er merknader.
-func lesAar(sti string) (map[string]string, error) {
-	raatt, err := os.ReadFile(sti)
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	ut := map[string]string{}
-	for i, l := range strings.Split(string(raatt), "\n") {
-		l, _, _ = strings.Cut(l, "#")
-		f := strings.Fields(l)
-		if len(f) == 0 {
-			continue
-		}
-		if len(f) != 2 || !reAar.MatchString(f[1]) {
-			return ut, fmt.Errorf("%s, line %d: vil ha «namn aar»",
-				Aartavla, i+1)
-		}
-		ut[f[0]] = f[1]
-	}
-	return ut, nil
-}
-
 // lesar les ei fil i arkivet.
 type lesar func(namn string) ([]byte, error)
 
@@ -145,22 +65,8 @@ func Les(sti string) (*Bok, error) {
 		return nil, err
 	}
 	defer z.Close()
-	filer := map[string]*zip.File{}
-	for _, f := range z.File {
-		filer[f.Name] = f
-	}
-	les := func(namn string) ([]byte, error) {
-		f, ok := filer[namn]
-		if !ok {
-			return nil, fmt.Errorf("manglar %s", namn)
-		}
-		r, err := f.Open()
-		if err != nil {
-			return nil, err
-		}
-		defer r.Close()
-		return io.ReadAll(r)
-	}
+	ark := nyttArkiv(&z.Reader)
+	les := ark.les
 
 	opfSti, err := rotfil(les)
 	if err != nil {
@@ -192,14 +98,16 @@ func Les(sti string) (*Bok, error) {
 		post[e.Id] = e
 	}
 	titlar := navTitlar(p, mappe, les)
+	ncx, heiter := ncxTitlar(p, post, mappe, les)
 	if len(titlar) == 0 {
-		titlar = ncxTitlar(p, post, mappe, les)
+		titlar = ncx
+	}
+	if umbytt(b.Tittel, b.Forfattar, heiter) {
+		b.Tittel, b.Forfattar = b.Forfattar, b.Tittel
 	}
 
+	var dok []*dokument
 	for _, ref := range p.Spine.Ref {
-		if ref.Linear == "no" {
-			continue
-		}
 		e, ok := post[ref.IdRef]
 		if !ok || !strings.Contains(e.Type, "html") {
 			continue
@@ -209,9 +117,36 @@ func Les(sti string) (*Bok, error) {
 		if err != nil {
 			continue
 		}
-		k := kapittel(raatt)
+		rot, err := lesXhtml(raatt)
+		if err != nil {
+			continue
+		}
+		dok = append(dok, &dokument{namn: namn,
+			body:    finn(rot, atom.Body),
+			utanfor: ref.Linear == "no"})
+	}
+
+	notar := finnNotar(dok)
+	for i, d := range dok {
+		if d.utanfor {
+			continue // notone der er sette attmed teksten
+		}
+		var her []*note
+		for _, o := range notar.rekkja {
+			if o.heim == i {
+				her = append(her, o)
+			}
+		}
+		namn := d.namn
+		s := &setjar{ark: ark, namn: namn, notar: notar}
+		k := s.kapittel(d.body, her)
 		if k.Tekst == "" {
-			continue // umslag og bilete-sider
+			// Ei sida med berre bilete høyrer til kapitlet fyre.
+			// Umslaget hev ikkje noko fyre seg, og er ikkje med.
+			if n := len(b.Kapittel); n > 0 {
+				b.Kapittel[n-1].leggBilete(k.Blokker)
+			}
+			continue
 		}
 		if t := titlar[namn]; t != "" {
 			k.Tittel = t
@@ -227,12 +162,45 @@ func Les(sti string) (*Bok, error) {
 	return b, nil
 }
 
+// leggBilete set bilete sist i kapitlet, men fyre notone.
+func (k *Kapittel) leggBilete(bb []*bok.Blokk) {
+	if len(bb) == 0 {
+		return
+	}
+	i := len(k.Blokker)
+	for i > 0 && k.Blokker[i-1].Slag == bok.Note {
+		i--
+	}
+	k.Blokker = slices.Insert(k.Blokker, i, bb...)
+	if k.Bitar != nil {
+		k.Bitar = append(k.Bitar, Bit{Blokker: bb})
+	}
+}
+
+// umbytt segjer um tittel og forfattar hev bytt plass i fili. Prova er
+// innhaldslista: ho ber tittelen paa boki, og er det den som stend som
+// forfattar, er det klaart. Elles rører me ingen ting; det lyt gjerast
+// for hand (Rettetavla).
+func umbytt(tittel, forf, heiter string) bool {
+	h := samannamn(heiter)
+	return h != "" && h == samannamn(forf) && h != samannamn(tittel)
+}
+
+func samannamn(s string) string {
+	return strings.Join(strings.FieldsFunc(strings.ToLower(s),
+		func(r rune) bool {
+			return !unicode.IsLetter(r) && !unicode.IsDigit(r)
+		}), " ")
+}
+
 // fullSti gjer ein href relativ til mappa om til ein sti i arkivet.
 func fullSti(mappe, href string) string {
 	if i := strings.IndexByte(href, '#'); i >= 0 {
 		href = href[:i]
 	}
-	href = strings.ReplaceAll(href, "%20", " ")
+	if s, err := url.PathUnescape(href); err == nil {
+		href = s
+	}
 	return path.Clean(path.Join(mappe, href))
 }
 
@@ -343,7 +311,7 @@ func navTitlar(p pakke, mappe string, les lesar) titlar {
 		if err != nil {
 			return ut
 		}
-		rot, err := html.Parse(strings.NewReader(string(raatt)))
+		rot, err := lesXhtml(raatt)
 		if err != nil {
 			return ut
 		}
@@ -374,24 +342,25 @@ type navPunkt struct {
 	Under []navPunkt `xml:"navPoint"`
 }
 
-// ncxTitlar les toc.ncx (EPUB 2).
+// ncxTitlar les toc.ncx (EPUB 2): titlane, og kva ho kallar boki.
 func ncxTitlar(p pakke, post map[string]element, mappe string,
-	les lesar) titlar {
+	les lesar) (titlar, string) {
 	ut := titlar{}
 	e, ok := post[p.Spine.Toc]
 	if !ok {
-		return ut
+		return ut, ""
 	}
 	sti := fullSti(mappe, e.Href)
 	raatt, err := les(sti)
 	if err != nil {
-		return ut
+		return ut, ""
 	}
 	var ncx struct {
-		Punkt []navPunkt `xml:"navMap>navPoint"`
+		Tittel string     `xml:"docTitle>text"`
+		Punkt  []navPunkt `xml:"navMap>navPoint"`
 	}
 	if xml.Unmarshal(raatt, &ncx) != nil {
-		return ut
+		return ut, ""
 	}
 	var gaa func([]navPunkt)
 	gaa = func(pp []navPunkt) {
@@ -401,14 +370,14 @@ func ncxTitlar(p pakke, post map[string]element, mappe string,
 		}
 	}
 	gaa(ncx.Punkt)
-	return ut
+	return ut, ncx.Tittel
 }
 
-// attr gjev verdien av attributten namn, same kva namnerom han har
-// (epub:type kjem som Key «type» med Namespace «epub»).
+// attr gjev verdien av attributten namn, same kva namnerom han har:
+// «type» finn òg epub:type, og «href» finn xlink:href i ein svg.
 func attr(n *html.Node, namn string) string {
 	for _, a := range n.Attr {
-		if a.Key == namn {
+		if a.Key == namn || strings.HasSuffix(a.Key, ":"+namn) {
 			return a.Val
 		}
 	}

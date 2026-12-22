@@ -115,3 +115,25 @@ func TestReins(t *testing.T) {
 		t.Error("UTF-16")
 	}
 }
+
+// Merke i teksten hev ingi lengd: teksten, og so id-en, er dei same.
+func TestNotemerkeUtanTekst(t *testing.T) {
+	note := &Blokk{Slag: Note, Nr: "1", Bitar: []Bit{{T: "Ei note."}}}
+	utan := &Blokk{Slag: Avsnitt, Bitar: Reins([]Bit{{T: "Kua "},
+		{T: "rauta. "}})}
+	med := &Blokk{Slag: Avsnitt, Bitar: Reins([]Bit{{T: "Kua "},
+		{T: "rauta."}, {Note: &NoteRef{Mark: "1", Til: note}},
+		{T: " "}})}
+	if utan.Tekst() != "Kua rauta." || med.merke() != utan.merke() ||
+		len(med.Bitar) != 2 {
+		t.Errorf("%q og %q", utan.Tekst(), med.Tekst())
+	}
+	b := &Bok{Delar: []Del{{Id: "a1", Blokker: []*Blokk{med}},
+		{Id: "a2", Blokker: []*Blokk{note}}}}
+	if err := GjevIdar(b, ""); err != nil {
+		t.Fatal(err)
+	}
+	if n := med.Bitar[1].Note; n.Part != "a2" || n.Block != note.Id {
+		t.Errorf("merket peikar paa %+v, noti er %s", n, note.Id)
+	}
+}

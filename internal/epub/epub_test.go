@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"golang.org/x/net/html/atom"
 )
 
 // Testboki er oppdikta: ingen tekst her er henta fraa ei verkeleg bok.
@@ -43,7 +45,7 @@ var testfiler = map[string]string{
 <p class="fyrst">Grauten kokar <i>sakte</i> paa omnen.<sup><a
  href="#n1">1</a></sup></p>
 <p class="vidare">Katten søv i <span class="kursiv">vindauga</span>.</p>
-<div class="footnote" id="n1"><p>Ei note som skal burt.</p></div>
+<div class="footnote" id="n1"><p>Ei note um grauten.</p></div>
 </div></body></html>`,
 	"OEBPS/tekst/to.xhtml": `<html><body>
 <p class="tal">1</p>
@@ -100,7 +102,7 @@ func TestLes(t *testing.T) {
 			t.Errorf("satsen manglar %q:\n%s", skal, sats)
 		}
 	}
-	for _, ikkje := range []string{"note som skal burt", "<sup>", "img"} {
+	for _, ikkje := range []string{"<sup>", "img"} {
 		if strings.Contains(sats, ikkje) {
 			t.Errorf("satsen skulle ikkje ha %q:\n%s", ikkje, sats)
 		}
@@ -129,6 +131,15 @@ func TestVers(t *testing.T) {
 	}
 }
 
+// sats1 set ei einskild sida.
+func sats1(xhtml string) Kapittel {
+	rot, err := lesXhtml([]byte(xhtml))
+	if err != nil {
+		panic(err)
+	}
+	return (&setjar{}).kapittel(finn(rot, atom.Body), nil)
+}
+
 // Namni paa dei som talar, vert kjende paa forma: dei kjem att, og
 // dei stend aldri tvo i rad. Fyrstelinone i eit dikt gjer ikkje det.
 func TestKven(t *testing.T) {
@@ -145,8 +156,7 @@ func TestKven(t *testing.T) {
 			`<p class="v">til endes</p>`, i)
 	}
 	set := func(b *strings.Builder) string {
-		return string(kapittel([]byte(
-			"<body>" + b.String() + "</body>")).Sats())
+		return string(sats1("<body>" + b.String() + "</body>").Sats())
 	}
 	sats := set(&spel)
 	if n := strings.Count(sats, `"tekst kven"`); n != 12 {

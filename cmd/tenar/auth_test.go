@@ -59,6 +59,7 @@ type rig struct {
 	g     *gate
 	cards string
 	ended map[string]bool
+	b     *Bibliotek // the owner's
 }
 
 func newRig(t *testing.T) rig {
@@ -79,9 +80,7 @@ func newRig(t *testing.T) rig {
 	bk := &epub.Bok{Id: "eiga", Tittel: "Oppdikta bok",
 		Kapittel: []epub.Kapittel{
 			{Tittel: "Ein", Tekst: "Katten søv"}}}
-	b.bøker = []*epub.Bok{bk}
-	b.bok = map[string]*epub.Bok{bk.Id: bk}
-	b.modell.legg(epubmodell(bk), "")
+	b.egne = prøvekatalog(t, bk)
 	b.account = accountOwner
 
 	mux := http.NewServeMux()
@@ -103,7 +102,7 @@ func newRig(t *testing.T) rig {
 		t.Fatal(err)
 	}
 	g.pauses = []time.Duration{0, 0}
-	return rig{t, grunn.Handler(grunnSti, g), g, cards, ended}
+	return rig{t, grunn.Handler(grunnSti, g), g, cards, ended, b}
 }
 
 // do sends a request as the reader's own page would; hdr is pairs.

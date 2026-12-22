@@ -21,12 +21,11 @@ func prøvehylle(t *testing.T) *Bibliotek {
 				{Tittel: "Ein", Tekst: tekst},
 				{Tittel: "Tvo", Tekst: tekst}}}
 	}
-	b.bøker = []*epub.Bok{
+	b.egne = prøvekatalog(t,
 		bok("aa", "Åkeren", "Kari Ås", "1921", "Kråka flaug"),
 		bok("b", "Båten", "Ola Bø", "1934",
 			"Fyrste dagen var lang og grå"),
-		bok("c", "Ærfuglen", "Ola Bø", "1938", "Han rodde"),
-	}
+		bok("c", "Ærfuglen", "Ola Bø", "1938", "Han rodde"))
 	return b
 }
 
@@ -157,9 +156,9 @@ func TestUtgaavor(t *testing.T) {
 		b.stykke = append(b.stykke, &tei.Stykke{Id: s[0],
 			Tittel: s[1], Aar: s[2], Akter: akt})
 	}
-	b.bøker = []*epub.Bok{{Id: "ny", Tittel: "Spelet på Tunet",
+	b.egne = prøvekatalog(t, &epub.Bok{Id: "ny", Tittel: "Spelet på Tunet",
 		Forfattar: "Ibsen, Henrik", Maal: "nb", Utgjeven: "2013",
-		Kapittel: []epub.Kapittel{{Tittel: "Ein", Tekst: "x"}}}}
+		Kapittel: []epub.Kapittel{{Tittel: "Ein", Tekst: "x"}}})
 	side := func(q string) hylleside {
 		v, _ := url.ParseQuery(q)
 		return b.hylleside(b.lesHylleval(v))

@@ -18,7 +18,6 @@ import (
 
 	"aasen/internal/article"
 	"aasen/internal/drill"
-	"aasen/internal/epub"
 	"aasen/internal/grunn"
 	"aasen/internal/tei"
 )
@@ -43,11 +42,11 @@ type Bibliotek struct {
 	verk   *Verk
 	stykke []*tei.Stykke
 	etter  map[string]*tei.Stykke // id -> stykke
-	bøker  []*epub.Bok            // EPUB-ane, sortert
-	bok    map[string]*epub.Bok   // id -> bok
+	egne   *katalog               // lesaren sine eigne bøker
 	ordbok string                 // slaaupp, med grunnstigen
 	upphav string                 // tenaren med /kjede
-	// modell er dei same bøkene i den sams formi (model.go).
+	// modell er stykki og Grammatikken i den sams formi (model.go).
+	// Dei eigne bøkene stend i katalogen; model finn alle.
 	modell modellar
 	kort   *kortstokk
 	minne  *uppslagsminne
@@ -82,7 +81,7 @@ func nyttBibliotek(verk *Verk, ibsen, ordbok, upphav,
 		upphav: upphav,
 		klient: &http.Client{Timeout: 30 * time.Second},
 		modell: modellar{},
-		pakkar: &pakkar{p: map[string]*pakke{}},
+		pakkar: &pakkar{h: map[string]gøymdHovud{}},
 	}
 	b.modell.leggGrammatikk(verk, kortmappe)
 	stykke, err := tei.LesMappe(ibsen)
@@ -157,7 +156,7 @@ var bibliotekFunc = template.FuncMap{
 		return s.Akter[n-1].Tittel
 	},
 	// kapitteltittel gjev tittelen paa kapittel nr n (fraa 1).
-	"kapitteltittel": func(b *epub.Bok, n int) string {
+	"kapitteltittel": func(b *lesiBok, n int) string {
 		if n < 1 || n > len(b.Kapittel) {
 			return b.Tittel
 		}
