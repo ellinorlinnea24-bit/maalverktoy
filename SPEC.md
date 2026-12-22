@@ -80,6 +80,9 @@ kept events for another `dev` belongs to another reader.
   400: an event is not valid, and nothing in the request was kept.
   Up to 1 MB a request and 16 kB an event.
 - `t` has the UTC offset where the reader is.
+- A `type`, or a `kind` of card, that a reader does not know is no error.
+  It is stored and passed on as it came, and the card is never asked;
+  answers to it count as usual, by `right` if the card has no `answer`.
 - State = replay of all events, sorted by `(t, dev, seq)`.
 
 | `type` | Fields |
