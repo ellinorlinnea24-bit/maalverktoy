@@ -279,6 +279,9 @@ func (b *Bibliotek) ruter(mux *http.ServeMux, mal *template.Template) {
 		}
 		side := b.slaaUpp(r.Context(), ord, stad.Bok, stad.Maal)
 		side.Rekkja = b.klasserekkja(ord, stad, side)
+		if side.Late || side.Feil != "" {
+			w.Header().Set("X-Late", "1") // bibliotek.js
+		}
 		vis(w, "ord.html", side)
 	})
 

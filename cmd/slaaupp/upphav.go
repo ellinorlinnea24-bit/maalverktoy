@@ -441,13 +441,19 @@ func byggEtymologi(ctx context.Context, ord string, svar []Svar, tak func(Uppsla
 		e.Rot, rotwiki = Rot{Maal: beste.visesom, Ord: ord}, beste.wiki
 		e.Rot.Aett, e.Rot.Form = aettFor(beste.wiki)
 		// Svarar han ikkje, er rot tom, og ordet stend aaleine.
-		rot, _ := spyrNett(ctx, vakt, "wiktionary", nettfrist,
+		rot, err := spyrNett(ctx, vakt, "wiktionary", nettfrist,
 			func(ctx context.Context) (r Rot, _ error) {
 				r.Kjoen, r.Tyding, r.Vidare, r.Former =
 					hentRot(ctx, beste.wiki,
 						strings.TrimLeft(ord, "*"))
+				if merketI(ctx).mellombels() {
+					return r, seinFeil{"wiktionary"}
+				}
 				return r, nil
 			})
+		if erSein(err) {
+			merkSein(svar, "wiktionary")
+		}
 		e.Rot.Kjoen, e.Rot.Tyding = rot.Kjoen, rot.Tyding
 		e.Rot.Vidare, e.Rot.Former = rot.Vidare, rot.Former
 	}

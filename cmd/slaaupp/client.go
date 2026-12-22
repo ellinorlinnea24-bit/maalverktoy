@@ -30,23 +30,46 @@ func klientMed(kopla koplar) *http.Client {
 	return &http.Client{Transport: sambandsvakt{t}}
 }
 
-// utanSamband er merket spyrNett legg i ctx. Kjeldone set gjerne feilen
-// um til tekst, so han kann ikkje lesast or svaret deira.
-type utanSamband struct{}
+// nettmerke er det klienten melder til spyrNett. Kjeldone set gjerne feilen
+// um til tekst, eller gøymer honom, so han kann ikkje lesast or svaret.
+type nettmerke struct {
+	burte atomic.Bool // tenaren svara ikkje i det heile
+	skort atomic.Bool // 429 eller 5xx: ein annan gong gjeng det
+}
 
-// sambandsvakt melder til spyrNett naar tenaren ikkje svarar i det heile.
+type merkenykel struct{}
+
+// merketI er nil naar hentingi ikkje gjeng gjenom spyrNett.
+func merketI(ctx context.Context) *nettmerke {
+	m, _ := ctx.Value(merkenykel{}).(*nettmerke)
+	return m
+}
+
+// mellombels segjer um svaret vantar noko for ein feil som gjeng yver.
+func (m *nettmerke) mellombels() bool {
+	return m != nil && (m.burte.Load() || m.skort.Load())
+}
+
+// sambandsvakt melder til spyrNett naar tenaren ikkje svarar i det heile,
+// eller segjer at han ikkje kann svara no.
+//
 // Eit samband som ryk med ein gong, held ingen att, og vert ikkje meldt:
 // ei maskin som nett hev vakna, skal ikkje missa alle ordbøkene.
 type sambandsvakt struct{ http.RoundTripper }
 
 func (s sambandsvakt) RoundTrip(r *http.Request) (*http.Response, error) {
 	svar, err := s.RoundTripper.RoundTrip(r)
+	m := merketI(r.Context())
+	if m == nil {
+		return svar, err
+	}
 	var nett net.Error
-	if errors.As(err, &nett) && nett.Timeout() {
-		m, ok := r.Context().Value(utanSamband{}).(*atomic.Bool)
-		if ok {
-			m.Store(true)
-		}
+	switch {
+	case errors.As(err, &nett) && nett.Timeout():
+		m.burte.Store(true)
+	case err == nil && (svar.StatusCode == http.StatusTooManyRequests ||
+		svar.StatusCode >= 500):
+		m.skort.Store(true)
 	}
 	return svar, err
 }

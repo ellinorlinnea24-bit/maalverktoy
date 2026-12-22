@@ -60,6 +60,10 @@
     if (henta.has(adr)) return henta.get(adr);
     var p = fetch(adr).then(function (r) {
       if (!r.ok) throw new Error(r.status);
+      // Ei ordbok vantar: neste trykk skal spyrja att.
+      if (r.headers.get("X-Late")) {
+        setTimeout(function () { henta.delete(adr); }, 5000);
+      }
       return r.text();
     });
     henta.set(adr, p);

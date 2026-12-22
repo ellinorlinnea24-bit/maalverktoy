@@ -31,8 +31,8 @@ type Ordside struct {
 	// Utg er utgaava av forma her. Eit gamalt svar i minnet vert spurt
 	// um att, men gjeld naar ordbøkene ikkje svarar.
 	Utg int
-	// Late: ei ordbok rakk ikkje aa svara. Svaret gjeld no, men neste
-	// gong spyr me att.
+	// Late: ei ordbok rakk ikkje aa svara, eller sa 429 eller 5xx. Svaret
+	// gjeld no, men neste gong spyr me att.
 	Late bool `json:",omitempty"`
 	// Rekkja er ordklassone paa staden lesaren trykte, den likaste
 	// fyrst (word_class.go).

@@ -337,12 +337,12 @@ func knippeUmgangen(ctx context.Context, valde []kjelde, svar []Svar, ord string
 				go func(i, flid int, maal, lemma string, kl ordklassa) {
 					defer vent.Done()
 					nytt, err := valde[i].spyr(ctx, lemma)
+					if nytt.Sein || erSein(err) {
+						laas.Lock()
+						svar[i].Sein = true
+						laas.Unlock()
+					}
 					if err != nil {
-						if erSein(err) {
-							laas.Lock()
-							svar[i].Sein = true
-							laas.Unlock()
-						}
 						return
 					}
 					var hentad []Uppslag

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"sync"
-	"sync/atomic"
 	"time"
 )
 
@@ -33,8 +32,9 @@ const (
 	kviletid   = 3 * time.Minute
 )
 
-// seinFeil segjer at kjelda ikkje rakk aa svara, eller at ho kviler. Ho
-// kann ha eit svar ein annan gong, so uppslaget er ikkje heilt.
+// seinFeil segjer at kjelda ikkje rakk aa svara, at ho kviler, eller at ho
+// svara 429 eller 5xx. Ho kann ha eit svar ein annan gong, so uppslaget er
+// ikkje heilt.
 type seinFeil struct{ grunn string }
 
 func (f seinFeil) Error() string { return f.grunn }
@@ -101,9 +101,9 @@ func spyrNett[T any](ctx context.Context, v *nettvakt, namn string,
 	if frist > heile {
 		heile = frist
 	}
-	var burte atomic.Bool
+	var merke nettmerke
 	inne, stogg := context.WithTimeout(context.WithValue(
-		context.WithoutCancel(ctx), utanSamband{}, &burte), heile)
+		context.WithoutCancel(ctx), merkenykel{}, &merke), heile)
 	context.AfterFunc(inne, func() {
 		if errors.Is(inne.Err(), context.DeadlineExceeded) {
 			v.legg(namn)
@@ -118,9 +118,11 @@ func spyrNett[T any](ctx context.Context, v *nettvakt, namn string,
 		defer stogg()
 		svar, feil := hent(inne)
 		switch {
-		case feil != nil && burte.Load():
+		case feil != nil && merke.burte.Load():
 			v.legg(namn)
 			feil = seinFeil{"fekk ikkje samband"}
+		case feil != nil && merke.skort.Load():
+			feil = seinFeil{feil.Error()}
 		case feil == nil && inne.Err() == nil:
 			v.vekk(namn)
 		}
@@ -160,7 +162,10 @@ func (k kjelde) spyr(ctx context.Context, ord string) (Svar, error) {
 	}
 	return spyrNett(ctx, vakt, k.namn, frist,
 		func(ctx context.Context) (Svar, error) {
-			return k.sok(ctx, ord)
+			svar, feil := k.sok(ctx, ord)
+			// Kjelda gav det ho hadde, men ikkje alt.
+			svar.Sein = feil == nil && merketI(ctx).mellombels()
+			return svar, feil
 		})
 }
 
@@ -179,6 +184,15 @@ func fyrsteFrist(ctx context.Context) (context.Context,
 		attaat = att / 2
 	}
 	return context.WithDeadline(ctx, slutt.Add(-attaat))
+}
+
+// merkSein segjer at kjelda ikkje fekk gjort heile arbeidet sitt.
+func merkSein(svar []Svar, namn string) {
+	for i := range svar {
+		if svar[i].Kjelde == namn {
+			svar[i].Sein = true
+		}
+	}
 }
 
 // seine gjev namni paa kjeldone som ikkje rakk aa svara.

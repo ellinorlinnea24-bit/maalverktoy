@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -35,6 +36,13 @@ func sogaVeg(tid time.Duration) http.HandlerFunc {
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
+		}
+		// Yver nettet gjev ISLEX berre jamningar, og dei er ikkje med
+		// her. Er han burte, skal ikkje svaret vera «late» for det.
+		if _, base := finnIslexBase(); !base {
+			valde = slices.DeleteFunc(valde, func(k kjelde) bool {
+				return k.namn == "islex"
+			})
 		}
 		grense := tid
 		if ms, err := strconv.Atoi(q.Get("frist")); err == nil && ms > 0 {

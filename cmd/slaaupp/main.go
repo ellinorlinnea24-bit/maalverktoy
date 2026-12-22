@@ -272,7 +272,8 @@ func spyrAlleMed(ctx context.Context, valde []kjelde, ord string, naar func(Svar
 				s.Lenkja = kjeldeLenkje(k.tittel, ord)
 			}
 			if err != nil {
-				s.Feil, s.Sein = err.Error(), erSein(err)
+				s.Feil = err.Error()
+				s.Sein = erSein(err)
 			}
 			svar[i] = s
 			if naar != nil {
@@ -335,6 +336,9 @@ func andreUmgangen(ctx context.Context, valde []kjelde, svar []Svar,
 					svar[i].Feil = err.Error()
 					svar[i].Sein = true
 					return
+				}
+				if nytt.Sein {
+					svar[i].Sein = true
 				}
 				if err != nil || len(nytt.Bolkar) == 0 {
 					continue
@@ -407,6 +411,9 @@ func norroentUmgangen(ctx context.Context, valde []kjelde, svar []Svar, ord stri
 			}
 			if err != nil {
 				continue
+			}
+			if nytt.Sein {
+				svar[i].Sein = true
 			}
 			for _, u := range nytt.Uppslag {
 				if u.Maal == "norrønt" || u.Maal == "islandsk" {
