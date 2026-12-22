@@ -1,8 +1,10 @@
 {{define "stumpar"}}{{range .}}{{if .Kursiv}}<em>{{rom .Tekst}}</em>{{else if .Feit}}<strong>{{rom .Tekst}}</strong>{{else}}{{rom .Tekst}}{{end}}{{end}}{{end}}
 
 {{define "del.html"}}
-{{if .Oob}}{{template "register.html" .}}{{end}}
-<section class="bolk{{if not .Aktiv.HarTekst}} deltittel{{end}}" data-del="{{.Aktiv.Id}}" data-tittel="{{.Aktiv.Tittel}}">
+{{if .Oob}}{{template "register.html" .}}
+{{- with .Topp}}{{template "her" .}}{{template "teljing" .}}
+{{- template "linja" .}}{{template "innhaldsliste" .}}{{end}}{{end}}
+<section class="bolk papir{{if not .Aktiv.HarTekst}} deltittel{{end}}" data-del="{{.Aktiv.Id}}" data-tittel="{{.Aktiv.Tittel}}">
 {{- if .Tittelblad}}
 <div class="tittelark">
   <p class="forfattar">Ivar Aaſen</p>
@@ -16,20 +18,20 @@
 {{- end}}
 {{- range .Vis}}
   {{- if eq .Slag "afdeling"}}
-  <header class="afdeling">
+  <header class="afdeling" id="{{.Id}}">
     <h2>{{punktum .Tittel}}</h2>
     {{- if .Undertittel}}<p class="afdeling-namn">{{punktum .Undertittel}}</p>{{end}}
   </header>
   {{- else if eq .Slag "seksjon"}}
-  <h3 class="seksjon" id="{{.Ankar}}"><span class="tittel"><span class="tal">{{.Nummer}}.</span> {{punktum .Tittel}}</span></h3>
+  <h3 class="seksjon" id="{{.Ankar}}" data-b="{{.Id}}"><span class="tittel"><span class="tal">{{.Nummer}}.</span> {{punktum .Tittel}}</span></h3>
   {{- else if eq .Slag "storbokstav"}}
-  <h4 class="storbokstav" id="{{.Ankar}}"><span class="tal">{{.Nummer}}.</span> {{punktum .Tittel}}</h4>
+  <h4 class="storbokstav" id="{{.Ankar}}" data-b="{{.Id}}"><span class="tal">{{.Nummer}}.</span> {{punktum .Tittel}}</h4>
   {{- else if eq .Slag "underseksjon"}}
-  <h5 class="underseksjon" id="{{.Ankar}}"><span class="tal">{{.Nummer}}{{skil .Nummer}}</span> {{punktum .Tittel}}</h5>
+  <h5 class="underseksjon" id="{{.Ankar}}" data-b="{{.Id}}"><span class="tal">{{.Nummer}}{{skil .Nummer}}</span> {{punktum .Tittel}}</h5>
   {{- else if eq .Slag "mellomtittel"}}
-  <h6 class="mellomtittel" id="{{.Ankar}}">{{punktum .Tittel}}</h6>
+  <h6 class="mellomtittel" id="{{.Ankar}}" data-b="{{.Id}}">{{punktum .Tittel}}</h6>
   {{- else if eq .Slag "oppsett"}}
-  <div class="oppsett{{if .IMerknad}} i-merknad{{end}}">
+  <div class="oppsett{{if .IMerknad}} i-merknad{{end}}" id="{{.Id}}">
     {{- $tab := .Tabell}}
     <table>
       {{- range $tab.Rader}}
@@ -44,23 +46,25 @@
     </table>
   </div>
   {{- else if eq .Slag "paragraf"}}
-  <p class="paragraf" id="p{{.Nummer}}">
-    <a class="tal" href="#p{{.Nummer}}" aria-label="Paragraf {{.Nummer}}">§&nbsp;{{.Nummer}}</a>{{template "stumpar" .Stumpar}}
+  <p class="paragraf" id="p{{.Nummer}}" data-b="{{.Id}}">
+    <a class="tal i-tekst"
+       href="#p{{.Nummer}}"
+       aria-label="Paragraf {{.Nummer}}">§&nbsp;{{.Nummer}}</a>{{template "stumpar" .Stumpar}}
   </p>
   {{- else if eq .Slag "listepunkt"}}
-  <p class="punkt{{if .IMerknad}} i-merknad{{end}}"><span class="tal">{{.Nummer}})</span><span>{{template "stumpar" .Stumpar}}</span></p>
+  <p class="punkt{{if .IMerknad}} i-merknad{{end}}" id="{{.Id}}"><span class="tal">{{.Nummer}})</span><span>{{template "stumpar" .Stumpar}}</span></p>
   {{- else if eq .Slag "underpunkt"}}
-  <p class="punkt underpunkt{{if .IMerknad}} i-merknad{{end}}"><span class="tal">{{.Nummer}})</span><span>{{template "stumpar" .Stumpar}}</span></p>
+  <p class="punkt underpunkt{{if .IMerknad}} i-merknad{{end}}" id="{{.Id}}"><span class="tal">{{.Nummer}})</span><span>{{template "stumpar" .Stumpar}}</span></p>
   {{- else if eq .Slag "døme"}}
-  <p class="døme{{if .IMerknad}} i-merknad{{end}}"><span class="tal">{{.Nummer}},</span><span>{{template "stumpar" .Stumpar}}</span></p>
+  <p class="døme{{if .IMerknad}} i-merknad{{end}}" id="{{.Id}}"><span class="tal">{{.Nummer}},</span><span>{{template "stumpar" .Stumpar}}</span></p>
   {{- else if eq .Slag "oppslag"}}
-  <p class="oppslag{{if .IMerknad}} i-merknad{{end}}"><span class="stikkord">{{.Nummer}}</span><span>{{template "stumpar" .Stumpar}}</span></p>
+  <p class="oppslag{{if .IMerknad}} i-merknad{{end}}" id="{{.Id}}"><span class="stikkord">{{.Nummer}}</span><span>{{template "stumpar" .Stumpar}}</span></p>
   {{- else if eq .Slag "merknad"}}
-  <p class="merknad">{{template "stumpar" .Stumpar}}</p>
+  <p class="merknad" id="{{.Id}}">{{template "stumpar" .Stumpar}}</p>
   {{- else if eq .Slag "avsnitt"}}
-  <p class="avsnitt">{{template "stumpar" .Stumpar}}</p>
+  <p class="avsnitt" id="{{.Id}}">{{template "stumpar" .Stumpar}}</p>
   {{- else}}
-  <p>{{template "stumpar" .Stumpar}}</p>
+  <p id="{{.Id}}">{{template "stumpar" .Stumpar}}</p>
   {{- end}}
 {{- end}}
 </section>
@@ -69,16 +73,18 @@
 {{- if or .Førre .Neste}}
 <nav class="delnav apparat" aria-label="Bla i verket">
   {{- with .Førre}}
-  <a class="delnav-lenkje forrige" href="/del/{{.Id}}"
-     hx-get="/del/{{.Id}}" hx-target="#innhald" hx-swap="innerHTML scroll:top"
+  <a class="delnav-lenkje papir knapp forrige" href="{{veg "/del/%d" .Id}}"
+     hx-get="{{veg "/del/%d" .Id}}" hx-target="#innhald"
+     hx-swap="innerHTML scroll:top"
      hx-push-url="true" hx-indicator="#lastar">
     <span class="delnav-merke">Førre</span>
     <span class="delnav-tittel">{{.Tittel}}</span>
   </a>
   {{- else}}<span></span>{{end}}
   {{- with .Neste}}
-  <a class="delnav-lenkje neste" href="/del/{{.Id}}"
-     hx-get="/del/{{.Id}}" hx-target="#innhald" hx-swap="innerHTML scroll:top"
+  <a class="delnav-lenkje papir knapp neste" href="{{veg "/del/%d" .Id}}"
+     hx-get="{{veg "/del/%d" .Id}}" hx-target="#innhald"
+     hx-swap="innerHTML scroll:top"
      hx-push-url="true" hx-indicator="#lastar">
     <span class="delnav-merke">Neste</span>
     <span class="delnav-tittel">{{.Tittel}}</span>
