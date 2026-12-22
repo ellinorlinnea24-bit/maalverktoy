@@ -31,6 +31,7 @@ type sogaSvar struct {
 	} `json:"upphav"`
 	Matriser []sogaMatrise `json:"matriser"`
 	Sitat    []Sitat       `json:"sitat"`
+	Late     []string      `json:"late"` // ordbøker som ikkje rakk det
 }
 
 type sogaMatrise struct {
@@ -179,6 +180,9 @@ func (b *Bibliotek) soga(ctx context.Context, ord string) (Soga, bool) {
 		return Soga{}, false
 	}
 	s := byggSoga(svar)
+	if len(svar.Late) > 0 {
+		return s, true // neste gong spyr me att
+	}
 	b.sogaminne.Lock()
 	if b.sogaminne.ord == nil {
 		b.sogaminne.ord = map[string]Soga{}

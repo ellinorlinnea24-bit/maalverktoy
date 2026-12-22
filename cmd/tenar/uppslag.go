@@ -14,6 +14,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"unicode"
 )
 
@@ -30,6 +31,9 @@ type Ordside struct {
 	// Utg er utgaava av forma her. Eit gamalt svar i minnet vert spurt
 	// um att, men gjeld naar ordbøkene ikkje svarar.
 	Utg int
+	// Late: ei ordbok rakk ikkje aa svara. Svaret gjeld no, men neste
+	// gong spyr me att.
+	Late bool `json:",omitempty"`
 	// Rekkja er ordklassone paa staden lesaren trykte, den likaste
 	// fyrst (word_class.go).
 	Rekkja []string `json:"-"`
@@ -39,6 +43,9 @@ type Ordside struct {
 // 4: smaaordi hev ordklassa.
 // 5: alle ordklassor er med, og «òg» er ikkje bokstaven G.
 const ordutgaave = 5
+
+// heil segjer um me kann bruka svaret utan aa spyrja att.
+func (s Ordside) heil() bool { return s.Utg == ordutgaave && !s.Late }
 
 // Ordkjelda er det éi ordbok sa, slik /tyding gjev det.
 type Ordkjelda struct {
@@ -175,7 +182,7 @@ func (b *Bibliotek) slaaUpp(ctx context.Context,
 	}
 	nykel := slag + "|" + ord
 	gamal, finst := b.minne.hent(nykel)
-	if finst && gamal.Utg == ordutgaave {
+	if finst && gamal.heil() {
 		return gamal
 	}
 	side.Utg = ordutgaave
@@ -186,17 +193,20 @@ func (b *Bibliotek) slaaUpp(ctx context.Context,
 		side.Kjede = b.kjede(ctx, ord, kjedeMaal[slag])
 	}()
 	var nye []Ordkjelda
+	var late atomic.Bool
 	ny := nyForm[strings.ToLower(ord)]
 	if ny != "" && tavlemaal[slag] == "da" {
 		vent.Add(1)
 		go func() {
 			defer vent.Done()
 			// Svarar ingen her, stend me att med den gamle forma.
-			nye, _ = b.tydingar(ctx, ny, tydingKjelder)
+			nye, _ = b.tydingar(ctx, ny, tydingKjelder,
+				&late)
 		}()
 	}
-	form, k, err := b.fyrsteTreff(ctx, kandidatar(ord))
+	form, k, err := b.fyrsteTreff(ctx, kandidatar(ord), &late)
 	vent.Wait()
+	side.Late = late.Load()
 	if len(k) == 0 && len(nye) > 0 {
 		form, err = ny, nil
 	}
@@ -246,11 +256,13 @@ func (b *Bibliotek) slaaUppNorrønt(ctx context.Context,
 	ord string) Ordside {
 	side := Ordside{Ord: ord}
 	gamal, finst := b.minne.hent("non|" + ord)
-	if finst && gamal.Utg == ordutgaave {
+	if finst && gamal.heil() {
 		return gamal
 	}
 	side.Utg = ordutgaave
-	k, err := b.tydingar(ctx, ord, norrønKjelder)
+	var late atomic.Bool
+	k, err := b.tydingar(ctx, ord, norrønKjelder, &late)
+	side.Late = late.Load()
 	if err != nil {
 		if finst {
 			return gamal
@@ -275,7 +287,7 @@ func (b *Bibliotek) slaaUppNorrønt(ctx context.Context,
 // bylgja samstundes, og den fyrste i rekkja som gav noko, vinn. Fyrst
 // naar ei heil bylgja kom tom att, gjeng me vidare til den neste.
 func (b *Bibliotek) fyrsteTreff(ctx context.Context,
-	bylgjor [][]string) (string, []Ordkjelda, error) {
+	bylgjor [][]string, late *atomic.Bool) (string, []Ordkjelda, error) {
 	var sist error
 	for _, former := range bylgjor {
 		svar := make([][]Ordkjelda, len(former))
@@ -286,7 +298,7 @@ func (b *Bibliotek) fyrsteTreff(ctx context.Context,
 			go func(i int, f string) {
 				defer vent.Done()
 				svar[i], feil[i] = b.tydingar(ctx, f,
-					tydingKjelder)
+					tydingKjelder, late)
 			}(i, f)
 		}
 		vent.Wait()
@@ -325,16 +337,21 @@ func (b *Bibliotek) hentJSON(ctx context.Context, adr string,
 	return json.NewDecoder(svar.Body).Decode(ut)
 }
 
-func (b *Bibliotek) tydingar(ctx context.Context,
-	ord, kjelder string) ([]Ordkjelda, error) {
+// tydingar set late naar ei av kjeldone ikkje rakk aa svara.
+func (b *Bibliotek) tydingar(ctx context.Context, ord, kjelder string,
+	late *atomic.Bool) ([]Ordkjelda, error) {
 	var svar struct {
 		Kjelder []Ordkjelda `json:"kjelder"`
+		Late    []string    `json:"late"`
 	}
 	adr := b.ordbok + "/tyding?ord=" + url.QueryEscape(ord) +
 		"&kjelder=" + kjelder +
 		"&frist=" + fmt.Sprint(tydingFrist)
 	if err := b.hentJSON(ctx, adr, &svar); err != nil {
 		return nil, err
+	}
+	if len(svar.Late) > 0 {
+		late.Store(true)
 	}
 	return svar.Kjelder, nil
 }

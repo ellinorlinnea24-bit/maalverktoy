@@ -77,6 +77,9 @@ type Svar struct {
 	// Millisekund er kor lenge kjelda brukte. Utan det er eit tregt
 	// uppslag berre tregt, og ein veit ikkje kven som held dei hine att.
 	Millisekund int64 `json:"millisekund,omitempty"`
+
+	// Sein er sann naar kjelda ikkje rakk aa svara. Sjaa deadline.go.
+	Sein bool `json:"sein,omitempty"`
 }
 
 // kjelde bind namnet paa ei ordbok til soknaden hennar.
@@ -88,7 +91,9 @@ type kjelde struct {
 	// ikkje teki burt — ho stend i lista og kann kallast fram med
 	// `-berre <namn>` — men ho er ikkje med i eit vanlegt uppslag.
 	kviler string // grunnen, tom naar kjelda er i bruk
-	sok    func(context.Context, string) (Svar, error)
+	// frist er kor lenge me ventar paa kjelda; 0 er nettfrist.
+	frist time.Duration
+	sok   func(context.Context, string) (Svar, error)
 }
 
 // kjeldor stend i den rekkjefylgdi dei skal skrivast ut i: fyrst norskt —
@@ -107,7 +112,8 @@ var kjeldor = []kjelde{
 	{namn: "nb", tittel: "Nasjonalbiblioteket", nett: true,
 		kviler: "kvilar — sitati er ikkje utvalde; kall deim fram med -berre nb",
 		sok:    sokNb},
-	{namn: "wikiquote", tittel: "Wikiquote", nett: true, sok: sokWikiquote},
+	{namn: "wikiquote", tittel: "Wikiquote", nett: true,
+		frist: 5 * time.Second, sok: sokWikiquote},
 	{namn: "svenska", tittel: "Svenska Akademien", nett: true, sok: sokSvenska},
 	{namn: "dansk", tittel: "Danske ordbøker", nett: false, sok: sokDansk},
 	{namn: "islex", tittel: "ISLEX — nordisk jamning", nett: true, sok: sokIslex},
@@ -136,7 +142,8 @@ func main() {
 	flag.Var(&kortTenar, "t", "køyr som vevtenar paa "+standardTenar+"; «-t=:9000» vel ein annan port")
 	ddoMot := flag.String("ddo-mottak", "", "tak imot DDO-sidor fraa nettlesaren paa denne adressa, t.d. :8123")
 	jamfor := flag.String("jamfor", "Aasen", "kva maal samanlikningi er ankra i — spaltor med anna upphav vert merkte")
-	tid := flag.Duration("tid", 20*time.Second, "tidsgrense for nettkjeldorne")
+	tid := flag.Duration("tid", 20*time.Second,
+		"tidsgrense for heile uppslaget")
 	// Bak framdøra ligg ordboki under ein stig, t.d. /ordbok. Tom
 	// grunn er det same som før. Adressa (-t, -tenar) kann bindast til
 	// 127.0.0.1, t.d. -t=127.0.0.1:8091, so berre framdøra naar henne.
@@ -180,6 +187,13 @@ func main() {
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "slaaupp:", err)
 		os.Exit(2)
+	}
+
+	// Den som nemner kjelda med namn, vil venta paa henne.
+	if *berre != "" {
+		for i := range valde {
+			valde[i].frist = *tid
+		}
 	}
 
 	ctx, stogg := context.WithTimeout(context.Background(), *tid)
@@ -245,14 +259,14 @@ func spyrAlleMed(ctx context.Context, valde []kjelde, ord string, naar func(Svar
 		go func(i int, k kjelde) {
 			defer vent.Done()
 			byrja := time.Now()
-			s, err := k.sok(ctx, ord)
+			s, err := k.spyr(ctx, ord)
 			s.Millisekund = time.Since(byrja).Milliseconds()
 			s.Kjelde, s.Tittel = k.namn, k.tittel
 			if s.Lenkja == "" {
 				s.Lenkja = kjeldeLenkje(k.tittel, ord)
 			}
 			if err != nil {
-				s.Feil = err.Error()
+				s.Feil, s.Sein = err.Error(), erSein(err)
 			}
 			svar[i] = s
 			if naar != nil {
@@ -310,7 +324,12 @@ func andreUmgangen(ctx context.Context, valde []kjelde, svar []Svar,
 		go func(i int) {
 			defer vent.Done()
 			for _, g := range mine {
-				nytt, err := valde[i].sok(ctx, g)
+				nytt, err := valde[i].spyr(ctx, g)
+				if erSein(err) {
+					svar[i].Feil = err.Error()
+					svar[i].Sein = true
+					return
+				}
 				if err != nil || len(nytt.Bolkar) == 0 {
 					continue
 				}
@@ -371,11 +390,15 @@ func norroentUmgangen(ctx context.Context, valde []kjelde, svar []Svar, ord stri
 	}
 
 	for i := range valde {
-		if valde[i].namn != "wiktionary" {
+		if valde[i].namn != "wiktionary" || svar[i].Sein {
 			continue
 		}
 		for _, k := range kandidatar[:min(len(kandidatar), 2)] {
-			nytt, err := valde[i].sok(ctx, k)
+			nytt, err := valde[i].spyr(ctx, k)
+			if erSein(err) {
+				svar[i].Sein = true
+				return
+			}
 			if err != nil {
 				continue
 			}

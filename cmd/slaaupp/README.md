@@ -436,13 +436,19 @@ strukturerte uppslag (`tydingsvar.go`).
 -t                      køyr som vevtenar paa :8073
 -t=:9000                ... paa ein annan port
 -tenar :8080            det same, lang form
--tid 20s                tidsgrense for nettkjeldorne
+-tid 20s                tidsgrense for heile uppslaget
 -ordbank <stig>         fullformlista til Norsk ordbank, sjaa «Bygging»
 -grunn /ordbok          vegane ligg under denne stigen (bak framdøra)
 ```
 
 Utgangskoden er `1` når ordet ikkje vart funne i nokor kjelda — soleis kann
 verktøyet nyttast i eit skalprogram.
+
+Kvar nettkjelda hev si eigi grensa innanfor `-tid`: 3 sekund, og 5 for
+Wikiquote. Er ho ikkje ferdig daa, kjem svaret utan henne. Ei kjelda som
+ikkje svarar paa 10 sekund, kviler: ingen ventar paa henne, og tenaren
+prøver henne att i bakgrunnen, høgst éin gong i minuttet. Med `-berre`
+ventar uppslaget heile `-tid`. Sjaa `deadline.go`.
 
 ## Bygging
 

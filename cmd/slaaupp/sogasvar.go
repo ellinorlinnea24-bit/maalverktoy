@@ -19,6 +19,8 @@ type SogaSvar struct {
 	Upphav   []Etymologi `json:"upphav"`
 	Matriser []Matrise   `json:"matriser"`
 	Sitat    []Sitat     `json:"sitat"`
+	// Late er kjeldone som ikkje rakk aa svara.
+	Late []string `json:"late,omitempty"`
 }
 
 func sogaVeg(tid time.Duration) http.HandlerFunc {
@@ -55,6 +57,7 @@ func sogaVeg(tid time.Duration) http.HandlerFunc {
 			Upphav:   byggEtymologiar(ctx, ord, svar),
 			Matriser: byggMatriser(ord, jamfor, sankaUppslag(svar), knippen),
 			Sitat:    sankaSitat(svar),
+			Late:     seine(svar),
 		}
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		json.NewEncoder(w).Encode(ut)

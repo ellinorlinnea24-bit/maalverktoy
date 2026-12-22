@@ -25,6 +25,9 @@ import (
 type TydingSvar struct {
 	Ord     string        `json:"ord"`
 	Kjelder []TydingKjeld `json:"kjelder"`
+	// Late er kjeldone som ikkje rakk aa svara. Er ho ikkje tom, kann
+	// det løna seg aa spyrja att seinare.
+	Late []string `json:"late,omitempty"`
 }
 
 // TydingKjeld er det éi kjelda sa.
@@ -78,7 +81,8 @@ func tydingVeg(tid time.Duration) http.HandlerFunc {
 		svar := spyrAlle(ctx, valde, ord)
 		andreSvar(ctx, valde, svar, ord)
 
-		ut := TydingSvar{Ord: ord, Kjelder: []TydingKjeld{}}
+		ut := TydingSvar{Ord: ord, Kjelder: []TydingKjeld{},
+			Late: seine(svar)}
 		for _, s := range svar {
 			if k, ok := tydingKjeld(s); ok {
 				ut.Kjelder = append(ut.Kjelder, k)

@@ -132,16 +132,20 @@ func (m *uppslagsminne) hent(nykel string) (Ordside, bool) {
 }
 
 // legg tek vare paa eit svar. Ein feil vert ikkje gøymd: neste gong
-// spør me ordbøkene att.
+// spør me ordbøkene att. Eit svar der ei ordbok vantar, tek ikkje plassen
+// til eit heilt.
 func (m *uppslagsminne) legg(nykel string, s Ordside) {
 	if s.Feil != "" {
 		return
 	}
 	m.Lock()
+	defer m.Unlock()
+	if old, ok := m.ord[nykel]; ok && s.Late && !old.Late {
+		return
+	}
 	m.ord[nykel] = s
 	m.skitt = true
 	m.merke = nil
-	m.Unlock()
 }
 
 // skrivJamt skriv fila naar noko er nytt, høgst eingong i sekundet.
