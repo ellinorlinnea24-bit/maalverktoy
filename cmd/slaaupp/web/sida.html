@@ -3025,6 +3025,51 @@
     });
   }
 
+  // Wikiquote er treg, so sida kjem fyrr han. Merket stend i svaret til
+  // sitati er komne.
+  function sitatVentar() {
+    return !!document.querySelector('[data-pending="quotes"]');
+  }
+
+  // fyllSitat set inn det som kom etter sida: sitati, og svaret i skuffa.
+  // Kortet ein les og sitatet ein ser paa, vert standande.
+  function fyllSitat(maal, html) {
+    var ny = document.createElement("div");
+    ny.innerHTML = html;
+    if (!maal.querySelector(".kort")) {
+      maal.innerHTML = html;
+      veljFyrste();
+      return;
+    }
+    var merke = maal.querySelector("[data-pending]");
+    if (merke) merke.remove();
+    [].forEach.call(maal.querySelectorAll(".tidslinjelager"), function (l) {
+      l.remove();
+    });
+    [].forEach.call(ny.querySelectorAll(".tidslinjelager"), function (l) {
+      maal.appendChild(l);
+    });
+    var alt = maal.querySelector(".alt"), nyalt = ny.querySelector(".alt");
+    if (alt && nyalt) alt.innerHTML = nyalt.innerHTML;
+    var skuff = maal.querySelector(".altskuff");
+    if (skuff && !skuff.hidden && alt) {
+      skuff.querySelector(".altskuffrom").innerHTML = alt.innerHTML;
+    }
+    // Hadde ingen andre sitat, er det ingi ramma aa setja deim i endaa.
+    var spalta = maal.querySelector(".sidespalte");
+    var ramma = ny.querySelector(".framheva");
+    if (spalta && ramma && !maal.querySelector(".framheva")) {
+      spalta.appendChild(ramma);
+    }
+    var saag = tidslinja.length ? null : udaterte[tidsnr];
+    samlaUdaterte();
+    if (tidslinja.length) return;
+    var i = udaterte.findIndex(function (s) {
+      return saag && s.tekst === saag.tekst && s.kjelde === saag.kjelde;
+    });
+    visTid(Math.max(0, i));
+  }
+
   function samlaTidslinja(kort) {
     tidslinja = [];
     var heilt = kort ? kort.querySelector(".heilt") : null;
@@ -3073,7 +3118,9 @@
     if (!tidslinja.length) {
       // Utan aartal er det ingi linja aa gaa langs, men sitatet stend.
       if (!udaterte.length) {
-        fig.innerHTML = '<p class="tidstom">ingi sitat til denne tydingi.</p>';
+        fig.innerHTML = '<p class="tidstom">' + (sitatVentar()
+          ? "ventar paa sitat …"
+          : "ingi sitat til denne tydingi.") + "</p>";
         return;
       }
       var j = Math.max(0, Math.min(udaterte.length - 1, i));
@@ -3263,7 +3310,9 @@
       if (straum) { straum.close(); straum = null; }
       if (!ord) { maal.innerHTML = ''; veljFyrste(); return; }
 
-      var adr = '/strom?ord=' + encodeURIComponent(ord) +
+      // Grunnstigen bak framdøra (-grunn), t.d. /ordbok, kjem fraa
+      // tenaren; tom naar ordboki stend aaleine.
+      var adr = {{veg "/strom"}} + '?ord=' + encodeURIComponent(ord) +
                 (brytar && brytar.checked ? '&utan-nett=1' : '') +
                 (anker ? '&jamfor=' + encodeURIComponent(anker.value) : '');
       straum = new EventSource(adr);
@@ -3289,9 +3338,20 @@
       straum.addEventListener('ferdig', function (e) {
         maal.innerHTML = JSON.parse(e.data);
         veljFyrste();
+        if (!sitatVentar()) { straum.close(); straum = null; }
+      });
+      straum.addEventListener('quotes', function (e) {
         straum.close(); straum = null;
+        fyllSitat(maal, JSON.parse(e.data));
       });
       straum.onerror = function () {
+        // Sida er her alt; det er berre sitati som ikkje kjem.
+        var merke = maal.querySelector('[data-pending]');
+        if (merke) {
+          merke.remove();
+          if (maal.querySelector('.kort')) visTid(tidsnr);
+          else maal.innerHTML = '<p class="tomt">sambandet brast</p>';
+        }
         var p = maal.querySelector('.steg');
         if (p) p.textContent = 'sambandet brast';
         if (straum) { straum.close(); straum = null; }
