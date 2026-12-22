@@ -86,11 +86,12 @@
   {{- with .Akt.Tittel}}<h2 class="akttittel">{{.}}</h2>{{end}}
   {{- range .Akt.Blokker}}
   {{- if eq .Slag "scene"}}
-  <h3 class="scenetittel">{{.Tittel}}</h3>
+  <h3 class="scenetittel" id="{{.Id}}">{{.Tittel}}</h3>
   {{- else if eq .Slag "anvisning"}}
-  <p class="anvisning tekst">{{range .Avsnitt}}{{template "bitar" .Bitar}}{{end}}</p>
+  <p class="anvisning tekst" id="{{.Id}}">{{range .Avsnitt}}{{template "bitar" .Bitar}}{{end}}</p>
   {{- else}}
-  <div class="replikk" id="r{{.Nr}}" data-nr="{{.Nr}}">
+  <div class="replikk" id="r{{.Nr}}" data-b="{{.Id}}"
+       data-nr="{{.Nr}}">
     <button class="talar i-tekst" type="button"
             data-rolle="{{fyrst .Kven}}">{{.Talar}}</button>
     <div class="tale tekst">
@@ -239,9 +240,7 @@
   <span class="nr">{{.Nr}}</span>
   {{- range .Side}}
   <div class="side" lang="{{.Maal}}">
-    {{- range .Liner}}
-    <p class="tekst vers">{{.}}</p>
-    {{- end}}
+    {{.Liner}}
   </div>
   {{- end}}
 </div>

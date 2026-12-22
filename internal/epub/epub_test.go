@@ -92,7 +92,7 @@ func TestLes(t *testing.T) {
 	if k.Tittel != "Fyrste kapitlet" {
 		t.Errorf("tittel fraa nav: %q", k.Tittel)
 	}
-	sats := string(k.Sats)
+	sats := string(k.Sats())
 	for _, skal := range []string{`<h2 class="tekst">Ein</h2>`,
 		"<em>sakte</em>", "<em>vindauga</em>",
 		`<p class="tekst">Grauten`} {
@@ -115,7 +115,7 @@ func TestVers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sats := string(b.Kapittel[1].Sats)
+	sats := string(b.Kapittel[1].Sats())
 	if n := strings.Count(sats, "tekst vers"); n != 24 {
 		t.Errorf("venta 24 versliner, fekk %d:\n%s", n, sats)
 	}
@@ -124,7 +124,7 @@ func TestVers(t *testing.T) {
 	if n := strings.Count(sats, "strofe"); n != 7 {
 		t.Errorf("venta 7 nye strofer, fekk %d:\n%s", n, sats)
 	}
-	if strings.Contains(string(b.Kapittel[0].Sats), "vers") {
+	if strings.Contains(string(b.Kapittel[0].Sats()), "vers") {
 		t.Error("prosa vart rekna som vers")
 	}
 }
@@ -146,7 +146,7 @@ func TestKven(t *testing.T) {
 	}
 	set := func(b *strings.Builder) string {
 		return string(kapittel([]byte(
-			"<body>" + b.String() + "</body>")).Sats)
+			"<body>" + b.String() + "</body>")).Sats())
 	}
 	sats := set(&spel)
 	if n := strings.Count(sats, `"tekst kven"`); n != 12 {

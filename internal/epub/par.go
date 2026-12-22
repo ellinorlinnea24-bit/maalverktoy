@@ -1,9 +1,10 @@
 package epub
 
 import (
-	"html/template"
 	"regexp"
 	"strings"
+
+	"aasen/internal/bok"
 )
 
 // Tvimaalte dikt. Boki prentar nokre strofer paa det eine maalet og so
@@ -13,8 +14,8 @@ import (
 // Bit er eit stykke av eit tvimaalt kapittel: anten vanleg sats, eller
 // eit strofepar.
 type Bit struct {
-	Sats template.HTML
-	Par  *Par
+	Blokker []*bok.Blokk
+	Par     *Par
 }
 
 // Par er ei strofe paa tvo maal.
@@ -27,9 +28,9 @@ type Par struct {
 type Strofe struct {
 	Nr    string
 	Maal  string
-	Liner []template.HTML
+	liner []*bok.Blokk
 	tekst string
-	sats  string // strofa slik ho stend i den vanlege satsen
+	sats  []*bok.Blokk // strofa slik ho stend i den vanlege satsen
 }
 
 const (
@@ -52,23 +53,23 @@ func parvis(bb []*blokk, vers map[string]bool) ([]Bit, [2]string) {
 	var no *Strofe
 	for _, b := range bb {
 		t := rein(b.tekst.String())
-		if b.ut == "" {
+		if b.ut == nil {
 			continue
 		}
 		erVers := b.slag == "p" && vers[b.klasse]
 		switch {
 		case b.slag == "p" && erStrofenummer.MatchString(t):
-			no = &Strofe{Nr: strings.TrimSuffix(t, "."), sats: b.ut}
+			no = &Strofe{Nr: strings.TrimSuffix(t, "."),
+				sats: []*bok.Blokk{b.ut}}
 			bolk = append(bolk, no)
 		case erVers && no != nil:
-			lina := strings.TrimSpace(b.html.String())
-			no.Liner = append(no.Liner, template.HTML(lina))
+			no.liner = append(no.liner, b.ut)
 			no.tekst += t + "\n"
-			no.sats += b.ut
+			no.sats = append(no.sats, b.ut)
 		default:
 			slepp()
 			no = nil
-			ut = append(ut, Bit{Sats: template.HTML(b.ut)})
+			ut = append(ut, Bit{Blokker: []*bok.Blokk{b.ut}})
 		}
 	}
 	slepp()
@@ -92,11 +93,25 @@ func parvis(bb []*blokk, vers map[string]bool) ([]Bit, [2]string) {
 	}
 	for _, b := range ut {
 		if b.Par != nil {
-			b.Par.Side[0].Maal = maal[0]
-			b.Par.Side[1].Maal = maal[1]
+			b.Par.merk(maal)
 		}
 	}
 	return ut, maal
+}
+
+// merk segjer kvar blokk i paret kva strofa og kva maal ho høyrer til.
+func (p *Par) merk(maal [2]string) {
+	for i := range p.Side {
+		s := &p.Side[i]
+		s.Maal = maal[i]
+		for j, b := range s.sats {
+			b.Par, b.Maal = p.Nr, maal[i]
+			b.Fyrst = false // strofone er skilde aat av pari
+			if j == 0 {
+				b.Slag, b.Nivaa = bok.Yverskrift, 4
+			}
+		}
+	}
 }
 
 // parSaman set strofene i par. Eit løp er so langt som det er fraa eit
@@ -113,7 +128,7 @@ func parSaman(s []*Strofe) (ut []Bit, par, laus int) {
 			}
 		}
 		if n == 0 || i+2*n > len(s) || !likt(s[i:i+n], s[i+n:i+2*n]) {
-			ut = append(ut, Bit{Sats: template.HTML(s[i].sats)})
+			ut = append(ut, Bit{Blokker: s[i].sats})
 			laus++
 			i++
 			continue

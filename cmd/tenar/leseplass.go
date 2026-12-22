@@ -139,7 +139,10 @@ func (b *Bibliotek) sisteBøker(n int) []sistlese {
 	return ut[:min(n, len(ut))]
 }
 
-var reMerke = regexp.MustCompile(`^[a-z]{1,4}\d{1,5}(-\d{1,3})?$`)
+// reMerke: eit gamalt anker («r812», «p112», «t3-5»), nummeret i arket
+// («b12»), eller id-en til blokki («a3.b17»).
+var reMerke = regexp.MustCompile(
+	`^([a-z]{1,4}\d{1,5}(-\d{1,3})?|a\d{1,4}\.b\d{1,6})$`)
 
 func (b *Bibliotek) plassruter(mux *http.ServeMux) {
 	lagra := func(w http.ResponseWriter, err error) {

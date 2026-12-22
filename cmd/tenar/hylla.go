@@ -12,6 +12,7 @@ import (
 	"sync"
 	"unicode"
 
+	"aasen/internal/bok"
 	"aasen/internal/epub"
 	"aasen/internal/tei"
 )
@@ -216,10 +217,16 @@ func slagAv(e *epub.Bok) string {
 	}
 	kven, vers, prosa := 0, 0, 0
 	for _, k := range e.Kapittel {
-		s := string(k.Sats)
-		kven += strings.Count(s, `class="tekst kven`)
-		vers += strings.Count(s, `class="tekst vers`)
-		prosa += strings.Count(s, `class="tekst"`)
+		for _, b := range k.Blokker {
+			switch b.Slag {
+			case bok.Talar:
+				kven++
+			case bok.Vers:
+				vers++
+			case bok.Avsnitt:
+				prosa++
+			}
+		}
 	}
 	switch {
 	case kven >= 50:

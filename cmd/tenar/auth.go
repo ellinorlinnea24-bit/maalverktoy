@@ -453,12 +453,22 @@ func (b *Bibliotek) friendView(dir string) *Bibliotek {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		log.Printf("reader's folder: %v", err)
 	}
-	f := &Bibliotek{verk: b.verk,
+	f := &Bibliotek{verk: b.verk, modell: b.friendModels(),
 		stykke: append([]*tei.Stykke(nil), b.stykke...),
 		etter:  b.etter, ordbok: b.ordbok, upphav: b.upphav,
 		klient: b.klient, minne: b.minne, account: accountFriend}
 	f.loadOwn(dir)
 	return f
+}
+
+// friendModels are the books a friend may fetch from the API: the same
+// ones they can read here.
+func (b *Bibliotek) friendModels() modellar {
+	m := modellar{grammatikkId: b.modell[grammatikkId]}
+	for _, s := range b.stykke {
+		m[s.Id] = b.modell[s.Id]
+	}
+	return m
 }
 
 // friendRoutes are the pages a friend has: the library's own, and the

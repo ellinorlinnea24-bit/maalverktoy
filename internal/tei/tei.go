@@ -71,6 +71,7 @@ const (
 // Blokk er ein scenetittel, ein replikk, eller ei anvisning som stend
 // for seg.
 type Blokk struct {
+	Id      string // den varige id-en til blokki (internal/bok)
 	Slag    string
 	Tittel  string   // scenetittelen
 	Nr      int      // replikknummeret i stykket, fraa 1

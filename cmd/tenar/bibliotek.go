@@ -45,6 +45,8 @@ type Bibliotek struct {
 	bok    map[string]*epub.Bok   // id -> bok
 	ordbok string                 // slaaupp, med grunnstigen
 	upphav string                 // tenaren med /kjede
+	// modell er dei same bøkene i den sams formi (modell.go).
+	modell modellar
 	kort   *kortstokk
 	minne  *uppslagsminne
 	vising *visingar // korleis kvar tvimaalt bok vert synt
@@ -73,7 +75,9 @@ func nyttBibliotek(verk *Verk, ibsen, ordbok, upphav,
 		ordbok: ordbok,
 		upphav: upphav,
 		klient: &http.Client{Timeout: 30 * time.Second},
+		modell: modellar{},
 	}
+	b.modell.leggGrammatikk(verk, kortmappe)
 	stykke, err := tei.LesMappe(ibsen)
 	switch {
 	case err != nil:
@@ -86,6 +90,7 @@ func nyttBibliotek(verk *Verk, ibsen, ordbok, upphav,
 	b.stykke = stykke
 	for _, s := range stykke {
 		b.etter[s.Id] = s
+		b.modell.leggStykke(s, kortmappe)
 	}
 	log.Printf("%d Ibsen-stykke frå %s", len(stykke), ibsen)
 	b.loadOwn(kortmappe) // kort, vising: det kvar lesar hev for seg

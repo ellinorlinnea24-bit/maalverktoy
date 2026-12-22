@@ -15,7 +15,7 @@ import (
 )
 
 // lesEpub les bøkene i mappone (med komma imillom) inn i biblioteket.
-func (b *Bibliotek) lesEpub(mappor string) {
+func (b *Bibliotek) lesEpub(mappor, kortmappe string) {
 	b.bok = map[string]*epub.Bok{}
 	for _, mappe := range strings.Split(mappor, ",") {
 		bøker, feil := epub.LesMappe(strings.TrimSpace(mappe))
@@ -27,6 +27,7 @@ func (b *Bibliotek) lesEpub(mappor string) {
 			if b.bok[bk.Id] == nil && b.etter[bk.Id] == nil {
 				b.bok[bk.Id] = bk
 				b.bøker = append(b.bøker, bk)
+				b.modell.legg(epubmodell(bk), kortmappe)
 			}
 		}
 	}

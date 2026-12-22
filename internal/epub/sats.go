@@ -1,12 +1,13 @@
 package epub
 
 import (
-	"html/template"
 	"regexp"
 	"strings"
 
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
+
+	"aasen/internal/bok"
 )
 
 // Kvart forlag kallar verslinene noko eige (vers, b1f, l, line …), so
@@ -26,9 +27,9 @@ type blokk struct {
 	slag   string // p, h2, h3, hr
 	klasse string // klassen i kjelda, til versgjetinga
 	inn    bool   // i eit sitat (blockquote)
-	html   strings.Builder
+	bitar  []bok.Bit
 	tekst  strings.Builder
-	ut     string // blokka ferdig sett, tom naar ho ikkje er med
+	ut     *bok.Blokk // blokka i modellen, nil naar ho ikkje er med
 }
 
 // kapittel gjer eit XHTML-dokument til flat sats.
@@ -45,17 +46,20 @@ func kapittel(raatt []byte) Kapittel {
 
 	vers, kropp := versklassar(s.blokker)
 	kven := talarklassar(s.blokker, vers)
-	var ut, tekst strings.Builder
+	var ut []*bok.Blokk
+	var tekst strings.Builder
 	var tittel string
-	skriv := func(b *blokk, s string) {
-		b.ut = s
-		ut.WriteString(s)
+	legg := func(b *blokk, slag string) *bok.Blokk {
+		b.ut = &bok.Blokk{Slag: slag, Inn: b.inn,
+			Bitar: bok.Reins(b.bitar)}
+		ut = append(ut, b.ut)
+		return b.ut
 	}
 	førre := ""
 	for _, b := range s.blokker {
 		t := rein(b.tekst.String())
 		if b.slag == "hr" {
-			skriv(b, `<hr class="skil">`+"\n")
+			legg(b, bok.Skil)
 			continue
 		}
 		if t == "" {
@@ -64,37 +68,33 @@ func kapittel(raatt []byte) Kapittel {
 		if tittel == "" && (b.slag == "h2" || b.slag == "h3") {
 			tittel = t
 		}
-		klasse := "tekst"
-		talar := b.slag == "p" && kven[b.klasse]
-		if talar {
-			klasse += " kven"
-		} else if b.slag == "p" && vers[b.klasse] {
-			klasse += " vers"
+		var no string // versklassen til denne lina
+		switch {
+		case b.slag == "h2":
+			legg(b, bok.Yverskrift).Nivaa = 2
+		case b.slag == "h3":
+			legg(b, bok.Yverskrift).Nivaa = 3
+		case kven[b.klasse]:
+			legg(b, bok.Talar)
+		case vers[b.klasse]:
+			no = b.klasse
 			// Ein sjeldnare versklasse etter ei anna line er fyrste
 			// lina i ei ny strofe (Edda: verse1 fyre verse).
-			if b.klasse != kropp && førre != "" {
-				klasse += " strofe"
-			}
+			legg(b, bok.Vers).Fyrst = no != kropp && førre != ""
+		default:
+			legg(b, bok.Avsnitt)
 		}
-		førre = ""
-		if !talar && b.slag == "p" && vers[b.klasse] {
-			førre = b.klasse
-		}
-		if b.inn {
-			klasse += " inn"
-		}
-		skriv(b, "<"+b.slag+` class="`+klasse+`">`+
-			strings.TrimSpace(b.html.String())+"</"+b.slag+">\n")
+		førre = no
 		tekst.WriteString(t)
 		tekst.WriteString("\n")
 	}
 	bitar, maal := parvis(s.blokker, vers)
 	return Kapittel{
-		Tittel: tittel,
-		Sats:   template.HTML(ut.String()),
-		Tekst:  strings.TrimSpace(tekst.String()),
-		Bitar:  bitar,
-		Maal:   maal,
+		Tittel:  tittel,
+		Blokker: ut,
+		Tekst:   strings.TrimSpace(tekst.String()),
+		Bitar:   bitar,
+		Maal:    maal,
 	}
 }
 
@@ -186,7 +186,8 @@ func har(k string, ord ...string) bool {
 // setjar gjeng gjenom treet og samlar blokkene.
 type setjar struct {
 	blokker []*blokk
-	no      *blokk // blokka me skriv i, eller nil
+	no      *blokk  // blokka me skriv i, eller nil
+	merk    bok.Bit // merkingi teksten hev no
 }
 
 func (s *setjar) ny(slag, klasse string, inn bool) *blokk {
@@ -238,7 +239,7 @@ func (s *setjar) behaldar(n *html.Node, inn bool) {
 		switch c.Type {
 		case html.TextNode:
 			if strings.TrimSpace(c.Data) != "" {
-				s.open(inn).tekstbit(c.Data)
+				s.tekstbit(s.open(inn), c.Data)
 			}
 			continue
 		case html.ElementNode:
@@ -267,8 +268,7 @@ func (s *setjar) behaldar(n *html.Node, inn bool) {
 			s.slutt()
 		case atom.Br:
 			if s.no != nil {
-				s.no.html.WriteString("<br>")
-				s.no.tekst.WriteString(" ")
+				s.brot(s.no)
 			}
 		case atom.Div, atom.Section, atom.Article, atom.Header,
 			atom.Footer, atom.Main, atom.Ul, atom.Ol, atom.Dl,
@@ -282,15 +282,29 @@ func (s *setjar) behaldar(n *html.Node, inn bool) {
 	}
 }
 
-func (b *blokk) tekstbit(t string) {
-	b.html.WriteString(template.HTMLEscapeString(t))
+// Eit linebrot i kjelda er berre eit mellomrom; «\n» i modellen er <br>.
+var tilRom = strings.NewReplacer("\r\n", " ", "\n", " ")
+
+func (s *setjar) tekstbit(b *blokk, t string) {
+	bit := s.merk
+	bit.T = tilRom.Replace(t)
+	b.bitar = append(b.bitar, bit)
 	b.tekst.WriteString(t)
 }
 
-func (b *blokk) rundt(tag, open string, s *setjar, c *html.Node) {
-	b.html.WriteString(open)
+func (s *setjar) brot(b *blokk) {
+	bit := s.merk
+	bit.T = "\n"
+	b.bitar = append(b.bitar, bit)
+	b.tekst.WriteString(" ")
+}
+
+// rundt set det som stend i c, med merkingi sett sann.
+func (s *setjar) rundt(c *html.Node, b *blokk, merk *bool) {
+	fyrr := *merk
+	*merk = true
 	s.inline(c, b)
-	b.html.WriteString("</" + tag + ">")
+	*merk = fyrr
 }
 
 // notetilvising er eit lite merke som peikar paa ei note. Noti sjølv
@@ -313,7 +327,7 @@ func (s *setjar) inline(n *html.Node, b *blokk) {
 	for c := n.FirstChild; c != nil; c = c.NextSibling {
 		switch c.Type {
 		case html.TextNode:
-			b.tekstbit(c.Data)
+			s.tekstbit(b, c.Data)
 			continue
 		case html.ElementNode:
 		default:
@@ -326,17 +340,18 @@ func (s *setjar) inline(n *html.Node, b *blokk) {
 		a := c.DataAtom
 		switch {
 		case a == atom.Br:
-			b.html.WriteString("<br>")
-			b.tekst.WriteString(" ")
+			s.brot(b)
 		case notetilvising(c, k):
 		case a == atom.Em || a == atom.I || har(k, "kursiv", "italic"):
-			b.rundt("em", "<em>", s, c)
+			s.rundt(c, b, &s.merk.Kursiv)
 		case a == atom.Strong || a == atom.B || har(k, "bold", "fet"):
-			b.rundt("strong", "<strong>", s, c)
-		case a == atom.Sup || a == atom.Sub:
-			b.rundt(a.String(), "<"+a.String()+">", s, c)
+			s.rundt(c, b, &s.merk.Feit)
+		case a == atom.Sup:
+			s.rundt(c, b, &s.merk.Heva)
+		case a == atom.Sub:
+			s.rundt(c, b, &s.merk.Senka)
 		case har(k, "smallcap", "kapit"):
-			b.rundt("span", `<span class="kap">`, s, c)
+			s.rundt(c, b, &s.merk.Kapiteel)
 		default:
 			s.inline(c, b)
 		}

@@ -69,7 +69,7 @@ func TestMd(t *testing.T) {
 			t.Errorf("sidemerke i teksten: %q", k.Tekst)
 		}
 	}
-	ein := string(b.Kapittel[0].Sats)
+	ein := string(b.Kapittel[0].Sats())
 	for _, v := range []string{`<p class="bokbolk">I</p>`,
 		`id="side10" data-side="10"></span>og kaldt`,
 		"<em>venta</em>", `<hr class="skil">`} {
@@ -77,10 +77,10 @@ func TestMd(t *testing.T) {
 			t.Errorf("vantar %q i %s", v, ein)
 		}
 	}
-	if strings.Contains(string(b.Kapittel[1].Sats), "bokbolk") {
+	if strings.Contains(string(b.Kapittel[1].Sats()), "bokbolk") {
 		t.Error("bolktittelen kom att i kapittel 2")
 	}
-	if n := strings.Count(string(b.Kapittel[2].Sats), " vers"); n != 3 {
+	if n := strings.Count(string(b.Kapittel[2].Sats()), " vers"); n != 3 {
 		t.Errorf("%d verseliner, venta 3", n)
 	}
 }

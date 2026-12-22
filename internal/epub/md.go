@@ -7,12 +7,13 @@ package epub
 
 import (
 	"fmt"
-	"html/template"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
+
+	"aasen/internal/bok"
 )
 
 var (
@@ -71,7 +72,6 @@ type mdsetjar struct {
 	bolk  string // «I. Siss og Unn»
 	ny    bool   // bolken byrjar med dette kapitlet
 	k     Kapittel
-	sats  strings.Builder
 	tekst strings.Builder
 	side  int
 }
@@ -79,14 +79,12 @@ type mdsetjar struct {
 func (m *mdsetjar) slutt() {
 	m.k.Tekst = strings.TrimSpace(m.tekst.String())
 	if m.k.Tekst != "" {
-		m.k.Sats = template.HTML(m.sats.String())
 		if m.k.Tittel == "" {
 			m.k.Tittel = stutt(rein(m.k.Tekst), 40)
 		}
 		m.bok.Kapittel = append(m.bok.Kapittel, m.k)
 	}
 	m.k = Kapittel{Bolk: m.bolk, Side: m.side}
-	m.sats.Reset()
 	m.tekst.Reset()
 }
 
@@ -100,35 +98,34 @@ func (m *mdsetjar) blokk(s string) {
 		m.slutt()
 		m.k.Tittel = rein(s[3:])
 		if m.ny {
-			m.sats.WriteString(`<p class="bokbolk">` +
-				template.HTMLEscapeString(m.bolk) + "</p>\n")
+			m.legg(bok.Yverskrift, []bok.Bit{{T: m.bolk}}).Nivaa = 1
 			m.ny = false
 		}
-		m.sats.WriteString(`<h2 class="tekst">` +
-			template.HTMLEscapeString(m.k.Tittel) + "</h2>\n")
+		m.legg(bok.Yverskrift, []bok.Bit{{T: m.k.Tittel}}).Nivaa = 2
 	case rein(s) == "* * *", rein(s) == "***":
-		m.sats.WriteString(`<hr class="skil">` + "\n")
+		m.legg(bok.Skil, nil)
 	default:
 		// Liner som er haldne fraa kvarandre, er vers.
 		liner := strings.Split(s, "\n")
 		for i, l := range liner {
-			klasse := "tekst"
+			bitar := m.line(l)
 			if len(liner) > 1 {
-				klasse += " vers"
-				if i == 0 {
-					klasse += " strofe"
-				}
+				m.legg(bok.Vers, bitar).Fyrst = i == 0
+			} else {
+				m.legg(bok.Avsnitt, bitar)
 			}
-			m.sats.WriteString(`<p class="` + klasse + `">` +
-				m.line(l) + "</p>\n")
 		}
 	}
 }
 
-// line set éi line, med sidemerki som tome merke: talet ligg i ein
-// attributt og vert teikna av stilarket, so det korkje kjem med i
-// uppslag, i kort eller i det ein kopierar.
-func (m *mdsetjar) line(l string) string {
+func (m *mdsetjar) legg(slag string, bitar []bok.Bit) *bok.Blokk {
+	b := &bok.Blokk{Slag: slag, Bitar: bitar}
+	m.k.Blokker = append(m.k.Blokker, b)
+	return b
+}
+
+// line set éi line, med sidemerki som tome bitar.
+func (m *mdsetjar) line(l string) []bok.Bit {
 	// Eit kapittel byrjar paa sida det fyrste merket segjer; stend det
 	// ikkje fyrst, byrja kapitlet midt paa sida fyre.
 	if t := reSidemerke.FindStringSubmatchIndex(l); t != nil &&
@@ -138,15 +135,29 @@ func (m *mdsetjar) line(l string) string {
 	t := reSidemerke.ReplaceAllString(l, "")
 	t = reKursiv.ReplaceAllString(t, "$1")
 	m.tekst.WriteString(rein(t) + "\n")
-	l = template.HTMLEscapeString(rein(l))
-	l = reKursiv.ReplaceAllString(l, "<em>$1</em>")
-	return reSidemerke.ReplaceAllStringFunc(l, func(s string) string {
-		nr := reSidemerke.FindStringSubmatch(s)[1]
-		m.side, _ = strconv.Atoi(nr)
+	var ut []bok.Bit
+	l = rein(l)
+	slutt := 0
+	for _, k := range reKursiv.FindAllStringSubmatchIndex(l, -1) {
+		ut = m.sider(ut, l[slutt:k[0]], false)
+		ut = m.sider(ut, l[k[2]:k[3]], true)
+		slutt = k[1]
+	}
+	return bok.Reins(m.sider(ut, l[slutt:], false))
+}
+
+// sider legg til teksten, med ein tom bit der kvar prenta sida byrjar.
+func (m *mdsetjar) sider(ut []bok.Bit, s string,
+	kursiv bool) []bok.Bit {
+	slutt := 0
+	for _, t := range reSidemerke.FindAllStringSubmatchIndex(s, -1) {
+		m.side, _ = strconv.Atoi(s[t[2]:t[3]])
 		m.bok.Sider = m.side
-		return `<span class="sidetal" id="side` + nr +
-			`" data-side="` + nr + `"></span>`
-	})
+		ut = append(ut, bok.Bit{T: s[slutt:t[0]], Kursiv: kursiv},
+			bok.Bit{Side: m.side})
+		slutt = t[1]
+	}
+	return append(ut, bok.Bit{T: s[slutt:], Kursiv: kursiv})
 }
 
 // Namn er kapitteltittelen slik han kann standa aaleine: «I · 4» naar

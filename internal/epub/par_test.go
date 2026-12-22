@@ -48,18 +48,18 @@ func TestPar(t *testing.T) {
 		}
 		nr = append(nr, b.Par.Nr)
 		a, c := b.Par.Side[0], b.Par.Side[1]
-		if len(a.Liner) != 2 || len(c.Liner) != 2 ||
-			!strings.HasPrefix(string(a.Liner[0]), "ok ek") ||
-			!strings.HasPrefix(string(c.Liner[0]), "eg ser") {
+		if len(a.liner) != 2 || len(c.liner) != 2 ||
+			!strings.HasPrefix(a.liner[0].Tekst(), "ok ek") ||
+			!strings.HasPrefix(c.liner[0].Tekst(), "eg ser") {
 			t.Errorf("strofe %s er skeivt para: %v | %v", b.Par.Nr,
-				a.Liner, c.Liner)
+				a.Liner(), c.Liner())
 		}
 	}
 	if s := strings.Join(nr, " "); s != "1 2 3 4 5 6" {
 		t.Errorf("rekkja: %s", s)
 	}
-	if !strings.Contains(string(k.Bitar[0].Sats), "<h2") {
-		t.Errorf("tittelen: %q", k.Bitar[0].Sats)
+	if !strings.Contains(string(k.Bitar[0].Sats()), "<h2") {
+		t.Errorf("tittelen: %q", k.Bitar[0].Sats())
 	}
 }
 

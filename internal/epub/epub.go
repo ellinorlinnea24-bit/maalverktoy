@@ -11,7 +11,6 @@ import (
 	"encoding/xml"
 	"errors"
 	"fmt"
-	"html/template"
 	"io"
 	"io/fs"
 	"os"
@@ -23,6 +22,8 @@ import (
 
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
+
+	"aasen/internal/bok"
 )
 
 // Bok er ei EPUB-bok, eller ei bok i Markdown (md.go).
@@ -42,11 +43,11 @@ type Bok struct {
 
 // Kapittel er eitt dokument i lesestigen (spine).
 type Kapittel struct {
-	Tittel string
-	Bolk   string        // bolken i boki: «I. Siss og Unn»
-	Side   int           // prenta sida kapitlet byrjar paa, eller 0
-	Sats   template.HTML // blokkene, kvar med class="tekst"
-	Tekst  string        // rein tekst, til kort og ordtilfang
+	Tittel  string
+	Bolk    string       // bolken i boki: «I. Siss og Unn»
+	Side    int          // prenta sida kapitlet byrjar paa, eller 0
+	Blokker []*bok.Blokk // teksten; Sats teiknar honom
+	Tekst   string       // rein tekst, til kort og ordtilfang
 	// Bitar er kapitlet i strofepar naar det er tvimaalt, elles nil.
 	Bitar []Bit
 	Maal  [2]string // maalet paa kvar sida av pari
