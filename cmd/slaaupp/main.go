@@ -253,13 +253,19 @@ func spyrAlle(ctx context.Context, valde []kjelde, ord string) []Svar {
 // spinnar som ikkje segjer noko.
 func spyrAlleMed(ctx context.Context, valde []kjelde, ord string, naar func(Svar)) []Svar {
 	svar := make([]Svar, len(valde))
+	kort, stogg := fyrsteFrist(ctx)
+	defer stogg()
 	var vent sync.WaitGroup
 	for i, k := range valde {
 		vent.Add(1)
 		go func(i int, k kjelde) {
 			defer vent.Done()
 			byrja := time.Now()
-			s, err := k.spyr(ctx, ord)
+			tid := ctx
+			if k.nett {
+				tid = kort
+			}
+			s, err := k.spyr(tid, ord)
 			s.Millisekund = time.Since(byrja).Milliseconds()
 			s.Kjelde, s.Tittel = k.namn, k.tittel
 			if s.Lenkja == "" {

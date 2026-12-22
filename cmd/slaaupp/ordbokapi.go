@@ -12,6 +12,8 @@ import (
 	"golang.org/x/text/unicode/norm"
 )
 
+var ordbokapiKlient = nettklient()
+
 // ordbokapiEndepunkt er det opne, nykellause GraphQL-APIet paa
 // ordbokapi.org — ei uoffisiell, samfunnsdrivi teneste yver dataene frå
 // ordbokene.no. Ho er ikkje frå Spraakraadet eller UiB, og kann brøyta seg
@@ -172,7 +174,7 @@ func sokOrdbokapi(ctx context.Context, ord string) (Svar, error) {
 	}
 	req.Header.Set("Content-Type", "application/json")
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := ordbokapiKlient.Do(req)
 	if err != nil {
 		return Svar{}, fmt.Errorf("nettfeil: %w", err)
 	}

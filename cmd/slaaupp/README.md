@@ -446,9 +446,11 @@ verktøyet nyttast i eit skalprogram.
 
 Kvar nettkjelda hev si eigi grensa innanfor `-tid`: 3 sekund, og 5 for
 Wikiquote. Er ho ikkje ferdig daa, kjem svaret utan henne. Ei kjelda som
-ikkje svarar paa 10 sekund, kviler: ingen ventar paa henne, og tenaren
-prøver henne att i bakgrunnen, høgst éin gong i minuttet. Med `-berre`
-ventar uppslaget heile `-tid`. Sjaa `deadline.go`.
+ikkje svarar paa 10 sekund, eller som me ikkje fær samband med paa 2,5,
+kviler: ingen ventar paa henne, og tenaren prøver henne att i bakgrunnen,
+høgst kvart tridje minutt. Dei siste 3 sekundi av `-tid` er sette av til
+grunnformerne. Med `-berre` ventar uppslaget paa kjelda heile resten.
+Sjaa `deadline.go` og `client.go`.
 
 ## Bygging
 

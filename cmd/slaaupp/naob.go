@@ -13,6 +13,8 @@ import (
 	"sync"
 )
 
+var naobKlient = nettklient()
+
 // NAOB — Det Norske Akademis ordbok — er det store historiske verket for
 // bokmaal og riksmaal, motstykket til SAOB og ODS. Han gjev tydingar med
 // litterære sitat, aarstal og verk, og ei etymologi som Bokmaalsordboka
@@ -338,7 +340,7 @@ func naobHent(ctx context.Context, ord string) (string, bool, error) {
 	req.Header.Set("User-Agent", nettNamn)
 	req.Header.Set("Accept", "text/html")
 
-	resp, nettFeil := http.DefaultClient.Do(req)
+	resp, nettFeil := naobKlient.Do(req)
 	if nettFeil != nil {
 		return "", false, fmt.Errorf("nettfeil: %w", nettFeil)
 	}

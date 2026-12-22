@@ -14,6 +14,8 @@ import (
 	"time"
 )
 
+var maallekkenKlient = nettklient()
+
 // Mållekken er høgnorskwikien paa ivaraasen.no. Aasen er domar, men han
 // døydde i 1896 og hev ikkje ord for «compiler». Rørsla hev fyllt det holet
 // i hundrad aar, og listorne deira stend her.
@@ -184,10 +186,13 @@ func maallekkenHent(ctx context.Context, l ordlista) (string, error) {
 	}
 	req.Header.Set("User-Agent", "slaaupp (skrivc; ordboksuppslag)")
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := maallekkenKlient.Do(req)
 	if err != nil {
 		// Er nettet nede, men me hava ei gamal utgaava, so er ho betre enn inkje.
 		if b, lesFeil := os.ReadFile(stig); lesFeil == nil && len(b) > 0 {
+			// Og so ventar me litt fyrr me spyr wikien att.
+			naar := time.Now().Add(kviletid - maallekkenFersk)
+			os.Chtimes(stig, naar, naar)
 			return string(b), nil
 		}
 		return "", err

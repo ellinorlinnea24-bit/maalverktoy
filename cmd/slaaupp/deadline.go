@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -21,14 +22,15 @@ import (
 //     syner det som er klart.
 //   - Hentingi gjeng vidare i bakgrunnen til hentefrist. Er kjelda berre
 //     treg, ligg svaret i bufferen neste gong.
-//   - Kjem det ingen ting daa heller, fær kjelda kvila. Ingen ventar paa
-//     ei kvilande kjelda. Me spyr henne i bakgrunnen med jamne millomrom,
-//     og ho er med att so snart ho svarar.
+//   - Kjem det ingen ting daa heller, eller fær me ikkje samband, fær
+//     kjelda kvila. Ingen ventar paa ei kvilande kjelda. Me spyr henne i
+//     bakgrunnen med jamne millomrom, og ho er med att so snart ho svarar.
+//   - Fyrste umgangen fær aldri heile tidi: sjaa fyrsteFrist.
 
 const (
 	nettfrist  = 3 * time.Second
 	hentefrist = 10 * time.Second
-	kviletid   = time.Minute
+	kviletid   = 3 * time.Minute
 )
 
 // seinFeil segjer at kjelda ikkje rakk aa svara, eller at ho kviler. Ho
@@ -99,7 +101,9 @@ func spyrNett[T any](ctx context.Context, v *nettvakt, namn string,
 	if frist > heile {
 		heile = frist
 	}
-	inne, stogg := context.WithTimeout(context.WithoutCancel(ctx), heile)
+	var burte atomic.Bool
+	inne, stogg := context.WithTimeout(context.WithValue(
+		context.WithoutCancel(ctx), utanSamband{}, &burte), heile)
 	context.AfterFunc(inne, func() {
 		if errors.Is(inne.Err(), context.DeadlineExceeded) {
 			v.legg(namn)
@@ -113,7 +117,11 @@ func spyrNett[T any](ctx context.Context, v *nettvakt, namn string,
 	go func() {
 		defer stogg()
 		svar, feil := hent(inne)
-		if feil == nil && inne.Err() == nil {
+		switch {
+		case feil != nil && burte.Load():
+			v.legg(namn)
+			feil = seinFeil{"fekk ikkje samband"}
+		case feil == nil && inne.Err() == nil:
 			v.vekk(namn)
 		}
 		ut <- utfall{svar, feil}
@@ -122,6 +130,7 @@ func spyrNett[T any](ctx context.Context, v *nettvakt, namn string,
 		return tom, seinFeil{"kviler — me prøver henne no"}
 	}
 
+	byrja := time.Now()
 	klokka := time.NewTimer(frist)
 	defer klokka.Stop()
 	select {
@@ -135,8 +144,8 @@ func spyrNett[T any](ctx context.Context, v *nettvakt, namn string,
 			return tom, ctx.Err()
 		}
 	}
-	return tom, seinFeil{fmt.Sprintf("svara ikkje innan %g s",
-		frist.Seconds())}
+	return tom, seinFeil{fmt.Sprintf("svara ikkje innan %.1f s",
+		time.Since(byrja).Seconds())}
 }
 
 // spyr er den einaste vegen til sok. Dei lokale kjeldone hev ingi eigi
@@ -153,6 +162,23 @@ func (k kjelde) spyr(ctx context.Context, ord string) (Svar, error) {
 		func(ctx context.Context) (Svar, error) {
 			return k.sok(ctx, ord)
 		})
+}
+
+// fyrsteFrist set av tid til umgangane etterpaa: nettfrist, eller halve
+// tidi naar ho er knapp. Er ordet bøygt, er det andre umgangen som finn
+// det, og daa kann ikkje ei daud kjelda faa bruka upp klokka fyrst.
+func fyrsteFrist(ctx context.Context) (context.Context,
+	context.CancelFunc) {
+	slutt, ok := ctx.Deadline()
+	if !ok {
+		return context.WithCancel(ctx)
+	}
+	att := time.Until(slutt)
+	attaat := nettfrist
+	if att/2 < attaat {
+		attaat = att / 2
+	}
+	return context.WithDeadline(ctx, slutt.Add(-attaat))
 }
 
 // seine gjev namni paa kjeldone som ikkje rakk aa svara.

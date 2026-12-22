@@ -13,6 +13,8 @@ import (
 	"strings"
 )
 
+var dannetKlient = nettklient()
+
 // DanNet er det danske wordnettet — bygt paa Den Danske Ordbog av DSL og
 // Københavns Universitet, gjeve ut under CC-BY-SA-4.0.
 //
@@ -235,7 +237,7 @@ func dannetKlar(ctx context.Context) (map[string]string, error) {
 	}
 	req.Header.Set("User-Agent", nettNamn)
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := dannetKlient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("henta DanNet: %w", err)
 	}

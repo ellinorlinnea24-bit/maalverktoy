@@ -12,6 +12,8 @@ import (
 	"sync"
 )
 
+var svenskaKlient = nettklient()
+
 // svenskaEndepunkt er søkje-APIet bak svenska.se — Svenska Akademien sine
 // ordbøker. Det er ope og nykellaust, og gjev JSON beint frå OpenSearch.
 const svenskaEndepunkt = "https://svenska.se/api/search/"
@@ -148,7 +150,7 @@ func svenskaHent(ctx context.Context, kode, ord string) ([]svenskaArtikkel, erro
 	req.Header.Set("User-Agent", nettNamn)
 	req.Header.Set("Accept", "application/json")
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := svenskaKlient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("nettfeil: %w", err)
 	}

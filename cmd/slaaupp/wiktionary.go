@@ -12,6 +12,8 @@ import (
 	"strings"
 )
 
+var wiktionaryKlient = nettklient()
+
 // wiktionaryEndepunkt er REST-endepunktet som gjev ferdig utgreidde
 // tydingar for eit uppslagsord — mykje reinare enn å tolka wikitekst.
 const wiktionaryEndepunkt = "https://en.wiktionary.org/api/rest_v1/page/definition/"
@@ -200,7 +202,7 @@ func wiktionaryTydingar(ctx context.Context, ord string) ([]byte, error) {
 	req.Header.Set("User-Agent", nettNamn)
 	req.Header.Set("Accept", "application/json")
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := wiktionaryKlient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("nettfeil: %w", err)
 	}
@@ -403,7 +405,7 @@ func wiktionaryParse(ctx context.Context, ord string) (*wiktionarySida, error) {
 	}
 	req.Header.Set("User-Agent", nettNamn)
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := wiktionaryKlient.Do(req)
 	if err != nil {
 		return nil, err
 	}
