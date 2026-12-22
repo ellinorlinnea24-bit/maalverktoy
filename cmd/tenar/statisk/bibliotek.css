@@ -204,32 +204,196 @@ p.anvisning { margin: 0.9rem 0; padding-left: 2em; }
 @media (prefers-reduced-motion: reduce) {
   .ventar span { animation: none; opacity: 0.7; }
 }
-.fann-form {
-  margin: -0.3rem 0 0.4rem; color: var(--blekk-mjuk);
-  font-style: italic;
-}
 .feil { color: var(--blekk-mjuk); }
-.kjelda { margin: 0.6rem 0 0; }
-.kjelda h4 {
-  margin: 0 0 0.15rem; font-size: 0.75rem; font-weight: 600;
-  letter-spacing: 0.06em; text-transform: uppercase;
+
+/* -- Samandraget i rifta og flisene paa skrivebordet ---------------- */
+/* Rifta syner berre samandraget: ordet, ordklassa, eitt steg attende,
+   éi tyding og formene. Ho rullar aldri. Meir ligg i flisene: kvar flis
+   er eit blad papir (.papir) med éin ting paa, og ho rullar ikkje
+   heller. Knappane er .knapp; her stend berre form. */
+.samandrag { display: grid; gap: 0.5rem; }
+.samandrag > * { margin: 0; }
+.samandrag .hovud {
+  display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.8rem;
+}
+.samandrag .ord { font-size: 1.6rem; font-weight: 500; line-height: 1.1; }
+.samandrag .klassa { font-style: italic; color: var(--blekk-mjuk); }
+.samandrag .steg { color: var(--indigo); }
+.samandrag .steg .merk { color: inherit; }
+.samandrag .former { color: var(--blekk-mjuk); }
+.samandrag .former b { color: var(--blekk); font-weight: 400; }
+/* Etikett i smaae kapitelar: «NYNORSKORDBOKA», «FORMER». */
+.merk {
+  font-variant: all-small-caps; letter-spacing: 0.07em;
+  color: var(--blekk-mjuk); margin-right: 0.45rem;
+}
+.modulrad {
+  display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.85rem;
+}
+.modulrad button {
+  font-family: var(--antiqua); font-size: 0.9rem;
+  padding: 0.3rem 0.85rem; border-radius: 999px;
+}
+.modulrad .tal { font-variant-numeric: oldstyle-nums; opacity: 0.7; }
+.modulrad .modular { display: contents; }
+.modulrad .skil { flex: 1; }
+.modulrad .kortknapp { --eigen: var(--stjerne); }
+
+.fliser { display: grid; gap: 16px; align-content: start; }
+.fliser:empty { display: none; }
+/* I gapet: so mange spalter som det er plass til, minst 260 px. */
+.fliser.i-gapet {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  align-items: start; margin-top: 16px;
+}
+/* Paa skrivebordet: ei spalta til høgre for arket, fraa snittet og ned. */
+.fliser.paa-bordet {
+  position: absolute; z-index: 4; width: var(--flisbreidd, 300px);
+}
+/* Arket glid mot ryggen so spalta fær plass. */
+.med-fliser #innhald .bolk, .med-fliser #innhald .delnav,
+.med-fliser .stykke-sida .ark-flate, .med-fliser .stykke-sida .delnav {
+  margin-left: 40px; margin-right: auto;
+}
+/* Same luft til fyrste blekket ovanfraa som fraa venstre: text-box
+   skjer burt luftrommet over versalane og under grunnlina. */
+.flis {
+  position: relative; box-sizing: border-box; min-width: 0; padding: 18px;
+  font-family: var(--antiqua); font-size: 0.95rem; line-height: 1.45;
+  color: var(--blekk); text-align: left;
+}
+.flis > * { margin: 0; }
+.flis > :first-child { text-box: trim-start cap alphabetic; }
+.flis > :last-child { text-box: trim-end cap alphabetic; }
+.flis header { margin-bottom: 16px; padding-right: 2rem; }
+.flis h4 {
+  display: inline; margin: 0; font-size: 1rem; font-weight: 600;
+  font-variant: all-small-caps; letter-spacing: 0.1em;
+  text-transform: none; color: var(--blekk);
+}
+.flis header .att {
+  margin-left: 0.5rem; font-style: italic; font-size: 0.9rem;
   color: var(--blekk-mjuk);
 }
-.kjelda h4 a { color: inherit; text-decoration: none; }
-.kjelda h4 a:hover { text-decoration: underline; }
+.flis .lat-att {
+  position: absolute; top: 10px; right: 10px;
+  width: 1.75rem; height: 1.75rem; padding: 0; border-radius: 999px;
+  font-family: var(--antiqua); font-size: 1.05rem; color: var(--blekk-mjuk);
+}
+.flis .note { margin-top: 10px; font-size: 0.85rem; color: var(--blekk-mjuk); }
+.flis .klassebyte {
+  margin-top: 14px; font-size: 0.85rem; font-style: italic;
+  color: var(--blekk-mjuk);
+}
+.flis .klassebyte button { font-style: normal; margin-left: 0.35rem; }
+
+/* Ordbøker: det fulle uppslaget, kjelda for kjelda. */
+.kjelda + .kjelda { margin-top: 14px; }
+.kjelda h5 {
+  margin: 0 0 0.2rem; font-size: 0.9rem; font-weight: 600;
+  font-variant: all-small-caps; letter-spacing: 0.07em;
+  color: var(--blekk-mjuk);
+}
 .lemma { margin: 0.2rem 0 0; }
 .klassa { color: var(--blekk-mjuk); font-style: italic; }
 .tydingar { margin: 0.1rem 0 0; padding-left: 1.3rem; }
 .upphav, .lina { margin: 0.15rem 0 0; }
 .upphav { font-size: 0.92em; color: var(--blekk-mjuk); }
-.kjede .maal { color: var(--blekk-mjuk); font-size: 0.9em; }
-.flak-knappar {
-  display: flex; flex-wrap: wrap; gap: 0.5rem;
-  margin-top: 0.9rem; padding-top: 0.7rem;
+
+/* Upphav: ein stomn fraa ordet i dag ned til det eldste. Roti ordbøkene
+   er samde um, stend i indigo; steg som berre Wiktionary hev, er
+   stillare og bundne med stipla line. */
+.stomn { list-style: none; margin: 0; padding: 0; }
+.stomn .ledd { position: relative; padding-left: 18px; line-height: 1.35; }
+.stomn .ledd + .ledd { margin-top: 12px; }
+.stomn .ledd::before {
+  content: ""; position: absolute; left: 0; top: 0.42em;
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--papir); box-shadow: 0 0 0 1.5px var(--blekk-mjuk);
+}
+.stomn .ledd:not(:last-child)::after {
+  content: ""; position: absolute; left: 3px;
+  top: calc(0.42em + 9px); bottom: calc(-12px - 0.42em + 2px);
+  border-left: 1.5px solid
+    color-mix(in srgb, var(--blekk-mjuk) 50%, transparent);
+}
+.stomn .ledd:has(+ .svak)::after { border-left-style: dashed; }
+.stomn b { font-weight: 500; font-size: 1.1rem; }
+.stomn .sp {
+  font-variant: all-small-caps; letter-spacing: 0.06em; font-size: 0.85rem;
+  color: var(--blekk-mjuk); margin-left: 0.45rem;
+}
+.stomn .tid {
+  font-variant: normal; font-variant-numeric: oldstyle-nums;
+  letter-spacing: 0;
+}
+.stomn .gl {
+  display: block; font-style: italic; font-size: 0.9rem;
+  color: var(--blekk-mjuk);
+}
+.stomn .rot::before {
+  width: 9px; height: 9px; left: -1px; top: 0.4em;
+  background: var(--indigo);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--indigo) 20%, transparent);
+}
+.stomn .rot b {
+  color: var(--indigo); font-size: 1.3rem; letter-spacing: 0.02em;
+}
+.stomn .svak b { font-weight: 400; color: var(--blekk-mjuk); }
+.stomn .svak::before {
+  box-shadow: 0 0 0 1.5px
+    color-mix(in srgb, var(--blekk-mjuk) 55%, transparent);
+}
+
+/* Bøygning: ein liten tabell, ei spalta per maal. */
+.boy { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+.boy th, .boy td {
+  padding: 0 0.45rem 0 0; line-height: 1.75; text-align: left;
+  font-weight: 400; vertical-align: baseline;
+}
+.boy td { white-space: nowrap; }
+.boy thead th {
+  font-variant: all-small-caps; letter-spacing: 0.07em; font-size: 0.88rem;
+  color: var(--blekk-mjuk); border-bottom: 1px solid var(--linje);
+}
+.boy tbody th { font-style: italic; color: var(--blekk-mjuk); }
+.boy tbody th.inn { padding-left: 0.9em; }
+.boy tr.ny > * { border-top: 1px solid var(--linje); }
+.boy td + td { color: color-mix(in srgb, var(--blekk) 72%, var(--papir)); }
+.boy.kasus { font-size: 0.85rem; }
+/* Ei smal flis fær ikkje plass til fire maal. Riksmål stend nærast
+   bokmål og fell burt fyrst. */
+.flis { container-type: inline-size; }
+@container (max-width: 320px) {
+  .boy [data-maal="riksmål"], .note[data-maal="riksmål"] { display: none; }
+  .boy.kasus { font-size: 0.8rem; }
+}
+.flis .kasustittel { margin: 16px 0 2px; }
+
+/* Sitat: sett som sitat i ei bok, med hangande hermeteikn. */
+.fram { margin: 0; font-size: 1.1rem; line-height: 1.4; font-style: italic; }
+.fram q { quotes: "«" "»"; display: block; text-indent: -0.42em; }
+.fram figcaption {
+  margin-top: 8px; text-align: right; font-style: normal;
+  font-size: 0.85rem; color: var(--blekk-mjuk);
+  font-variant-numeric: oldstyle-nums;
+}
+.fram .namn, .daterte .namn {
+  font-variant: all-small-caps; letter-spacing: 0.06em; color: var(--blekk);
+}
+.skilje {
+  width: 2.5rem; margin: 14px auto; border: 0;
   border-top: 1px solid var(--linje);
 }
-.flak-knappar button { font-family: var(--antiqua); }
-.flak-knappar button.lagra { --eigen: var(--stjerne); }
+.daterte {
+  display: grid; grid-template-columns: 2.4em 1fr; column-gap: 0.6rem;
+  row-gap: 10px; font-size: 0.92rem;
+}
+.daterte .aar {
+  color: var(--blekk-mjuk); font-variant-numeric: oldstyle-nums;
+  text-align: right;
+}
+.daterte .namn { display: block; font-size: 0.85rem; color: var(--blekk-mjuk); }
 
 .rolletal { display: flex; gap: 1.5rem; margin: 0.5rem 0; }
 .rolletal dt {

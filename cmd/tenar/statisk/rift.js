@@ -261,10 +261,9 @@
     innhald.style.paddingLeft = px(Math.max(BLØDING + 12, br2.left - rl.left));
     innhald.style.paddingRight = px(Math.max(BLØDING + 12,
       rl.right - br2.right));
-    // Aldri so høgt at lina du trykte paa og det som kjem etter, er ute
-    // av syne.
-    innhald.style.maxHeight = px(Math.max(160,
-      (innerHeight - toppline()) * 0.6));
+    // Ingen høgdegrense og ingen rulling i rifta: ho er so høg som det
+    // ho ber, og sida rullar. Det som ikkje fær plass i eit samandrag,
+    // ligg i flisene paa skrivebordet (bibliotek.js).
 
     no = {
       rift: rift, kopi: kopi, blokk: blokk, stil: stil,

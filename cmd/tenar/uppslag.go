@@ -48,6 +48,58 @@ type Kjedeledd struct {
 	Maal, Ord, Tyding string
 }
 
+// Samandrag er det rifta syner: ordet, ordklassa, eitt steg attende og
+// éi tyding paa éi line. Alt anna ligg i flisene paa skrivebordet.
+type Samandrag struct {
+	Lemma, Klassa  string
+	Steg           *Kjedeledd
+	Kjelda, Tyding string
+}
+
+// Samandrag tek det fyrste ordboki med ordklassa og tyding segjer.
+func (s Ordside) Samandrag() Samandrag {
+	sm := Samandrag{Lemma: s.Ord}
+	if s.Form != "" {
+		sm.Lemma = s.Form
+	}
+	for _, k := range s.Kjelder {
+		for _, u := range k.Uppslag {
+			if sm.Klassa == "" && u.Klassa != "" {
+				sm.Klassa = u.Klassa
+				if u.Lemma != "" {
+					sm.Lemma = u.Lemma
+				}
+				if u.Kjoen != "" {
+					sm.Klassa += ", " + u.Kjoen
+				}
+			}
+			if sm.Tyding == "" && len(u.Tydingar) > 0 {
+				sm.Kjelda = k.Tittel
+				sm.Tyding = stuttTyding(u.Tydingar[0])
+			}
+		}
+	}
+	if len(s.Kjede) > 1 {
+		sm.Steg = &s.Kjede[1]
+	}
+	return sm
+}
+
+// stuttTyding kortar ei tyding ved eit semikolon, so ho fær plass paa
+// ei line: «bølgjerørsle som verkar på høyreorgana; høyrselsinntrykk».
+func stuttTyding(t string) string {
+	delar := strings.Split(t, ";")
+	ut := strings.TrimSpace(delar[0])
+	for _, d := range delar[1:] {
+		d = strings.TrimSpace(d)
+		if len([]rune(ut))+len([]rune(d)) > 64 {
+			break
+		}
+		ut += "; " + d
+	}
+	return ut
+}
+
 // Rekkjefylgja paa kjeldone. Ibsen skreiv dansk-norsk: ODS og DDO,
 // NAOB og Bokmålsordboka fyrst. Aasen: hans eigi Ordbog fyrst.
 var kjeldeRekkje = map[string][]string{

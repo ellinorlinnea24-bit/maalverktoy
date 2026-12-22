@@ -48,6 +48,8 @@ type Bibliotek struct {
 	kort   *kortstokk
 	minne  *uppslagsminne
 	klient *http.Client
+	// sogaminne held upphav, bøygning og sitat medan tenaren gjeng.
+	sogaminne sogaMinne
 }
 
 func standardKortmappe() string {
@@ -120,6 +122,7 @@ func aarFraaDracor(stykke []*tei.Stykke, sti string) {
 // bibliotekFunc er malfunksjonane bibliotekmalane treng attaat.
 var bibliotekFunc = template.FuncMap{
 	"pluss": func(a, b int) int { return a + b },
+	"join":  strings.Join,
 	// fyrst gjev fyrste rolla i ein replikk, eller ingen.
 	"fyrst": func(v []string) string {
 		if len(v) == 0 {
@@ -267,5 +270,6 @@ func (b *Bibliotek) ruter(mux *http.ServeMux, mal *template.Template) {
 	})
 
 	b.epubruter(mux, vis)
+	b.sogaruter(mux, vis)
 	b.kortruter(mux, vis)
 }

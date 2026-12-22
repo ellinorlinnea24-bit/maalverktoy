@@ -22,6 +22,9 @@
 
   function rydd() {
     innhald = null;
+    u = null;
+    if (bord) { bord.remove(); bord = null; }
+    document.documentElement.classList.remove("med-fliser");
     tal++;
     if (window.CSS && CSS.highlights) CSS.highlights.delete("trykt");
     if (merkt) { merkt.classList.remove("trykt"); merkt = null; }
@@ -170,6 +173,216 @@
     return p && !el.closest(".oppsett") ? p : null;
   }
 
+  // ---- Flisene -------------------------------------------------------
+  // Uppslaget i rifta er eit samandrag. Det fulle ligg i flisene: kvar
+  // modul er eit blad papir paa skrivebordet, til høgre for arket naar
+  // det er plass til ei spalta, elles i gapet under samandraget. Lesaren
+  // vel kva modular som er opne, og valet vert hugsa til neste ord.
+  var MODULAR = [
+    ["ordbok", "Ordbøker"], ["upphav", "Upphav"],
+    ["boygning", "Bøygning"], ["sitat", "Sitat"]
+  ];
+  var FRAA_SOGA = { upphav: true, boygning: true, sitat: true };
+  var LAGER = "opne-modular";
+  var BORDLUFT = 32;  // luft mellom arket og flisene
+  var MINST = 260;    // smalaste flis paa bordet
+  var u = null;       // uppslaget som er ope
+  var bord = null;    // spalta paa skrivebordet, naar ho finst
+
+  function opneModular() {
+    try {
+      var l = JSON.parse(localStorage.getItem(LAGER));
+      if (Array.isArray(l)) return l;
+    } catch (e) {}
+    return ["upphav"];
+  }
+  function lagreModular(l) {
+    try { localStorage.setItem(LAGER, JSON.stringify(l)); } catch (e) {}
+  }
+  function smal() { return innerWidth < 600; }
+
+  function sogaAdr(ord) {
+    return veg("/soga?ord=" + encodeURIComponent(ord) + "&bok=" +
+      encodeURIComponent(BOK));
+  }
+
+  function reinKlassa(k) {
+    return (k || "").replace(/[·,]/g, " ").replace(/\s+/g, " ").trim();
+  }
+
+  // klassedel vel den delen av ei flis som høver til ordklassa i
+  // samandraget (eller den lesaren bytte til): fyrst heile klassa,
+  // so berre ordklassa, so den fyrste.
+  function klassedel(rot) {
+    var delar = rot.querySelectorAll(".klassedel");
+    if (!delar.length) return null;
+    var k = reinKlassa(u.vald || u.klassa), ord = k.split(" ")[0];
+    var val = null;
+    delar.forEach(function (d) {
+      if (!val && reinKlassa(d.dataset.klassa) === k) val = d;
+    });
+    delar.forEach(function (d) {
+      if (!val && reinKlassa(d.dataset.klassa).split(" ")[0] === ord) {
+        val = d;
+      }
+    });
+    return val || delar[0];
+  }
+
+  function mal(namn) {
+    var t = document.createElement("template");
+    t.innerHTML = u.maler[namn].html;
+    return t.content;
+  }
+
+  // visFormer fyller «Former» i samandraget fraa bøygningsflisa.
+  function visFormer() {
+    var p = innhald && innhald.querySelector(".samandrag .former");
+    if (!p || !u.maler.boygning) return;
+    var d = klassedel(mal("boygning"));
+    var f = d && d.dataset.former;
+    if (!f) { p.hidden = true; return; }
+    var l = f.split(" · ");
+    p.lastElementChild.innerHTML = "<b>" + esc(l[0]) + "</b>" +
+      (l.length > 1 ? " · " + l.slice(1).map(esc).join(" · ") : "");
+    p.hidden = false;
+  }
+
+  // teiknRad: ein knapp per modul. Ein modul som er paa veg, stend
+  // grautt; ein som ikkje fanst for dette ordet, fell burt.
+  function teiknRad() {
+    var rad = innhald && innhald.querySelector(".modular");
+    if (!rad) return;
+    var opne = opneModular(), h = "";
+    MODULAR.forEach(function (m) {
+      var namn = m[0], mm = u.maler[namn];
+      var ferdig = FRAA_SOGA[namn] ? u.sogaFerdig : u.ordFerdig;
+      if (!mm && ferdig) return;
+      h += '<button type="button" data-modul="' + namn + '"' +
+        (mm ? ' aria-pressed="' + (opne.indexOf(namn) >= 0) + '"'
+          : " disabled") + ">" + m[1] +
+        (mm && mm.tal ? ' <span class="tal">' + esc(mm.tal) + "</span>"
+          : "") + "</button>";
+    });
+    rad.innerHTML = h;
+  }
+
+  function nyFlis(namn) {
+    var f = document.createElement("section");
+    f.className = "flis papir";
+    f.dataset.modul = namn;
+    f.appendChild(mal(namn));
+    var x = document.createElement("button");
+    x.type = "button";
+    x.className = "lat-att knapp";
+    x.setAttribute("aria-label", "Lat att");
+    x.textContent = "×";
+    f.insertBefore(x, f.children[1] || null);
+    var delar = f.querySelectorAll(".klassedel");
+    if (delar.length > 1) {
+      var val = klassedel(f), byte = document.createElement("p");
+      byte.className = "klassebyte";
+      byte.textContent = "Òg som";
+      delar.forEach(function (d) {
+        if (d === val) return;
+        d.hidden = true;
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "i-tekst";
+        b.dataset.klassa = d.dataset.klassa;
+        b.textContent = d.dataset.klassa.split(" · ")[0];
+        byte.appendChild(b);
+      });
+      f.appendChild(byte);
+    }
+    return f;
+  }
+
+  // leggFliser legg dei opne flisene paa bordet eller i gapet.
+  function leggFliser() {
+    if (!u || !ope()) return;
+    var gap = innhald.querySelector(".fliser.i-gapet");
+    var rift = innhald.closest(".rift");
+    var ark = rift && rift.closest("#innhald .bolk, .ark-flate");
+    var opne = opneModular().filter(function (n) { return u.maler[n]; });
+    if (smal()) opne = opne.slice(-2);
+    var namn = MODULAR.map(function (m) { return m[0]; })
+      .filter(function (n) { return opne.indexOf(n) >= 0; });
+    gap.innerHTML = "";
+    if (bord) { bord.remove(); bord = null; }
+    // Lat arket glida, og maal so kvar det enda: er det ikkje plass
+    // til ei flis til høgre for det, gjeng flisene i gapet.
+    var rot = document.documentElement;
+    rot.classList.toggle("med-fliser", namn.length > 0 && !smal());
+    var ar = ark ? ark.getBoundingClientRect() : null;
+    var rom = ar ? rot.clientWidth - ar.right - BORDLUFT - 24 : 0;
+    var paaBordet = rot.classList.contains("med-fliser") && rom >= MINST;
+    if (!paaBordet) rot.classList.remove("med-fliser");
+    var maal = gap;
+    if (paaBordet) {
+      var rr = rift.getBoundingClientRect();
+      bord = document.createElement("div");
+      bord.className = "fliser paa-bordet";
+      bord.style.left = (ar.right + BORDLUFT + scrollX) + "px";
+      bord.style.top = (rr.top + scrollY) + "px";
+      bord.style.setProperty("--flisbreidd", Math.min(340, rom) + "px");
+      bord.addEventListener("click", paaKlikk);
+      document.body.appendChild(bord);
+      maal = bord;
+    }
+    namn.forEach(function (n) { maal.appendChild(nyFlis(n)); });
+  }
+
+  function veksle(namn) {
+    var l = opneModular(), i = l.indexOf(namn);
+    if (i >= 0) l.splice(i, 1);
+    else l.push(namn);
+    lagreModular(l);
+    teiknRad();
+    leggFliser();
+  }
+
+  function paaKlikk(e) {
+    var b = e.target.closest("button");
+    if (!b || !u) return;
+    if (b.dataset.modul) veksle(b.dataset.modul);
+    else if (b.classList.contains("lat-att")) {
+      veksle(b.closest(".flis").dataset.modul);
+    } else if (b.dataset.klassa) {
+      u.vald = b.dataset.klassa;
+      visFormer();
+      leggFliser();
+    } else if (b.dataset.kort) {
+      lagKort(b, Object.assign({}, u.data, { slag: b.dataset.kort }));
+    }
+  }
+
+  function mottak(html, nummer, fraaSoga) {
+    if (nummer !== tal || !u) return;
+    var t = document.createElement("template");
+    t.innerHTML = html;
+    var sm = t.content.querySelector(".samandrag");
+    if (sm) {
+      innhald.querySelector(".samandrag").replaceWith(sm);
+      u.klassa = sm.dataset.klassa || "";
+    }
+    t.content.querySelectorAll("template[data-modul]").forEach(function (m) {
+      u.maler[m.dataset.modul] = { html: m.innerHTML,
+        tal: m.dataset.tal || "" };
+    });
+    if (fraaSoga) u.sogaFerdig = true;
+    else u.ordFerdig = true;
+    visFormer();
+    teiknRad();
+    leggFliser();
+  }
+
+  var gjenteikn = 0;
+  addEventListener("resize", function () {
+    clearTimeout(gjenteikn);
+    gjenteikn = setTimeout(leggFliser, 120);
+  });
+
   function trykkOrd(e, flate, funne) {
     var nr = 0, del = 0, tekst;
     var replikk = flate.closest(".replikk");
@@ -186,27 +399,41 @@
     }
     var ord = funne.ord;
     var r = opna({ range: funne.range },
-      '<header class="flak-hovud"><span class="flak-ord">' + esc(ord) +
-      "</span></header>" +
-      '<div class="flak-svar">' + VENTAR + "</div>" +
-      '<div class="flak-knappar">' +
-      '<button type="button" data-kort="ord">Lag kort</button>' +
-      (nr ? '<button type="button" data-kort="replikk">' +
-        "Kort av replikken</button>" : "") +
-      "</div>");
+      '<div class="samandrag"><p class="hovud"><span class="ord">' +
+      esc(ord) + "</span></p>" + VENTAR + "</div>" +
+      '<div class="modulrad"><span class="modular"></span>' +
+      '<span class="skil"></span>' +
+      '<button type="button" class="kortknapp" data-kort="ord">' +
+      "Lag kort</button>" +
+      (nr ? '<button type="button" class="kortknapp" ' +
+        'data-kort="replikk">Kort av replikken</button>' : "") +
+      "</div>" + '<div class="fliser i-gapet"></div>');
     if (!r) return;
     var nummer = ++tal;
     if (window.CSS && CSS.highlights && window.Highlight) {
       CSS.highlights.set("trykt", new Highlight(r.range || funne.range));
     }
-    var data = { bok: BOK, del: del, nr: nr, ord: ord, tekst: tekst };
-    innhald.querySelectorAll("[data-kort]").forEach(function (k) {
-      k.addEventListener("click", function () {
-        var d = Object.assign({}, data, { slag: k.dataset.kort });
-        lagKort(k, d);
-      });
+    u = { maler: {}, klassa: "", vald: "", ordFerdig: false,
+      sogaFerdig: false,
+      data: { bok: BOK, del: del, nr: nr, ord: ord, tekst: tekst } };
+    innhald.addEventListener("click", paaKlikk);
+    teiknRad();
+    tekstAv(ordAdr(ord)).then(function (html) {
+      mottak(html, nummer, false);
+    }).catch(function () {
+      if (nummer !== tal || !u) return;
+      innhald.querySelector(".samandrag").innerHTML =
+        '<p class="feil">–</p>';
+      u.ordFerdig = true;
+      teiknRad();
     });
-    hent(ordAdr(ord), innhald.querySelector(".flak-svar"), nummer);
+    tekstAv(sogaAdr(ord)).then(function (html) {
+      mottak(html, nummer, true);
+    }).catch(function () {
+      if (nummer !== tal || !u) return;
+      u.sogaFerdig = true;
+      teiknRad();
+    });
   }
 
   function trykkNamn(knapp) {
@@ -223,7 +450,7 @@
   }
 
   document.addEventListener("click", function (e) {
-    if (e.target.closest(".rift")) return;
+    if (e.target.closest(".rift, .fliser")) return;
     var namn = e.target.closest(".talar, .rollenamn");
     if (namn) { trykkNamn(namn); return; }
     if (e.target.closest("a, button, input, label")) {
@@ -245,7 +472,9 @@
     if (e.button !== 0 || e.target.closest(".rift, a, button")) return;
     if (!tekstflate(e.target)) return;
     var funne = ordVed(e.clientX, e.clientY);
-    if (funne) tekstAv(ordAdr(funne.ord)).catch(function () {});
+    if (!funne) return;
+    tekstAv(ordAdr(funne.ord)).catch(function () {});
+    tekstAv(sogaAdr(funne.ord)).catch(function () {});
   });
 
   // Ordet under musa fær ein prikka strek (::highlight(peik) i
