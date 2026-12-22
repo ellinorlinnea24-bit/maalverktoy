@@ -46,7 +46,7 @@ func sogaVeg(tid time.Duration) http.HandlerFunc {
 		jamfor := strings.TrimSpace(q.Get("jamfor"))
 		knippen, _ := finnKnippe(ord, jamfor)
 		svar := spyrAlle(ctx, valde, ord)
-		andreUmgangen(ctx, valde, svar, ord)
+		andreSvar(ctx, valde, svar, ord)
 		knippeUmgangen(ctx, valde, svar, ord, knippen)
 		norroentUmgangen(ctx, valde, svar, ord)
 

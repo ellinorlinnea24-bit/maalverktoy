@@ -170,7 +170,7 @@ func svenskaHent(ctx context.Context, kode, ord string) ([]svenskaArtikkel, erro
 	for _, h := range treff.Hits.Hits {
 		// APIet gjev ogso nære treff jamvel med exact_match; me vil berre
 		// hava artiklar som verkeleg stend under dette uppslagsordet.
-		if h.Source.Ortografi != "" && !jamnt(h.Source.Ortografi, ord) {
+		if !jamnt(h.Source.Ortografi, ord) {
 			continue
 		}
 		ut = append(ut, h.Source)

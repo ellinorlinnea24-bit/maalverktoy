@@ -76,7 +76,7 @@ func tydingVeg(tid time.Duration) http.HandlerFunc {
 		ctx, stogg := context.WithTimeout(r.Context(), grense)
 		defer stogg()
 		svar := spyrAlle(ctx, valde, ord)
-		andreUmgangen(ctx, valde, svar, ord)
+		andreSvar(ctx, valde, svar, ord)
 
 		ut := TydingSvar{Ord: ord, Kjelder: []TydingKjeld{}}
 		for _, s := range svar {
@@ -118,6 +118,9 @@ func tydingKjeld(s Svar) (TydingKjeld, bool) {
 	}
 	if len(k.Uppslag) == 0 {
 		for _, b := range s.Bolkar {
+			if b.Nemner {
+				continue
+			}
 			if b.Yverskrift != "" {
 				k.Linor = append(k.Linor, b.Yverskrift)
 			}

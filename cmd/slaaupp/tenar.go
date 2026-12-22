@@ -158,7 +158,7 @@ func køyrTenar(adresse, grunnSti string, tid time.Duration) error {
 
 		knippen, _ := finnKnippe(ord, jamfor)
 		svar := spyrAlle(ctx, valde, ord)
-		andreUmgangen(ctx, valde, svar, ord)
+		andreUmgangen(ctx, valde, svar, ord, nil)
 		knippeUmgangen(ctx, valde, svar, ord, knippen)
 		norroentUmgangen(ctx, valde, svar, ord)
 
@@ -284,7 +284,7 @@ func køyrTenar(adresse, grunnSti string, tid time.Duration) error {
 		})
 
 		send("steg", "slær upp att under grunnformerne")
-		andreUmgangen(ctx, valde, svar, ord)
+		andreUmgangen(ctx, valde, svar, ord, nil)
 		send("steg", "spyr kvart maal um sitt eige ord")
 		knippeUmgangen(ctx, valde, svar, ord, knippen)
 		norroentUmgangen(ctx, valde, svar, ord)

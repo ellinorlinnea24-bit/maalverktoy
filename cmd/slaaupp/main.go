@@ -38,6 +38,9 @@ import (
 type Bolk struct {
 	Yverskrift string   `json:"yverskrift"`
 	Linor      []string `json:"linor,omitempty"`
+	// Nemner er sann naar linone berre nemner ordet, og er artiklar
+	// um andre ord.
+	Nemner bool `json:"nemner,omitempty"`
 }
 
 // Svar er alt ei einskild kjelda hev å segja um ordet.
@@ -187,7 +190,7 @@ func main() {
 	knippen, _ := finnKnippe(ord, *jamfor)
 	svar := spyrAlle(ctx, valde, ord)
 	fyrste := time.Since(byrja)
-	andreUmgangen(ctx, valde, svar, ord)
+	andreUmgangen(ctx, valde, svar, ord, nil)
 	knippeUmgangen(ctx, valde, svar, ord, knippen)
 	norroentUmgangen(ctx, valde, svar, ord)
 	heile := time.Since(byrja)
@@ -269,7 +272,10 @@ const grunnformMaks = 3
 // som berre kjenner uppslagsformerne sine, kjem tomhendt. Daa laaner me
 // grunnformi or ordbanken og spyr Aasen ein gong til. Det er nett dette
 // steget som gjer at ein slepp aa tenkja paa bøygning fyrr ein slær upp.
-func andreUmgangen(ctx context.Context, valde []kjelde, svar []Svar, ord string) {
+//
+// gjeld segjer um ei grunnform gjeld for ei kjelda; nil er alltid ja.
+func andreUmgangen(ctx context.Context, valde []kjelde, svar []Svar,
+	ord string, gjeld func(kjelde, form string) bool) {
 	var grunn []string
 	sedd := map[string]bool{strings.ToLower(ord): true}
 	for _, s := range svar {
@@ -282,9 +288,6 @@ func andreUmgangen(ctx context.Context, valde []kjelde, svar []Svar, ord string)
 			grunn = append(grunn, g)
 		}
 	}
-	if len(grunn) > grunnformMaks {
-		grunn = grunn[:grunnformMaks]
-	}
 	if len(grunn) == 0 {
 		return
 	}
@@ -294,10 +297,17 @@ func andreUmgangen(ctx context.Context, valde []kjelde, svar []Svar, ord string)
 		if len(svar[i].Bolkar) > 0 || svar[i].Feil != "" {
 			continue
 		}
+		var mine []string
+		for _, g := range grunn {
+			if len(mine) < grunnformMaks &&
+				(gjeld == nil || gjeld(valde[i].namn, g)) {
+				mine = append(mine, g)
+			}
+		}
 		vent.Add(1)
 		go func(i int) {
 			defer vent.Done()
-			for _, g := range grunn {
+			for _, g := range mine {
 				nytt, err := valde[i].sok(ctx, g)
 				if err != nil || len(nytt.Bolkar) == 0 {
 					continue

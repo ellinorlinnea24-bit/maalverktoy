@@ -9,9 +9,24 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"time"
 )
+
+// utanMistenkte tek NAOB og Mållekken ut or svar fraa fyre utgaava 3. Dei
+// kunde gjeva ein artikkel som berre hadde ordet i eit sitat, og svaret
+// segjer ikkje kven av deim det gjeld. Ordet vert spurt um paa nytt.
+func utanMistenkte(s Ordside) Ordside {
+	if s.Utg < 3 {
+		s.Kjelder = slices.DeleteFunc(s.Kjelder,
+			func(k Ordkjelda) bool {
+				return k.Kjelde == "naob" ||
+					k.Kjelde == "maallekken"
+			})
+	}
+	return s
+}
 
 type uppslagsminne struct {
 	sync.Mutex
@@ -31,6 +46,9 @@ func lesMinne(mappe string) *uppslagsminne {
 		if err := json.Unmarshal(raatt, &m.ord); err != nil {
 			log.Printf("uppslag: %v", err)
 		}
+	}
+	for nykel, s := range m.ord {
+		m.ord[nykel] = utanMistenkte(s)
 	}
 	go m.skrivJamt()
 	return m

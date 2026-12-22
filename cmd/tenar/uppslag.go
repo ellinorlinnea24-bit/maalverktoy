@@ -31,7 +31,8 @@ type Ordside struct {
 	Utg int
 }
 
-const ordutgaave = 2
+// 3: berre uppslag som er ordet sjølv eller ei form av det.
+const ordutgaave = 3
 
 // Ordkjelda er det éi ordbok sa, slik /tyding gjev det.
 type Ordkjelda struct {
