@@ -34,7 +34,7 @@ type oversyn struct {
 	Fili     string            `json:"file"`
 	Hovud    epub.Bok          `json:"head"` // utan kapittel
 	Slag     string            `json:"kind"` // «Roman»
-	Maal     string            `json:"lang"` // «nn» eller «nb»
+	Maal     string            `json:"lang"` // «nn», «da», «en»; maalAv
 	Kapittel []kapitteloversyn `json:"chapters"`
 	Pakka    pakkehovud        `json:"package"`
 }
@@ -404,5 +404,5 @@ func eigaSlag(bokmaal, maal string) string {
 	if _, ok := kjeldeRekkje[maal]; ok {
 		return maal
 	}
-	return bokmaal
+	return bokmaalslag(bokmaal)
 }

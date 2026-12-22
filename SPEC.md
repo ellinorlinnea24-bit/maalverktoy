@@ -26,7 +26,8 @@ has one part; those in the archive are left out of the library.
 | `kind` | book | `play`, `grammar`, `book`, `article` |
 | `source` | book | where the text is from; an article's web address |
 | `extent` | article | `opening`: only the start is here; `unsure`: maybe |
-| `lang` | book, block | `da` `nn` `nb` `non`; on a block when it differs |
+| `lang` | book | `da` `nn` `nb` `non`, or an EPUB's own: `en`, `sv` |
+| `lang` | block | the same, where it differs from the book's |
 | `lang` | article | any language: `en`, `sv` |
 | `hyph` | book | the hyphenation pattern: `da`, `nn`, `nb` |
 | `cast` | play | `{id, name, desc, speeches, words}` |

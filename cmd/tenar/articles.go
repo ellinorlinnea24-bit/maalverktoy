@@ -120,10 +120,7 @@ func (b *Bibliotek) articleKind(id string) (string, bool) {
 	if !ok {
 		return "", false
 	}
-	if e.Lang() == "da" {
-		return "ibsen", true
-	}
-	return e.Lang(), true
+	return bokmaalslag(e.Lang()), true
 }
 
 // pictureLinks are what an article needs besides its page.

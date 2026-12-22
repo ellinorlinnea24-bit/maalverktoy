@@ -132,6 +132,15 @@ func rettOrd(ord string) string {
 	return string(r)
 }
 
+// bokmaalslag gjev ordbøkene til ei bok paa eit maal. Danske bøker fær
+// dei same som Ibsen: ODS og Den Danske Ordbog fyrst.
+func bokmaalslag(maal string) string {
+	if maal == "da" {
+		return "ibsen"
+	}
+	return maal
+}
+
 // bokslag gjev kva ordbøker som skal svara. I ei tvimaalt bok segjer
 // sida ordet stend paa, kva maal det er (maal).
 func (b *Bibliotek) bokslag(bok, maal string) string {
@@ -142,7 +151,7 @@ func (b *Bibliotek) bokslag(bok, maal string) string {
 		return "aasen"
 	}
 	if o := b.egne.syn(bok); o != nil {
-		return o.Maal
+		return bokmaalslag(o.Maal)
 	}
 	if kind, ok := b.articleKind(bok); ok {
 		return kind

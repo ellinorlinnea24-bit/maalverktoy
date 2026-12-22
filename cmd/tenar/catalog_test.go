@@ -218,3 +218,43 @@ func TestBileteOgNotar(t *testing.T) {
 		t.Errorf("noti: %+v", bl)
 	}
 }
+
+// Merket i EPUB-en gjeld naar det er greidt. «no», tomt og «und» segjer
+// ikkje nok, og daa avgjer teksti. Er ho norsk, vinn ho yver eit framandt
+// merke.
+func TestMaalAv(t *testing.T) {
+	nynorsk := "Eg veit ikkje korleis ho kom, men dei sa noko um heile " +
+		"gvelven, berre mykje seinare."
+	bokmaal := "Jeg vet ikke hvordan hun kom, men de sa noe om hele " +
+		"hvelvet, bare mye senere."
+	engelsk := "The vault is of wood and the lid is with that one."
+	fransk := "La gvelve de la maison est de bois et de fer."
+	for _, d := range []struct{ merke, tekst, vil, slag string }{
+		{"nn-NO", bokmaal, "nn", "nn"},
+		{"no-NN", bokmaal, "nn", "nn"},
+		{"nob", nynorsk, "nb", "nb"},
+		{"da", bokmaal, "da", "ibsen"},
+		{"dan", bokmaal, "da", "ibsen"},
+		{"sv-SE", bokmaal, "sv", "sv"},
+		{"no", nynorsk, "nn", "nn"},
+		{"no", bokmaal, "nb", "nb"},
+		{"", nynorsk, "nn", "nn"},
+		{"", "", "nb", "nb"},
+		{"UND", engelsk, "en", "en"},
+		{"en-GB", engelsk, "en", "en"},
+		{"eng", engelsk, "en", "en"},
+		{"en-US-POSIX", nynorsk, "nn", "nn"},
+		{"ar-SA", bokmaal, "nb", "nb"},
+		{"fr", fransk, "fr", "fr"},
+	} {
+		b := &epub.Bok{Maal: d.merke, Kapittel: []epub.Kapittel{
+			{Tekst: d.tekst}}}
+		if m := maalAv(b); m != d.vil || bokmaalslag(m) != d.slag {
+			t.Errorf("%q: %s, %s; vil ha %s, %s", d.merke, m,
+				bokmaalslag(m), d.vil, d.slag)
+		}
+	}
+	if maalnamnet("da") != "Dansk" || maalnamnet("fi") != "fi" {
+		t.Error("namnet paa maalet")
+	}
+}

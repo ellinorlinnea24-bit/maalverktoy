@@ -191,7 +191,7 @@ func eigahyllebok(o *oversyn) *hyllebok {
 		}
 	}
 	if len(bk.Maal) == 0 {
-		bk.Maal = []string{maalnamn[o.Maal]}
+		bk.Maal = []string{maalnamnet(o.Maal)}
 	}
 	for i, k := range o.Kapittel {
 		d := bokdel{Tittel: k.Tittel, Namn: k.Namn, Bolk: k.Bolk,

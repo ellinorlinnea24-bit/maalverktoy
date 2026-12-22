@@ -33,14 +33,30 @@ func (b *Bibliotek) finnEpub(mappor, kortmappe string) {
 	}()
 }
 
-// maalAv gjev «nn» eller «nb» for boki. Mange EPUB-ar seier berre
-// «no» um maalet; teksten seier meir.
+// isoMaal gjer dei lange kodane um til dei stutte.
+var isoMaal = map[string]string{"eng": "en", "nob": "nb", "nno": "nn",
+	"dan": "da", "swe": "sv", "ger": "de", "deu": "de", "fre": "fr",
+	"fra": "fr"}
+
+// maalAv gjev maalet boki er paa, som «nn», «nb», «da» eller «en». Det
+// styrer orddelingi og kva ordbøker som svarar.
+//
+// Segjer EPUB-en sjølv kva maal det er, gjeld det. Mange norske bøker
+// segjer berre «no», og daa avgjer teksti. Ho avgjer òg naar merket er
+// framandt og teksti greidt er norsk: merket er stundom berre det
+// programmet som laga fili, stod paa.
 func maalAv(bk *epub.Bok) string {
-	switch bk.Maal {
-	case "nn", "nn-no", "no-nn":
-		return "nn"
-	case "nb", "nb-no", "no-nb":
-		return "nb"
+	merke, resten, _ := strings.Cut(strings.ToLower(bk.Maal), "-")
+	if m, ok := isoMaal[merke]; ok {
+		merke = m
+	}
+	switch merke + "-" + resten {
+	case "no-nn", "no-nb":
+		merke = resten
+	}
+	switch merke {
+	case "nn", "nb", "da", "sv":
+		return merke
 	}
 	var t strings.Builder
 	for _, k := range bk.Kapittel {
@@ -49,10 +65,23 @@ func maalAv(bk *epub.Bok) string {
 		}
 		t.WriteString(k.Tekst + "\n")
 	}
-	if epub.GjetMaal(t.String(), "nb", "nn") == "nn" {
-		return "nn"
+	tekst := t.String()
+	switch merke {
+	case "no", "nor":
+		if epub.GjetMaal(tekst, "nb", "nn") == "nn" {
+			return "nn"
+		}
+		return "nb"
+	case "", "und", "mul", "zxx":
+		if m := epub.GjetMaal(tekst, "nb", "nn", "en", "de"); m != "" {
+			return m
+		}
+		return "nb"
 	}
-	return "nb"
+	if m := epub.GjetMaal(tekst, "nb", "nn"); epub.Talar(tekst, m) {
+		return m
+	}
+	return merke
 }
 
 // namnFram snur «Ibsen, Henrik» til «Henrik Ibsen».

@@ -13,6 +13,22 @@ var maalmerke = map[string]string{
 	"la":  "est cum sed quod atque sunt",
 }
 
+// Talar segjer um teksti greidt er i maalet: ho hev minst seks av dei ti
+// merki. Eitt vanlegt ord er ikkje nok, for fransk hev «de» paa kvar line.
+func Talar(tekst, maal string) bool {
+	finst := map[string]bool{}
+	for _, o := range strings.Fields(strings.ToLower(tekst)) {
+		finst[strings.Trim(o, ".,;:!?«»“”\"'()–—")] = true
+	}
+	n := 0
+	for _, o := range strings.Fields(maalmerke[maal]) {
+		if finst[o] {
+			n++
+		}
+	}
+	return n >= 6
+}
+
 // GjetMaal gjev maalet teksten er i, eller "" naar ingen ting talar
 // for noko. Med blant vert berre dei maali prøvde.
 func GjetMaal(tekst string, blant ...string) string {

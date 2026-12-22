@@ -304,7 +304,18 @@ p.anvisning { padding-left: 2em; }
 .bokark p.tekst {
   text-align: justify; hyphens: auto; -webkit-hyphens: auto;
   hyphenate-limit-chars: 6 3 2;
+  /* Safari kjenner berre dei gamle namni. */
+  -webkit-hyphenate-limit-before: 3; -webkit-hyphenate-limit-after: 2;
 }
+/* Paa smal skjerm er lina so stutt at ho lyt delast, elles vert det hol
+   millom ordi. Apple og Chrome hev ingen delingsreglar for nynorsk, so
+   han laaner bokmaalsreglane. lang stend urørt, so ordbøkene og
+   skjermlesaren veit framleis at det er nynorsk. */
+@media (max-width: 600px) {
+  .bokark p.tekst:lang(nn) { -webkit-locale: "nb"; }
+}
+/* Norrønt hev ingen reglar nokon stad, og skal ikkje laana. */
+.bokark p.tekst:lang(non) { hyphens: manual; -webkit-hyphens: manual; }
 .bokark p.tekst + p.tekst:not(.vers) { text-indent: 1.4em; }
 /* Yverskrifter boki berre hev som avsnitt: kapitelar øvst i delen. Dei
    skal ikkje strekkjast ut til kanten naar dei bryt seg. */
