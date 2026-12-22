@@ -30,12 +30,17 @@ import (
 	"time"
 	"unicode"
 	"unicode/utf8"
+
+	"aasen/internal/grunn"
 )
 
 // Bolk er eitt uppslag innanfor ei kjelda: ei yverskrift og linorne under.
 type Bolk struct {
 	Yverskrift string   `json:"yverskrift"`
 	Linor      []string `json:"linor,omitempty"`
+	// Nemner er sann naar linone berre nemner ordet, og er artiklar
+	// um andre ord.
+	Nemner bool `json:"nemner,omitempty"`
 }
 
 // Svar er alt ei einskild kjelda hev å segja um ordet.
@@ -111,6 +116,12 @@ var kjeldor = []kjelde{
 	// og bruksdøme. ISLEX gav oss ordet; Sprotin gjev oss artikkelen.
 	{namn: "sprotin", tittel: "Føroysk orðabók (Sprotin)", nett: true, sok: sokSprotin},
 	{namn: "wiktionary", tittel: "Wiktionary", nett: true, sok: sokWiktionary},
+	// Zoëga svarar paa norrønt og paa engelsk. I eit uppslag paa eit
+	// norsk ord vert han støy; lesaren kallar honom naar teksten er
+	// norrøn.
+	{namn: "zoega", tittel: "Zoëga 1910", nett: false,
+		kviler: "kvilar — norrønt til engelsk; -berre zoega",
+		sok:    sokZoega},
 }
 
 func main() {
@@ -126,11 +137,19 @@ func main() {
 	ddoMot := flag.String("ddo-mottak", "", "tak imot DDO-sidor fraa nettlesaren paa denne adressa, t.d. :8123")
 	jamfor := flag.String("jamfor", "Aasen", "kva maal samanlikningi er ankra i — spaltor med anna upphav vert merkte")
 	tid := flag.Duration("tid", 20*time.Second, "tidsgrense for nettkjeldorne")
+	// Bak framdøra ligg ordboki under ein stig, t.d. /ordbok. Tom
+	// grunn er det same som før. Adressa (-t, -tenar) kann bindast til
+	// 127.0.0.1, t.d. -t=127.0.0.1:8091, so berre framdøra naar henne.
+	grunnFlagg := flag.String("grunn", "",
+		"stigen tenaren ligg under bak framdøra, t.d. /ordbok")
+	flag.StringVar(&ordbankVald, "ordbank", "",
+		"stig til fullform_nn.txt.xz; elles leitar han sjølv")
 	flag.Usage = bruk
 	flag.Parse()
+	grunnSti := grunn.Rein(*grunnFlagg)
 
 	if *ddoMot != "" {
-		if err := ddoMottak(*ddoMot); err != nil {
+		if err := ddoMottak(*ddoMot, grunnSti); err != nil {
 			fmt.Fprintln(os.Stderr, "slaaupp:", err)
 			os.Exit(1)
 		}
@@ -144,7 +163,7 @@ func main() {
 		adresse = *tenar
 	}
 	if adresse != "" {
-		if err := køyrTenar(adresse, *tid); err != nil {
+		if err := køyrTenar(adresse, grunnSti, *tid); err != nil {
 			fmt.Fprintln(os.Stderr, "slaaupp:", err)
 			os.Exit(1)
 		}
@@ -173,7 +192,7 @@ func main() {
 	knippen, _ := finnKnippe(ord, *jamfor)
 	svar := spyrAlle(ctx, valde, ord)
 	fyrste := time.Since(byrja)
-	andreUmgangen(ctx, valde, svar, ord)
+	andreUmgangen(ctx, valde, svar, ord, nil)
 	knippeUmgangen(ctx, valde, svar, ord, knippen)
 	norroentUmgangen(ctx, valde, svar, ord)
 	heile := time.Since(byrja)
@@ -255,7 +274,10 @@ const grunnformMaks = 3
 // som berre kjenner uppslagsformerne sine, kjem tomhendt. Daa laaner me
 // grunnformi or ordbanken og spyr Aasen ein gong til. Det er nett dette
 // steget som gjer at ein slepp aa tenkja paa bøygning fyrr ein slær upp.
-func andreUmgangen(ctx context.Context, valde []kjelde, svar []Svar, ord string) {
+//
+// gjeld segjer um ei grunnform gjeld for ei kjelda; nil er alltid ja.
+func andreUmgangen(ctx context.Context, valde []kjelde, svar []Svar,
+	ord string, gjeld func(kjelde, form string) bool) {
 	var grunn []string
 	sedd := map[string]bool{strings.ToLower(ord): true}
 	for _, s := range svar {
@@ -268,9 +290,6 @@ func andreUmgangen(ctx context.Context, valde []kjelde, svar []Svar, ord string)
 			grunn = append(grunn, g)
 		}
 	}
-	if len(grunn) > grunnformMaks {
-		grunn = grunn[:grunnformMaks]
-	}
 	if len(grunn) == 0 {
 		return
 	}
@@ -280,10 +299,17 @@ func andreUmgangen(ctx context.Context, valde []kjelde, svar []Svar, ord string)
 		if len(svar[i].Bolkar) > 0 || svar[i].Feil != "" {
 			continue
 		}
+		var mine []string
+		for _, g := range grunn {
+			if len(mine) < grunnformMaks &&
+				(gjeld == nil || gjeld(valde[i].namn, g)) {
+				mine = append(mine, g)
+			}
+		}
 		vent.Add(1)
 		go func(i int) {
 			defer vent.Done()
-			for _, g := range grunn {
+			for _, g := range mine {
 				nytt, err := valde[i].sok(ctx, g)
 				if err != nil || len(nytt.Bolkar) == 0 {
 					continue
@@ -398,7 +424,7 @@ Flagg:
 	fmt.Fprintf(os.Stderr, `
 Umgjevnadsvariablar:
   SLAAUPP_AASEN     stig til aasen-tolka.ndjson
-  SLAAUPP_ORDBANK   stig til fullform_nn.txt.xz
+  SLAAUPP_ORDBANK   stig til fullform_nn.txt.xz, som -ordbank
   SLAAUPP_TENAR     adressa «-t» tek naar han stend aaleine (standard :8073)
 
 Døme:

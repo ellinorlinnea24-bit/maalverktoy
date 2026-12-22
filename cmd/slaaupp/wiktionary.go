@@ -149,7 +149,8 @@ func sokWiktionary(ctx context.Context, ord string) (Svar, error) {
 			// i den svenske kolonna, ikkje i ei eigi Wiktionary-kolonna.
 			if m, vil := wiktionaryUpphavsmaal[maal]; vil && upphav[maal] != "" &&
 				!upphavLagt[maal] && !fleireUpphav[maal] {
-				if klassa := wiktionaryKlassa(a.PartOfSpeech); klassa != klasseUkjend {
+				klassa := lesKlassa(a.PartOfSpeech)
+				if klassa != klasseUkjend {
 					u := nyttUppslag(m.maal, "Wiktionary", ord, klassa, m.rang)
 					u.leggUpphav(upphav[maal])
 					svar.Uppslag = append(svar.Uppslag, *u)
@@ -179,21 +180,6 @@ func sokWiktionary(ctx context.Context, ord string) (Svar, error) {
 		svar.Merknad = "inkje paa noko nordisk eller germansk maal"
 	}
 	return svar, nil
-}
-
-func wiktionaryKlassa(s string) ordklassa {
-	switch strings.ToLower(s) {
-	case "noun":
-		return klasseNamnord
-	case "verb":
-		return klasseGjerningord
-	case "adjective":
-		return klasseKjenneord
-	case "adverb":
-		return klasseBiord
-	default:
-		return klasseUkjend
-	}
 }
 
 // wiktionaryTydingar hentar tydingane frå REST-endepunktet, or
@@ -295,7 +281,7 @@ func wiktionaryUppslag(maal, ord string, a wiktionaryArtikkel) *Uppslag {
 	if !vil {
 		return nil
 	}
-	klassa := wiktionaryKlassa(a.PartOfSpeech)
+	klassa := lesKlassa(a.PartOfSpeech)
 	if klassa == klasseUkjend {
 		return nil
 	}
@@ -498,7 +484,8 @@ func wiktionaryEtymologi(sida *wiktionarySida) (map[string]string, map[string]bo
 // wikiMaalnamn er dei sprakkodane som dukka upp i nordisk etymologi.
 var wikiMaalnamn = map[string]string{
 	"non": "norrønt", "gmq-osw": "gamalsvensk", "gmq-oda": "gamaldansk",
-	"gml": "lågtysk", "goh": "gamalhøgtysk", "osx": "gamalsaksisk",
+	"gmq-mno": "mellomnorsk",
+	"gml":     "lågtysk", "goh": "gamalhøgtysk", "osx": "gamalsaksisk",
 	"ang": "gamalengelsk", "gem-pro": "urgermansk", "gmw-pro": "urvestgermansk",
 	"ine-pro": "urindoeuropeisk", "la": "latin", "grc": "gresk", "fr": "fransk",
 	"de": "tysk", "nl": "nederlandsk", "en": "engelsk", "is": "islandsk",
@@ -680,7 +667,9 @@ func wiktionaryTabellar(bolk string) []wikTabellbit {
 			// kvar yverskrift, ville me kasta nettopp dei tabellarne me
 			// er ute etter: paa «hús» stend paradigmet under
 			// «Declension_3», og bøygningi vart burte.
-			if k := wiktionaryKlassa(wikNummerhale.ReplaceAllString(bolk[p[2]:p[3]], "")); k != klasseUkjend {
+			namn := bolk[p[2]:p[3]]
+			namn = wikNummerhale.ReplaceAllString(namn, "")
+			if k := lesKlassa(namn); k != klasseUkjend {
 				no = k
 			}
 			continue

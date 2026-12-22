@@ -1,0 +1,50 @@
+package epub
+
+import "strings"
+
+// maalmerke er ord som er vanlege i eitt av maali og sjeldsynte i dei
+// hine. Ordet «er» er burte: det er baade norrønt, nynorsk og bokmål.
+var maalmerke = map[string]string{
+	"non": "ok ek þat þú sá né ef þeir hann þá mik sér",
+	"nn":  "ikkje eg berre noko kva korleis heile mykje dei ho",
+	"nb":  "ikke jeg bare noe hva hvordan hele mye de hun",
+	"en":  "the and of is with that",
+	"de":  "und der nicht ist das die",
+	"la":  "est cum sed quod atque sunt",
+}
+
+// GjetMaal gjev maalet teksten er i, eller "" naar ingen ting talar
+// for noko. Med blant vert berre dei maali prøvde.
+func GjetMaal(tekst string, blant ...string) string {
+	tal := map[string]int{}
+	gresk, alle := 0, 0
+	for _, o := range strings.Fields(strings.ToLower(tekst)) {
+		o = strings.Trim(o, ".,;:!?«»“”\"'()–—")
+		if o == "" {
+			continue
+		}
+		alle++
+		tal[o]++
+		if r := []rune(o)[0]; r >= 0x370 && r < 0x400 ||
+			r >= 0x1f00 && r < 0x2000 {
+			gresk++
+		}
+	}
+	if len(blant) == 0 {
+		if gresk*2 > alle {
+			return "grc"
+		}
+		blant = []string{"non", "nn", "nb", "en", "de", "la"}
+	}
+	best, mest := "", 0
+	for _, m := range blant {
+		n := 0
+		for _, o := range strings.Fields(maalmerke[m]) {
+			n += tal[o]
+		}
+		if n > mest {
+			best, mest = m, n
+		}
+	}
+	return best
+}
