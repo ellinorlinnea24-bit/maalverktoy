@@ -100,7 +100,7 @@ var spaltor = []struct {
 		func(b *hyllebok) []string { return []string{b.Slag} },
 		func(v *hylleval) *string { return &v.Slag }},
 	{"Tid", "tid",
-		func(b *hyllebok) []string { return []string{b.tidAv()} },
+		(*hyllebok).tider,
 		func(v *hylleval) *string { return &v.Tid }},
 	{"Mål", "maal",
 		func(b *hyllebok) []string { return b.Maal },
@@ -124,8 +124,25 @@ type hyllespalte struct {
 // hyllerad er ei bok paa hylla eller i lista.
 type hyllerad struct {
 	*hyllebok
+	Lesi  *hyllebok // versjonen lesaren sist hadde oppe, eller nil
 	Stad  *lesestad
 	Treff string // det leitingi fann inne i boki
+}
+
+// Lenkja gjeng til versjonen lesaren er i, elles til hovudversjonen.
+func (r *hyllerad) Lenkja() string {
+	if r.Lesi != nil {
+		return r.Lesi.Lenkja
+	}
+	return r.hyllebok.Lenkja
+}
+
+// Prosent er rekna i den versjonen staden høyrer til.
+func (r *hyllerad) Prosent(s *lesestad) int {
+	if r.Lesi == nil {
+		return 0
+	}
+	return r.Lesi.Prosent(s)
 }
 
 type hyllegruppe struct {
@@ -175,10 +192,10 @@ func (b *Bibliotek) hylleside(v hylleval) hylleside {
 	h := b.hylla()
 	side := hylleside{Val: v, Account: b.account,
 		Forfalne: b.kort.forfalne(), Siste: b.sisteBøker(3),
-		Alle: len(h.bøker)}
+		Alle: len(h.verk)}
 	treff := map[*hyllebok]string{}
 	var funne []*hyllebok // etter leitefeltet, fyre spaltone
-	for _, bk := range h.bøker {
+	for _, bk := range h.verk {
 		if t, ok := bk.finn(v.Q); ok {
 			treff[bk] = t
 			funne = append(funne, bk)
@@ -189,8 +206,9 @@ func (b *Bibliotek) hylleside(v hylleval) hylleside {
 	}
 	for _, bk := range funne {
 		if v.høver(bk, -1) {
-			side.Bøker = append(side.Bøker, &hyllerad{bk,
-				b.plass.hent(bk.Id), treff[bk]})
+			r := &hyllerad{hyllebok: bk, Treff: treff[bk]}
+			r.Lesi, r.Stad = b.sistLesi(bk)
+			side.Bøker = append(side.Bøker, r)
 		}
 	}
 	side.Tal = len(side.Bøker)

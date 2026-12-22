@@ -63,6 +63,7 @@
 <div id="innhaldsliste"{{if .Oob}} hx-swap-oob="true"{{end}} hidden>
   <div class="innhaldsluke">
     <h3 class="bolktittel">{{.Bok.Rund}}</h3>
+    {{template "utgaavor" .}}
     {{template "innhaldsrader" .}}
     <p class="knapperad">
       {{- if .Bok.Personar}}
@@ -74,6 +75,17 @@
     </p>
   </div>
 </div>
+{{end}}
+
+{{/* Versjonane av same stykket, eldste fyrst. */}}
+{{define "utgaavor"}}
+{{- with .Bok.Utgaavor}}
+<p class="byte utgaavor apparat" role="group" aria-label="Versjonar">
+  {{- range .}}
+  <a class="knapp" href="{{.Lenkja}}"
+     {{- if eq .Id $.Bok.Id}} aria-current="true"{{end}}>{{.Utgaava}}</a>
+  {{- end}}</p>
+{{- end}}
 {{end}}
 
 {{define "haldfram"}}

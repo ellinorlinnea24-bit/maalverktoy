@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"aasen/internal/epub"
+	"aasen/internal/tei"
 )
 
 // prøvehylle er tri oppdikta bøker og Grammatikken.
@@ -140,5 +141,54 @@ func TestLeseplassVertLesenAtt(t *testing.T) {
 	}
 	if s := lesLeseplassar(mappe).hent("x"); s == nil || *s != stad {
 		t.Errorf("fekk %+v", s)
+	}
+}
+
+// Versjonane av same verket stend som éin rygg, og ryggen gjeng til den
+// versjonen lesaren sist las.
+func TestUtgaavor(t *testing.T) {
+	b := &Bibliotek{verk: &Verk{}}
+	b.loadOwn(t.TempDir())
+	akt := []tei.Akt{{Tittel: "FØRSTE AKT"}}
+	for _, s := range [][3]string{
+		{"spel-paa", "Spelet paa Tunet, 1. versjon", "1850"},
+		{"spel-pa", "Spelet på Tunet, 2. versjon", "1875"},
+		{"anna", "Eit anna spel", "1860"}} {
+		b.stykke = append(b.stykke, &tei.Stykke{Id: s[0],
+			Tittel: s[1], Aar: s[2], Akter: akt})
+	}
+	b.bøker = []*epub.Bok{{Id: "ny", Tittel: "Spelet på Tunet",
+		Forfattar: "Ibsen, Henrik", Maal: "nb", Utgjeven: "2013",
+		Kapittel: []epub.Kapittel{{Tittel: "Ein", Tekst: "x"}}}}
+	side := func(q string) hylleside {
+		v, _ := url.ParseQuery(q)
+		return b.hylleside(b.lesHylleval(v))
+	}
+	s := side("sort=aar")
+	if titlar(s) != "Spelet på Tunet, Eit anna spel" || s.Alle != 2 {
+		t.Fatalf("%q, %d", titlar(s), s.Alle)
+	}
+	r := s.Bøker[0]
+	if r.Aar != 1850 || r.Lenkja() != "/ibsen/spel-pa" ||
+		r.Versjonar() != "3 versjonar" {
+		t.Errorf("%d %s %s", r.Aar, r.Lenkja(), r.Versjonar())
+	}
+	var namn []string
+	for _, u := range r.Utgaavor {
+		namn = append(namn, u.Utgaava)
+	}
+	if n := strings.Join(namn, "; "); n !=
+		"1. versjon, 1850; 2. versjon, 1875; Bokmål, 2013" {
+		t.Error(n)
+	}
+	// Kvart tiaar og kvart maal ein versjon hev, finn verket.
+	for _, q := range []string{"tid=1870-%C3%A5ra", "maal=Bokm%C3%A5l"} {
+		if titlar(side(q)) != "Spelet på Tunet" {
+			t.Errorf("%s: %q", q, titlar(side(q)))
+		}
+	}
+	b.plass.Bok["spel-paa"] = lesestad{Tid: time.Now()}
+	if l := side("").Bøker[0].Lenkja(); l != "/ibsen/spel-paa" {
+		t.Error(l)
 	}
 }

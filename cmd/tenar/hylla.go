@@ -30,6 +30,10 @@ type hyllebok struct {
 	DelOrd                string // «akt», «kapittel», «del»
 	Personar              []string
 	leit                  []leitefelt
+	// Utgaavor er alle versjonane av same verket, i rekkjefylgja dei
+	// kom; tom naar det berre finst éin. Utgaava er namnet paa denne.
+	Utgaavor []*hyllebok
+	Utgaava  string
 }
 
 // bokdel er ei akt, eit kapittel eller ein del.
@@ -51,7 +55,8 @@ const (
 )
 
 type hylle struct {
-	bøker []*hyllebok
+	bøker []*hyllebok // kvar versjon for seg
+	verk  []*hyllebok // éin rygg for kvart verk (utgaavor.go)
 	etter map[string]*hyllebok
 }
 
@@ -77,12 +82,16 @@ func (b *Bibliotek) hylla() *hylle {
 		for _, bk := range b.bøker {
 			h.legg(epubbok(bk))
 		}
+		h.samla()
 		førre := -1
-		for _, bk := range h.bøker {
+		for _, bk := range h.verk {
 			if bk.Farge == førre {
 				bk.Farge = (bk.Farge + 1) % ryggfargar
 			}
 			førre = bk.Farge
+			for _, u := range bk.Utgaavor {
+				u.Farge = bk.Farge
+			}
 		}
 	})
 	return &b.hyllebygg.h
@@ -169,6 +178,7 @@ func epubbok(e *epub.Bok) *hyllebok {
 		Lenkja: veg("/bok/%s", e.Id), Farge: ryggfarge(e.Id),
 		DelOrd: "kapittel"}
 	bk.Aar, _ = strconv.Atoi(e.Aar)
+	bk.Utgaava = e.Utgjeven
 	for _, k := range e.Kapittel {
 		for _, m := range k.Maal {
 			if m != "" {
@@ -228,16 +238,6 @@ func (bk *hyllebok) tidAv() string {
 	return strconv.Itoa(bk.Aar/10*10) + "-åra"
 }
 
-// Rygg er tittelen slik han fær plass paa ryggen: «Catilina · 1».
-func (bk *hyllebok) Rygg() string {
-	t, v, ok := strings.Cut(bk.Tittel, ", ")
-	if n, rest, er := strings.Cut(v, ". "); ok && er &&
-		rest == "versjon" {
-		return t + " · " + n
-	}
-	return bk.Tittel
-}
-
 // Rund er tittelen med rund s, til liner som ikkje er i fraktur.
 func (bk *hyllebok) Rund() string { return rundS(bk.Tittel) }
 
@@ -247,7 +247,7 @@ func (bk *hyllebok) Breidd() int {
 }
 
 // Teikn er lengdi paa ryggtittelen; stilarket set graden etter henne.
-func (bk *hyllebok) Teikn() int { return len([]rune(bk.Rygg())) }
+func (bk *hyllebok) Teikn() int { return len([]rune(bk.Tittel)) }
 
 func (bk *hyllebok) Maala() string { return strings.Join(bk.Maal, ", ") }
 

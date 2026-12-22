@@ -168,6 +168,22 @@ a.namn:focus-visible {
   padding: 0.3rem 0.85rem; border-radius: 999px; font-size: 1rem;
 }
 .haldfram { justify-content: center; }
+/* Byte: fleire val der eitt gjeld, i éi rad. */
+.byte { display: flex; }
+.byte .knapp {
+  padding: 0.35rem 0.8rem; border-radius: 0; margin-left: -1px;
+  white-space: nowrap;
+}
+.byte .knapp:first-child { border-radius: 999px 0 0 999px; margin: 0; }
+.byte .knapp:last-child { border-radius: 0 999px 999px 0; }
+.byte .knapp[aria-current] {
+  --eigen: var(--indigo); --peikfarge: var(--papir);
+  --lepp: inset 0 1px 0 rgb(255 255 255 / 0.25),
+          inset 0 -2px 0 rgb(0 0 0 / 0.28);
+  position: relative; color: var(--papir); background-color: var(--indigo);
+}
+.utgaavor { margin: 0 0 0.8rem; font-size: 1rem; }
+.tittelblad .utgaavor { justify-content: center; margin: 1rem 0 0; }
 .haldfram .knapp { --eigen: var(--indigo); }
 @media (max-width: 600px) {
   .innh li > a { grid-template-columns: 0.9rem 1fr auto; }

@@ -9,11 +9,15 @@ package epub
 import (
 	"archive/zip"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"html/template"
 	"io"
+	"io/fs"
+	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -27,7 +31,8 @@ type Bok struct {
 	Tittel      string
 	Undertittel string // «roman»
 	Forfattar   string
-	Aar         string // utgjevingsaaret, um boki segjer det
+	Aar         string // aaret verket vart skrive, um me veit det
+	Utgjeven    string // aaret denne utgaava kom, etter fili sjølv
 	Utgjeving   string // «Oslo: Gyldendal, 1957»
 	Kjelde      string // adressa skanningi er henta fraa
 	Maal        string // dc:language, t.d. «nn», «nb», «no»
@@ -78,6 +83,15 @@ func LesMappe(mappe string) ([]*Bok, []error) {
 		sett[stomn] = true
 		bøker = append(bøker, b)
 	}
+	aar, err := lesAar(filepath.Join(mappe, Aartavla))
+	if err != nil {
+		feil = append(feil, err)
+	}
+	for _, b := range bøker {
+		if a, ok := aar[b.Id]; ok {
+			b.Aar = a
+		}
+	}
 	sort.SliceStable(bøker, func(i, j int) bool {
 		a, b := bøker[i], bøker[j]
 		if a.Forfattar != b.Forfattar {
@@ -86,6 +100,38 @@ func LesMappe(mappe string) ([]*Bok, []error) {
 		return a.Tittel < b.Tittel
 	})
 	return bøker, feil
+}
+
+// Aartavla er fila attmed bøkene der aari er skrivne for hand: kvar
+// line er filnamnet utan ending og aaret verket vart skrive. Ei EPUB
+// fører berre naar utgaava kom, og det er eit anna aar.
+const Aartavla = "aar.txt"
+
+var reAar = regexp.MustCompile(`^\d{3,4}$`)
+
+// lesAar les tavla. Det som stend etter «#», er merknader.
+func lesAar(sti string) (map[string]string, error) {
+	raatt, err := os.ReadFile(sti)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	ut := map[string]string{}
+	for i, l := range strings.Split(string(raatt), "\n") {
+		l, _, _ = strings.Cut(l, "#")
+		f := strings.Fields(l)
+		if len(f) == 0 {
+			continue
+		}
+		if len(f) != 2 || !reAar.MatchString(f[1]) {
+			return ut, fmt.Errorf("%s, line %d: vil ha «namn aar»",
+				Aartavla, i+1)
+		}
+		ut[f[0]] = f[1]
+	}
+	return ut, nil
 }
 
 // lesar les ei fil i arkivet.
@@ -134,7 +180,7 @@ func Les(sti string) (*Bok, error) {
 		Tittel:    rein(fyrst(p.Meta.Tittel)),
 		Forfattar: rein(fyrst(p.Meta.Forfattar)),
 		Maal:      strings.ToLower(rein(fyrst(p.Meta.Maal))),
-		Aar:       p.aar(),
+		Utgjeven:  p.aar(),
 	}
 	if b.Tittel == "" {
 		b.Tittel = b.Id
@@ -232,7 +278,7 @@ type pakke struct {
 	} `xml:"spine"`
 }
 
-// aar er utgjevingsaaret: datoen merkt «publication», elles den fyrste.
+// aar er aaret utgaava kom: datoen merkt «publication», elles den fyrste.
 // EPUB 2 fører gjerne òg naar fili sist vart endra; det er eit anna aar.
 func (p pakke) aar() string {
 	ut := ""

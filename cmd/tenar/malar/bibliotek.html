@@ -47,6 +47,7 @@
     <h1>{{.S.Tittel}}</h1>
     {{- with .S.Undertittel}}<p class="undertittel">{{.}}</p>{{end}}
     <p class="aar">{{.S.Aar}}</p>
+    {{template "utgaavor" .Topp}}
     {{template "haldfram" .Topp}}
   </header>
   <section class="personar" id="personar">
@@ -215,6 +216,7 @@
     <h1>{{.B.Tittel}}</h1>
     {{- with .B.Undertittel}}<p class="undertittel">{{.}}</p>{{end}}
     {{- with .B.Aar}}<p class="aar">{{.}}</p>{{end}}
+    {{template "utgaavor" .Topp}}
     {{template "haldfram" .Topp}}
   </header>
   <nav class="innhaldsnav apparat" lang="nn" aria-label="Kapittel">

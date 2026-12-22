@@ -57,21 +57,6 @@
 #leit input:focus-visible {
   outline: 2px solid var(--indigo); outline-offset: 1px;
 }
-/* Byte: fleire val der eitt gjeld, i éi rad. */
-.byte { display: flex; }
-.byte .knapp {
-  padding: 0.35rem 0.8rem; border-radius: 0; margin-left: -1px;
-  white-space: nowrap;
-}
-.byte .knapp:first-child { border-radius: 999px 0 0 999px; margin: 0; }
-.byte .knapp:last-child { border-radius: 0 999px 999px 0; }
-.byte .knapp[aria-current] {
-  --eigen: var(--indigo); --peikfarge: var(--papir);
-  --lepp: inset 0 1px 0 rgb(255 255 255 / 0.25),
-          inset 0 -2px 0 rgb(0 0 0 / 0.28);
-  position: relative; color: var(--papir); background-color: var(--indigo);
-}
-
 /* -- Spaltone ------------------------------------------------------- */
 /* Som i eit platebibliotek: kvart val siler det dei andre spaltone
    syner. Sju rader og ei halv, so ein ser at det er meir under. */

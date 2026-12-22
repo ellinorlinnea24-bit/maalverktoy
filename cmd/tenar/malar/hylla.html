@@ -119,7 +119,7 @@
          href="{{.Lenkja}}" style="--w:{{.Breidd}}px;--t:{{.Teikn}}"
          title="{{.Rund}} – {{.Forfattar}}{{with .Treff}}
 {{.}}{{end}}">
-        <span class="paaskrift">{{.Rygg}}</span>
+        <span class="paaskrift">{{.Tittel}}</span>
         <span class="aar">{{if .Aar}}{{.Aar}}{{end}}</span>
         {{- if .Stad}}<span class="merkeband"></span>{{end}}</a>
       {{- end}}
@@ -151,7 +151,9 @@
     {{- range .Bøker}}
     <li><a class="rad" href="{{.Lenkja}}">
       <span class="tittel"><i class="f{{.Farge}}"></i><b>{{.Rund}}</b>
-        {{- with .Treff}}<small>{{.}}</small>{{end}}</span>
+        {{- with .Treff}}<small>{{.}}</small>
+        {{- else}}{{with .Versjonar}}<small>{{.}}</small>{{end}}
+        {{- end}}</span>
       <span class="forf">{{.Forfattar}}</span>
       <span class="slag">{{.Slag}}</span>
       <span class="aar">{{if .Aar}}{{.Aar}}{{else}}–{{end}}</span>
