@@ -192,6 +192,9 @@ func eigahyllebok(o *oversyn) *hyllebok {
 	}
 	if len(bk.Maal) == 0 {
 		bk.Maal = []string{maalnamnet(o.Maal)}
+		if danskNorskBok(e, o.Maal) {
+			bk.Maal = []string{danskNorsk}
+		}
 	}
 	for i, k := range o.Kapittel {
 		d := bokdel{Tittel: k.Tittel, Namn: k.Namn, Bolk: k.Bolk,

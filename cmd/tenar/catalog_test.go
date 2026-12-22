@@ -2,6 +2,7 @@ package main
 
 import (
 	"archive/zip"
+	"bytes"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -256,5 +257,76 @@ func TestMaalAv(t *testing.T) {
 	}
 	if maalnamnet("da") != "Dansk" || maalnamnet("fi") != "fi" {
 		t.Error("namnet paa maalet")
+	}
+}
+
+// Norsk i den gamle danske stavingi er «da», same kva merket segjer, og
+// eit langt fyreord i ny staving endrar ikkje det. Kapitlet med fyreordet
+// held fram paa bokmaal.
+func TestGamalStaving(t *testing.T) {
+	gamal := "Jeg gik ud af Hvælvet, og de saa ikke paa Loket af Træ. "
+	ny := "Jeg gikk ut av hvelvet, og de så ikke på lokket av tre. "
+	lag := func(merke string, tekstar ...string) *epub.Bok {
+		b := &epub.Bok{Maal: merke}
+		for _, s := range tekstar {
+			b.Kapittel = append(b.Kapittel, epub.Kapittel{Tekst: s,
+				Blokker: []*bok.Blokk{{Slag: bok.Avsnitt}}})
+		}
+		return b
+	}
+	lang := strings.Repeat(gamal, 3)
+	for _, d := range []struct {
+		b   *epub.Bok
+		vil string
+	}{
+		{lag("no", gamal), "da"},
+		{lag("nb-NO", gamal), "da"},
+		{lag("", gamal), "da"},
+		{lag("no", ny), "nb"},
+		{lag("no", ny+ny, lang), "da"},
+		{lag("no", ny+ny, gamal), "nb"},
+		{lag("nn", gamal), "nn"},
+		{lag("no", "Jeg er her, og de er ikke her."), "nb"},
+	} {
+		if m := maalAv(d.b); m != d.vil {
+			t.Errorf("%s %d kapittel: %s, vil ha %s", d.b.Maal,
+				len(d.b.Kapittel), m, d.vil)
+		}
+	}
+
+	b := lag("no", ny, lang, "Slutt.")
+	if !danskNorskBok(b, "da") || danskNorskBok(lag("da", gamal), "da") {
+		t.Error("ei dansk bok er ikkje dansk-norsk")
+	}
+	merkNyStaving(b)
+	for i, vil := range []string{"nb", "da", "da"} {
+		if m := kapittelmaal(&b.Kapittel[i], "da"); m != vil {
+			t.Errorf("kapittel %d: %s, vil ha %s", i+1, m, vil)
+		}
+	}
+}
+
+// Maalet kann rettast for hand. Daa er det andre ordbøker som gjeld, so
+// pakka vert rekna ut paa nytt, òg naar rettingi vert teki burt.
+func TestRettaMaal(t *testing.T) {
+	mappe, kort := t.TempDir(), t.TempDir()
+	skrivEpub(t, filepath.Join(mappe, "katt.epub"), "Katten", "Mjau.")
+	tavla := filepath.Join(mappe, epub.Rettetavla)
+	var former [][]byte
+	for _, p := range [][2]string{{"", "nn"}, {"katt | | | | da", "da"},
+		{"", "nn"}} {
+		if err := os.WriteFile(tavla, []byte(p[0]), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		k := opnaKatalog(mappe, kort)
+		o := k.syn("katt")
+		if m := k.les("katt").Modell.Maal; o.Maal != p[1] || m != p[1] {
+			t.Errorf("%q: %s, modellen %s", p[0], o.Maal, m)
+		}
+		former = append(former, o.Pakka.Former)
+	}
+	if bytes.Equal(former[0], former[1]) ||
+		!bytes.Equal(former[0], former[2]) {
+		t.Error("formene i pakka fylgjer ikkje maalet")
 	}
 }

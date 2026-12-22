@@ -61,7 +61,8 @@ func (b *Bibliotek) setning(ord string, s ordstad) ([]string, int) {
 	nr := s.Nr
 	for _, bl := range strofa(m, m.Delar[stad.Del].Blokker, stad.Bl,
 		s.Maal) {
-		if bl == stad.Bl && s.Maal == "" { // linone fyre er med no
+		// Utanfor eit strofepar er linone fyre med no.
+		if bl == stad.Bl && (s.Maal == "" || bl.Par == "") {
 			nr += talPaa(ord, tekst.String())
 		}
 		tekst.WriteString(bl.Tekst())

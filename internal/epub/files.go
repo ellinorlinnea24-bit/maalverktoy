@@ -88,16 +88,18 @@ const Aartavla = "aar.txt"
 
 // Rettetavla er fila attmed bøkene med det som er galt i sjølve filene:
 //
-//	filnamn utan ending | tittel | forfattar | aar
+//	filnamn utan ending | tittel | forfattar | aar | maal
 //
 // Ei tom ruta let det som stend i boki vera, og rutone sist kann ein
-// lata vera aa skriva.
+// lata vera aa skriva. Maalet er ein kode: «nn», «nb», «en», eller «da»
+// for dansk og for norsk i den gamle danske stavingi.
 const Rettetavla = "books.txt"
 
 // Retting er det som skal gjelda i staden for det boki sjølv segjer.
-type Retting struct{ Tittel, Forfattar, Aar string }
+type Retting struct{ Tittel, Forfattar, Aar, Maal string }
 
-// Rett set rettingane inn i boki.
+// Rett set rettingane inn i boki. Maalet er ikkje med: Bok.Maal er merket
+// i fili, og den som reknar ut maalet, lyt sjaa baae.
 func (b *Bok) Rett(r Retting) {
 	for _, p := range []struct {
 		felt *string
@@ -110,7 +112,10 @@ func (b *Bok) Rett(r Retting) {
 	}
 }
 
-var reAar = regexp.MustCompile(`^\d{3,4}$`)
+var (
+	reAar  = regexp.MustCompile(`^\d{3,4}$`)
+	reMaal = regexp.MustCompile(`^[a-z]{2,3}$`)
+)
 
 // tavleliner er linone i ei tavle. Det som stend etter «#», er
 // merknader. Nummeret paa lina fylgjer med, til feilmeldingane.
@@ -157,13 +162,14 @@ func lesRettingar(sti string) (map[string]Retting, error) {
 			f[i] = rein(f[i])
 		}
 		n := len(f)
-		f = append(f, "", "", "")
-		if n < 2 || n > 4 || f[0] == "" ||
-			f[3] != "" && !reAar.MatchString(f[3]) {
-			return errors.New(
-				"vil ha «namn | tittel | forfattar | aar»")
+		f = append(f, "", "", "", "")
+		if n < 2 || n > 5 || f[0] == "" ||
+			f[3] != "" && !reAar.MatchString(f[3]) ||
+			f[4] != "" && !reMaal.MatchString(f[4]) {
+			return errors.New("vil ha " +
+				"«namn | tittel | forfattar | aar | maal»")
 		}
-		ut[f[0]] = Retting{f[1], f[2], f[3]}
+		ut[f[0]] = Retting{f[1], f[2], f[3], f[4]}
 		return nil
 	})
 	return ut, err

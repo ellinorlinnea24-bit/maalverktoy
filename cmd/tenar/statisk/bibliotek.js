@@ -91,9 +91,10 @@
       encodeURIComponent(BOK) + (maal ? "&maal=" + maal : "") + stad);
   }
 
-  // maalVed gjev maalet paa den sida av eit strofepar flata stend paa.
+  // maalVed gjev maalet der flata stend, naar det er eit anna enn boki er
+  // paa: ei sida av eit strofepar, eller eit heilt kapittel.
   function maalVed(flate) {
-    var s = flate.closest(".strofepar .side");
+    var s = flate.closest(".strofepar .side, main[data-lang]");
     return s ? s.lang : "";
   }
 

@@ -29,6 +29,23 @@ func Talar(tekst, maal string) bool {
 	return n >= 6
 }
 
+// Staving segjer kva staving ein norsk tekst hev: 1 for den gamle danske,
+// -1 for den nye, og 0 naar han ikkje røper seg. Skiljet er «af» og «av»:
+// «av» kom med rettskrivingi i 1907. Dei andre ordi duger ikkje, for
+// «paa», «sig» og «nu» stod lenger, og sume utgaavor hev retta «paa».
+func Staving(tekst string) int {
+	n := 0
+	for _, o := range strings.Fields(strings.ToLower(tekst)) {
+		switch strings.Trim(o, ".,;:!?«»“”\"'()–—") {
+		case "af":
+			n++
+		case "av":
+			n--
+		}
+	}
+	return max(-1, min(1, n))
+}
+
 // GjetMaal gjev maalet teksten er i, eller "" naar ingen ting talar
 // for noko. Med blant vert berre dei maali prøvde.
 func GjetMaal(tekst string, blant ...string) string {

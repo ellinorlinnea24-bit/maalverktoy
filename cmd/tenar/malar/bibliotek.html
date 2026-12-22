@@ -280,6 +280,7 @@
 {{template "topp" .Topp}}
 <main class="ark-flate papir stykkeark bokark{{if .Val}} tvimaalt{{end}}"
       lang="{{.Maal}}" data-bok="{{.B.Id}}" data-del="{{pluss .Nr -1}}"
+      {{- if ne .Maal .B.Modell.Maal}} data-lang="{{.Maal}}"{{end}}
       {{- if .Val}} data-vising="{{.Vising}}"{{end}}>
 {{- if .Val}}
 {{- range $i, $b := .K.Bitar}}

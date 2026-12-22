@@ -154,6 +154,11 @@ func filmerke(f epub.Fil) string {
 		ut += fmt.Sprintf(" %s %d %d", s, i.Size(),
 			i.ModTime().UnixNano())
 	}
+	// Maalet avgjer kva former pakka hev, so det kann ikkje rettast
+	// etterpaa slik tittelen kann.
+	if f.Retting.Maal != "" {
+		ut += " " + f.Retting.Maal
+	}
 	return ut
 }
 
@@ -230,8 +235,14 @@ func (k *katalog) lesInn(e *eigaBok) (*lesiBok, error) {
 	nytt := o == nil
 	if nytt {
 		o = &oversyn{Fili: merke, Hovud: *b, Slag: slagAv(b),
-			Maal: maalAv(b), Kapittel: kapitteloversyni(b)}
+			Maal: e.fil.Retting.Maal, Kapittel: kapitteloversyni(b)}
+		if o.Maal == "" {
+			o.Maal = maalAv(b)
+		}
 		o.Hovud.Kapittel = nil
+	}
+	if danskNorskBok(b, o.Maal) {
+		merkNyStaving(b)
 	}
 	b.Rett(e.fil.Retting)
 	l := &lesiBok{b, epubmodell(b, o.Maal)}

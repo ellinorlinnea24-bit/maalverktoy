@@ -38,22 +38,85 @@ var isoMaal = map[string]string{"eng": "en", "nob": "nb", "nno": "nn",
 	"dan": "da", "swe": "sv", "ger": "de", "deu": "de", "fre": "fr",
 	"fra": "fr"}
 
-// maalAv gjev maalet boki er paa, som «nn», «nb», «da» eller «en». Det
-// styrer orddelingi og kva ordbøker som svarar.
-//
-// Segjer EPUB-en sjølv kva maal det er, gjeld det. Mange norske bøker
-// segjer berre «no», og daa avgjer teksti. Ho avgjer òg naar merket er
-// framandt og teksti greidt er norsk: merket er stundom berre det
-// programmet som laga fili, stod paa.
-func maalAv(bk *epub.Bok) string {
+// merkeAv er maalkoden i EPUB-en, stutt og utan land: «nb» for «no-NB».
+func merkeAv(bk *epub.Bok) string {
 	merke, resten, _ := strings.Cut(strings.ToLower(bk.Maal), "-")
 	if m, ok := isoMaal[merke]; ok {
 		merke = m
 	}
 	switch merke + "-" + resten {
 	case "no-nn", "no-nb":
-		merke = resten
+		return resten
 	}
+	return merke
+}
+
+// maalAv gjev maalet boki er paa. Norsk i den gamle danske stavingi er
+// «da», som Ibsen hjaa oss: daa svarar dei danske ordbøkene fyrst, og dei
+// gamle formene vert sette um til nye.
+//
+// Aaret duger ikkje til dette. Mange gamle bøker er gjevne ut paa nytt i
+// ny staving, so teksti lyt svara. Eit fyreord i ny staving skal ikkje
+// avgjera for heile boki, so kvart kapittel røystar med lengdi si.
+func maalAv(bk *epub.Bok) string {
+	maal := merktMaal(bk)
+	if maal != "nb" {
+		return maal
+	}
+	n := 0
+	for _, k := range bk.Kapittel {
+		n += epub.Staving(k.Tekst) * ordtal(k.Tekst)
+	}
+	if n > 0 {
+		return "da"
+	}
+	return maal
+}
+
+// danskNorskBok segjer um ei bok paa «da» er norsk i gamal staving.
+func danskNorskBok(bk *epub.Bok, maal string) bool {
+	return maal == "da" && merkeAv(bk) != "da"
+}
+
+// merkNyStaving set «nb» paa kapitli i ei slik bok som er i ny staving:
+// innleiingi og merknadene til den som gav ho ut.
+func merkNyStaving(bk *epub.Bok) {
+	for _, k := range bk.Kapittel {
+		if epub.Staving(k.Tekst) >= 0 {
+			continue
+		}
+		for _, bl := range k.Blokker {
+			if bl.Maal == "" {
+				bl.Maal = "nb"
+			}
+		}
+	}
+}
+
+// kapittelmaal er maalet kapitlet er paa: det blokkene segjer, naar dei
+// er samde, og elles maalet til boki.
+func kapittelmaal(k *epub.Kapittel, bokmaal string) string {
+	if len(k.Blokker) == 0 || k.Blokker[0].Maal == "" {
+		return bokmaal
+	}
+	maal := k.Blokker[0].Maal
+	for _, bl := range k.Blokker {
+		if bl.Maal != maal {
+			return bokmaal
+		}
+	}
+	return maal
+}
+
+// merktMaal gjev maalet etter merket, som «nn», «nb», «da» eller «en». Det
+// styrer orddelingi og kva ordbøker som svarar.
+//
+// Segjer EPUB-en sjølv kva maal det er, gjeld det. Mange norske bøker
+// segjer berre «no», og daa avgjer teksti. Ho avgjer òg naar merket er
+// framandt og teksti greidt er norsk: merket er stundom berre det
+// programmet som laga fili, stod paa.
+func merktMaal(bk *epub.Bok) string {
+	merke := merkeAv(bk)
 	switch merke {
 	case "nn", "nb", "da", "sv":
 		return merke
@@ -140,7 +203,8 @@ func (b *Bibliotek) epubruter(mux *http.ServeMux,
 		}
 		side := kapittelside{Topp: b.topp(bk.Id, n-1), B: bk,
 			Forfattar: namnFram(bk.Forfattar),
-			Maal:      bk.Modell.Maal, K: bk.Kapittel[n-1], Nr: n}
+			K:         bk.Kapittel[n-1], Nr: n}
+		side.Maal = kapittelmaal(&side.K, bk.Modell.Maal)
 		side.Notar = epub.Sats(notarUtanfor(bk.Modell, n-1))
 		if side.K.Bitar != nil {
 			side.Vising = b.vising.hent(bk.Id)
