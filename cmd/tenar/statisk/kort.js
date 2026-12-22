@@ -52,9 +52,12 @@
       void blink.offsetWidth; // start animasjonen paa nytt
       blink.classList.add("blinkar");
     }
+    // data-rett er berre til fargen; tenaren finn sjølv ut um det er rett.
     var skjema = new URLSearchParams({
-      id: sp.dataset.id, rett: rett ? "1" : "0", ms: String(ms),
-      valt: knapp.textContent.replace(/^\s*\d/, "").trim()
+      id: sp.dataset.id, ms: String(ms), valt: knapp.dataset.val
+    });
+    sp.querySelectorAll(".svarval").forEach(function (b) {
+      skjema.append("val", b.dataset.val);
     });
     fetch(veg("/kort/svar"), { method: "POST", body: skjema })
       .then(function (r) { return r.json(); })

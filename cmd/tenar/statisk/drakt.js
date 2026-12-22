@@ -9,4 +9,8 @@
     if (lagra.tema) tema = lagra.tema;
   } catch (e) { /* utan lager gjeng det fint */ }
   document.documentElement.setAttribute("data-theme", tema);
+  // Tidssona, so dagane i øvingi er dagane der lesaren er (kort.go).
+  var grunn = document.querySelector('meta[name="grunn"]').content;
+  document.cookie = "tenar-tz=" + -new Date().getTimezoneOffset() +
+    ";path=" + grunn + "/;max-age=31536000;samesite=lax";
 })();

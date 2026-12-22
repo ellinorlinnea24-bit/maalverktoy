@@ -189,6 +189,7 @@
   <div class="val apparat">
     {{- range $i, $v := .Val}}
     <button type="button" class="svarval" data-tast="{{pluss $i 1}}"
+            data-val="{{$v.Tekst}}"
             data-rett="{{if $v.Rett}}1{{else}}0{{end}}">
       <span class="tast">{{pluss $i 1}}</span>{{$v.Tekst}}</button>
     {{- end}}

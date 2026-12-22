@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"aasen/internal/drill"
 	"aasen/internal/epub"
 	"aasen/internal/grunn"
 	"aasen/internal/tekst"
@@ -413,7 +414,7 @@ func TestDecksApart(t *testing.T) {
 	if strings.Contains(page, due) {
 		t.Error("the friend's card is in the owner's deck")
 	}
-	f := filepath.Join(x.cards, "decks", friendID, kortfil)
+	f := filepath.Join(x.cards, "decks", friendID, drill.LogFile)
 	if _, err := os.Stat(f); err != nil {
 		t.Error(err)
 	}

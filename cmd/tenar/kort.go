@@ -7,19 +7,19 @@ package main
 //
 //	ord-kort:      replikken med eit hol der ordet stod; vel 1 av 4
 //	replikk-kort:  «Kven seier dette?»; vel personen
+//
+// Kort og svar er liner i loggen til lesaren (drill.Log), og alt anna
+// vert rekna ut or honom.
 
 import (
 	"encoding/json"
 	"log"
 	"math/rand"
 	"net/http"
-	"os"
-	"path/filepath"
 	"regexp"
 	"sort"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -29,83 +29,76 @@ import (
 
 // Kort er innhaldet i eitt kort. Planlegginga (FSRS) ligg i drill.
 type Kort struct {
-	Id    string    `json:"id"`
-	Slag  string    `json:"slag"` // «ord» eller «replikk»
-	Bok   string    `json:"bok"`  // «grammatik» eller stykke-id
-	Del   int       `json:"del"`  // akt (fraa 0) eller grammatikk-del
-	Nr    int       `json:"nr,omitempty"`
-	Ord   string    `json:"ord,omitempty"`
-	Tekst string    `json:"tekst"`          // replikken eller setningi
-	Kven  string    `json:"kven,omitempty"` // rolle-id, replikk-kort
-	Skapt time.Time `json:"skapt"`
+	Id    string
+	Slag  string // «ord» eller «replikk»
+	Bok   string // «grammatik», stykke-id eller bok-id
+	Del   int    // akt, kapittel eller grammatikk-del, fraa 0
+	Blokk string // blokki kortet kom fraa, um ho er kjend
+	Ord   string
+	Tekst string // replikken eller setningi
+	Svar  string // det rette svaret, slik det stend paa knappen
 }
 
+// kortstokk er loggen til lesaren, og bøkene han kann ha kort fraa.
 type kortstokk struct {
-	sync.Mutex
-	mappe    string
-	innhald  map[string]Kort
-	planar   *drill.CardStore
-	framgang *drill.Progress
+	*drill.Log
+	b *Bibliotek
 }
 
-const kortfil = "kortstokk.json"
-
-func lesKortstokk(mappe string) *kortstokk {
-	k := &kortstokk{
-		mappe:    mappe,
-		innhald:  map[string]Kort{},
-		planar:   drill.LoadCards(mappe),
-		framgang: drill.LoadProgress(mappe),
-	}
-	raatt, err := os.ReadFile(filepath.Join(mappe, kortfil))
-	if err == nil {
-		if err := json.Unmarshal(raatt, &k.innhald); err != nil {
-			log.Printf("kort: %v", err)
-		}
-	}
-	return k
+// brukeleg segjer um boki kortet er fraa, er her framleis.
+func (k *kortstokk) brukeleg(c drill.Event) bool {
+	return k.b.modell[c.Book] != nil
 }
 
-func (k *kortstokk) lagre() {
-	raatt, err := json.MarshalIndent(k.innhald, "", "  ")
-	if err != nil {
-		log.Printf("kort: %v", err)
-		return
-	}
-	if err := os.MkdirAll(k.mappe, 0o755); err != nil {
-		log.Printf("kort: %v", err)
-		return
-	}
-	sti := filepath.Join(k.mappe, kortfil)
-	if err := os.WriteFile(sti+".tmp", raatt, 0o644); err != nil {
-		log.Printf("kort: %v", err)
-		return
-	}
-	if err := os.Rename(sti+".tmp", sti); err != nil {
-		log.Printf("kort: %v", err)
-	}
-}
-
-func (k *kortstokk) finst(id string) bool {
-	_, ok := k.innhald[id]
-	return ok
-}
-
-func (k *kortstokk) forfalne() int {
-	k.Lock()
-	defer k.Unlock()
-	return k.planar.DueCount(drill.Now(), k.finst)
+func (k *kortstokk) forfalne() (n int) {
+	k.Look(func(s *drill.State) {
+		n = len(s.Due(drill.Now(), k.brukeleg))
+	})
+	return n
 }
 
 // leggTil legg kortet i stokken, um det ikkje alt er der.
-func (k *kortstokk) leggTil(c Kort) {
-	k.Lock()
-	defer k.Unlock()
-	if _, ok := k.innhald[c.Id]; !ok {
-		k.innhald[c.Id] = c
-		k.lagre()
+func (k *kortstokk) leggTil(c Kort, no time.Time) error {
+	finst := false
+	k.Look(func(s *drill.State) { _, finst = s.Info[c.Id] })
+	if finst {
+		return nil
 	}
-	k.planar.IntroduceID(c.Id)
+	return k.Add(c.hending(no))
+}
+
+func (c Kort) hending(no time.Time) drill.Event {
+	e := drill.Event{T: no, Type: drill.CardAdd, Card: c.Id,
+		Kind: drill.Word, Book: c.Bok, Part: delId(c.Del),
+		Block: c.Blokk, Form: c.Ord, Text: c.Tekst, Answer: c.Svar}
+	if c.Slag == "replikk" {
+		e.Kind = drill.Line
+	}
+	return e
+}
+
+// kortAv er kortet slik loggen fortel um det. Delen kjem av blokki, um
+// ho finst, for ei bok kann verta lesi inn paa nytt med andre delar.
+func (b *Bibliotek) kortAv(e drill.Event) Kort {
+	c := Kort{Id: e.Card, Slag: "ord", Bok: e.Book, Blokk: e.Block,
+		Ord: e.Form, Tekst: e.Text, Svar: e.Answer}
+	if e.Kind == drill.Line {
+		c.Slag = "replikk"
+	}
+	if st, ok := b.modell.finn(e.Book, e.Block); ok {
+		c.Del = st.Del
+	} else {
+		c.Del = max(0, delNr(e.Part))
+	}
+	return c
+}
+
+func ordkortId(bok, ord string) string {
+	return "word:" + bok + ":" + strings.ToLower(ord)
+}
+
+func replikkortId(bok, blokk string) string {
+	return "line:" + bok + ":" + blokk
 }
 
 // Spursmaal er eitt kort slik øvingi syner det.
@@ -135,14 +128,14 @@ type Framgang struct {
 	Forfalne int `json:"forfalne"`
 }
 
-func (k *kortstokk) framgangNo() Framgang {
-	p := k.framgang
-	p.RollDay()
-	return Framgang{
-		Stjerner: p.Stars, Dagar: p.StreakDays,
-		Maal: drill.DailyGoal, Gjort: p.GoalDone,
-		Forfalne: k.planar.DueCount(drill.Now(), k.finst),
-	}
+func (k *kortstokk) framgangNo(no time.Time) (f Framgang) {
+	k.Look(func(s *drill.State) {
+		p := s.Progress.On(drill.DayOf(no))
+		f = Framgang{Stjerner: p.Stars, Dagar: p.StreakDays,
+			Maal: drill.DailyGoal, Gjort: p.GoalDone,
+			Forfalne: len(s.Due(no, k.brukeleg))}
+	})
+	return f
 }
 
 var reOrd = regexp.MustCompile(`[\p{L}ſ]+(?:[-'’][\p{L}ſ]+)*`)
@@ -221,7 +214,7 @@ func (b *Bibliotek) spursmaal(c Kort, r *rand.Rand) Spursmaal {
 	if c.Slag == "replikk" {
 		sp.Spurnad = "Kven seier dette?"
 		sp.Fyre = c.Tekst
-		sp.Val = rolleval(s, c.Kven, r)
+		sp.Val = rolleval(s, c.Svar, r)
 		return sp
 	}
 	sp.Spurnad = "Kva ord manglar?"
@@ -230,8 +223,8 @@ func (b *Bibliotek) spursmaal(c Kort, r *rand.Rand) Spursmaal {
 		fyre, etter = c.Tekst+" ", ""
 	}
 	sp.Fyre, sp.Etter = fyre, etter
-	sp.Val = []Val{{Tekst: strings.ToLower(c.Ord), Rett: true}}
-	for _, o := range avleidarar(c.Ord, b.ordtilfang(c), r) {
+	sp.Val = []Val{{Tekst: c.Svar, Rett: true}}
+	for _, o := range avleidarar(c.Svar, b.ordtilfang(c), r) {
 		sp.Val = append(sp.Val, Val{Tekst: o})
 	}
 	stokk(r, sp.Val)
@@ -265,15 +258,14 @@ func (b *Bibliotek) ordtilfang(c Kort) map[string]bool {
 
 // rolleval gjev den rette personen og tri andre or stykket, valde
 // millom dei fem som talar mest: dei er dei ein kann forveksla.
-func rolleval(s *tei.Stykke, kven string, r *rand.Rand) []Val {
+func rolleval(s *tei.Stykke, namn string, r *rand.Rand) []Val {
+	val := []Val{{Tekst: namn, Rett: true}}
 	if s == nil {
-		return nil
+		return val
 	}
-	val := []Val{{Tekst: s.RolleNamn(kven), Rett: true}}
 	var andre []*tei.Rolle
 	for _, ro := range s.Roller {
-		if ro.Id != kven && ro.Replikkar > 0 &&
-			ro.Namn != val[0].Tekst {
+		if ro.Namn != namn && ro.Replikkar > 0 {
 			andre = append(andre, ro)
 		}
 	}
@@ -291,30 +283,26 @@ func rolleval(s *tei.Stykke, kven string, r *rand.Rand) []Val {
 	return val
 }
 
-// Svar er éi lina i svarloggen (svar.jsonl), den raae loggen
-// oversyn §4.5 ber um.
-type Svar struct {
-	Time   time.Time `json:"time"`
-	Id     string    `json:"id"`
-	Rett   bool      `json:"rett"`
-	Valt   string    `json:"valt"`
-	Millis int       `json:"millis"`
-	Grade  int       `json:"grade"`
+// lesartid er klokka no, med den tidssona lesaren er i. Nettlesaren
+// segjer henne i ei informasjonskapsel (drakt.js), minutt aust for UTC;
+// ein dag er difor ein dag der lesaren er, òg naar tenaren er ein annan
+// stad.
+func lesartid(r *http.Request) time.Time {
+	no := drill.Now()
+	c, err := r.Cookie("tenar-tz")
+	if err != nil {
+		return no
+	}
+	m, err := strconv.Atoi(c.Value)
+	if err != nil || m < -14*60 || m > 14*60 {
+		return no
+	}
+	return no.In(time.FixedZone("", m*60))
 }
 
-// tenkjetid er tida eit rett svar kann ta fyrr det tel som Hard, som
-// i Gehør (10 sekund).
-const tenkjetid = 10 * time.Second
-
-// grad gjev FSRS-graden slik Gehør gjev han.
-func grad(rett bool, ms int) drill.Rating {
-	switch {
-	case !rett:
-		return drill.Again
-	case time.Duration(ms)*time.Millisecond > tenkjetid:
-		return drill.Hard
-	}
-	return drill.Good
+func vartIkkjeLagra(w http.ResponseWriter, err error) {
+	log.Printf("lagring: %v", err)
+	http.Error(w, "vart ikkje lagra", http.StatusInternalServerError)
 }
 
 func (b *Bibliotek) kortruter(mux *http.ServeMux,
@@ -323,10 +311,7 @@ func (b *Bibliotek) kortruter(mux *http.ServeMux,
 
 	mux.HandleFunc("GET /kort", func(w http.ResponseWriter,
 		r *http.Request) {
-		k.Lock()
-		f := k.framgangNo()
-		k.Unlock()
-		vis(w, "kort.html", f)
+		vis(w, "kort.html", k.framgangNo(lesartid(r)))
 	})
 
 	mux.HandleFunc("GET /kort/neste", func(w http.ResponseWriter,
@@ -341,51 +326,57 @@ func (b *Bibliotek) kortruter(mux *http.ServeMux,
 			http.Error(w, "ugyldig kort", http.StatusBadRequest)
 			return
 		}
-		k.leggTil(c)
+		if err := k.leggTil(c, lesartid(r)); err != nil {
+			vartIkkjeLagra(w, err)
+			return
+		}
 		svarJSON(w, map[string]any{"id": c.Id,
 			"forfalne": k.forfalne()})
 	})
 
 	mux.HandleFunc("POST /kort/svar", func(w http.ResponseWriter,
 		r *http.Request) {
-		id := r.FormValue("id")
-		rett := r.FormValue("rett") == "1"
-		ms, _ := strconv.Atoi(r.FormValue("ms"))
-		k.Lock()
-		defer k.Unlock()
-		if !k.finst(id) {
+		no := lesartid(r)
+		e := drill.Event{T: no, Type: drill.Answer,
+			Card: r.FormValue("id"), Chose: r.FormValue("valt"),
+			Choices: r.Form["val"]}
+		e.Ms, _ = strconv.Atoi(r.FormValue("ms"))
+		finst := false
+		// Kortet avgjer um svaret er rett, og ikkje nettlesaren.
+		k.Look(func(s *drill.State) {
+			_, finst = s.Info[e.Card]
+			e.Right = s.Right(e)
+		})
+		if !finst {
 			http.Error(w, "ukjent kort", http.StatusNotFound)
 			return
 		}
-		g := grad(rett, ms)
-		k.planar.Review(id, g)
-		k.planar.Log(Svar{Time: drill.Now(), Id: id, Rett: rett,
-			Valt: r.FormValue("valt"), Millis: ms, Grade: int(g)})
-		if rett {
-			k.framgang.CountRight(10)
+		if err := k.Add(e); err != nil {
+			vartIkkjeLagra(w, err)
+			return
 		}
-		svarJSON(w, k.framgangNo())
+		svarJSON(w, k.framgangNo(no))
 	})
 }
 
 // neste gjev det kortet som hev venta lengst, eller naar det neste
 // kjem.
 func (b *Bibliotek) neste() Spursmaal {
-	k := b.kort
-	k.Lock()
-	id, ok := k.planar.NextDue(drill.Now(), k.finst)
-	if !ok {
-		var sp Spursmaal
-		if t, finst := k.planar.Soonest(k.finst); finst {
+	var sp Spursmaal
+	var c Kort
+	b.kort.Look(func(s *drill.State) {
+		id, ok := s.NextDue(drill.Now(), b.kort.brukeleg)
+		if ok {
+			c = b.kortAv(s.Info[id])
+		} else if t, ok := s.Soonest(b.kort.brukeleg); ok {
 			sp.Neste = drill.InWords(t)
 		} else {
 			sp.Tomt = true
 		}
-		k.Unlock()
+	})
+	if c.Id == "" {
 		return sp
 	}
-	c := k.innhald[id]
-	k.Unlock()
 	rnd := rand.New(rand.NewSource(time.Now().UnixNano()))
 	return b.spursmaal(c, rnd)
 }
@@ -405,36 +396,39 @@ func (b *Bibliotek) nyttKort(r *http.Request) (Kort, bool) {
 		Bok:   r.FormValue("bok"),
 		Ord:   strings.TrimSpace(r.FormValue("ord")),
 		Tekst: strings.TrimSpace(r.FormValue("tekst")),
-		Skapt: drill.Now(),
 	}
 	c.Del, _ = strconv.Atoi(r.FormValue("del"))
-	c.Nr, _ = strconv.Atoi(r.FormValue("nr"))
-	s := b.etter[c.Bok]
-	switch {
-	case s != nil && c.Nr > 0:
-		bl, akt, ok := s.Finn(c.Nr)
+	nr, _ := strconv.Atoi(r.FormValue("nr"))
+	if b.modell[c.Bok] == nil {
+		return c, false
+	}
+	s, kven := b.etter[c.Bok], ""
+	if s != nil && nr > 0 {
+		bl, akt, ok := s.Finn(nr)
 		if !ok {
 			return c, false
 		}
-		c.Del, c.Tekst = akt, bl.Tekst()
+		c.Del, c.Tekst, c.Blokk = akt, bl.Tekst(), bl.Id
 		if len(bl.Kven) > 0 {
-			c.Kven = bl.Kven[0]
+			kven = bl.Kven[0]
 		}
-	case s == nil && c.Bok != "grammatik" && b.bok[c.Bok] == nil:
-		return c, false
+	} else if st, ok := b.modell.finn(c.Bok,
+		r.FormValue("blokk")); ok {
+		c.Del, c.Blokk = st.Del, st.Bl.Id
 	}
 	switch c.Slag {
 	case "replikk":
-		if c.Kven == "" || c.Tekst == "" {
+		if kven == "" || c.Tekst == "" {
 			return c, false
 		}
-		c.Ord = ""
-		c.Id = "replikk/" + c.Bok + "/" + strconv.Itoa(c.Nr)
+		c.Ord, c.Svar = "", s.RolleNamn(kven)
+		c.Id = replikkortId(c.Bok, c.Blokk)
 	case "ord":
 		if c.Ord == "" || c.Tekst == "" {
 			return c, false
 		}
-		c.Id = "ord/" + c.Bok + "/" + strings.ToLower(c.Ord)
+		c.Svar = strings.ToLower(c.Ord)
+		c.Id = ordkortId(c.Bok, c.Ord)
 	default:
 		return c, false
 	}

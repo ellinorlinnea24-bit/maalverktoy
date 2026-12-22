@@ -53,6 +53,15 @@ func (m modellar) legg(b *bok.Bok, mappe string) {
 
 func delId(i int) string { return "a" + strconv.Itoa(i+1) }
 
+// delNr er plassen til delen med denne id-en, fraa 0, eller -1.
+func delNr(id string) int {
+	n, err := strconv.Atoi(strings.TrimPrefix(id, "a"))
+	if err != nil {
+		return -1
+	}
+	return n - 1
+}
+
 // ---- Skodespel ------------------------------------------------------
 
 func stykkemodell(s *tei.Stykke) *bok.Bok {

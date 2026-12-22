@@ -441,7 +441,7 @@ func (g *gate) show(w http.ResponseWriter, name string, data any) {
 // Anything new that belongs to one reader is loaded here, and is then
 // per reader with no more ado.
 func (b *Bibliotek) loadOwn(dir string) {
-	b.kort = lesKortstokk(dir)
+	b.kort = b.lesKortstokk(dir)
 	b.vising = lesVisingar(dir)
 	b.plass = lesLeseplassar(dir)
 }

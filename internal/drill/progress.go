@@ -1,18 +1,13 @@
 package drill
 
 import (
-	"encoding/json"
-	"errors"
 	"fmt"
-	"io/fs"
-	"log"
-	"os"
-	"path/filepath"
 	"time"
 )
 
 // Progress is the stars, the XP, the day streak and the daily goal,
-// as gehoer keeps them (the lesson records and settings left out).
+// as gehoer keeps them (the lesson records and settings left out). A day
+// is YYYY-MM-DD where the reader was when they answered.
 type Progress struct {
 	// one for every right answer
 	Stars int `json:"stars"`
@@ -31,50 +26,20 @@ type Progress struct {
 	// with the head start
 	GoalDay  string `json:"goalDay"`
 	GoalDone int    `json:"goalDone"`
-
-	path string
 }
 
 // DailyGoal is the right answers a day asks for, as in gehoer.
 const DailyGoal = 20
 
-// LoadProgress reads dir/framgang.json.
-func LoadProgress(dir string) *Progress {
-	p := &Progress{path: filepath.Join(dir, "framgang.json")}
-	data, err := os.ReadFile(p.path)
-	switch {
-	case err == nil:
-		if err := json.Unmarshal(data, p); err != nil {
-			log.Printf("drill: %s does not parse: %v", p.path, err)
-			backUpDamaged(p.path, data)
-		}
-	case !errors.Is(err, fs.ErrNotExist):
-		log.Printf("drill: %v", err)
-	}
-	return p
-}
-
-// Save writes the progress.
-func (p *Progress) Save() {
-	data, err := json.MarshalIndent(p, "", "  ")
-	if err == nil {
-		err = writeFile(p.path, data)
-	}
-	if err != nil {
-		log.Printf("drill: saving %s: %v", p.path, err)
-	}
-}
-
 // HeadStart is the right answers the daily goal begins with, a gift
 // for coming back (the endowed progress effect, Nunes & Drèze 2006).
 const HeadStart = 3
 
-// Now is the date and time the cards, the logs and the days are kept
-// by.
+// Now is the time the cards and the log are kept by.
 var Now = time.Now
 
-// Today is the date as the progress writes it.
-func Today() string { return Now().Format("2006-01-02") }
+// DayOf is the date at t, by the clock t was read from.
+func DayOf(t time.Time) string { return t.Format("2006-01-02") }
 
 func dayBefore(d string) string {
 	t, err := time.Parse("2006-01-02", d)
@@ -97,27 +62,31 @@ func daysBetween(a, b string) int {
 
 // RollDay starts a new day: the goal with its head start; and when a
 // day or more was missed, the streak breaks, and is kept as broken
-// (BrokenDays, BrokenLast) so it can still be repaired.
-func (p *Progress) RollDay() {
-	now := Today()
-	if p.GoalDay == now {
+// (BrokenDays, BrokenLast) so it can still be repaired. Days never go
+// backwards: who flies west still counts for the day they left on.
+func (p *Progress) RollDay(now string) {
+	if now <= p.GoalDay {
 		return
 	}
 	p.GoalDay, p.GoalDone = now, HeadStart
 	last := p.StreakLast
 	if last == "" || last == now || last == dayBefore(now) {
-		p.Save()
 		return
 	}
 	if p.StreakDays > 0 {
 		p.BrokenDays, p.BrokenLast = p.StreakDays, last
 	}
 	p.StreakDays = 0
-	p.Save()
+}
+
+// On is the progress as it looks on a later day.
+func (p Progress) On(day string) Progress {
+	p.RollDay(day)
+	return p
 }
 
 // PlayedToday reports whether the streak has been kept today.
-func (p *Progress) PlayedToday() bool { return p.StreakLast == Today() }
+func (p *Progress) PlayedToday() bool { return p.StreakLast == p.GoalDay }
 
 // CatchUpDays is the most days missed that playing can make good.
 const CatchUpDays = 3
@@ -152,14 +121,13 @@ func (p *Progress) Repair() bool {
 	for i := 0; i < p.BrokenDays-1; i++ {
 		start = dayBefore(start)
 	}
-	end := Today()
+	end := p.GoalDay
 	if !p.PlayedToday() {
 		end = dayBefore(end)
 	}
 	p.StreakDays = daysBetween(start, end) + 1
 	p.StreakLast = end
 	p.BrokenDays, p.BrokenLast = 0, ""
-	p.Save()
 	return true
 }
 
@@ -167,21 +135,20 @@ func (p *Progress) Repair() bool {
 // countRight does: a star, the streak on the first one, the goal,
 // and the repair when today's catching up reaches it. It reports
 // whether this answer began the day's streak.
-func (p *Progress) CountRight(points int) (newDay bool) {
-	p.RollDay()
+func (p *Progress) CountRight(day string, points int) (newDay bool) {
+	p.RollDay(day)
 	p.Stars++
 	p.XP += points
 	p.GoalDone++
 	if !p.PlayedToday() {
 		p.StreakDays++
-		p.StreakLast = Today()
+		p.StreakLast = p.GoalDay
 		newDay = true
 	}
 	goal := p.RepairGoal(DailyGoal)
 	if goal > 0 && p.GoalDone >= goal {
 		p.Repair()
 	}
-	p.Save()
 	return newDay
 }
 

@@ -197,6 +197,7 @@
     var bs = getComputedStyle(blokk);
     if (c > 0 && c < h - 1) {
       kopi = blokk.cloneNode(true);
+      if (blokk.id && !blokk.dataset.b) kopi.dataset.b = blokk.id;
       kopi.removeAttribute("id");
       kopi.querySelectorAll("[id]").forEach(function (n) {
         n.removeAttribute("id");

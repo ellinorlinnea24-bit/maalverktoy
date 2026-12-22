@@ -537,6 +537,12 @@
     gjenteikn = setTimeout(leggFliser, 120);
   });
 
+  // blokkAv er den varige id-en til blokki ordet stend i.
+  function blokkAv(flate) {
+    var b = flate.closest("[data-b]") || flate;
+    return b.dataset.b || b.id;
+  }
+
   function trykkOrd(e, flate, funne) {
     var nr = 0, del = 0, tekst;
     var replikk = flate.closest(".replikk");
@@ -571,7 +577,8 @@
     }
     u = { maler: {}, klassa: "", soga: null, ordFerdig: false,
       sogaFerdig: false,
-      data: { bok: BOK, del: del, nr: nr, ord: ord, tekst: tekst } };
+      data: { bok: BOK, del: del, nr: nr, ord: ord, tekst: tekst,
+        blokk: blokkAv(flate) } };
     innhald.addEventListener("click", paaKlikk);
     teiknRad();
     leggFliser();

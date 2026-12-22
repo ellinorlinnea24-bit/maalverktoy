@@ -16,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"aasen/internal/drill"
 	"aasen/internal/epub"
 	"aasen/internal/grunn"
 	"aasen/internal/tei"
@@ -96,7 +97,9 @@ func nyttBibliotek(verk *Verk, ibsen, ordbok, upphav,
 	b.loadOwn(kortmappe) // kort, vising: det kvar lesar hev for seg
 	b.minne = lesMinne(kortmappe)
 	log.Printf("%d ord i uppslagsminnet", len(b.minne.ord))
-	log.Printf("%d kort i %s", len(b.kort.innhald), kortmappe)
+	b.kort.Look(func(s *drill.State) {
+		log.Printf("%d kort i %s", len(s.Info), kortmappe)
+	})
 	return b
 }
 
