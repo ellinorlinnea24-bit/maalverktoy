@@ -21,10 +21,16 @@
     <span class="o" data-kjoen="{{.Kjoen}}">{{.Lemma}}</span>
     <span class="endingar"></span>
     {{- if .Klassa}}
-    <span class="faner" role="group" aria-label="Ordklassa">
+    <span class="faner{{if gt (len $pl) 3}} mange{{end}}" role="group"
+          aria-label="Ordklassa">
       {{- range $j, $q := $pl}}
       <button type="button" class="fane" data-fane="{{$j}}"
               aria-current="{{eq $i $j}}">{{$q.Klassa}}</button>
+      {{- end}}
+      {{- if gt (len $pl) 2}}
+      <button type="button" class="fane fleire" aria-expanded="false"
+              hidden></button>
+      <span class="resten" hidden></span>
       {{- end}}
     </span>
     {{- end}}

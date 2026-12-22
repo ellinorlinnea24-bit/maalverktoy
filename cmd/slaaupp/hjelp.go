@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"golang.org/x/text/unicode/norm"
 )
 
 // finnOppover leitar etter ein fil med den gjevne stigen inne i skrivc-treet.
@@ -70,6 +72,19 @@ func heimStig(s string) string {
 // jamnt samanliknar tvo ord utan aa bry seg um store og smaa bokstavar.
 // Aasen skriv namnord med stor fyrstebokstav, brukaren gjer det sjeldan.
 func jamnt(a, b string) bool { return strings.EqualFold(a, b) }
+
+// utanAksent tek aksentane av ordet: «òg» vert «og», «fôr» vert «for».
+// Ringen i «å» og prikkane i «ö» høyrer til bokstaven og vert verande.
+func utanAksent(ord string) string {
+	ut := strings.Map(func(r rune) rune {
+		switch r {
+		case '\u0300', '\u0301', '\u0302': // grav, akutt, tak
+			return -1
+		}
+		return r
+	}, norm.NFD.String(ord))
+	return norm.NFC.String(ut)
+}
 
 // skrivemaatar gjev dei skrivemaatarne eit ord kann ha hjaa ei kjelda som
 // ikkje deler skrivemaaten vaar.

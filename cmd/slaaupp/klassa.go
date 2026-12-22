@@ -12,6 +12,7 @@ var klassetavla = map[string]ordklassa{
 	"proper noun": klasseNamnord,
 	"subst":       klasseNamnord,
 	"namnord":     klasseNamnord,
+	"eigennamn":   klasseNamnord,
 
 	"verb":        klasseGjerningord,
 	"gjerningord": klasseGjerningord,
@@ -24,6 +25,7 @@ var klassetavla = map[string]ordklassa{
 	"adverb": klasseBiord,
 	"adv":    klasseBiord,
 	"adv.":   klasseBiord,
+	"biord":  klasseBiord,
 	"bioord": klasseBiord, // soleis i Aasen-fila
 
 	"pronomen": klassePronomen,
@@ -34,13 +36,17 @@ var klassetavla = map[string]ordklassa{
 	"preposition": klassePreposisjon,
 	"prep.":       klassePreposisjon,
 
+	"bindeord":       klasseBindeord,
 	"konjunksjon":    klasseBindeord,
 	"subjunksjon":    klasseBindeord,
 	"konjunktion":    klasseBindeord,
 	"subjunktion":    klasseBindeord,
 	"infinitivmärke": klasseBindeord,
-	"conjunction":    klasseBindeord,
-	"conj.":          klasseBindeord,
+	// Merket «å». Ordbokapi skriv det med s.
+	"infinitivsmerke": klasseBindeord,
+	"infinitivmerke":  klasseBindeord,
+	"conjunction":     klasseBindeord,
+	"conj.":           klasseBindeord,
 
 	// Talordi er determinativ i dei norske ordbøkene.
 	"determinativ": klasseDeterminativ,
@@ -48,6 +54,7 @@ var klassetavla = map[string]ordklassa{
 	"article":      klasseDeterminativ,
 	"artikel":      klasseDeterminativ,
 	"räkneord":     klasseDeterminativ,
+	"talord":       klasseDeterminativ,
 	"numeral":      klasseDeterminativ,
 	"numb.":        klasseDeterminativ,
 

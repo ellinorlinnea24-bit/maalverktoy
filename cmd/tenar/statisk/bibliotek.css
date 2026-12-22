@@ -449,10 +449,13 @@ p.anvisning { padding-left: 2em; }
   --djup: #1C1912;
 }
 /* Platone ligg i same ruta: høgdi er den same kva fana ein vel. */
-.plator, .sitata { display: grid; }
+.plator, .sitata { display: grid; grid-template-columns: minmax(0, 1fr); }
 .plator > *, .sitata > * { grid-area: 1 / 1; min-width: 0; }
 [data-gøymd] { visibility: hidden; }
-.ordet { display: grid; gap: 0.9rem; align-content: start; }
+.ordet {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem;
+  align-content: start;
+}
 .hode {
   display: flex; align-items: flex-end; gap: 0 1rem;
   border-bottom: 4px double var(--ryggstrek);
@@ -481,6 +484,27 @@ p.anvisning { padding-left: 2em; }
 .fane[aria-current="true"] {
   padding-bottom: 0.65rem; color: var(--blekk);
   background: var(--skrivebord);
+}
+/* Med mange klassor fær fanone si eigi line. Det som ikkje rømest der,
+   ligg i ein liten meny under «+2». */
+.hode:has(.mange) { flex-wrap: wrap; }
+.faner:has(.fleire) { position: relative; min-width: 0; max-width: 100%; }
+.faner.mange { margin: 0.2rem auto -4px 0; }
+.faner:has(.fleire) .fane { flex: none; }
+.faner.trong .fane[aria-current="true"] {
+  flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+}
+.fleire { font-style: normal; font-feature-settings: "liga" 1, "lnum" 1; }
+.resten {
+  position: absolute; top: calc(100% + 2px); right: 0; z-index: 3;
+  display: grid; min-width: 9rem; padding: 0.25rem;
+  background: var(--papir); border: 1px solid var(--ryggstrek);
+  border-radius: 6px; box-shadow: 0 6px 18px rgb(0 0 0 / 0.22);
+}
+.resten[hidden], .fleire[hidden] { display: none; }
+.resten .fane {
+  justify-content: flex-start; padding: 0.65rem 0.8rem; border: 0;
+  border-radius: 4px; background: none; text-align: left;
 }
 .midt {
   display: grid; grid-template-columns: 1.55fr 1fr; gap: 0.8rem 1.4rem;
@@ -548,6 +572,11 @@ p.anvisning { padding-left: 2em; }
   .hode .o { font-size: 2.4rem; }
   .endingar { font-size: 1.05rem; }
   .faner { margin: 0.2rem 0 -4px; flex-basis: 100%; }
+  /* Krossen stend høgre enn fanone, so dei kann ganga heilt ut. */
+  .faner:has(.fleire) {
+    margin-right: -2.2rem; max-width: none;
+    flex-basis: calc(100% + 2.2rem);
+  }
   .fane { padding: 0.25rem 0.6rem; font-size: 0.95rem; }
   .fane[aria-current="true"] { padding-bottom: 0.45rem; }
   .midt { grid-template-columns: minmax(0, 1fr); }

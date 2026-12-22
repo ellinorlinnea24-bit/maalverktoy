@@ -113,9 +113,20 @@ func andreSvar(ctx context.Context, valde []kjelde, svar []Svar,
 	gjeld := func(maal, form string) bool {
 		return gjev[maalgruppa(maal)][strings.ToLower(form)]
 	}
+	// Klassone ordet sjølv hev paa norsk og dansk. Grunnforma kann ha
+	// fleire: «fór» er verbet «fare», og aldri namnordet.
+	eigne := map[ordklassa]bool{}
 	var tome []int
 	for i := range svar {
 		s := &svar[i]
+		if g := maalgruppa(s.Kjelde); g == "norsk" || g == "dansk" {
+			for _, u := range s.Uppslag {
+				if maalgruppa(u.Maal) == g &&
+					u.Klassa != klasseUkjend {
+					eigne[u.Klassa] = true
+				}
+			}
+		}
 		s.Bolkar = slices.DeleteFunc(s.Bolkar,
 			func(b Bolk) bool { return b.Nemner })
 		if len(s.Bolkar) == 0 {
@@ -133,6 +144,15 @@ func andreSvar(ctx context.Context, valde []kjelde, svar []Svar,
 	for _, i := range tome {
 		s := &svar[i]
 		if !fører(s.Kjelde) {
+			fann := len(s.Uppslag)
+			s.Uppslag = slices.DeleteFunc(s.Uppslag,
+				func(u Uppslag) bool {
+					return len(eigne) > 0 &&
+						!eigne[u.Klassa]
+				})
+			if fann > 0 && len(s.Uppslag) == 0 {
+				s.Bolkar = nil
+			}
 			continue
 		}
 		s.Uppslag = slices.DeleteFunc(s.Uppslag, func(u Uppslag) bool {

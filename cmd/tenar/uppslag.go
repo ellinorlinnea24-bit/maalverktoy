@@ -37,7 +37,8 @@ type Ordside struct {
 
 // 3: berre uppslag som er ordet sjølv eller ei form av det.
 // 4: smaaordi hev ordklassa.
-const ordutgaave = 4
+// 5: alle ordklassor er med, og «òg» er ikkje bokstaven G.
+const ordutgaave = 5
 
 // Ordkjelda er det éi ordbok sa, slik /tyding gjev det.
 type Ordkjelda struct {
@@ -106,7 +107,7 @@ var kjedeMaal = map[string][]string{
 
 // Kor mykje kvar kjelda fær syna i panelet.
 const (
-	fleireUppslag  = 4 // eitt per ordklassa og kjøn
+	fleireUppslag  = 4 // og alltid minst eitt av kvar ordklassa
 	fleireTydingar = 3
 	fleireLinor    = 3
 )
@@ -357,11 +358,12 @@ func ordna(k []Ordkjelda, rekkje []string) []Ordkjelda {
 		// Eitt uppslag per ordklassa, grunnform og kjøn; ei ordbok kann
 		// ha same ordet fraa fleire bøker.
 		u := k[i].Uppslag[:0:0]
-		sett := map[string]bool{}
+		sett, klassor := map[string]bool{}, map[string]bool{}
 		for _, x := range k[i].Uppslag {
 			n := x.Klassa + "|" + x.Lemma + "|" + x.Kjoen
-			if !sett[n] && len(u) < fleireUppslag {
-				sett[n] = true
+			if !sett[n] && (len(u) < fleireUppslag ||
+				!klassor[x.Klassa]) {
+				sett[n], klassor[x.Klassa] = true, true
 				u = append(u, x)
 			}
 		}

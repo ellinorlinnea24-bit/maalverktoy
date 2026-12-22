@@ -225,7 +225,7 @@ var slotRekkja = map[ordklassa][]slot{
 		konjPret1Eint, konjPret2Eint, konjPret3Eint,
 		konjPret1Fleir, konjPret2Fleir, konjPret3Fleir,
 	},
-	klasseKjenneord:   {positiv, komparativ, superlativ},
+	klasseKjenneord: {positiv, komparativ, superlativ},
 	// Same radene, av di gradboeygjingi *er* den same. Skilnaden ligg i
 	// kva klassa heiter og i at biordet ikkje hev noko meir.
 	klasseBiord: {positiv, komparativ, superlativ},

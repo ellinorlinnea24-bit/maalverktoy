@@ -41,6 +41,13 @@ func vantarSmaaord(nykel string, s Ordside) bool {
 		"gjerningord", "kjenneord", "biord"}, r[0])
 }
 
+// misstBokstav segjer um svaret kann vera um eit anna ord: fyre utgaava 5
+// kasta ei av ordbøkene ò, ó og ô, so «òg» var bokstaven G.
+func misstBokstav(nykel string, s Ordside) bool {
+	return s.Utg < 5 && !strings.HasPrefix(nykel, "non|") &&
+		strings.ContainsAny(nykel, "òóôÒÓÔ")
+}
+
 type uppslagsminne struct {
 	sync.Mutex
 	sti   string
@@ -61,7 +68,7 @@ func lesMinne(mappe string) *uppslagsminne {
 		}
 	}
 	for nykel, s := range m.ord {
-		if vantarSmaaord(nykel, s) {
+		if vantarSmaaord(nykel, s) || misstBokstav(nykel, s) {
 			delete(m.ord, nykel)
 			continue
 		}

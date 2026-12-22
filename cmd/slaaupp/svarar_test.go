@@ -2,8 +2,10 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 )
@@ -41,6 +43,11 @@ func TestNaobSvarar(t *testing.T) {
 		if naobSvarar(h, ord) != vil {
 			t.Errorf("%s: vilde ha %v", ord, vil)
 		}
+	}
+	lista := `<h1>Gvelva</h1><a href="/ordbok/gvelva">gvelva</a>`
+	if !naobFeilLista(lista, "gvelva") ||
+		naobFeilLista(lista, "gvelv") || naobFeilLista(h, "gvelva") {
+		t.Error("ei lista som hev artikkelen, er ikkje svaret")
 	}
 	if naobSvarar("<h1>gvelva</h1> 3 treff", "gvelva") {
 		t.Error("ei trefflista er ingen artikkel")
@@ -163,5 +170,60 @@ func TestAndreSvar(t *testing.T) {
 	// Ibsen: den danske grunnformi gjeld paa norsk òg.
 	if n := prov("dansk"); n["naob"] != 1 {
 		t.Errorf("dansk grunnform: %v", n)
+	}
+}
+
+// Alle homografane er med, i rekkja: ordklassa ein vil ha, kann vera sist.
+func TestNaobHomografar(t *testing.T) {
+	eigenBuffer(t)
+	lista := "<h1>gvelva</h1>"
+	for i := 11; i > 0; i-- {
+		sti := fmt.Sprintf("gvelva_%d", i)
+		lista += `<a href="/ordbok/` + sti + `">gvelva</a>`
+		h := naobProve("gvelva", "", "", "")
+		h = strings.Replace(h, "ting av tre", fmt.Sprint("nr ", i), 1)
+		gøymd(t, "naob", sti, h)
+	}
+	gøymd(t, "naob", "gvelva", lista)
+	s, err := sokNaob(context.Background(), "gvelva")
+	if err != nil || len(s.Uppslag) != 11 {
+		t.Fatalf("%d uppslag, vil ha 11 (%v)", len(s.Uppslag), err)
+	}
+	for i, u := range s.Uppslag {
+		if vil := fmt.Sprint("nr ", i+1); u.Tydingar[0].Tekst != vil {
+			t.Errorf("%q, vil ha %q", u.Tydingar[0].Tekst, vil)
+		}
+	}
+}
+
+// «gval» er verbet «gvo» i fortid. Namnordet «gvo» er eit anna ord, og
+// skal ikkje faa ei fane.
+func TestKlassaTilForma(t *testing.T) {
+	gvo := func(context.Context, string) (Svar, error) {
+		return Svar{Bolkar: []Bolk{{Yverskrift: "gvo"}},
+			Uppslag: []Uppslag{
+				{Maal: "NAOB", Klassa: klasseNamnord},
+				{Maal: "NAOB", Klassa: klasseGjerningord}}}, nil
+	}
+	for _, d := range []struct {
+		eigne []Uppslag
+		vil   int
+	}{
+		{[]Uppslag{{Maal: "nynorsk", Klassa: klasseGjerningord}}, 1},
+		{[]Uppslag{{Maal: "nynorsk", Klassa: klasseBiord}}, 0},
+		{nil, 2}, // ingen veit klassa: daa er alle med
+	} {
+		svar := []Svar{{Kjelde: "ordbokapi", Uppslag: d.eigne,
+			Bolkar:      []Bolk{{Yverskrift: "gval"}},
+			Grunnformer: []string{"gvo"}}, {Kjelde: "naob"}}
+		andreSvar(context.Background(), []kjelde{
+			{namn: "ordbokapi"}, {namn: "naob", sok: gvo}},
+			svar, "gval")
+		if n := len(svar[1].Uppslag); n != d.vil {
+			t.Errorf("%v: %d uppslag, vil ha %d", d.eigne, n, d.vil)
+		}
+		if d.vil == 0 && len(svar[1].Bolkar) > 0 {
+			t.Error("eit tomt svar let etter seg liner")
+		}
 	}
 }

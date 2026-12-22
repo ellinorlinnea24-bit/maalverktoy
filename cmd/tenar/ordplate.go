@@ -65,13 +65,11 @@ func (k Ordkjelda) Merke() string {
 	return k.Tittel
 }
 
-// mestePlater er so mange faner som fær plass paa ein telefon.
-const mestePlater = 3
-
 // Plator gjev ei plata per ordklassa, i den rekkja klassone hev paa
 // staden, og elles den ordbøkene for boki hev. Grunnforma er den dei
 // fleste ordbøkene er samde um: ei ordbok kann ha funne noko som berre
-// liknar («hu» for «hus»).
+// liknar («hu» for «hus»). Alle klassone er med; er det trongt, gøymer
+// sida nokre faner bak «+2» (bibliotek.js).
 func (s Ordside) Plator() []Ordplate {
 	pl := s.alleKlassor()
 	ordnaPlator(pl, s.Rekkja)
@@ -85,9 +83,6 @@ func (s Ordside) Plator() []Ordplate {
 		}
 		return 1
 	})
-	if len(pl) > mestePlater && pl[0].Tyding != "" {
-		pl = pl[:mestePlater]
-	}
 	if len(pl) == 0 {
 		pl = []Ordplate{s.utanKlassa()}
 	}

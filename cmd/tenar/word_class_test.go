@@ -133,3 +133,16 @@ func TestVantarSmaaord(t *testing.T) {
 		t.Error("eit nytt svar vart kasta")
 	}
 }
+
+// Eit gamalt svar um eit ord med ò kann vera um eit anna ord.
+func TestMisstBokstav(t *testing.T) {
+	for nykel, vil := range map[string]bool{"nn|gvòg": true,
+		"ibsen|gvór": true, "nn|gvog": false, "non|gvól": false} {
+		if misstBokstav(nykel, Ordside{Utg: 4}) != vil {
+			t.Errorf("%s: vil ha %v", nykel, vil)
+		}
+		if misstBokstav(nykel, Ordside{Utg: 5}) {
+			t.Errorf("%s: eit nytt svar vart kasta", nykel)
+		}
+	}
+}
