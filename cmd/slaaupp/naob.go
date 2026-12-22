@@ -55,13 +55,21 @@ func sokNaob(ctx context.Context, ord string) (Svar, error) {
 		return Svar{Merknad: "ikkje funne"}, nil
 	}
 
-	artiklar := []naobArtikkel{naobTolk(raatt, ord)}
+	var artiklar []naobArtikkel
+	// Ei trefflista hev inkje uppslagsord; henne tek me nedanfor.
+	if lemma, _ := naobNamn(raatt); lemma != "" {
+		if !naobSvarar(raatt, ord) {
+			return Svar{Merknad: "ikkje funne"}, nil
+		}
+		artiklar = append(artiklar, naobTolk(raatt, lemma))
+	}
 
 	// Hev ordet fleire homografar, gjev naob.no ei trefflista i staden
 	// for ein artikkel, og dei ekte artiklarne ligg under «dag_1»,
 	// «dag_2». Daa lyt me fylgja lenkjone.
-	if len(artiklar[0].Tydingar) == 0 && artiklar[0].Etymologi == "" {
-		artiklar = artiklar[:0]
+	if len(artiklar) == 0 || (len(artiklar[0].Tydingar) == 0 &&
+		artiklar[0].Etymologi == "") {
+		artiklar = nil
 		for i, sti := range naobHomografar(raatt, ord) {
 			if i >= 3 {
 				break
