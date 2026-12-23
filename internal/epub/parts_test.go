@@ -341,7 +341,8 @@ func TestRettetavla(t *testing.T) {
 	mappe := t.TempDir()
 	for n, s := range map[string]string{"katt.md": mdBok,
 		"hund.md": mdBok, Aartavla: "katt 1931\nhund 1940\n",
-		Rettetavla: "# mine\nkatt | Katten | Kari Testar | | da\n" +
+		Rettetavla: "# mine\n" +
+			"katt | Katten | Kari Testar | | da | Dyr\n" +
 			"hund |  | | 1939 # aaret var gale\n" +
 			"rev | Reven\nugild\nhund | | | | Dansk\n"} {
 		err := os.WriteFile(filepath.Join(mappe, n), []byte(s), 0o600)
@@ -358,7 +359,7 @@ func TestRettetavla(t *testing.T) {
 	if len(filer) != 2 ||
 		filer[0].Retting != (Retting{Aar: "1939"}) ||
 		filer[1].Retting != (Retting{"Katten", "Kari Testar", "1931",
-			"da"}) {
+			"da", "Dyr"}) {
 		t.Fatalf("%+v", filer)
 	}
 	b, err := filer[0].Les()

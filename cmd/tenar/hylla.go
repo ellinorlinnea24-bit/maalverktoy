@@ -20,6 +20,7 @@ import (
 type hyllebok struct {
 	Id, Tittel, Forfattar string
 	Slag                  string // «Roman»; tomt: ukjent
+	Samling               string // hylla ho stend paa (collections.go)
 	Aar                   int    // 0: ukjent
 	Maal                  []string
 	Lenkja                string // tittelbladet
@@ -86,19 +87,45 @@ func (b *Bibliotek) hylla() *hylle {
 			h.legg(eigahyllebok(o))
 		}
 		h.samla()
-		førre := -1
-		for _, bk := range h.verk {
-			if bk.Farge == førre {
-				bk.Farge = (bk.Farge + 1) % ryggfargar
-			}
-			førre = bk.Farge
-			for _, u := range bk.Utgaavor {
-				u.Farge = bk.Farge
-			}
-		}
+		h.fargelegg()
 		b.hyllebygg.h, b.hyllebygg.utg = h, utg
 	}
 	return b.hyllebygg.h
+}
+
+// fargelegg skifter farge paa bøker som elles vilde staa attmed ei like
+// eins, anten hylla stend etter samling eller etter forfattar. Ei bok hev
+// høgst fire grannar i dei tvo rekkjone, og fargane er seks, so det
+// finst alltid ein ledig.
+func (h *hylle) fargelegg() {
+	grannar := map[*hyllebok][]*hyllebok{}
+	var rader []*hyllerad
+	for _, bk := range h.verk {
+		rader = append(rader, &hyllerad{hyllebok: bk})
+	}
+	for _, etter := range []string{etterForfattar, etterSamling} {
+		sorter(rader, etter, false)
+		for i := 1; i < len(rader); i++ {
+			a, b := rader[i-1].hyllebok, rader[i].hyllebok
+			grannar[a] = append(grannar[a], b)
+			grannar[b] = append(grannar[b], a)
+		}
+	}
+	ferdig := map[*hyllebok]bool{}
+	for _, r := range rader {
+		bk := r.hyllebok
+		upptekne := map[int]bool{}
+		for _, g := range grannar[bk] {
+			upptekne[g.Farge] = upptekne[g.Farge] || ferdig[g]
+		}
+		for bk.Farge != fargeAasen && upptekne[bk.Farge] {
+			bk.Farge = (bk.Farge + 1) % ryggfargar
+		}
+		ferdig[bk] = true
+		for _, u := range bk.Utgaavor {
+			u.Farge = bk.Farge
+		}
+	}
 }
 
 func (h *hylle) legg(bk *hyllebok) {
@@ -130,7 +157,8 @@ const grammatikkId = "grammatik"
 func grammatikkbok(v *Verk) *hyllebok {
 	bk := &hyllebok{Id: grammatikkId, Tittel: v.Tittel,
 		Forfattar: "Ivar Aasen", Slag: "Grammatikk", Aar: 1864,
-		Maal: []string{danskNorsk}, Lenkja: veg("/del/0"),
+		Samling: samlingNynorsk,
+		Maal:    []string{danskNorsk}, Lenkja: veg("/del/0"),
 		Farge: fargeAasen, Frak: true, DelOrd: "del"}
 	for _, d := range v.Delar {
 		n := 0
@@ -151,7 +179,8 @@ func grammatikkbok(v *Verk) *hyllebok {
 func stykkebok(s *tei.Stykke) *hyllebok {
 	bk := &hyllebok{Id: s.Id, Tittel: s.Tittel,
 		Forfattar: "Henrik Ibsen", Slag: "Skodespel",
-		Maal: []string{danskNorsk}, Lenkja: veg("/ibsen/%s", s.Id),
+		Samling: samlingIbsen,
+		Maal:    []string{danskNorsk}, Lenkja: veg("/ibsen/%s", s.Id),
 		Farge: ryggfarge(s.Id), DelOrd: "akt"}
 	bk.Aar, _ = strconv.Atoi(s.Aar)
 	for _, r := range s.Roller {
@@ -194,6 +223,9 @@ func eigahyllebok(o *oversyn) *hyllebok {
 		if danskNorskBok(e, o.Maal) {
 			bk.Maal = []string{danskNorsk}
 		}
+	}
+	if bk.Samling = o.Samling; bk.Samling == "" {
+		bk.Samling = samlingEtter(bk.Maal)
 	}
 	for i, k := range o.Kapittel {
 		d := bokdel{Tittel: k.Tittel, Namn: k.Namn, Bolk: k.Bolk,
@@ -238,9 +270,6 @@ func (bk *hyllebok) Rund() string { return rundS(bk.Tittel) }
 func (bk *hyllebok) Breidd() int {
 	return min(56, max(24, 19+bk.Ord/1250))
 }
-
-// Teikn er lengdi paa ryggtittelen; stilarket set graden etter henne.
-func (bk *hyllebok) Teikn() int { return len([]rune(bk.Tittel)) }
 
 func (bk *hyllebok) Maala() string { return strings.Join(bk.Maal, ", ") }
 
@@ -310,7 +339,7 @@ func (bk *hyllebok) leitefelt() []leitefelt {
 		ut = append(ut, leitefelt{namn, t, leiteform(t)})
 	}
 	legg("", strings.Join([]string{bk.Rund(), bk.Forfattar, bk.Slag,
-		bk.tidAv(), strconv.Itoa(bk.Aar), bk.Maala()}, " "))
+		bk.Samling, bk.tidAv(), strconv.Itoa(bk.Aar), bk.Maala()}, " "))
 	for _, p := range bk.Personar {
 		legg("Person", namnebokstavar(p))
 	}
@@ -368,6 +397,7 @@ func namnenykel(s string) string {
 
 // Rekkjefylgjone bøkene kann standa i.
 const (
+	etterSamling   = "collection"
 	etterForfattar = "forfattar"
 	etterTittel    = "tittel"
 	etterAar       = "aar"
@@ -385,6 +415,12 @@ func sorter(r []*hyllerad, etter string, snu bool) {
 	}
 	jamfør := func(a, b *hyllerad) int {
 		switch etter {
+		case etterSamling:
+			c := samlingsplass(a.Samling) - samlingsplass(b.Samling)
+			if c == 0 {
+				c = strings.Compare(a.Samling, b.Samling)
+			}
+			return veg * c
 		case etterTittel:
 			return veg * strings.Compare(sortnykel(a.Rund()),
 				sortnykel(b.Rund()))

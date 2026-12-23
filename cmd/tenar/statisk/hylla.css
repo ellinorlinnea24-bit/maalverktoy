@@ -96,9 +96,10 @@
 .inkje .knapp { margin-left: 0.5rem; border-radius: 999px; }
 
 /* -- Hylla ---------------------------------------------------------- */
-.hyllor { display: flex; flex-wrap: wrap; gap: 1.6rem 3.2rem; }
+/* Stutte hyllor stend attmed kvarandre naar det er rom. */
+.hyllor { display: flex; flex-wrap: wrap; gap: 1.5rem 2.6rem; }
 .hyllerad { min-width: 0; }
-.hyllerad.stor, .hyllerad:only-child { width: 100%; }
+.hyllerad:only-child { width: 100%; }
 .hyllerad .bolktittel { margin-bottom: 0.5rem; white-space: nowrap; }
 .hyllerad .bolktittel span {
   margin-left: 0.4rem; font: 400 0.95rem var(--antiqua);
@@ -107,9 +108,9 @@
 .hyllerad .bolktittel:has(span)::after { content: ""; }
 .ryggjer { display: flex; flex-wrap: wrap; row-gap: 24px; }
 .bokrygg {
-  --h: 190px;
+  --h: 212px;
   position: relative; flex: none; display: flex; flex-direction: column;
-  align-items: center; justify-content: space-between;
+  align-items: center;
   width: var(--w); height: var(--h); margin-right: 2px;
   padding: 14px 0 7px; color: #F4F1EA; text-decoration: none;
   border-radius: 2px 2px 0 0;
@@ -131,20 +132,31 @@
 .bokrygg:focus-visible {
   outline: 2px solid var(--indigo); outline-offset: 2px; z-index: 1;
 }
-/* Tittelen fyller ryggen, men gjeng aldri ut av han: graden kjem av
-   talet paa teikn (--t). */
+/* Linone, graden og breiddi er rekna ut paa fyrehand (spine.go). */
 .paaskrift {
-  --hogst: 1.05rem;
   writing-mode: vertical-rl; transform: rotate(180deg);
-  text-align: right; white-space: nowrap; line-height: 1.05;
-  max-height: calc(var(--h) - 56px); font-weight: 500;
-  letter-spacing: 0.02em;
-  font-size: min(var(--hogst), calc((var(--h) - 60px) / var(--t) / 0.48));
+  text-orientation: sideways; text-align: right; white-space: nowrap;
+  font-size: var(--grad); font-weight: 500; line-height: 1.12;
+}
+.paaskrift span, .paaskrift i { display: block; }
+.paaskrift i {
+  font: italic 400 13px/1.12 var(--antiqua); opacity: 0.88;
 }
 .bokrygg.frak { font-family: var(--antiqua); }
-.bokrygg.frak .paaskrift { font-family: var(--fraktur); --hogst: 1.15rem; }
+.bokrygg.frak .paaskrift span { font-family: var(--fraktur); }
+/* Aaret er festa i foten: Safari reknar loddrett skrift for lang, og
+   vilde skuva det ned. */
 .bokrygg .aar {
-  font-size: 0.7rem; line-height: 1; color: inherit; opacity: 0.88;
+  position: absolute; bottom: 13px; color: inherit; font-size: 0.7rem;
+  line-height: 1; opacity: 0.88;
+}
+/* Etter forfattar: éi lang hylle, med bokstaven yver den fyrste. */
+.hyllor[data-order="forfattar"] .ryggjer {
+  row-gap: 42px; padding-top: 24px;
+}
+.bokstav {
+  position: absolute; top: -25px; left: 3px; color: var(--blekk);
+  font: italic 600 1.15rem/20px var(--antiqua);
 }
 /* Merkebandet heng ut or dei bøkene ein er i gang med. */
 .merkeband {
@@ -157,7 +169,7 @@
 .hylleliste ol { list-style: none; margin: 0; padding: 0; }
 .hylleliste .rad {
   display: grid; align-items: baseline; gap: 0 1.2rem;
-  grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.3fr) 6.2rem 3.2rem
+  grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.3fr) 8.8rem 3.2rem
     minmax(0, 1.1fr) 6.2rem 7.5rem;
   padding: 0.4rem 1.2rem; color: inherit; text-decoration: none;
   font-variant-numeric: lining-nums tabular-nums;
@@ -193,7 +205,8 @@
 
 @media (max-width: 1000px) {
   .hylleliste .rad {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) 6rem 3.2rem 4rem;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) 8.8rem 3.2rem
+      4rem;
   }
   .hylleliste .maal, .hylleliste .lengd, .hylleliste [data-sort="lengd"],
   .hylleliste .lese .linja { display: none; }
@@ -229,7 +242,14 @@
   .spalte { scroll-snap-align: start; }
   .spalte h2, .spalte a { padding-inline: 0.8rem; }
   .spalte a { line-height: 1.8rem; }
-  .bokrygg { --h: 176px; }
+  /* Kvar samling er éi rad ein skuvar til sides. Er ho vald, stend alle
+     bøkene hennar framme. */
+  .hyllor[data-order="collection"] { row-gap: 0.4rem; }
+  .hyllor[data-order="collection"] .hyllerad { width: 100%; }
+  .hyllor[data-order="collection"] .hyllerad:not(:only-child) .ryggjer {
+    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+    margin-inline: -1rem; padding: 0 1rem 24px;
+  }
   /* Lista: tittel og aar, og under dei det andre i éi line. */
   .hylleliste .hovud { display: none; }
   .hylleliste .rad {
@@ -238,9 +258,9 @@
   }
   .hylleliste .tittel { grid-column: 1 / 3; }
   .hylleliste .aar { grid-area: 1 / 3; text-align: right; }
-  .hylleliste .forf, .hylleliste .slag, .hylleliste .lese {
+  .hylleliste .forf, .hylleliste .samling, .hylleliste .lese {
     grid-row: 2; font-size: 0.93rem;
   }
   .hylleliste .forf { padding-left: 0.9rem; }
-  .hylleliste .slag:not(:empty)::before { content: "· "; }
+  .hylleliste .samling::before { content: "· "; }
 }

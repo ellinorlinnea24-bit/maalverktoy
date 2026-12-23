@@ -7,7 +7,6 @@ package main
 // mjukare enn nettlesaren gjer.
 
 import (
-	"fmt"
 	"net/http"
 	"net/url"
 	"sort"
@@ -16,15 +15,16 @@ import (
 
 // hylleval er det lesaren hev valt.
 type hylleval struct {
-	Forfattar, Slag, Tid, Maal string
-	Q                          string
-	Sort                       string
-	Snu, Liste                 bool
+	Forfattar, Samling, Tid, Maal string
+	Q                             string
+	Sort                          string
+	Snu, Liste                    bool
 }
 
 func gildSort(s string) bool {
 	switch s {
-	case etterForfattar, etterTittel, etterAar, etterLengd, etterLesen:
+	case etterSamling, etterForfattar, etterTittel, etterAar,
+		etterLengd, etterLesen:
 		return true
 	}
 	return false
@@ -33,8 +33,9 @@ func gildSort(s string) bool {
 // lesHylleval tek valet or adressa. Vising og rekkjefylgja som ikkje
 // stend der, er dei lesaren hadde sist.
 func (b *Bibliotek) lesHylleval(q url.Values) hylleval {
-	v := hylleval{Forfattar: q.Get("forfattar"), Slag: q.Get("slag"),
-		Tid: q.Get("tid"), Maal: q.Get("maal"),
+	v := hylleval{Forfattar: q.Get("forfattar"),
+		Samling: q.Get("collection"),
+		Tid:     q.Get("tid"), Maal: q.Get("maal"),
 		Q: strings.TrimSpace(q.Get("q")), Sort: q.Get("sort"),
 		Snu: q.Get("snu") == "1", Liste: q.Get("vis") == "liste"}
 	b.plass.Lock()
@@ -43,7 +44,7 @@ func (b *Bibliotek) lesHylleval(q url.Values) hylleval {
 		v.Sort = b.plass.Sort
 	}
 	if !gildSort(v.Sort) {
-		v.Sort = etterForfattar
+		v.Sort = etterSamling
 	}
 	if q.Get("vis") == "" {
 		v.Liste = b.plass.Liste
@@ -62,7 +63,8 @@ func (v hylleval) Vis() string {
 func (v hylleval) adresse() string {
 	q := url.Values{}
 	for n, s := range map[string]string{"forfattar": v.Forfattar,
-		"slag": v.Slag, "tid": v.Tid, "maal": v.Maal, "q": v.Q} {
+		"collection": v.Samling, "tid": v.Tid, "maal": v.Maal,
+		"q": v.Q} {
 		if s != "" {
 			q.Set(n, s)
 		}
@@ -77,7 +79,7 @@ func (v hylleval) adresse() string {
 
 // Tom segjer um ingenting er valt burt.
 func (v hylleval) Tom() bool {
-	return v.Forfattar+v.Slag+v.Tid+v.Maal+v.Q == ""
+	return v.Forfattar+v.Samling+v.Tid+v.Maal+v.Q == ""
 }
 
 // Alt er lenkja attende til alle bøkene, i same visingi.
@@ -102,12 +104,12 @@ var spaltor = []struct {
 	verdi func(*hyllebok) []string
 	felt  func(*hylleval) *string
 }{
+	{"Samling", "collection",
+		func(b *hyllebok) []string { return []string{b.Samling} },
+		func(v *hylleval) *string { return &v.Samling }},
 	{"Forfattar", "forfattar",
 		func(b *hyllebok) []string { return verdien(b.Forfattar) },
 		func(v *hylleval) *string { return &v.Forfattar }},
-	{"Slag", "slag",
-		func(b *hyllebok) []string { return verdien(b.Slag) },
-		func(v *hylleval) *string { return &v.Slag }},
 	{"Tid", "tid",
 		(*hyllebok).tider,
 		func(v *hylleval) *string { return &v.Tid }},
@@ -136,6 +138,7 @@ type hyllerad struct {
 	Lesi  *hyllebok // versjonen lesaren sist hadde oppe, eller nil
 	Stad  *lesestad
 	Treff string // det leitingi fann inne i boki
+	Rygg  rygg
 }
 
 // Lenkja gjeng til versjonen lesaren er i, elles til hovudversjonen.
@@ -156,12 +159,8 @@ func (r *hyllerad) Prosent(s *lesestad) int {
 
 type hyllegruppe struct {
 	Namn  string
-	Aari  string // «1850–1902»
 	Bøker []*hyllerad
 }
-
-// Stor: gruppa fyller ei hylle aaleine.
-func (g hyllegruppe) Stor() bool { return len(g.Bøker) > 8 }
 
 type hylleside struct {
 	Val      hylleval
@@ -223,7 +222,7 @@ func (b *Bibliotek) hylleside(v hylleval) hylleside {
 	}
 	side.Tal = len(side.Bøker)
 	sorter(side.Bøker, v.Sort, v.Snu)
-	side.Grupper = grupper(side.Bøker, v.Sort)
+	side.Grupper = grupper(side.Bøker, v)
 
 	for _, s := range spaltor {
 		ny := v
@@ -249,7 +248,8 @@ func (b *Bibliotek) hylleside(v hylleval) hylleside {
 			Namn: l.namn, Verdi: l.verdi, Lenkja: ny.adresse(),
 			Vald: v.Liste == l.liste})
 	}
-	for _, l := range [][2]string{{"Forfattar", etterForfattar},
+	for _, l := range [][2]string{{"Samling", etterSamling},
+		{"Forfattar", etterForfattar},
 		{"Tittel", etterTittel}, {"År", etterAar},
 		{"Lengd", etterLengd}, {"Sist lese", etterLesen}} {
 		ny := v
@@ -315,14 +315,14 @@ func (v hylleval) spalte(i int, bøker []*hyllebok) hyllespalte {
 	return ut
 }
 
-// grupper deler hylla: ei hylle per forfattar eller per tiaar, elles éi
-// lang. Etter forfattar kjem dei smaa hyllone fyrst, attmed kvarandre,
-// so ein ser dei utan aa rulla forbi alt av Ibsen.
-func grupper(r []*hyllerad, etter string) []hyllegruppe {
+// grupper deler hylla: ei hylle per samling eller per tiaar, elles éi
+// lang. Etter forfattar stend dei òg i éi, med ein bokstav der ein ny
+// tek til; ei hylle per forfattar vart mest berre namn og tomrom.
+func grupper(r []*hyllerad, v hylleval) []hyllegruppe {
 	namn := func(b *hyllerad) string { return "" }
-	switch etter {
-	case etterForfattar:
-		namn = func(b *hyllerad) string { return b.Forfattar }
+	switch v.Sort {
+	case etterSamling:
+		namn = func(b *hyllerad) string { return b.Samling }
 	case etterAar:
 		namn = func(b *hyllerad) string { return b.tidAv() }
 	}
@@ -335,30 +335,24 @@ func grupper(r []*hyllerad, etter string) []hyllegruppe {
 		ut = append(ut, hyllegruppe{Namn: namn(b),
 			Bøker: []*hyllerad{b}})
 	}
-	if etter == etterForfattar {
-		for i := range ut {
-			ut[i].Aari = aari(ut[i].Bøker)
-		}
-		sort.SliceStable(ut, func(i, j int) bool {
-			return !ut[i].Stor() && ut[j].Stor()
-		})
+	for _, g := range ut {
+		g.setRyggjer(v)
 	}
 	return ut
 }
 
-// aari er fraa det eldste til det yngste aaret i gruppa.
-func aari(r []*hyllerad) string {
-	fyrst, sist := 0, 0
-	for _, b := range r {
-		if b.Aar > 0 && (fyrst == 0 || b.Aar < fyrst) {
-			fyrst = b.Aar
+// setRyggjer set bøkene paa hylla. Forfattaren stend paa ryggen naar han
+// ikkje alt stend yver hylla eller er vald.
+func (g hyllegruppe) setRyggjer(v hylleval) {
+	førre := ""
+	for _, b := range g.Bøker {
+		b.Rygg = nyRygg(b.hyllebok,
+			b.Forfattar != g.Namn && b.Forfattar != v.Forfattar)
+		s := bokstaven(b.Forfattar)
+		if v.Sort == etterForfattar && s != førre {
+			b.Rygg.Bokstav, førre = s, s
 		}
-		sist = max(sist, b.Aar)
 	}
-	if fyrst == sist {
-		return ""
-	}
-	return fmt.Sprintf("%d–%d", fyrst, sist)
 }
 
 func (b *Bibliotek) hylleruter(mux *http.ServeMux,

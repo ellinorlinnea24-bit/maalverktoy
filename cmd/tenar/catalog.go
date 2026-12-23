@@ -36,6 +36,7 @@ type oversyn struct {
 	Maal     string            `json:"lang"` // «nn», «da», «en»; maalAv
 	Kapittel []kapitteloversyn `json:"chapters"`
 	Pakka    pakkehovud        `json:"package"`
+	Samling  string            `json:"-"` // berre fraa books.txt
 }
 
 type kapitteloversyn struct {
@@ -166,6 +167,7 @@ func filmerke(f epub.Fil) string {
 func rettaOversyn(o *oversyn, r epub.Retting) *oversyn {
 	ut := *o
 	ut.Hovud.Rett(r)
+	ut.Samling = r.Samling
 	return &ut
 }
 

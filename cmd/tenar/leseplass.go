@@ -33,7 +33,9 @@ type leseplassar struct {
 	sti        string
 	Bok        map[string]lesestad `json:"bok"`
 	Liste      bool                `json:"liste"` // lista for hylla
-	Sort       string              `json:"sort"`
+	// «order»: det som stod under «sort», vart valt daa heimesida hadde
+	// ei hylle per forfattar, og skal ikkje gøyma samlingane.
+	Sort string `json:"order"`
 }
 
 func lesLeseplassar(mappe string) *leseplassar {

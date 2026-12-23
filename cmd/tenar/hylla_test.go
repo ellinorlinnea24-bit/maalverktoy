@@ -66,7 +66,7 @@ func TestSpaltetal(t *testing.T) {
 	b := prøvehylle(t)
 	s := b.hylleside(b.lesHylleval(url.Values{
 		"forfattar": {"Ola Bø"}}))
-	for i, vil := range []int{3, 2, 2, 2} {
+	for i, vil := range []int{2, 3, 2, 2} {
 		if n := s.Spaltor[i].Val[0].Tal; n != vil {
 			t.Errorf("%s: %d, vil ha %d", s.Spaltor[i].Namn, n, vil)
 		}
@@ -88,17 +88,17 @@ func TestUkjentSlag(t *testing.T) {
 			Undertittel: "roman", Kapittel: []epub.Kapittel{{}}},
 		&epub.Bok{Id: "b", Tittel: "Lærebok",
 			Kapittel: []epub.Kapittel{{Blokker: tala}}})
+	h := b.hylla().etter
+	if h["a"].Slag != "Roman" || h["b"].Slag != "" {
+		t.Errorf("slaget: %q, %q", h["a"].Slag, h["b"].Slag)
+	}
 	s := b.hylleside(b.lesHylleval(url.Values{}))
-	for i, vil := range []string{"Alle 2, J. K. Prøve 1",
-		"Alle 2, Roman 1"} {
-		var ut []string
-		for _, v := range s.Spaltor[i].Val {
-			ut = append(ut, fmt.Sprint(v.Namn, " ", v.Tal))
-		}
-		if fekk := strings.Join(ut, ", "); fekk != vil {
-			t.Errorf("%s: %q, vil ha %q", s.Spaltor[i].Namn,
-				fekk, vil)
-		}
+	var ut []string
+	for _, v := range s.Spaltor[1].Val {
+		ut = append(ut, fmt.Sprint(v.Namn, " ", v.Tal))
+	}
+	if f := strings.Join(ut, ", "); f != "Alle 2, J. K. Prøve 1" {
+		t.Error(f)
 	}
 }
 
@@ -227,6 +227,9 @@ func TestUtgaavor(t *testing.T) {
 	if n := strings.Join(namn, "; "); n !=
 		"1. versjon, 1850; 2. versjon, 1875; Bokmål, 2013" {
 		t.Error(n)
+	}
+	if r.Samling != samlingIbsen {
+		t.Errorf("utgaava paa bokmaal flutte verket til %s", r.Samling)
 	}
 	// Kvart tiaar og kvart maal ein versjon hev, finn verket.
 	for _, q := range []string{"tid=1870-%C3%A5ra", "maal=Bokm%C3%A5l"} {

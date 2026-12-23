@@ -90,6 +90,10 @@ func verkAv(bb []*hyllebok) *hyllebok {
 		}
 		v.leit = append(v.leit, bk.leit...)
 	}
+	// Er samlingi berre gjevi av maalet, svarar alle utgaavone.
+	if v.Samling == samlingEtter(hovud.Maal) {
+		v.Samling = samlingEtter(v.Maal)
+	}
 	return &v
 }
 

@@ -74,7 +74,7 @@
   <div id="samling">
     {{- with .Val}}
     <input form="leit" type="hidden" name="forfattar" value="{{.Forfattar}}">
-    <input form="leit" type="hidden" name="slag" value="{{.Slag}}">
+    <input form="leit" type="hidden" name="collection" value="{{.Samling}}">
     <input form="leit" type="hidden" name="tid" value="{{.Tid}}">
     <input form="leit" type="hidden" name="maal" value="{{.Maal}}">
     <input form="leit" type="hidden" name="sort" value="{{.Sort}}">
@@ -109,20 +109,25 @@
 {{end}}
 
 {{define "hyllor"}}
-<div class="hyllor">
+<div class="hyllor" data-order="{{.Val.Sort}}">
   {{- range .Grupper}}
-  <section class="hyllerad{{if .Stor}} stor{{end}}">
+  <section class="hyllerad">
     {{- if .Namn}}
-    <h2 class="bolktittel">{{.Namn}}
-      {{- if .Aari}} <span>{{len .Bøker}} bøker, {{.Aari}}</span>{{end}}</h2>
+    <h2 class="bolktittel">{{.Namn}} <span>{{len .Bøker}}
+      {{if eq (len .Bøker) 1}}bok{{else}}bøker{{end}}</span></h2>
     {{- end}}
     <div class="ryggjer">
       {{- range .Bøker}}
       <a class="bokrygg f{{.Farge}}{{if .Frak}} frak{{end}}"
-         href="{{.Lenkja}}" style="--w:{{.Breidd}}px;--t:{{.Teikn}}"
+         href="{{.Lenkja}}"
+         style="--w:{{.Rygg.Breidd}}px;--grad:{{.Rygg.Grad}}px"
          title="{{.Rund}}{{with .Forfattar}} – {{.}}{{end}}{{with .Treff}}
 {{.}}{{end}}">
-        <span class="paaskrift">{{.Tittel}}</span>
+        {{- with .Rygg.Bokstav}}<b class="bokstav" aria-hidden="true">
+          {{- .}}</b>{{end}}
+        <span class="paaskrift">
+          {{- range .Rygg.Tittel}}<span>{{.}}</span> {{end}}
+          {{- range .Rygg.Forfattar}}<i>{{.}}</i> {{end}}</span>
         <span class="aar">{{if .Aar}}{{.Aar}}{{end}}</span>
         {{- if .Stad}}<span class="merkeband"></span>{{end}}</a>
       {{- end}}
@@ -144,7 +149,7 @@
   <div class="rad hovud">
     {{template "listehovud" .Rekkja "tittel"}}
     {{template "listehovud" .Rekkja "forfattar"}}
-    <span class="slag">Slag</span>
+    {{template "listehovud" .Rekkja "collection"}}
     {{template "listehovud" .Rekkja "aar"}}
     <span class="maal">Mål</span>
     {{template "listehovud" .Rekkja "lengd"}}
@@ -158,7 +163,7 @@
         {{- else}}{{with .Versjonar}}<small>{{.}}</small>{{end}}
         {{- end}}</span>
       <span class="forf">{{.Forfattar}}</span>
-      <span class="slag">{{.Slag}}</span>
+      <span class="samling">{{.Samling}}</span>
       <span class="aar">{{if .Aar}}{{.Aar}}{{else}}–{{end}}</span>
       <span class="maal">{{.Maala}}</span>
       <span class="lengd">{{.Lengd}}</span>
