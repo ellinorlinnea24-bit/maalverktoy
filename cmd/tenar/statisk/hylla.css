@@ -145,14 +145,6 @@
   position: absolute; bottom: 13px; color: inherit; font-size: 0.7rem;
   line-height: 1; opacity: 0.88;
 }
-/* Etter forfattar: éi lang hylle, med bokstaven yver den fyrste. */
-.hyllor[data-order="forfattar"] .ryggjer {
-  row-gap: 42px; padding-top: 24px;
-}
-.bokstav {
-  position: absolute; top: -25px; left: 3px; color: var(--blekk);
-  font: italic 600 1.15rem/20px var(--antiqua);
-}
 /* Merkebandet heng ut or dei bøkene ein er i gang med. */
 .merkeband {
   position: absolute; bottom: -20px; left: 50%; width: 8px; height: 26px;
@@ -237,11 +229,15 @@
   .spalte { scroll-snap-align: start; }
   .spalte h2, .spalte a { padding-inline: 0.8rem; }
   .spalte a { line-height: 1.8rem; }
-  /* Kvar samling er éi rad ein skuvar til sides. Er ho vald, stend alle
-     bøkene hennar framme. */
-  .hyllor[data-order="collection"] { row-gap: 0.4rem; }
-  .hyllor[data-order="collection"] .hyllerad { width: 100%; }
-  .hyllor[data-order="collection"] .hyllerad:not(:only-child) .ryggjer {
+  /* Kvar samling og kvar forfattar er éi rad ein skuvar til sides. Er
+     det berre éi hylle, stend alle bøkene framme. */
+  .hyllor:is([data-order="collection"], [data-order="forfattar"]) {
+    row-gap: 0.4rem;
+  }
+  .hyllor:is([data-order="collection"], [data-order="forfattar"])
+    .hyllerad { width: 100%; }
+  .hyllor:is([data-order="collection"], [data-order="forfattar"])
+    .hyllerad:not(:only-child) .ryggjer {
     flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
     margin-inline: -1rem; padding: 0 1rem 24px;
   }

@@ -16,7 +16,6 @@ type rygg struct {
 	Forfattar []string // tom naar han stend yver hylla
 	Grad      int      // px
 	Breidd    int      // px
-	Bokstav   string   // fyrste boki paa ein ny bokstav
 }
 
 // ryggrom er lengdi skrifti hev paa ryggen, i pikslar: hogdi i
@@ -147,17 +146,4 @@ func tekstbreidd(s string) (em float64) {
 		em += b
 	}
 	return em * 0.95
-}
-
-// bokstaven er den forfattaren stend under: «Aasen» stend under Å.
-func bokstaven(forfattar string) string {
-	f := strings.Fields(forfattar)
-	if len(f) == 0 {
-		return ""
-	}
-	namn := []rune(strings.ToUpper(f[len(f)-1]))
-	if len(namn) > 1 && namn[0] == 'A' && namn[1] == 'A' {
-		return "Å"
-	}
-	return string(namn[0])
 }

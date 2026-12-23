@@ -123,8 +123,6 @@
          style="--w:{{.Rygg.Breidd}}px;--grad:{{.Rygg.Grad}}px"
          title="{{.Rund}}{{with .Forfattar}} – {{.}}{{end}}{{with .Treff}}
 {{.}}{{end}}">
-        {{- with .Rygg.Bokstav}}<b class="bokstav" aria-hidden="true">
-          {{- .}}</b>{{end}}
         <span class="paaskrift">
           {{- range .Rygg.Tittel}}<span>{{.}}</span> {{end}}
           {{- range .Rygg.Forfattar}}<i>{{.}}</i> {{end}}</span>

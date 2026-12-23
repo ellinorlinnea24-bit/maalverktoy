@@ -315,14 +315,24 @@ func (v hylleval) spalte(i int, bøker []*hyllebok) hyllespalte {
 	return ut
 }
 
-// grupper deler hylla: ei hylle per samling eller per tiaar, elles éi
-// lang. Etter forfattar stend dei òg i éi, med ein bokstav der ein ny
-// tek til; ei hylle per forfattar vart mest berre namn og tomrom.
+// grupper deler bøkene paa hyllor og set ryggjene.
 func grupper(r []*hyllerad, v hylleval) []hyllegruppe {
+	ut := hyllor(r, v.Sort)
+	for _, g := range ut {
+		g.setRyggjer(v)
+	}
+	return ut
+}
+
+// hyllor deler bøkene: ei hylle per samling, per forfattar eller per
+// tiaar, og elles éi lang. Bøkene er sorterte paa fyrehand.
+func hyllor(r []*hyllerad, etter string) []hyllegruppe {
 	namn := func(b *hyllerad) string { return "" }
-	switch v.Sort {
+	switch etter {
 	case etterSamling:
 		namn = func(b *hyllerad) string { return b.Samling }
+	case etterForfattar:
+		namn = func(b *hyllerad) string { return b.Forfattar }
 	case etterAar:
 		namn = func(b *hyllerad) string { return b.tidAv() }
 	}
@@ -335,23 +345,48 @@ func grupper(r []*hyllerad, v hylleval) []hyllegruppe {
 		ut = append(ut, hyllegruppe{Namn: namn(b),
 			Bøker: []*hyllerad{b}})
 	}
-	for _, g := range ut {
-		g.setRyggjer(v)
+	if etter == etterForfattar {
+		return forfattarhyllor(ut)
 	}
 	return ut
+}
+
+const (
+	eigaHylle = 3  // so mange bøker gjev ein forfattar si eiga hylle
+	heilRad   = 12 // so mange fyller ei rad aaleine
+)
+
+// forfattarhyllor let dei som hev faa bøker, dela éi hylle; elles vart
+// det mest berre namn og tomrom. Dei stutte hyllone kjem fyrst, for dei
+// kann standa attmed kvarandre, og dei som fyller ei rad, til slutt.
+func forfattarhyllor(alle []hyllegruppe) []hyllegruppe {
+	var stutte, lange []hyllegruppe
+	andre := hyllegruppe{Namn: "Andre forfattarar"}
+	for _, g := range alle {
+		switch n := len(g.Bøker); {
+		case g.Namn == "" || n < eigaHylle:
+			andre.Bøker = append(andre.Bøker, g.Bøker...)
+		case n < heilRad:
+			stutte = append(stutte, g)
+		default:
+			lange = append(lange, g)
+		}
+	}
+	if len(andre.Bøker) > 0 {
+		if len(stutte)+len(lange) == 0 {
+			andre.Namn = "" // «andre» enn kven
+		}
+		stutte = append(stutte, andre)
+	}
+	return append(stutte, lange...)
 }
 
 // setRyggjer set bøkene paa hylla. Forfattaren stend paa ryggen naar han
 // ikkje alt stend yver hylla eller er vald.
 func (g hyllegruppe) setRyggjer(v hylleval) {
-	førre := ""
 	for _, b := range g.Bøker {
 		b.Rygg = nyRygg(b.hyllebok,
 			b.Forfattar != g.Namn && b.Forfattar != v.Forfattar)
-		s := bokstaven(b.Forfattar)
-		if v.Sort == etterForfattar && s != førre {
-			b.Rygg.Bokstav, førre = s, s
-		}
 	}
 }
 

@@ -106,10 +106,12 @@ func (h *hylle) fargelegg() {
 	}
 	for _, etter := range []string{etterForfattar, etterSamling} {
 		sorter(rader, etter, false)
-		for i := 1; i < len(rader); i++ {
-			a, b := rader[i-1].hyllebok, rader[i].hyllebok
-			grannar[a] = append(grannar[a], b)
-			grannar[b] = append(grannar[b], a)
+		for _, g := range hyllor(rader, etter) {
+			for i, r := range g.Bøker[1:] {
+				a, b := g.Bøker[i].hyllebok, r.hyllebok
+				grannar[a] = append(grannar[a], b)
+				grannar[b] = append(grannar[b], a)
+			}
 		}
 	}
 	ferdig := map[*hyllebok]bool{}
