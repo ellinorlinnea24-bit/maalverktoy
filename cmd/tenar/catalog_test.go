@@ -331,6 +331,30 @@ func TestRettaMaal(t *testing.T) {
 	}
 }
 
+// Telefonen hentar ei bok paa nytt berre naar rev er ny, so slaget paa
+// ein del lyt vera med i henne.
+func TestKindChangesRev(t *testing.T) {
+	rev := func(kind string) string {
+		b := &bok.Bok{Id: "huset", Tittel: "Huset", Slag: "book",
+			Delar: []bok.Del{{Id: "a1", Tittel: "Huset", Slag: kind,
+				Blokker: []*bok.Blokk{para("a1.b1", "Huset")}}}}
+		lib := prøvebibliotek(t, t.TempDir())
+		lib.modell[b.Id] = b
+		p, err := lib.bokpost(b.Id)
+		if err != nil || p == nil {
+			t.Fatal(p, err)
+		}
+		return p.Rev
+	}
+	if rev("") != rev("") {
+		t.Error("rev er ikkje den same for same boki")
+	}
+	if rev("") == rev(bok.TitlePart) ||
+		rev(bok.TitlePart) == rev(bok.CopyrightPart) {
+		t.Error("rev er den same endaa slaget er eit anna")
+	}
+}
+
 // Yverskrifter vert skrivne i vanlege bokstavar etter at blokkene hev
 // fenge id, so ei bok som var lesi fyrr det, held id-ane sine.
 func TestCapitalsKeepIds(t *testing.T) {

@@ -17,6 +17,11 @@ reader does not know are kept and passed on.
 
 `bytes` is about how big the package is. The zip has no pictures.
 
+`rev` changes whenever anything in the zip does, so a reader fetches a book
+again only when its `rev` is new. That goes for the format too: when the
+server starts to send a new field, as with `kind` on parts, or decides it
+in another way, every book it touches gets a new `rev`.
+
 A book is parts, a part is blocks, a block is runs. One model for plays,
 the grammar, the reader's own books and saved web articles. An article
 has one part; those in the archive are left out of the library.
@@ -36,7 +41,7 @@ has one part; those in the archive are left out of the library.
 | `kind` | block | one of the kinds below |
 | `level` | heading | 1 is the highest; 4 in a poem is the stanza number |
 | `n` | block | the number as printed: `§ 112`, `a)`, `•`; a speech's place |
-| `who`, `speaker` | speech | ids from `cast`; the name as printed |
+| `who`, `speaker` | speech | ids from `cast`; the name, in ordinary letters |
 | `pair` | block | the stanza this belongs to in a bilingual poem |
 | `start` | block | the first line of a stanza, or the first block of a box |
 | `box` | block | stands in a box beside the text |
