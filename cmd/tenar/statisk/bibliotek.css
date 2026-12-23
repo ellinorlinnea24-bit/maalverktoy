@@ -108,6 +108,14 @@ a.namn:focus-visible {
 /* Ryggen ligg paa skrivebordet, beint yver arket og so breid som det. */
 .bokstong { --sheet: calc(43 * var(--grunn)); display: block; padding: 0; }
 .bokstong.topp { --sheet: var(--arkbreidd); top: 0; }
+/* Stonga gjeng undan medan ein rullar nedyver (plass.js). Skuggen skal
+   ut or vindauget han òg. Med transform trur nettlesaren at stonga er
+   burte naar tastaturet kjem til henne, og rullar sida. */
+.bokstong { transition: top 0.24s var(--riftekurve); }
+.bokstong.away { top: calc(-16px - var(--toppline)); }
+@media (prefers-reduced-motion: reduce) {
+  .bokstong { transition: none; }
+}
 .hylletopp.bokstong {
   background: var(--skrivebord); border: 0;
   box-shadow: 0 7px 13px -7px rgb(0 0 0 / 0.26);

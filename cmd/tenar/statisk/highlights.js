@@ -980,6 +980,7 @@
     if (window.Rift) Rift.lukk(true);
     const r = drawn.get(id)[0].range.getClientRects()[0];
     if (!r) return; // det andre maalet er framme
+    document.dispatchEvent(new Event("jump"));
     scrollBy(0, r.top - barBottom() - innerHeight / 4);
     near = null;
     pick(id);

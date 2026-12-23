@@ -17,10 +17,9 @@
   function arket() {
     return document.querySelector("#innhald .bolk, .stykkeark[data-del]");
   }
-  function stong() {
-    return document.querySelector(".hylletopp").getBoundingClientRect()
-      .bottom;
-  }
+  function bar() { return document.querySelector(".hylletopp"); }
+  // stong er kvar stonga endar no; ho kann vera burte.
+  function stong() { return Math.max(0, bar().getBoundingClientRect().bottom); }
 
   // les tek boki og delen or stonga; htmx byter henne i Grammatikken.
   function les() {
@@ -39,9 +38,10 @@
   }
 
   // brok er kor mykje av arket som er lese: 0 naar toppen syner, 1 naar
-  // botnen gjer det.
+  // botnen gjer det. Høgdi paa stonga tel same um ho er framme eller
+  // ikkje, so talet stend still naar ho kjem og gjeng.
   function brok() {
-    var r = arket().getBoundingClientRect(), t = stong();
+    var r = arket().getBoundingClientRect(), t = bar().offsetHeight;
     var veg = r.height - (innerHeight - t);
     if (veg <= 0) return 1;
     return Math.max(0, Math.min(1, (t - r.top) / veg));
@@ -142,6 +142,53 @@
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "hidden" && rulla) lagra(true);
   });
+
+  // ---- Stonga gjeng undan --------------------------------------------
+  // Rullar ein nedyver, gjeng stonga upp or vindauget, og ho kjem att
+  // naar ein rullar uppyver, er øvst paa sida eller tek i henne med
+  // tastaturet. Berre det lesaren sjølv rullar, tel: skript som flyttar
+  // sida, sender «jump» fyrst, og daa stend stonga som ho stod.
+  var DOWN = 24, UP = 12; // pikslar i same leidi fyrr noko hender
+  var from = scrollY, at = scrollY, touched = false, jumping = 0;
+
+  function show() { bar().classList.remove("away"); }
+
+  function slide() {
+    var end = document.documentElement.scrollHeight - innerHeight;
+    // Safari let sida sprette utyver endane; det er ikkje rulling.
+    var y = Math.max(0, Math.min(end, scrollY));
+    if (!touched || Date.now() < jumping || riftMoves()) {
+      from = at = y;
+      return;
+    }
+    if ((y > at) !== (at > from)) from = at; // ein snudde
+    at = y;
+    if (y < bar().offsetHeight || from - y > UP) show();
+    else if (y - from > DOWN && !open() && !bar().matches(
+      ":has(:focus-visible)")) bar().classList.add("away");
+  }
+
+  function riftMoves() { return !!document.querySelector(".rift:not(.open)"); }
+
+  ["wheel", "touchstart", "keydown", "pointerdown"].forEach(function (n) {
+    addEventListener(n, function () { touched = true; },
+      { passive: true, capture: true });
+  });
+  addEventListener("scroll", slide, { passive: true });
+  document.addEventListener("jump", function () {
+    jumping = Date.now() + 600;
+  });
+  // Tabulatoren kann gaa til stonga. Er ho ikkje framme med ein gong,
+  // rullar nettlesaren sida for aa finna knappen.
+  document.addEventListener("keydown", function (e) {
+    var b = bar();
+    if (e.key !== "Tab" || !b.classList.contains("away")) return;
+    b.style.transition = "none";
+    show();
+    void b.offsetHeight;
+    b.style.transition = "";
+  }, true);
+  document.addEventListener("htmx:afterSettle", show);
 
   // Stilarket kann ikkje vita kor høg stonga er: ho kjem av namnet paa
   // delen, av skrifti lesaren vel, og av kor mange linor knappane i

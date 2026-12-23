@@ -888,6 +888,7 @@
     e.target.querySelectorAll("button").forEach(function (k) {
       k.setAttribute("aria-pressed", k === b);
     });
+    document.dispatchEvent(new Event("jump"));
     if (par) scrollBy(0, par.getBoundingClientRect().top - y);
     fetch(e.target.action, { method: "POST", redirect: "manual",
       body: new URLSearchParams({ vising: b.value }) })
