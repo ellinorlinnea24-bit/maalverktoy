@@ -35,6 +35,13 @@
     return s ? Math.max(0, s.getBoundingClientRect().bottom) : 0;
   }
 
+  // move rullar sida for lesaren. «jump» segjer at det ikkje er han sjølv
+  // som gjer det (plass.js).
+  function move(top, smooth) {
+    document.dispatchEvent(new Event("jump"));
+    scrollBy({ top: top, behavior: smooth ? "smooth" : "auto" });
+  }
+
   function arkAv(el) {
     return el && el.closest ? el.closest("#innhald .bolk, .ark-flate") : null;
   }
@@ -341,7 +348,7 @@
     if (s > 0) {
       no.skuv = s;
       no.rullTil = Math.round(scrollY + s);
-      scrollBy({ top: s, behavior: mjuk() ? "smooth" : "auto" });
+      move(s, mjuk());
     }
     seg();
     return { innhald: innhald, range: range, rift: rift,
@@ -393,8 +400,7 @@
     // Rulla vi for aa faa plass, gjeng vi attende same vegen - men
     // berre um lesaren ikkje har rulla sjølv i mellomtidi.
     if (n.skuv && Math.abs(Math.round(scrollY) - n.rullTil) < 4) {
-      scrollBy({ top: -n.skuv,
-        behavior: snøgt || !mjuk() ? "auto" : "smooth" });
+      move(-n.skuv, !snøgt && mjuk());
     }
     if (snøgt || !mjuk()) { rydd(n); return true; }
     fullfør();

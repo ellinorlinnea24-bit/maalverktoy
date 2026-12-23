@@ -195,6 +195,7 @@
 
   function attTil(stad) {
     if (!stad || !stad.el.isConnected) return;
+    document.dispatchEvent(new Event("jump"));
     scrollBy(0, Math.round(stad.el.getBoundingClientRect().top - stad.y));
   }
 
