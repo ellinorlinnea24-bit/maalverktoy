@@ -23,6 +23,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"aasen/internal/bok"
 	"aasen/internal/drill"
 	"aasen/internal/tei"
 )
@@ -125,8 +126,9 @@ type Spursmaal struct {
 
 // Val er eitt svar aa trykkja paa.
 type Val struct {
-	Tekst string
+	Tekst string // slik svaret stend i loggen
 	Rett  bool
+	Namn  string // slik det stend paa knappen, naar det er noko anna
 }
 
 // Framgang er stjernone og dagane, til lina yver øvingi.
@@ -281,13 +283,15 @@ func (b *Bibliotek) ordtilfang(c Kort) map[string]bool {
 // rolleval gjev den rette personen og tri andre or stykket, valde
 // millom dei fem som talar mest: dei er dei ein kann forveksla.
 func rolleval(s *tei.Stykke, namn string, r *rand.Rand) []Val {
-	val := []Val{{Tekst: namn, Rett: true}}
+	// Eldre kort hev namnet i versalar, og loggen vert ikkje umskriven.
+	vanleg := bok.Name(namn, "")
+	val := []Val{{Tekst: namn, Rett: true, Namn: vanleg}}
 	if s == nil {
 		return val
 	}
 	var andre []*tei.Rolle
 	for _, ro := range s.Roller {
-		if ro.Namn != namn && ro.Replikkar > 0 {
+		if ro.Namn != vanleg && ro.Replikkar > 0 {
 			andre = append(andre, ro)
 		}
 	}

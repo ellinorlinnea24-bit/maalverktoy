@@ -55,6 +55,26 @@ func gjevIdar(b *bok.Bok, kortmappe string) error {
 	return bok.GjevIdar(b, kortmappe)
 }
 
+// spellBook skriv tittelen og forfattaren i vanlege bokstavar, og gjev
+// det som gjer det same med resten av boki naar blokkene hev fenge id.
+func spellBook(e *epub.Bok, maal string) func(*bok.Bok) {
+	raw := epubmodell(e, maal)
+	h := bok.NewHeadings(raw)
+	e.Tittel = h.FindTitle(raw)
+	e.Undertittel = h.Spell(e.Undertittel, "", "")
+	e.Forfattar = bok.Name(e.Forfattar, "")
+	return func(b *bok.Bok) {
+		b.SetKinds(len(e.Kapittel) > 0 && e.Kapittel[0].Cover)
+		for i := range e.Kapittel {
+			k := &e.Kapittel[i]
+			k.Bolk = h.Spell(k.Bolk, "", "")
+			k.Tittel = h.PartTitle(b, &b.Delar[i], k.Tittel)
+			b.Delar[i].Tittel = k.Namn()
+		}
+		b.Ordinary(h)
+	}
+}
+
 func delId(i int) string { return "a" + strconv.Itoa(i+1) }
 
 // delNr er plassen til delen med denne id-en, fraa 0, eller -1.
@@ -91,9 +111,24 @@ func stykkemodell(s *tei.Stykke) *bok.Bok {
 func (m modellar) leggStykke(s *tei.Stykke, mappe string) {
 	b := stykkemodell(s)
 	m.legg(b, mappe)
-	for i, a := range s.Akter {
+	h := bok.NewHeadings(b)
+	b.Tittel = h.FindTitle(b)
+	b.Ordinary(h)
+	s.Tittel = b.Tittel
+	s.Undertittel = h.Spell(s.Undertittel, "", "")
+	s.Personar = h.Spell(s.Personar, "", "")
+	for i, r := range s.Roller {
+		r.Namn = b.Personar[i].Namn
+	}
+	for i := range s.Akter {
+		a := &s.Akter[i]
+		a.Tittel = b.Delar[i].Tittel
 		for j := range a.Blokker {
-			a.Blokker[j].Id = b.Delar[i].Blokker[j].Id
+			bl := b.Delar[i].Blokker[j]
+			a.Blokker[j].Id, a.Blokker[j].Talar = bl.Id, bl.Talar
+			if bl.Slag == bok.Yverskrift {
+				a.Blokker[j].Tittel = bl.Tekst()
+			}
 		}
 	}
 }

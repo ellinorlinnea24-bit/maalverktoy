@@ -17,6 +17,7 @@ import (
 	"strings"
 	"time"
 
+	"aasen/internal/bok"
 	"aasen/internal/drill"
 	"aasen/internal/tei"
 )
@@ -120,6 +121,10 @@ func gamleSvar(sti string, ny map[string]string) ([]drill.Event,
 		}
 		if json.Unmarshal(l.Bytes(), &g) != nil || ny[g.Id] == "" {
 			continue // ei halv line, eller eit kort som er burte
+		}
+		// Namni stod i versalar den gongen.
+		if strings.HasPrefix(ny[g.Id], "line:") {
+			g.Valt = bok.Name(g.Valt, "")
 		}
 		ut = append(ut, drill.Event{T: g.Time, Type: drill.Answer,
 			Card: ny[g.Id], Chose: g.Valt, Right: g.Rett,

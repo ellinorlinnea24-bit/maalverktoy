@@ -96,6 +96,47 @@ book's kind is its subtitle, and is otherwise left unknown. What the
 reader knows about each book is kept in `catalog.json`, among the cards.
 It may be thrown away; the next start makes it again.
 
+### Headings in capitals
+
+Titles, chapter headings and speaker names are shown in ordinary letters.
+The web server does it when a book is read in; a reader does the same
+with a book from an older server. Only the case changes, never the length,
+so offsets hold. A text is in capitals when it has at least two capital
+letters and no small ones; any other text stays as printed, and so does
+the whole copyright page.
+
+1. If the library or the contents has the same words in ordinary letters,
+   they are spelled as there. The source may go on after them.
+2. Else names of people and publishers, and headings in English, get a
+   capital first in each word. The heading's own `lang` wins over the
+   book's.
+3. Else the heading is a sentence: a capital first, the rest small. A
+   number in front does not use up the capital: `1. Heimkoma`.
+   - A word keeps the capital the book gives it inside a sentence: right
+     after another word, with only spaces or commas between. Headings,
+     speaker names and text in capitals do not count. The word loses the
+     capital when the rest of the book has it in small letters, anywhere
+     in a sentence, at least 10 times for each such capital.
+   - A new capital comes after `.`, `!` and `?`, but not after `...`, and
+     after a chapter number followed by a colon, a dash or a new line. A
+     month right after a number in digits stays small, with or without
+     the full stop: `17. mai`, `17 maj`. It does so even when someone in
+     the book is called Mai, who keeps the capital elsewhere:
+     `Heim til Mai`. The months are the Norwegian, Danish and Swedish
+     names. What is joined to one with a hyphen follows the ordinary
+     rule: `17. mai-feiring`, but `17. mai-Guro` when the book has Guro.
+     After `II.` it is a new sentence.
+   - One letter with a full stop after it is an initial: `J. K.`
+4. Roman numerals stay in capitals: 1–99, and years of four letters or
+   more, so `MIX` is a word. `I`, `VI`, `LI` and `LIV` are words too.
+   They are numbers only at the end or before `.` `:` `)`, a dash or a
+   new line, and then only when they stand alone or after a word like
+   `kapittel`, `del`, `akt`, `chapter`.
+   `I` and `VI` are also numbers after any word at the very end or before
+   one of the marks, but not before a new line: `Haakon VI`.
+
+`vectors/headings.json` has examples, all invented.
+
 ### Lookups
 
     {"dict":"ibsen", "form":"iaften", "hit":"aften",
@@ -163,15 +204,17 @@ note away, and one for a mark that is gone does nothing. A mark without
 `mark`, `book` or `block` is stored and never shown.
 
 When a book has been corrected, the words decide: a reader compares letters
-and digits only, ſ as s, and takes the place nearest the offsets. If the
-block is gone, it looks through the whole book. A mark whose words are gone
-is kept, and shown in the list only.
+and digits only, capitals as small letters and ſ as s, and takes the place
+nearest the offsets. If the block is gone, it looks through the whole book.
+A mark whose words are gone is kept, and shown in the list only.
 
 ## Cards
 
 - `word:<book>:<form>`, the form in lower case: which word is missing.
   One card per form and book; the first sentence stays.
 - `line:<book>:<block>`: who says this. `answer` is the name as in `cast`.
+  Older cards may have it in capitals: show it in ordinary letters, and
+  send `chose` as `answer` stands.
 - Three kinds for Old Norse. `kind` is the first word of the id, `form`
   is in lower case in it, and a word in `text` is in lower case too.
   - `sound:<book>:<text>:<n>`: which sound `form` has in the word `text`,
@@ -222,3 +265,6 @@ What is done offline goes to `POST /api/v1/log` like everything else.
 
 `vectors/log.json`: logs, and the state after every event. Made by
 `go test ./internal/drill -run Vectors -update`.
+
+`vectors/headings.json`: headings and names in capitals, and how they are
+spelled.

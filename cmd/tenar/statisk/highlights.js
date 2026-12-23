@@ -139,14 +139,17 @@
   }
 
   // letters er berre bokstavar og tal, og kvar i teksten dei stend, so
-  // teiknsetjing og mellomrom ikkje skil det som er same ordi.
+  // teiknsetjing, mellomrom og versalar ikkje skil det som er same ordi.
   function letters(s) {
     const at = [];
     let text = "", i = 0;
     for (const c of s) {
       if (LETTER.test(c)) {
-        text += c === "ſ" ? "s" : c;
-        for (let k = 0; k < c.length; k++) at.push(i + k);
+        const low = c === "ſ" ? "s" : c.toLowerCase();
+        text += low;
+        for (let k = 0; k < low.length; k++) {
+          at.push(i + Math.min(k, c.length - 1));
+        }
       }
       i += c.length;
     }

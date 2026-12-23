@@ -57,6 +57,9 @@ func teiknBlokk(s *strings.Builder, b *bok.Blokk) {
 			klasse += " strofe"
 		}
 	}
+	if b.Role != "" {
+		tag, klasse = "p", "tekst "+string(b.Role)
+	}
 	s.WriteString("<" + tag)
 	attributt(s, "class", klasse+ramma(b))
 	attributt(s, "id", b.Id)
@@ -111,7 +114,7 @@ func teiknBilete(s *strings.Builder, p *bok.Picture, klasse string) {
 // høyrer til (data-b), slik uppslaget og korti treng det.
 func teiknFigur(s *strings.Builder, b *bok.Blokk) {
 	s.WriteString("<figure")
-	attributt(s, "class", strings.TrimSpace(ramma(b)))
+	attributt(s, "class", strings.TrimSpace(string(b.Role)+ramma(b)))
 	attributt(s, "id", b.Id)
 	s.WriteString(">")
 	if b.Picture != nil {

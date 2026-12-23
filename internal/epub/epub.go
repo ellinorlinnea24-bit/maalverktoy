@@ -8,6 +8,7 @@ package epub
 
 import (
 	"archive/zip"
+	"bytes"
 	"encoding/xml"
 	"fmt"
 	"net/url"
@@ -26,7 +27,7 @@ import (
 // Versjon er kva utgaava av tolken dette er. Han skal aukast naar same
 // fili gjev ei onnor bok enn fyrr, so det som er gøymt um boki
 // (cmd/tenar/catalog.go), vert reikna ut paa nytt.
-const Versjon = 7
+const Versjon = 8
 
 // Bok er ei EPUB-bok, eller ei bok i Markdown (md.go).
 type Bok struct {
@@ -124,9 +125,13 @@ func Les(sti string) (*Bok, error) {
 		if err != nil {
 			continue
 		}
-		dok = append(dok, &dokument{namn: namn,
-			body:    finn(rot, atom.Body),
-			utanfor: ref.Linear == "no"})
+		d := &dokument{namn: namn, body: finn(rot, atom.Body),
+			utanfor: ref.Linear == "no",
+			merkt:   bytes.HasPrefix(raatt, bom)}
+		if t := finn(rot, atom.Title); t != nil {
+			d.tittel = rein(tekstAv(t))
+		}
+		dok = append(dok, d)
 	}
 
 	b.Cover = p.cover(ark, mappe)
@@ -144,7 +149,10 @@ func Les(sti string) (*Bok, error) {
 		namn := d.namn
 		s := &setjar{ark: ark, namn: namn, notar: notar}
 		k := s.kapittel(d.body, her)
-		if k.Tekst == "" {
+		// Ei sida med merket U+FEFF hev alltid vore eit kapittel, for
+		// tittelen stod som tekst paa henne. Ho held fram med det, so
+		// nummeri paa dei andre stend, og lenkjone med deim.
+		if k.Tekst == "" && !(d.merkt && len(k.Blokker) > 0) {
 			// Ei sida med berre bilete høyrer til kapitlet fyre.
 			// Umslaget hev ikkje noko fyre seg, og er ikkje eit
 			// kapittel.
@@ -161,8 +169,13 @@ func Les(sti string) (*Bok, error) {
 		if k.Tittel == "" {
 			k.Tittel = stutt(rein(k.Tekst), 40)
 		}
+		if k.Tittel == "" {
+			k.Tittel = d.tittel
+		}
 		if len(b.Kapittel) == 0 {
-			if b.Cover == nil {
+			if b.Cover == nil && k.Tekst == "" {
+				b.Cover = fyrstebilete(k.Blokker)
+			} else if b.Cover == nil {
 				b.Cover = framside(k.Blokker)
 			}
 			k.Cover = k.erCover(b.Cover)

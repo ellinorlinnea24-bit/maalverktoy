@@ -27,6 +27,8 @@ type dokument struct {
 	namn    string // stigen i arkivet
 	body    *html.Node
 	utanfor bool // linear="no": sida stend ikkje i lesestigen
+	merkt   bool // fili byrjar med U+FEFF (lesXhtml)
+	tittel  string
 }
 
 // note er éi note i boki.

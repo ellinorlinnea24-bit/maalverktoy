@@ -613,7 +613,9 @@ main {
 .tittelark .utgjeving { font-size: 1.3rem; color: color-mix(in srgb, var(--blekk-mjuk) 60%, transparent); }
 .tittelark .stad { font-size: 1.2rem; line-height: 1.5; color: var(--blekk-mjuk); }
 .tittelark-fot { text-align: center; padding-bottom: 3rem; margin-bottom: 2rem; border-bottom: 1px solid var(--linje); }
-.tittelark-fot p { font-family: var(--apparat); font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--blekk-mjuk); }
+.tittelark-fot p {
+  font-family: var(--apparat); font-size: 0.8125rem; color: var(--blekk-mjuk);
+}
 
 /* -- 6  OPPSETT (lydtavler, bøyingsmønster) ------------------------ */
 .oppsett { width: 100%; }
@@ -667,7 +669,11 @@ main {
   line-height: 1.24; color: var(--skilt-blekk);
   white-space: nowrap; font-size: min(1.6rem, 13cqw);
 }
-.register .undertitl { display: block; margin: 0; white-space: nowrap; font-size: min(0.72rem, 5.4cqw); letter-spacing: 0.08em; text-transform: uppercase; color: color-mix(in srgb, var(--skilt-blekk) 74%, transparent); }
+.register .undertitl {
+  display: block; margin: 0; white-space: nowrap;
+  font-size: min(0.8125rem, 6cqw);
+  color: color-mix(in srgb, var(--skilt-blekk) 74%, transparent);
+}
 
 /* Skiljet mellom dei tre bolkane.
    Streken maa ha sin eigen farge. --linje er laga for papir, og paa
@@ -942,17 +948,11 @@ button:disabled {
    var rehakka - kvar etikett byrja sin eigen stad, etter kor lang han var,
    og det fanst ingen loddline i menyen i det heile. No byrjar dei alle
    likt, og knappane byrjar likt eit stykke ute. */
-.stillingsnamn { justify-self: start; text-align: left; font-size: 0.6875rem; letter-spacing: 0.09em; text-transform: uppercase; color: var(--blekk-mjuk); }
-/* Fraktur har ingen versaltradisjon for etikettar - store bokstavar blir
-   tunge og vanskelege aa lesa. Boka sjølv set punktum etter slike
-   nemningar, so det gjer vi òg. */
-:root[data-ui="fraktur"] .stillingsnamn,
-:root[data-ui="fraktur"] .register .undertitl,
-:root[data-ui="fraktur"] .tittelark-fot p {
-  text-transform: none;
-  letter-spacing: 0.01em;
-  font-size: 0.8125rem;
+.stillingsnamn {
+  justify-self: start; text-align: left; font-size: 0.8125rem;
+  color: var(--blekk-mjuk);
 }
+/* Boka set punktum etter slike nemningar, so det gjer vi òg i fraktur. */
 :root[data-ui="fraktur"] .stillingsnamn::after,
 :root[data-ui="fraktur"] .tittelark-fot p::after { content: "."; }
 .val { display: flex; gap: 0.35rem; flex-wrap: wrap; }
@@ -991,12 +991,8 @@ button:disabled {
    andre skal ikkje skuva honom inn. */
 .delnav > span:empty { display: none; }
 .delnav-merke {
-  font-size: 0.6875rem; letter-spacing: 0.09em; text-transform: uppercase;
+  font-size: 0.8125rem;
   color: color-mix(in srgb, var(--blekk-mjuk) 75%, transparent);
-}
-/* Fraktur har ingen versaltradisjon - same regelen som for etikettane. */
-:root[data-ui="fraktur"] .delnav-merke {
-  text-transform: none; letter-spacing: 0.01em; font-size: 0.8125rem;
 }
 :root[data-ui="fraktur"] .delnav-merke::after { content: "."; }
 .delnav-tittel { color: var(--blekk); line-height: 1.35; }

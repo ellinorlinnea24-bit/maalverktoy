@@ -358,14 +358,13 @@ summary .spine-name:not(:has(~ .spine-part)) .last::after {
   letter-spacing: 0.02em; line-height: 1.2;
 }
 .forfattar-namn, .undertittel {
-  margin: 0; letter-spacing: 0.12em; text-transform: uppercase;
-  font-size: 0.8em; color: var(--blekk-mjuk);
+  margin: 0; color: var(--blekk-mjuk);
 }
 .tittelblad .aar { margin: var(--halv) 0 0; }
 
 .personar h2, .akttittel {
-  text-align: center; font-size: 1.05em; font-weight: 500;
-  letter-spacing: 0.14em; text-transform: uppercase;
+  text-align: center; font-size: 1.3em; font-weight: 500;
+  letter-spacing: 0.02em;
   margin: 0 0 var(--heil);
 }
 .personar ul { list-style: none; padding: 0; margin: 0 0 var(--heil); }
@@ -377,11 +376,9 @@ summary .spine-name:not(:has(~ .spine-part)) .last::after {
 
 /* Namn ein kann trykkja paa: .i-tekst, sette som satsen. */
 .talar, .rollenamn {
-  font-variant: small-caps; letter-spacing: 0.06em;
-  text-transform: lowercase;
   padding: 0 0.15em; margin: 0 -0.15em; border-radius: 3px;
 }
-.rollenamn { text-transform: none; font-variant: normal; }
+.talar { font-weight: 600; }
 .talar.trykt, .rollenamn.trykt { background: var(--stjerne-vask); }
 
 .scenetittel {
@@ -465,19 +462,47 @@ p.anvisning { padding-left: 2em; }
 }
 /* Norrønt hev ingen reglar nokon stad, og skal ikkje laana. */
 .bokark p.tekst:lang(non) { hyphens: manual; -webkit-hyphens: manual; }
-.bokark p.tekst + p.tekst:not(.vers) { text-indent: 1.4em; }
+.bokark p.tekst + p.tekst:not(.vers, .rights, [class*="title-"]) {
+  text-indent: 1.4em;
+}
 /* Yverskrifter boki berre hev som avsnitt: kapitelar øvst i delen. Dei
    skal ikkje strekkjast ut til kanten naar dei bryt seg. */
 .bokark > p.tekst:nth-child(-n+2):has(> .kap:first-child) {
   text-align: left; hyphens: manual; -webkit-hyphens: manual;
 }
 .bokark h2.tekst, .bokark h3.tekst {
-  text-align: center; font-weight: 500; letter-spacing: 0.08em;
+  text-align: center; font-weight: 500; letter-spacing: 0.02em;
   margin: var(--dobbel) 0 var(--heil); text-wrap: balance;
 }
 .bokark h2.tekst + h3.tekst { margin-top: calc(var(--kvart) - var(--heil)); }
-.bokark h2.tekst { font-size: 1.2em; text-transform: uppercase; }
-.bokark h3.tekst { font-size: 1em; }
+.bokark h2.tekst { font-size: 1.4em; line-height: 1.25; }
+.bokark h3.tekst { font-size: 1.1em; }
+/* Tittelbladet og sida med rettane. Kvar blokk er eitt barn av arket, og
+   lufti er i margane, so rifta kann skjera her òg. */
+.bokark p[class*="title-"], .bokark p.rights {
+  text-align: center; text-indent: 0; text-wrap: balance;
+  hyphens: manual; -webkit-hyphens: manual;
+}
+.bokark p.title-author { font-size: 1.15em; }
+.bokark p.title-author:first-child { margin-top: 9vh; }
+.bokark p.title-main {
+  margin: 5vh 0 var(--heil); font-size: 2.2em; font-weight: 500;
+  line-height: 1.2;
+}
+.bokark p.title-main:first-child { margin-top: 14vh; }
+.bokark p.title-about { font-style: italic; color: var(--blekk-mjuk); }
+/* Heile blokki paa skraa er ikkje framheva. */
+.bokark p.title-about em { font-style: inherit; }
+.bokark .title-publisher { margin: 18vh 0 6vh; }
+.bokark p.rights {
+  font-size: 0.82em; line-height: 1.55; text-align: left;
+  color: var(--blekk-mjuk); overflow-wrap: anywhere;
+}
+.bokark p.rights:first-child { margin-top: 22vh; }
+.bokark p.rights + p.rights { margin-top: 0.6em; }
+.kap:is(.title-author *, .title-main *, .title-about *, .title-publisher *) {
+  font-variant: normal; letter-spacing: 0;
+}
 .bokark > .tekst:first-child, .bokark .bokbolk + .tekst { margin-top: 0; }
 /* Vers: kvar line for seg, venstrestilt, med hengande innrykk um lina
    bryt seg. Ny strofe fær luft over. */
@@ -489,13 +514,9 @@ p.anvisning { padding-left: 2em; }
 .bokark p.tekst:not(.vers) + p.vers { margin-top: var(--heil); }
 /* Skodespel i ei EPUB: namnet eig replikken, som hjaa Ibsen (.talar). */
 .bokark p.kven {
-  text-align: left; font-variant: small-caps; letter-spacing: 0.06em;
-  text-transform: lowercase;
+  text-align: left; font-weight: 600;
 }
-.bokark p.kven em {
-  font-variant: normal; letter-spacing: 0; text-transform: none;
-  color: var(--blekk-mjuk);
-}
+.bokark p.kven em { font-weight: 400; color: var(--blekk-mjuk); }
 .bokark p.tekst + p.tekst.kven { margin-top: var(--halv); text-indent: 0; }
 .bokark p.tekst.kven + p.tekst { margin-top: 0; text-indent: 0; }
 .bokark p.tekst.kven + p.vers { text-indent: -1.5em; }
@@ -767,7 +788,6 @@ p.anvisning { padding-left: 2em; }
 .eske .teikn { font-size: 0.85em; }
 .eske .maal {
   font-size: 0.86rem; font-style: italic; font-weight: 600;
-  letter-spacing: 0.03em; text-transform: uppercase;
 }
 .eske b { font-size: 1.15rem; font-weight: 600; }
 .eske .tid {
@@ -777,9 +797,9 @@ p.anvisning { padding-left: 2em; }
 .eske .glose {
   font-size: 0.92rem; font-style: italic; color: var(--blekk-mjuk);
 }
-/* Etikett i smaae kapitelar: «AASEN». */
+/* Etikett: «Aasen». */
 .merk {
-  font-variant: all-small-caps; letter-spacing: 0.07em;
+  font-size: 0.85em;
   color: var(--blekk-mjuk); margin-right: 0.45rem;
 }
 .modulrad {
@@ -957,22 +977,20 @@ a.merke:hover, a.merke:focus-visible {
 
 .rolletal { display: flex; gap: 1.5rem; margin: 0.5rem 0; }
 .rolletal dt {
-  font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase;
-  color: var(--blekk-mjuk);
+  font-size: 0.85rem; color: var(--blekk-mjuk);
 }
 .rolletal dd {
   margin: 0; font-size: 1.3rem; font-variant-numeric: lining-nums;
 }
 .fyrst { margin: 0.6rem 0 0; }
 .fyrst-merke {
-  display: block; font-size: 0.75rem; letter-spacing: 0.06em;
-  text-transform: uppercase; color: var(--blekk-mjuk);
+  display: block; font-size: 0.85rem; color: var(--blekk-mjuk);
 }
 .fyrst a {
   display: block; text-align: left;
   padding: 0.3rem 0.5rem; margin-inline: -0.5rem;
 }
-.fyrst-stad { display: block; font-variant: small-caps; }
+.fyrst-stad { display: block; font-weight: 600; }
 .fyrst-tekst { font-style: italic; }
 
 /* -- Øvingi -------------------------------------------------------- */
@@ -991,8 +1009,7 @@ a.merke:hover, a.merke:focus-visible {
   border-radius: 4px;
 }
 .spurnad {
-  margin: 0 0 0.8rem; font-size: 0.85rem; letter-spacing: 0.06em;
-  text-transform: uppercase; color: var(--blekk-mjuk);
+  margin: 0 0 0.8rem; font-size: 0.95rem; color: var(--blekk-mjuk);
 }
 .sitat {
   margin: 0; font-size: 1.35rem; line-height: 1.5;

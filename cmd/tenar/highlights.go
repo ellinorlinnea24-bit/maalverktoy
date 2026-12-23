@@ -99,6 +99,7 @@ func (b *Bibliotek) marks(id string) *marklist {
 
 // column er teksten i ein del, berre bokstavar og tal, so korkje
 // teiknsetjing, mellomrom eller blokkskil stend i vegen naar me leitar.
+// Bokstavane er smaa: ei yverskrift kann ha vore i versalar.
 // Er delen tvimaalt, er det éi kolonne for kvart maal.
 type column struct {
 	lang string
@@ -122,7 +123,7 @@ func (c *column) add(s string, i int) {
 	for _, r := range s {
 		n := max(1, utf16.RuneLen(r))
 		if unicode.IsLetter(r) || unicode.IsNumber(r) {
-			if r == 'ſ' {
+			if r = unicode.ToLower(r); r == 'ſ' {
 				r = 's'
 			}
 			size, _ := t.WriteRune(r)

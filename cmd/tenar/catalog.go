@@ -164,6 +164,11 @@ func filmerke(f epub.Fil) string {
 	if f.Retting.Maal != "" {
 		ut += " " + f.Retting.Maal
 	}
+	// Tittelbladet er kjent paa tittelen, og yverskriftene laaner
+	// bokstavane hans.
+	if r := f.Retting; r.Tittel+r.Forfattar != "" {
+		ut += fmt.Sprintf(" %q %q", r.Tittel, r.Forfattar)
+	}
 	return ut
 }
 
@@ -240,11 +245,17 @@ func (k *katalog) lesInn(e *eigaBok) (*lesiBok, error) {
 	o := e.raatt
 	nytt := o == nil
 	if nytt {
-		o = &oversyn{Fili: merke, Hovud: *b,
-			Maal: e.fil.Retting.Maal, Kapittel: kapitteloversyni(b)}
+		o = &oversyn{Fili: merke, Maal: e.fil.Retting.Maal}
 		if o.Maal == "" {
 			o.Maal = maalAv(b)
 		}
+	}
+	if danskNorskBok(b, o.Maal) {
+		merkNyStaving(b)
+	}
+	spell := spellBook(b, o.Maal)
+	if nytt {
+		o.Hovud = *b
 		o.Hovud.Kapittel = nil
 		if b.Cover != nil {
 			// Let fargen seg ikkje lesa, fær ryggen ein av sine.
@@ -257,15 +268,14 @@ func (k *katalog) lesInn(e *eigaBok) (*lesiBok, error) {
 			}
 		}
 	}
-	if danskNorskBok(b, o.Maal) {
-		merkNyStaving(b)
-	}
 	b.Rett(e.fil.Retting)
 	l := &lesiBok{b, epubmodell(b, o.Maal)}
 	if err := gjevIdar(l.Modell, k.mappe); err != nil {
 		log.Printf("idar: %v", err)
 	}
+	spell(l.Modell)
 	if nytt {
+		o.Kapittel = kapitteloversyni(b)
 		o.Pakka, err = pakkehovudet(l.Modell,
 			former(l.Modell, func(m string) string {
 				return eigaSlag(o.Maal, m)

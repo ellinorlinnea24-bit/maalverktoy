@@ -58,6 +58,7 @@ type Person struct {
 type Del struct {
 	Id      string   `json:"id"` // «a3»: den tridje delen i boki
 	Tittel  string   `json:"title"`
+	Slag    string   `json:"kind,omitempty"` // front.go
 	Blokker []*Blokk `json:"blocks"`
 }
 
@@ -79,6 +80,8 @@ type Blokk struct {
 	Rader [][]Celle `json:"rows,omitempty"`
 
 	Picture *Picture `json:"picture,omitempty"`
+
+	Role Role `json:"-"` // paa sidone fyre teksten (front.go)
 }
 
 // Picture is the picture in a figure. Src is a file name.

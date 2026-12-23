@@ -330,3 +330,41 @@ func TestRettaMaal(t *testing.T) {
 		t.Error("formene i pakka fylgjer ikkje maalet")
 	}
 }
+
+// Yverskrifter vert skrivne i vanlege bokstavar etter at blokkene hev
+// fenge id, so ei bok som var lesi fyrr det, held id-ane sine.
+func TestCapitalsKeepIds(t *testing.T) {
+	m, kort := t.TempDir(), t.TempDir()
+	sti := filepath.Join(m, "huset.epub")
+	skrivEpub(t, sti, "HUSET", `<h2>FYRSTE KAPITTEL</h2>`+
+		`<p>Det snødde heile natti.</p>`)
+	raw, err := epub.Les(sti)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw.Id = "huset"
+	before := epubmodell(raw, "nn")
+	if err := gjevIdar(before, kort); err != nil {
+		t.Fatal(err)
+	}
+	b := opnaKatalog(m, kort).les("huset")
+	if b == nil {
+		t.Fatal("inga bok")
+	}
+	if b.Tittel != "Huset" || b.Modell.Tittel != "Huset" {
+		t.Errorf("tittelen: %q", b.Tittel)
+	}
+	for i, d := range b.Modell.Delar {
+		for j, bl := range d.Blokker {
+			if was := before.Delar[i].Blokker[j]; was.Id != bl.Id ||
+				!strings.EqualFold(was.Tekst(), bl.Tekst()) {
+				t.Errorf("%s %q, fyrr %s %q", bl.Id,
+					bl.Tekst(), was.Id, was.Tekst())
+			}
+		}
+	}
+	if h := b.Modell.Delar[0]; h.Blokker[0].Tekst() !=
+		"Fyrste kapittel" || h.Tittel != "Fyrste kapittel" {
+		t.Errorf("%q %q", h.Tittel, h.Blokker[0].Tekst())
+	}
+}

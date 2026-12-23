@@ -1,6 +1,7 @@
 package main
 
 import (
+	"math/rand"
 	"net/http/httptest"
 	"net/url"
 	"os"
@@ -52,7 +53,7 @@ func TestFlyttKort(t *testing.T) {
 					s.Progress)
 			}
 			c := s.Info["line:prøve:a1.b2"]
-			if c.Answer != "KARI" ||
+			if c.Answer != "Kari" ||
 				s.Cards["line:prøve:a1.b2"].Reps != 1 {
 				t.Errorf("%+v", c)
 			}
@@ -81,6 +82,24 @@ func TestFlyttSkaddeKort(t *testing.T) {
 	}
 }
 
+// Eit kort fraa fyrr hev namnet i versalar. Svaret i loggen lyt vera det
+// same, og knappane skal ikkje syna den same rolla tvo gonger.
+func TestOldAnswerInCapitals(t *testing.T) {
+	s := prøvebibliotek(t, t.TempDir()).etter["prøve"]
+	r := rand.New(rand.NewSource(1))
+	seen := map[string]bool{}
+	for _, v := range rolleval(s, "KARI", r) {
+		if v.Rett && (v.Tekst != "KARI" || v.Namn != "Kari") {
+			t.Errorf("%+v", v)
+		}
+		n := strings.ToLower(v.Tekst)
+		if seen[n] || !v.Rett && v.Tekst == "KARI" {
+			t.Errorf("tvo gonger: %+v", v)
+		}
+		seen[n] = true
+	}
+}
+
 func TestSpursmaalOgSvar(t *testing.T) {
 	b := prøvebibliotek(t, t.TempDir())
 	r := httptest.NewRequest("POST", "/kort", strings.NewReader(
@@ -89,7 +108,7 @@ func TestSpursmaalOgSvar(t *testing.T) {
 	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	r.Header.Set("Cookie", "tenar-tz=-240")
 	c, ok := b.nyttKort(r)
-	if !ok || c.Id != "line:prøve:a1.b2" || c.Svar != "KARI" {
+	if !ok || c.Id != "line:prøve:a1.b2" || c.Svar != "Kari" {
 		t.Fatalf("%v %+v", ok, c)
 	}
 	if err := b.kort.leggTil(c, lesartid(r)); err != nil {

@@ -28,7 +28,7 @@ import (
 
 // pakkeform er kva utgaava av pakka dette er. Han skal aukast naar same
 // boki gjev ei onnor pakke enn fyrr.
-const pakkeform = 1
+const pakkeform = 2
 
 // pakkehovud er det ein treng for aa segja kva pakka er, utan aa setja
 // henne. For lesaren sine eigne bøker ligg det i katalogen.
@@ -279,6 +279,7 @@ func (b *Bibliotek) pakka(m *bok.Bok, rev string) ([]byte, error) {
 	type delhovud struct {
 		Id     string `json:"id"`
 		Tittel string `json:"title"`
+		Slag   string `json:"kind,omitempty"`
 	}
 	hovud := struct {
 		*bok.Bok
@@ -301,7 +302,8 @@ func (b *Bibliotek) pakka(m *bok.Bok, rev string) ([]byte, error) {
 		return err
 	}
 	for _, d := range m.Delar {
-		hovud.Delar = append(hovud.Delar, delhovud{d.Id, d.Tittel})
+		hovud.Delar = append(hovud.Delar,
+			delhovud{d.Id, d.Tittel, d.Slag})
 	}
 	raatt, err := json.Marshal(hovud)
 	if err != nil {

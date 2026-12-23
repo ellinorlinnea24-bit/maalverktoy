@@ -372,3 +372,29 @@ func TestRettetavla(t *testing.T) {
 		t.Errorf("%q %q", b.Tittel, b.Aar)
 	}
 }
+
+// Ei sida som byrjar med U+FEFF: merket og tittelen kjem ikkje ut som
+// tekst. Ho er framleis eit kapittel naar ho berre hev eit bilete, so
+// nummeri paa kapitli etter henne stend.
+func TestByteOrderMark(t *testing.T) {
+	page := func(title, body string) string {
+		return "\uFEFF<?xml version=\"1.0\"?><html><head><title>" +
+			title + "</title></head><body>" + body +
+			"</body></html>"
+	}
+	b := oppdikta(t, `<title>Huset</title>`,
+		[2]string{"c.xhtml", page("Omslag", `<img src="c.png"/>`)},
+		[2]string{"d.xhtml", page("Huset",
+			`<h1>Ein</h1><p>Det snødde.</p>`)},
+		[2]string{"c.png", strek(600, 900)})
+	if len(b.Kapittel) != 2 {
+		t.Fatalf("%d kapittel", len(b.Kapittel))
+	}
+	first, second := b.Kapittel[0], b.Kapittel[1]
+	jamt(t, "umslaget", slagi(first), "figure")
+	jamt(t, "namnet", first.Tittel, "Omslag")
+	jamt(t, "kapitlet", slagi(second), "heading: Ein\npara: Det snødde.")
+	if !first.Cover {
+		t.Error("umslaget er ikkje kjent")
+	}
+}

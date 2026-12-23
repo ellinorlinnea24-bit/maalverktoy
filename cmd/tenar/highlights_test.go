@@ -49,6 +49,8 @@ func TestMarksFindTheWords(t *testing.T) {
 			at{"a1.b1", 34, "a1.b1", 37}},
 		"other signs": {"Ja sagde", at{"a1.b2", 0, "a1.b2", 8},
 			at{"a1.b2", 1, "a1.b2", 11}},
+		"once in capitals": {"SO GJEKK", at{"a1.b3", 0, "a1.b3", 8},
+			at{"a1.b3", 0, "a1.b3", 8}},
 		"after a wide sign": {"stilt", at{"a1.b2", 0, "a1.b2", 5},
 			at{"a1.b2", 19, "a1.b2", 24}},
 		"over two": {"stilt.\nSo gjekk", at{"a1.b2", 19, "a1.b3", 8},
