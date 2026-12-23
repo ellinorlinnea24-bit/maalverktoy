@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"os"
 	"strings"
+
+	"aasen/internal/grunn"
 )
 
 // Mottaket er svaret paa at ordnet.dk ikkje vil snakka med oss.
@@ -59,7 +61,11 @@ const ddoMottakSnutt = `(async () => {
 })()`
 
 // ddoMottak lyder etter sidor fraa nettlesaren og legg deim i bufferen.
-func ddoMottak(adr string) error {
+//
+// Med ein grunnstig (-grunn) ligg mottaket under han, og snutten sender
+// dit. Stigen «/ddo/ordbog» i sjølve snutten er ordnet.dk sin, og
+// fylgjer ikkje grunnen.
+func ddoMottak(adr, grunnSti string) error {
 	mux := http.NewServeMux()
 
 	// Lesaren spør fyrst um lov (preflight), av di me sender ein POST
@@ -112,16 +118,23 @@ func ddoMottak(adr string) error {
 		fmt.Fprintln(w, "ok")
 	})
 
-	fmt.Printf("slaaupp tek imot DDO-sidor paa http://localhost%s\n\n", adr)
+	// Adressa kann vera «:8123» eller «127.0.0.1:8123»; utan vert er
+	// det localhost.
+	vert := "localhost" + adr
+	if !strings.HasPrefix(adr, ":") {
+		vert = adr
+	}
+	mottak := "http://" + vert + grunnSti
+	fmt.Printf("slaaupp tek imot DDO-sidor paa %s\n\n", mottak)
 	fmt.Println("  1. Opna https://ordnet.dk/ddo/ordbog?query=bog i nettlesaren")
 	fmt.Println("  2. Opna konsollen (F12) og lim inn:")
 	fmt.Println()
-	fmt.Println(ddoSnuttFor(ddoStandardord, "http://localhost"+adr))
+	fmt.Println(ddoSnuttFor(ddoStandardord, mottak))
 	fmt.Println()
 	fmt.Println("  Byt ut ordlista med dine eigne ord.")
 	fmt.Println()
 
-	return http.ListenAndServe(adr, mux)
+	return http.ListenAndServe(adr, grunn.Handler(grunnSti, mux))
 }
 
 // ddoSnuttFor byggjer snutten med ei ordliste i.
