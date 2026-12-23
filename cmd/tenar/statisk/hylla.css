@@ -3,11 +3,6 @@
    eller i ei liste. Fargar, papir og knappar kjem fraa stil.css.
    ===================================================================== */
 
-/* Fargane paa ryggane (hylla.go, ryggfarge); f6 er Grammatikken. */
-.f0 { --f: #5B2F2A; } .f1 { --f: #3D4A3A; } .f2 { --f: #2F4054; }
-.f3 { --f: #6B5230; } .f4 { --f: #4A3A4D; } .f5 { --f: #39504F; }
-.f6 { --f: #2B3A67; }
-
 .bib {
   width: 100%; max-width: 1500px; margin: 0 auto;
   padding: 1.4rem 2.2rem 3rem; font-family: var(--antiqua);

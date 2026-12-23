@@ -2,8 +2,7 @@
 
 {{define "del.html"}}
 {{if .Oob}}{{template "register.html" .}}
-{{- with .Topp}}{{template "her" .}}{{template "teljing" .}}
-{{- template "linja" .}}{{template "innhaldsliste" .}}{{end}}{{end}}
+{{- template "spine" .Topp}}{{end}}
 <section class="bolk papir{{if not .Aktiv.HarTekst}} deltittel{{end}}" data-del="{{.Aktiv.Id}}" data-tittel="{{.Aktiv.Tittel}}">
 {{- if .Tittelblad}}
 <div class="tittelark">

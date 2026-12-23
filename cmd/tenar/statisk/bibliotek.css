@@ -28,9 +28,9 @@
 }
 
 /* -- Stonga -------------------------------------------------------- */
-/* Den same paa kvar side: vegen ut til vinstre, staden midt paa, kor
-   langt ein er komen til høgre, og framgangslina i underkanten. I
-   Grammatikken hev ho reiskapen attaat (.topp, stoffet i stil.css). */
+/* Vegen ut til vinstre, staden midt paa og korti til høgre. I bøkene er
+   midten bokryggen, sjaa RYGGEN. I Grammatikken hev ho reiskapen attaat
+   (.topp). */
 .hylletopp {
   position: sticky; top: 0; z-index: 10;
   display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
@@ -61,7 +61,7 @@ a.namn:focus-visible {
   outline: 2px solid var(--indigo); outline-offset: 3px; border-radius: 2px;
 }
 /* Pillene. Stoffet er .knapp; her stend berre forma. */
-.kortlenkje, .hylletopp .knapp {
+.kortlenkje, .hylletopp :where(.vinstre, .her, .hogre) .knapp {
   padding: 0.3rem 0.8rem; border-radius: 999px;
 }
 .hylletopp .vinstre .knapp { white-space: nowrap; }
@@ -72,33 +72,17 @@ a.namn:focus-visible {
 .her .del > span {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.her .del::after {
-  content: ""; flex: none; border: 0.3rem solid transparent;
-  border-top-color: currentColor; border-bottom-width: 0;
-}
-.her .del[aria-expanded="true"]::after { transform: rotate(180deg); }
-.her .smule::after {
-  content: "×"; border: 0; font-style: normal; font-weight: 400;
-}
-/* Framgangslina: ein bit per akt eller kapittel, so breid som delen er
-   lang. */
+.her .smule::after { content: "×"; font-style: normal; font-weight: 400; }
+/* Kor mykje som er lese, i kortet «Sist lese» og i lista paa hylla. */
 .linja { display: flex; height: 4px; }
 .linja i {
-  flex: var(--n, 1) 1 0; min-width: 1px;
-  background: linear-gradient(var(--framgang), var(--framgang)) no-repeat
-    0 0 / var(--p, 0%) 100%
+  flex: 1; background: linear-gradient(var(--framgang), var(--framgang))
+    no-repeat 0 0 / var(--p, 0%) 100%
     color-mix(in srgb, var(--framgang) 15%, transparent);
 }
-.hylletopp .linja { position: absolute; inset: auto 0 0; gap: 2px; }
-/* Reiskapen i Grammatikken: i same rada naar det er rom, elles under. */
-.hylletopp .styring {
-  grid-column: 1 / -1; justify-content: center; padding: 0;
-}
+/* Reiskapen i Grammatikken stend under ryggen. */
+.hylletopp .styring { justify-content: center; padding: 0 10px 9px; }
 .styring .lastar:not(.htmx-request) { display: none; }
-@media (min-width: 1500px) {
-  .hylletopp.topp { grid-template-columns: auto 1fr auto auto; }
-  .hylletopp.topp .styring { grid-area: 1 / 3; }
-}
 @media (max-width: 700px) {
   .hylletopp {
     grid-template-columns: auto 1fr auto; column-gap: 0.6rem;
@@ -113,58 +97,201 @@ a.namn:focus-visible {
   .hylletopp:not(:has(.framgang)) .teljing { display: none; }
 }
 
-/* -- Innhaldslista: i rifta og paa tittelbladet --------------------- */
+/* -- RYGGEN ------------------------------------------------------- */
+/* Fargane paa bøkene (hylla.go, ryggfarge); f6 er Grammatikken. */
+.f0 { --f: #5B2F2A; } .f1 { --f: #3D4A3A; } .f2 { --f: #2F4054; }
+.f3 { --f: #6B5230; } .f4 { --f: #4A3A4D; } .f5 { --f: #39504F; }
+.f6 { --f: #2B3A67; }
+
+/* Ryggen ligg paa skrivebordet, beint yver arket og so breid som det. */
+.bokstong { --sheet: calc(43 * var(--grunn)); display: block; padding: 0; }
+.bokstong.topp { --sheet: var(--arkbreidd); top: 0; }
+.hylletopp.bokstong {
+  background: var(--skrivebord); border: 0;
+  box-shadow: 0 7px 13px -7px rgb(0 0 0 / 0.26);
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.bar-row {
+  position: relative; display: grid; align-items: center; gap: 8px;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, var(--sheet))
+    minmax(max-content, 1fr);
+  min-height: 68px; padding: 8px 20px;
+  font-feature-settings: "liga" 1, "lnum" 1;
+}
+.bar-row .hogre { gap: 8px; }
+.bar-row > :not(.spine) .knapp {
+  min-height: 44px; min-width: 44px; padding: 0 13px;
+}
+.spine { position: relative; min-width: 0; }
+.spine-face {
+  position: relative; display: grid; align-items: center;
+  min-height: 50px; padding: 5px 34px 9px; overflow: hidden;
+  color: #F4F1EA; border-radius: 3px; list-style: none;
+  background: linear-gradient(rgb(255 255 255 / 0.05),
+    rgb(255 255 255 / 0.13) 22%, transparent 52%, rgb(0 0 0 / 0.24)),
+    var(--f);
+  box-shadow: 0 2px 7px rgb(0 0 0 / 0.35);
+}
+summary.spine-face {
+  cursor: pointer; touch-action: manipulation; user-select: none;
+  -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.spine-face::-webkit-details-marker { display: none; }
+summary.spine-face:active {
+  box-shadow: inset 0 2px 3px rgb(0 0 0 / 0.4);
+}
+.spine-face:focus-visible {
+  outline: 2px solid var(--indigo); outline-offset: 2px;
+}
+@media (hover: hover) {
+  summary.spine-face:hover .spine-part,
+  summary.spine-face:hover .spine-name:not(:has(~ .spine-part)) {
+    text-decoration: underline; text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+  }
+}
+/* Banda paa ryggen. */
+.spine-face::before {
+  content: ""; position: absolute; inset: 0 14px;
+  border-inline: 1px solid rgb(244 241 234 / 0.42);
+}
+.spine-text {
+  display: flex; align-items: baseline; gap: 14px; line-height: 1.28;
+  font-size: 1.1875rem;
+}
+.spine-name { font-size: 1.375rem; font-weight: 600; }
+.spine-part { font-style: italic; font-weight: 600; text-wrap: balance; }
+.spine-share { margin-left: auto; white-space: nowrap; }
+/* Pili stend etter det siste ordet, og snur naar lista er open. */
+.last { white-space: nowrap; }
+summary .spine-part .last::after,
+summary .spine-name:not(:has(~ .spine-part)) .last::after {
+  content: ""; display: inline-block; margin-left: 8px;
+  vertical-align: 0.16em; border: 5px solid transparent;
+  border-top-color: currentColor; border-bottom-width: 0;
+}
+.spine[open] .last::after { transform: rotate(180deg); }
+/* Framgangslina: heil, med hakk berre der dei store delane byrjar. */
+.rail {
+  position: absolute; inset: auto 0 0; height: 4px;
+  background: rgb(0 0 0 / 0.3);
+}
+.rail i { position: absolute; inset: 0 auto 0 0; background: #F4F1EA; }
+.rail u {
+  position: absolute; inset-block: 0; width: 2px;
+  background: rgb(0 0 0 / 0.55);
+}
+/* Er det ikkje rom til namnet attmed, stend pili ut aaleine. */
+@container (max-width: 1240px) {
+  /* Like breitt paa baae sidor, so ryggen stend midt yver arket. */
+  .bar-row {
+    grid-template-columns: minmax(58px, 1fr) minmax(0, var(--sheet))
+      minmax(max-content, 1fr);
+  }
+  .bar-row .vinstre .back {
+    width: 44px; padding: 0 2px 3px 0; font-size: 1.5rem;
+  }
+  .back span {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@container (max-width: 700px) {
+  .bar-row {
+    grid-template-columns: auto minmax(0, 1fr) auto; min-height: 74px;
+    padding: 7px 10px;
+  }
+  .hylletopp .styring { gap: 6px; }
+  .hylletopp .hoppform input { width: 5rem; }
+  .spine { position: static; }
+  .spine-face { min-height: 60px; padding: 5px 22px 10px; }
+  .spine-face::before { inset-inline: 9px; }
+  .spine-text {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px;
+    font-size: 1.0625rem;
+  }
+  .spine-name { font-size: 1.15625rem; }
+  .spine-name:has(~ .spine-part) { grid-column: 1 / -1; }
+  .spine-share { align-self: end; }
+  /* Namnet paa artikkelen stend paa sida; her er det nok med kjelda. */
+  div.spine .spine-part { display: none; }
+  div.spine .spine-name { grid-column: 1; }
+}
+
+/* Innhaldslista fell ned fraa ryggen, yver teksten. plass.js maaler
+   rommet ho hev (--room). */
+.contents {
+  position: absolute; top: calc(100% + 1px); inset-inline: 0; z-index: 1;
+  max-height: var(--room, calc(100dvh - 6rem)); overflow-y: auto;
+  overscroll-behavior: contain; padding: 14px 60px 18px;
+  color: var(--blekk); background: var(--papir);
+  box-shadow: 0 0 0 1px var(--linje), 0 12px 30px rgb(0 0 0 / 0.35);
+}
+@container (max-width: 700px) {
+  .contents {
+    top: calc(100% - 6px); inset-inline: 10px; padding: 12px 14px 14px;
+  }
+}
+
+/* -- Innhaldslista: under ryggen og paa tittelbladet ---------------- */
 .bolktittel {
   margin: 0 0 0.6rem; font: italic 600 1.25rem/1.2 var(--antiqua);
   letter-spacing: 0; text-transform: none; color: var(--blekk);
 }
 .bolktittel::after { content: "."; }
-.innh { list-style: none; margin: 0; padding: 0; font-size: 1.1rem; }
-.innh .linja { width: 7rem; }
+.innh {
+  list-style: none; margin: 0; padding: 0; font-size: 1.2rem;
+  line-height: 1.3; font-feature-settings: "liga" 1, "lnum" 1;
+}
 .innh li > a {
-  display: grid; grid-template-columns: 1rem 1fr auto 5.5rem;
-  gap: 0 1rem; align-items: center; justify-content: normal;
-  text-align: left; padding: 0.42rem 0.4rem; margin-inline: -0.4rem;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px;
+  align-items: center; justify-content: normal; min-height: 46px;
+  padding: 6px 16px; text-align: left;
 }
-.innh li:not(.bolknamn) { border-bottom: 1px solid var(--linje); }
-.rift .innh li:not(.bolknamn) { border-color: var(--ryggstrek); }
-/* ✓ det som er lese, ◆ der ein er. */
-.innh li > a::before { content: ""; font-size: 0.85em; }
-.innh .lesen > a::before { content: "✓"; }
-.innh .no > a::before { content: "◆"; font-size: 0.7em; }
-.innh .no .tittel { font-weight: 600; color: var(--framgang); }
+.innh:not(.rutor) li:not(.bolknamn) + li:not(.bolknamn) {
+  border-top: 1px solid var(--linje);
+}
+.innh a:focus-visible { outline-offset: -2px; }
 .innh .merk {
-  margin: 0; text-align: right; font-size: 0.95rem; font-variant: normal;
-  letter-spacing: 0; white-space: nowrap;
+  margin: 0; font-size: 1rem; font-variant: normal; letter-spacing: 0;
+  color: var(--blekk-mjuk); white-space: nowrap;
 }
+.innh .lesen a { color: var(--blekk-mjuk); }
+.innh a[aria-current] {
+  --eigen: var(--indigo); --peikfarge: var(--papir);
+  --lepp: inset 0 1px 0 rgb(255 255 255 / 0.25),
+          inset 0 -2px 0 rgb(0 0 0 / 0.28);
+  color: var(--papir); background-color: var(--indigo);
+  box-shadow: var(--lepp); font-weight: 600;
+}
+.innh a[aria-current] .merk { color: inherit; }
 .innh .bolknamn {
-  margin: 0; padding: 0.7rem 0 0.2rem; font-style: italic;
+  margin: 0; padding: 8px 16px 2px; font-size: 1.1rem; font-style: italic;
   color: var(--blekk-mjuk);
 }
-/* Lange lister: tettare, i spaltor, utan lina for kvar. */
-.innh.tett { columns: 19rem 2; column-gap: 2.2rem; font-size: 1.02rem; }
+/* Lange lister: i spaltor naar det er rom. */
+.innh.tett { columns: 19rem 2; column-gap: 28px; font-size: 1.1rem; }
 .innh.tett li { break-inside: avoid; }
+/* Streken yver den øvste rada i kvar spalte er klipt burt. */
+.innh.tett li:not(.bolknamn) { border-top: 1px solid var(--linje); }
+.innh.tett { clip-path: inset(1px 0 0); }
 .innh.tett .bolknamn { break-after: avoid; }
-.innh.tett li > a {
-  grid-template-columns: 0.8rem 1fr auto; padding-block: 0.22rem;
-}
-.innh.tett .linja { display: none; }
 /* Kapittel som berre heiter eit tal, stend i rutor. */
 .innh.rutor {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(3rem, 1fr));
-  gap: 0.35rem;
+  display: grid; gap: 4px 6px;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
 }
-.innh.rutor .bolknamn { grid-column: 1 / -1; }
-.innh.rutor li { border: 0; }
+.innh.rutor .bolknamn { grid-column: 1 / -1; padding-inline: 12px; }
 .innh.rutor li > a {
-  display: block; margin: 0; padding: 0.3rem 0.2rem 0.4rem;
-  text-align: center; font-variant-numeric: lining-nums;
+  display: grid; grid-template-columns: 1fr; place-items: center;
+  min-height: 44px; padding: 0;
 }
-.innh.rutor .tittel { display: block; }
-.innh.rutor li > a::before, .innh.rutor .merk { display: none; }
-.innh.rutor .linja { width: auto; height: 3px; margin: 0.15rem 0.35rem 0; }
+.innh.rutor .merk { display: none; }
+.contents :is(.knapperad, .utgaavor) .knapp {
+  min-height: 44px; padding-inline: 1rem; line-height: 1.4;
+}
 .innhaldsnav { margin: var(--heil) 0 0; }
-.innhaldsluke .knapperad, .haldfram {
+.contents .knapperad, .haldfram {
   display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0 0;
 }
 .knapperad .knapp, .haldfram .knapp {
@@ -188,10 +315,6 @@ a.namn:focus-visible {
 .utgaavor { margin: 0 0 0.8rem; font-size: 1rem; }
 .tittelblad .utgaavor { justify-content: center; margin: 1rem 0 0; }
 .haldfram .knapp { --eigen: var(--indigo); }
-@media (max-width: 600px) {
-  .innh li > a { grid-template-columns: 0.9rem 1fr auto; }
-  .innh:not(.rutor) .linja { display: none; }
-}
 .forfalne {
   min-width: 1.4em; padding: 0 0.35em; border-radius: 999px;
   background: var(--stjerne); color: var(--papir);

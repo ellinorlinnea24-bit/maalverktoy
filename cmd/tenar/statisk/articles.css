@@ -6,11 +6,6 @@
 
 /* -- The list ------------------------------------------------------ */
 h1.her { font: inherit; }
-/* A headline is longer than a chapter's name: one line, cut short. */
-.her .article-name {
-  max-width: min(34rem, 45vw); overflow: hidden;
-  text-overflow: ellipsis; white-space: nowrap;
-}
 .article-add { display: flex; gap: 0.6rem; margin: 0 0 var(--halv); }
 .article-add input, .article-author input {
   flex: 1; min-width: 0; padding: 0.5rem 0.75rem;

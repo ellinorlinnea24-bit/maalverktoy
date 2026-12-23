@@ -109,6 +109,7 @@ func articleBook(e *article.Entry) *hyllebok {
 	link := veg("/articles/%s", e.Id())
 	return &hyllebok{Id: e.Id(), Tittel: e.Title(),
 		Forfattar: e.Byline(), Lenkja: link, Ord: e.Words,
+		Farge: ryggfarge(e.Site),
 		Delar: []bokdel{{Tittel: e.Title(), Namn: e.Title(),
 			Lenkja: link, Ord: e.Words}}}
 }
@@ -214,7 +215,9 @@ func (b *Bibliotek) articleRoutes(mux *http.ServeMux,
 			http.NotFound(w, r)
 			return
 		}
-		show(w, "article.html", articlePage{e, b.topp(e.Id(), 0)})
+		top := b.topp(e.Id(), 0)
+		top.Kjelde, top.Lang = e.Site, e.Lang()
+		show(w, "article.html", articlePage{e, top})
 	})
 	mux.HandleFunc("GET /articles/{id}/img/{name}", b.articlePicture)
 	mux.HandleFunc("POST /articles", ownPages(func(

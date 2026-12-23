@@ -1,18 +1,21 @@
 package main
 
-// Stonga øvst, den same paa kvar side: vegen attende til biblioteket,
-// kvar ein er, og kor langt ein er komen. Knappen med namnet paa delen
-// opnar innhaldslista i rifta (plass.js).
+// Stonga øvst i kvar bok: vegen ut til vinstre, og midt paa bokryggen,
+// lagd paa sida i sin eigen farge. Han segjer kva bok ein er i, kvar og
+// kor langt, og heile ryggen er éin knapp som slepper innhaldslista ned
+// yver teksten (malar/topp.html, plass.js).
 
-import "strconv"
+import "strings"
 
 type toppdata struct {
 	Bok      *hyllebok
 	Del      int // indeks i Bok.Delar; -1 paa tittelbladet
 	Stad     *lesestad
 	Forfalne int
-	Oob      bool   // htmx byter ut bitane kvar for seg
+	Oob      bool   // htmx byter ut ryggen for seg
 	Reiskap  string // siste § i Grammatikken, som hev reiskapen sin her
+	Kjelde   string // ein artikkel syner kvar han kjem ifraa
+	Lang     string // maalet i namnet paa artikkelen
 }
 
 // topp er stonga paa ei side i boki id.
@@ -28,63 +31,128 @@ func (d sidedata) Topp() toppdata {
 		Reiskap: d.Verk.SisteP}
 }
 
-func (t toppdata) No() *bokdel {
-	if t.Del < 0 || t.Bok == nil || t.Del >= len(t.Bok.Delar) {
+// Innhald: ryggen er ein knapp. Paa tittelbladet stend lista alt paa
+// sida, og ein artikkel hev ingi.
+func (t toppdata) Innhald() bool { return t.Del >= 0 && t.Kjelde == "" }
+
+// brote er ein tekst med det siste ordet for seg, so pili etter det
+// aldri vert ståande aaleine paa ei line.
+type brote struct{ Fyre, Siste string }
+
+func brjot(s string) brote {
+	i := strings.LastIndexByte(s, ' ') + 1
+	return brote{s[:i], s[i:]}
+}
+
+// Namn er det som stend fremst paa ryggen, stytt som paa hylla.
+func (t toppdata) Namn() brote {
+	if t.Kjelde != "" {
+		return brjot(t.Kjelde)
+	}
+	return brjot(ryggtittel(t.Bok.Rund()))
+}
+
+// Delnamn er delen ein er i. Heiter han det same som boki, vert det
+// ikkje sagt tvo gonger.
+func (t toppdata) Delnamn() brote {
+	if t.Del < 0 || t.Del >= len(t.Bok.Delar) {
+		return brote{}
+	}
+	n := t.Bok.Delar[t.Del].Namn
+	if n == t.Bok.Rund() && t.Kjelde == "" {
+		return brote{}
+	}
+	return brjot(n)
+}
+
+// ordFyre er talet paa ord fyre del i.
+func (bk *hyllebok) ordFyre(i int) (n int) {
+	for _, d := range bk.Delar[:i] {
+		n += d.Ord
+	}
+	return n
+}
+
+// Fyre og DelOrd er det plass.js treng til aa rekna prosenten medan ein
+// rullar.
+func (t toppdata) Fyre() int { return t.Bok.ordFyre(max(0, t.Del)) }
+
+func (t toppdata) DelOrd() int {
+	if t.Del < 0 {
+		return 0
+	}
+	return t.Bok.Delar[t.Del].Ord
+}
+
+// Prosent er kor langt ein er komen: til bokmerket paa tittelbladet, og
+// til byrjingi av delen elles, til plass.js hev maalt.
+func (t toppdata) Prosent() int {
+	if t.Del < 0 {
+		return t.Bok.Prosent(t.Stad)
+	}
+	return t.Bok.Prosent(&lesestad{Del: t.Del})
+}
+
+// Syner: paa tittelbladet stend det ingen prosent fyrr ein hev byrja.
+func (t toppdata) Syner() bool { return t.Del >= 0 || t.Stad != nil }
+
+const (
+	faaDelar  = 8   // so faa delar er store kvar for seg
+	minstHakk = 1.5 // prosent millom tvo hakk, og ut til endane
+)
+
+// Hakk er kvar dei store delane byrjar, i prosent: bolkane i boki, eller
+// aktene naar det er faa av deim. Elles er framgangslina heil.
+func (t toppdata) Hakk() (ut []float64) {
+	delar, alt := t.Bok.Delar, float64(t.Bok.Ord)
+	if alt == 0 {
 		return nil
 	}
-	return &t.Bok.Delar[t.Del]
-}
-
-// Teljing er «akt 3 av 5».
-func (t toppdata) Teljing() string {
-	return t.Bok.DelOrd + " " + strconv.Itoa(t.Del+1) + " av " +
-		strconv.Itoa(len(t.Bok.Delar))
-}
-
-// lesen er kor mange prosent av del i som er lesne, etter bokmerket paa
-// tittelbladet og etter sida ein er paa elles.
-func (t toppdata) lesen(i int) int {
-	del, brok := t.Del, 0.0
-	if del < 0 {
-		if t.Stad == nil {
-			return 0
+	sist, iBolk := 0.0, false
+	for i, d := range delar {
+		stor := len(delar) <= faaDelar ||
+			iBolk && d.Bolk != delar[i-1].Bolk
+		iBolk = iBolk || d.Bolk != ""
+		p := 100 * float64(t.Bok.ordFyre(i)) / alt
+		if stor && p-sist >= minstHakk && 100-p >= minstHakk {
+			ut = append(ut, p)
+			sist = p
 		}
-		del, brok = t.Stad.Del, t.Stad.Brok
 	}
-	switch {
-	case i < del:
-		return 100
-	case i == del:
-		return int(100 * brok)
-	}
-	return 0
+	return ut
 }
 
-// toppbit er ein bit av framgangslina, og ei rad i innhaldslista.
+// toppbit er ei rad i innhaldslista.
 type toppbit struct {
 	*bokdel
-	Lesen int
-	No    bool
-	Fyrst bool // fyrste i bolken sin
+	No     bool // sida ein er paa
+	Her    bool // der ein er komen: sida, eller bokmerket
+	Lesen  bool
+	Fyrst  bool   // fyrste i bolken sin
+	Attaat string // «§ 1–12», og lengdi paa tittelbladet
 }
 
 func (t toppdata) Bitar() []toppbit {
-	if t.Bok == nil {
-		return nil
-	}
 	ut := make([]toppbit, len(t.Bok.Delar))
+	her := t.Del
+	if her < 0 && t.Stad != nil {
+		her = t.Stad.Del
+	}
 	bolk := ""
 	for i := range t.Bok.Delar {
 		d := &t.Bok.Delar[i]
-		ut[i] = toppbit{bokdel: d, Lesen: t.lesen(i), No: i == t.Del,
-			Fyrst: d.Bolk != bolk}
+		ut[i] = toppbit{bokdel: d, No: i == t.Del, Her: i == her,
+			Lesen: i < her, Fyrst: d.Bolk != bolk, Attaat: d.Merk}
+		if t.Del < 0 && d.Merk == "" {
+			ut[i].Attaat = d.Lengd
+		}
 		bolk = d.Bolk
 	}
 	return ut
 }
 
-// Mange: ei lang liste vert sett tettare, so rifta held seg stutt.
-func (t toppdata) Mange() bool { return len(t.Bok.Delar) > 8 }
+// Mange: ei lang liste vert sett i spaltor.
+func (t toppdata) Mange() bool { return len(t.Bok.Delar) > faaDelar }
 
 // Rutor: kapitli heiter berre 1, 2, 3 …, og stend i rutor i staden for
 // kvar si line.

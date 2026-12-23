@@ -133,25 +133,6 @@
     return toppline() + 1.5 * parseFloat(getComputedStyle(rot).fontSize);
   }
 
-  // Stilarket kan ikkje vite kor høg den faste linja er: ho kjem av
-  // innhaldet sitt, ho fylgjer skrifta lesaren vel i grensesnittet, og
-  // knapperekkja bryt seg i to paa smal skjerm - maalt frå 61 til 104 px
-  // mot dei 63 stilarket gissa paa. Alt som skal liggje klar av linja -
-  // margen over arket, lufta rundt luka, avstanden eit hopp landar paa -
-  // reknar frå --toppline, so vi maaler henne og skriv maalet attende inn.
-  function maalStonga() {
-    if (!stong) return;
-    rot.style.setProperty("--toppline",
-      stong.getBoundingClientRect().height + "px");
-  }
-  if (stong && window.ResizeObserver) {
-    // Fyrer med ein gong ved observe, so det dekkjer fyrste maalinga òg.
-    new ResizeObserver(maalStonga).observe(stong);
-  } else {
-    maalStonga();
-    addEventListener("resize", maalStonga);
-  }
-
   // Kvar luke hugsar kven ho stod framfor, so ho kjem attende dit. Vart
   // ho lagd bakarst i lesefeltet, hamna ho etter heile kapitlet i tabb-
   // og leserekkja; og la vi henne berre framfor teksten, bytte dei tre

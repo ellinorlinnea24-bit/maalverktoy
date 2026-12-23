@@ -130,7 +130,7 @@
      10 px for langt ned og heile ryggen kjendest skeiv. */
   --rygglufta: 1.15rem;
   /* Høgda paa den faste linja. Talet her er berre eit utgangspunkt:
-     lesar.js maaler linja og skriv maalet attende hit, av di ho ikkje har
+     plass.js maaler linja og skriv maalet attende hit, av di ho ikkje har
      nokon fast høgd - ho fylgjer skrifta lesaren vel i grensesnittet
      (maalt 61 px i Maguntia, 67 i Grenze) og knapperekkja bryt seg i to
      under 487 px breidd, og daa er ho 104 px. Alt som skal liggje klar av

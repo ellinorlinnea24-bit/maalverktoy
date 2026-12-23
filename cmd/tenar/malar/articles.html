@@ -95,14 +95,7 @@
 <title>{{.Title}} — {{.Site}}</title>
 </head>
 <body class="stykke-sida">
-<nav class="hylletopp apparat">
-  <span class="vinstre"><a class="knapp" href="{{veg "/articles"}}">‹
-    {{listName}}</a></span>
-  <p class="her"><b class="namn aaleine article-name" lang="{{.Lang}}">
-    {{- .Title}}</b></p>
-  <span class="hogre">{{template "kortlenkje" .Top.Forfalne}}</span>
-  {{template "linja" .Top}}
-</nav>
+{{template "topp" .Top}}
 <main class="ark-flate papir stykkeark bokark article" lang="{{.Lang}}"
       data-bok="{{.Id}}" data-del="0">
 <header class="article-head">

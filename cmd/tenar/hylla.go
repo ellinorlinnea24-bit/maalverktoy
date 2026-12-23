@@ -44,7 +44,8 @@ type bokdel struct {
 	Bolk   string // bolken i boki delen høyrer til
 	Lenkja string
 	Ord    int
-	Merk   string // «302 repl.», «s. 84»
+	Merk   string // adressa i boki: «s. 84», «§ 1–12»
+	Lengd  string // «302 repl.», «1 204 ord»
 	Tal    bool   // tittelen er berre eit tal
 }
 
@@ -132,9 +133,7 @@ func (h *hylle) legg(bk *hyllebok) {
 	if h.etter[bk.Id] != nil {
 		return
 	}
-	for _, d := range bk.Delar {
-		bk.Ord += d.Ord
-	}
+	bk.Ord = bk.ordFyre(len(bk.Delar))
 	bk.leit = bk.leitefelt()
 	h.bøker = append(h.bøker, bk)
 	h.etter[bk.Id] = bk
@@ -173,6 +172,7 @@ func grammatikkbok(v *Verk) *hyllebok {
 			Namn: rundS(d.Tittel), Lenkja: veg("/del/%d", d.Id),
 			Ord: n, Merk: merk})
 	}
+	bk.Ord = bk.ordFyre(len(bk.Delar))
 	return bk
 }
 
@@ -200,7 +200,7 @@ func stykkebok(s *tei.Stykke) *hyllebok {
 		}
 		bk.Delar = append(bk.Delar, bokdel{Tittel: t, Namn: t,
 			Lenkja: veg("/ibsen/%s/%d", s.Id, i+1), Ord: n,
-			Merk: tusen(repl) + " repl."})
+			Lengd: tusen(repl) + " repl."})
 	}
 	return bk
 }
@@ -237,7 +237,7 @@ func eigahyllebok(o *oversyn) *hyllebok {
 				d.Tittel, d.Namn = smaa(d.Tittel), smaa(d.Namn)
 			}
 		} else {
-			d.Merk = tusen(d.Ord) + " ord"
+			d.Lengd = tusen(d.Ord) + " ord"
 		}
 		bk.Delar = append(bk.Delar, d)
 	}

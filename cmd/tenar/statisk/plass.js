@@ -1,9 +1,8 @@
-// Leseplassen: framgangslina i stonga fylgjer rullingi, staden vert
-// lagra hjaa tenaren, og knappen med namnet paa delen opnar
-// innhaldslista i rifta.
+// Leseplassen: framgangslina paa ryggen fylgjer rullingi, staden vert
+// lagra hjaa tenaren, og innhaldslista fell ned fraa ryggen.
 //
 // Medan ein rullar, vert berre eitt maal lese (arket) og eitt sett
-// (biten av lina ein er paa). Staden vert funnen fyrst naar ein stoggar.
+// (lengdi paa lina). Staden vert funnen fyrst naar ein stoggar.
 (function () {
   "use strict";
 
@@ -12,7 +11,7 @@
 
   var KVIL = 900;    // ms etter siste rulling fyrr staden vert lagra
   var FYRST = 4000;  // ms paa sida fyrr ein hev byrja aa lesa henne
-  var bok, del, bitar, fyre, alt, sist, timar;
+  var bok, del, fyre, ord, alt, sist, timar;
 
   function linja() { return document.getElementById("linja"); }
   function arket() {
@@ -31,13 +30,9 @@
     if (!l || !arket() || +l.dataset.del < 0) return;
     bok = l.dataset.bok;
     del = +l.dataset.del;
-    bitar = l.children;
-    fyre = alt = 0;
-    Array.prototype.forEach.call(bitar, function (b, i) {
-      var n = +b.style.getPropertyValue("--n") || 0;
-      alt += n;
-      if (i < del) fyre += n;
-    });
+    fyre = +l.dataset.before;
+    ord = +l.dataset.part;
+    alt = +l.dataset.all || 1;
     sist = "";
     teikn();
     timar = setTimeout(lagra, FYRST);
@@ -56,12 +51,14 @@
 
   function teikn() {
     if (!bok || riftOpen()) return;
-    var b = brok(), no = bitar[del];
-    no.style.setProperty("--p", (b * 100).toFixed(1) + "%");
-    var n = +no.style.getPropertyValue("--n") || 0;
-    var p = document.getElementById("prosent");
-    var t = " · " + Math.round(100 * (fyre + n * b) / (alt || 1)) + " %";
-    if (p && p.textContent !== t) p.textContent = t;
+    var p = 100 * (fyre + ord * brok()) / alt;
+    linja().firstElementChild.style.width = p.toFixed(2) + "%";
+    var t = Math.round(p) + " %";
+    [document.getElementById("prosent"),
+      document.querySelector(".contents [aria-current=page] .merk")]
+      .forEach(function (e) {
+        if (e && e.textContent !== t) e.textContent = t;
+      });
   }
 
   // fyrsteSynt er nummeret paa den fyrste blokka med ei heil line under
@@ -146,6 +143,22 @@
     if (document.visibilityState === "hidden" && rulla) lagra(true);
   });
 
+  // Stilarket kann ikkje vita kor høg stonga er: ho kjem av namnet paa
+  // delen, av skrifti lesaren vel, og av kor mange linor knappane i
+  // Grammatikken tek. Alt som skal liggja klårt av henne, reknar fraa
+  // --toppline, so ho vert maald fyrr noko hoppar.
+  function maalStonga() {
+    document.documentElement.style.setProperty("--toppline",
+      document.querySelector(".hylletopp").offsetHeight + "px");
+  }
+  maalStonga();
+  if (window.ResizeObserver) {
+    new ResizeObserver(maalStonga)
+      .observe(document.querySelector(".hylletopp"));
+  } else {
+    addEventListener("resize", maalStonga);
+  }
+
   // ---- Attende til staden --------------------------------------------
   // Ei blokk heiter id-en sin («a3.b17»), og stundom hev ho eit anna
   // anker attaat. Eldre bokmerke hev «b» og nummeret i arket.
@@ -163,23 +176,59 @@
   }
 
   // ---- Innhaldslista -------------------------------------------------
+  // <details> opnar og let att sjølv. Her er det som gjer henne til ei
+  // luke: ho fyller rommet under ryggen, syner staden ein er paa, og vert
+  // att naar ein trykkjer attmed, gjeng ut or henne eller trykkjer Escape.
+  function open() { return document.querySelector(".spine[open]"); }
+  function latAtt() {
+    var o = open();
+    if (o) o.open = false;
+    return o;
+  }
+
+  function maalRommet() {
+    var o = open(), c = o && o.querySelector(".contents");
+    if (!c) return;
+    c.style.setProperty("--room", Math.max(160,
+      innerHeight - c.getBoundingClientRect().top - 12) + "px");
+  }
+
+  // toggle bobler ikkje, og ryggen vert bytt ut i Grammatikken.
+  document.addEventListener("toggle", function (e) {
+    if (!e.target.matches(".spine") || !e.target.open) return;
+    maalRommet();
+    var c = e.target.querySelector(".contents");
+    var no = c.querySelector("[aria-current=page]");
+    if (!no) return;
+    c.scrollTop += no.getBoundingClientRect().top -
+      c.getBoundingClientRect().top - c.clientHeight / 3;
+  }, true);
+  addEventListener("resize", maalRommet);
+
+  // Eit trykk i teksten medan lista er open, let henne berre att; ordet
+  // under fingeren vert ikkje slege upp.
   document.addEventListener("click", function (e) {
-    var k = e.target.closest("[data-innhald]");
-    var liste = document.getElementById("innhaldsliste");
-    if (!k || !liste || !window.Rift || e.metaKey || e.ctrlKey) return;
+    var o = open();
+    if (!o || o.contains(e.target)) return;
+    o.open = false;
+    if (e.target.closest("a, button, input, label")) return;
     e.preventDefault();
-    if (Rift.eigar() === "innhald") { Rift.lukk(); return; }
-    var r = Rift.opne({ punkt: true }, function (inn) {
-      inn.innerHTML = liste.innerHTML;
-      var i = inn.querySelector(".no .linja i");
-      if (i) i.style.setProperty("--p",
-        bitar[del].style.getPropertyValue("--p"));
-    }, { eigar: "innhald", vedLukk: function () {
-      k.setAttribute("aria-expanded", "false");
-    } });
-    if (!r) { location.href = k.href; return; }
-    k.setAttribute("aria-expanded", "true");
+    e.stopPropagation();
+  }, true);
+  document.addEventListener("keydown", function (e) {
+    var o = e.key === "Escape" && latAtt();
+    if (!o) return;
+    e.stopPropagation(); // rifta under vert ståande
+    o.querySelector("summary").focus();
+  }, true);
+  document.addEventListener("focusout", function (e) {
+    var o = open();
+    if (o && e.relatedTarget && o.contains(e.target) &&
+        !o.contains(e.relatedTarget)) o.open = false;
   });
+  // Kjem ein attende til sida, stend lista att.
+  addEventListener("pagehide", latAtt);
+  document.addEventListener("htmx:beforeHistorySave", latAtt);
 
   document.addEventListener("htmx:afterSettle", les);
   document.addEventListener("htmx:historyRestore", les);
