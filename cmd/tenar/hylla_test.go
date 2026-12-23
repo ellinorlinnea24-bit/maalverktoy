@@ -1,0 +1,244 @@
+package main
+
+import (
+	"fmt"
+	"net/url"
+	"strings"
+	"testing"
+	"time"
+
+	"aasen/internal/bok"
+	"aasen/internal/epub"
+	"aasen/internal/tei"
+)
+
+// prøvehylle er tri oppdikta bøker og Grammatikken.
+func prøvehylle(t *testing.T) *Bibliotek {
+	t.Helper()
+	b := &Bibliotek{verk: &Verk{}}
+	b.loadOwn(t.TempDir())
+	bok := func(id, tittel, forf, aar, tekst string) *epub.Bok {
+		return &epub.Bok{Id: id, Tittel: tittel, Forfattar: forf,
+			Aar: aar, Maal: "nn", Kapittel: []epub.Kapittel{
+				{Tittel: "Ein", Tekst: tekst},
+				{Tittel: "Tvo", Tekst: tekst}}}
+	}
+	b.egne = prøvekatalog(t,
+		bok("aa", "Åkeren", "Kari Ås", "1921", "Kråka flaug"),
+		bok("b", "Båten", "Ola Bø", "1934",
+			"Fyrste dagen var lang og grå"),
+		bok("c", "Ærfuglen", "Ola Bø", "1938", "Han rodde"))
+	return b
+}
+
+func titlar(s hylleside) string {
+	var ut []string
+	for _, r := range s.Bøker {
+		ut = append(ut, r.Tittel)
+	}
+	return strings.Join(ut, ", ")
+}
+
+func TestHyllevalet(t *testing.T) {
+	b := prøvehylle(t)
+	for spurt, vil := range map[string]string{
+		// Aa og å er same bokstaven, og han kjem sist.
+		"sort=tittel":                    "Båten, Ærfuglen, Åkeren",
+		"sort=tittel&snu=1":              "Åkeren, Ærfuglen, Båten",
+		"sort=aar&forfattar=Ola+B%C3%B8": "Båten, Ærfuglen",
+		"tid=1920-%C3%A5ra":              "Åkeren",
+		"q=aakeren":                      "Åkeren",
+		"q=baten":                        "Båten",
+		"q=finst+ikkje":                  "",
+	} {
+		q, err := url.ParseQuery(spurt)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if fekk := titlar(b.hylleside(b.lesHylleval(q))); fekk != vil {
+			t.Errorf("%s: %q, vil ha %q", spurt, fekk, vil)
+		}
+	}
+}
+
+// Tali i ei spalta tel det dei andre vali lèt standa.
+func TestSpaltetal(t *testing.T) {
+	b := prøvehylle(t)
+	s := b.hylleside(b.lesHylleval(url.Values{
+		"forfattar": {"Ola Bø"}}))
+	for i, vil := range []int{2, 3, 2, 2} {
+		if n := s.Spaltor[i].Val[0].Tal; n != vil {
+			t.Errorf("%s: %d, vil ha %d", s.Spaltor[i].Namn, n, vil)
+		}
+	}
+}
+
+// Det boki ikkje segjer um seg sjølv, vert ikkje gissa: ho er med under
+// «Alle», og gjev ingi tom rad i spalta. Forma svarar ikkje, for ei
+// lærebok kann hava mange linor som ser ut som talarnamn.
+func TestUkjentSlag(t *testing.T) {
+	b := &Bibliotek{verk: &Verk{}}
+	b.loadOwn(t.TempDir())
+	var tala []*bok.Blokk
+	for range 60 {
+		tala = append(tala, &bok.Blokk{Slag: bok.Talar})
+	}
+	b.egne = prøvekatalog(t,
+		&epub.Bok{Id: "a", Tittel: "Katten", Forfattar: "Prøve, J.K.",
+			Undertittel: "roman", Kapittel: []epub.Kapittel{{}}},
+		&epub.Bok{Id: "b", Tittel: "Lærebok",
+			Kapittel: []epub.Kapittel{{Blokker: tala}}})
+	h := b.hylla().etter
+	if h["a"].Slag != "Roman" || h["b"].Slag != "" {
+		t.Errorf("slaget: %q, %q", h["a"].Slag, h["b"].Slag)
+	}
+	s := b.hylleside(b.lesHylleval(url.Values{}))
+	var ut []string
+	for _, v := range s.Spaltor[1].Val {
+		ut = append(ut, fmt.Sprint(v.Namn, " ", v.Tal))
+	}
+	if f := strings.Join(ut, ", "); f != "Alle 2, J. K. Prøve 1" {
+		t.Error(f)
+	}
+}
+
+func TestNamnFram(t *testing.T) {
+	for inn, vil := range map[string]string{
+		"Prøve, Kari":       "Kari Prøve",
+		"Prøve, J.R.R.":     "J. R. R. Prøve",
+		"J.K. Prøve":        "J. K. Prøve",
+		"J. K. Prøve":       "J. K. Prøve",
+		"Kari Prøve;":       "Kari Prøve",
+		"Ei, Kari, To, Ola": "Ei, Kari, To, Ola",
+		"Dr. Kari T. Prøve": "Dr. Kari T. Prøve",
+		"":                  "",
+	} {
+		if fekk := namnFram(inn); fekk != vil {
+			t.Errorf("%q: %q, vil ha %q", inn, fekk, vil)
+		}
+	}
+}
+
+func TestProsent(t *testing.T) {
+	b := prøvehylle(t)
+	bk := b.hylla().etter["b"]
+	for _, d := range []struct {
+		s   lesestad
+		vil int
+	}{{lesestad{}, 0}, {lesestad{Del: 1}, 50},
+		{lesestad{Del: 1, Brok: 0.5}, 75},
+		{lesestad{Del: 1, Brok: 1}, 100}} {
+		if p := bk.Prosent(&d.s); p != d.vil {
+			t.Errorf("%+v: %d, vil ha %d", d.s, p, d.vil)
+		}
+	}
+}
+
+func TestLeseplassKvarSin(t *testing.T) {
+	x := newRig(t)
+	eig, ven := x.in(ownerID, "Eigar", true), x.in(friendID, "Ven", false)
+	stad := "bok=grammatik&del=0&brok=0.5&merke=p3&nr=3"
+	x.want(x.do("POST", "/leseplass", eig, stad), 204)
+	for _, feil := range []struct {
+		stad string
+		kode int
+	}{{"bok=grammatik&del=9&brok=0", 400},
+		{"bok=grammatik&del=0&brok=2", 400},
+		{"bok=grammatik&del=0&brok=0&merke=%22%3E%3Cb", 400},
+		{"bok=ukjend&del=0&brok=0", 404}} {
+		x.want(x.do("POST", "/leseplass", eig, feil.stad), feil.kode)
+	}
+	if s := x.do("GET", "/", eig, "").Body.String(); !strings.Contains(s,
+		`class="siste"`) {
+		t.Error("eigaren finn ikkje staden sin")
+	}
+	if s := x.do("GET", "/", ven, "").Body.String(); strings.Contains(s,
+		`class="siste"`) {
+		t.Error("venen ser staden til eigaren")
+	}
+}
+
+// Bøkene til eigaren finst ikkje for ein ven: korkje paa hylla, i
+// spaltone, i leitingi eller som leseplass.
+func TestVenSerIkkjeEigneBøker(t *testing.T) {
+	x := newRig(t)
+	eig, ven := x.in(ownerID, "Eigar", true), x.in(friendID, "Ven", false)
+	for _, p := range []string{"/", "/?vis=liste", "/?q=oppdikta"} {
+		s := x.do("GET", p, eig, "").Body.String()
+		if !strings.Contains(s, "Oppdikta bok") {
+			t.Errorf("%s: eigaren saknar boki", p)
+		}
+		s = x.do("GET", p, ven, "").Body.String()
+		if strings.Contains(s, "Oppdikta") {
+			t.Errorf("%s: venen ser boki", p)
+		}
+	}
+	x.want(x.do("GET", "/bok/eiga/1", ven, ""), 404)
+	x.want(x.do("POST", "/leseplass", ven,
+		"bok=eiga&del=0&brok=0"), 404)
+}
+
+func TestLeseplassVertLesenAtt(t *testing.T) {
+	mappe := t.TempDir()
+	l := lesLeseplassar(mappe)
+	stad := lesestad{Del: 2, Merke: "s7", Brok: 0.25, Nr: 7,
+		Tid: time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)}
+	if err := l.endra(func() { l.Bok["x"] = stad }); err != nil {
+		t.Fatal(err)
+	}
+	if s := lesLeseplassar(mappe).hent("x"); s == nil || *s != stad {
+		t.Errorf("fekk %+v", s)
+	}
+}
+
+// Versjonane av same verket stend som éin rygg, og ryggen gjeng til den
+// versjonen lesaren sist las.
+func TestUtgaavor(t *testing.T) {
+	b := &Bibliotek{verk: &Verk{}}
+	b.loadOwn(t.TempDir())
+	akt := []tei.Akt{{Tittel: "FØRSTE AKT"}}
+	for _, s := range [][3]string{
+		{"spel-paa", "Spelet paa Tunet, 1. versjon", "1850"},
+		{"spel-pa", "Spelet på Tunet, 2. versjon", "1875"},
+		{"anna", "Eit anna spel", "1860"}} {
+		b.stykke = append(b.stykke, &tei.Stykke{Id: s[0],
+			Tittel: s[1], Aar: s[2], Akter: akt})
+	}
+	b.egne = prøvekatalog(t, &epub.Bok{Id: "ny", Tittel: "Spelet på Tunet",
+		Forfattar: "Ibsen, Henrik", Maal: "nb", Utgjeven: "2013",
+		Kapittel: []epub.Kapittel{{Tittel: "Ein", Tekst: "x"}}})
+	side := func(q string) hylleside {
+		v, _ := url.ParseQuery(q)
+		return b.hylleside(b.lesHylleval(v))
+	}
+	s := side("sort=aar")
+	if titlar(s) != "Spelet på Tunet, Eit anna spel" || s.Alle != 2 {
+		t.Fatalf("%q, %d", titlar(s), s.Alle)
+	}
+	r := s.Bøker[0]
+	if r.Aar != 1850 || r.Lenkja() != "/ibsen/spel-pa" ||
+		r.Versjonar() != "3 versjonar" {
+		t.Errorf("%d %s %s", r.Aar, r.Lenkja(), r.Versjonar())
+	}
+	var namn []string
+	for _, u := range r.Utgaavor {
+		namn = append(namn, u.Utgaava)
+	}
+	if n := strings.Join(namn, "; "); n !=
+		"1. versjon, 1850; 2. versjon, 1875; Bokmål, 2013" {
+		t.Error(n)
+	}
+	if r.Samling != samlingSpel {
+		t.Errorf("utgaava paa bokmaal flutte verket til %s", r.Samling)
+	}
+	// Kvart tiaar og kvart maal ein versjon hev, finn verket.
+	for _, q := range []string{"tid=1870-%C3%A5ra", "maal=Bokm%C3%A5l"} {
+		if titlar(side(q)) != "Spelet på Tunet" {
+			t.Errorf("%s: %q", q, titlar(side(q)))
+		}
+	}
+	b.plass.Bok["spel-paa"] = lesestad{Tid: time.Now()}
+	if l := side("").Bøker[0].Lenkja(); l != "/ibsen/spel-paa" {
+		t.Error(l)
+	}
+}
