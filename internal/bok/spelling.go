@@ -163,8 +163,10 @@ func sentence(text string, names map[string]string) string {
 		between := strings.Trim(gap, " \u00a0")
 		date := day && (between == "" || between == ".") &&
 			months[month]
+		// «1800-talet»; «Kapittel 1 - Huset» hev rom ikring
+		joined := day && gap == "-"
 		// «Kapittel 1: Huset», men «Huset: ei soga»
-		starts := !date && (first ||
+		starts := !date && !joined && (first ||
 			!strings.Contains(gap, "..") &&
 				strings.ContainsAny(gap, ".!?") ||
 			number && strings.ContainsAny(gap, ":–—-\n"))

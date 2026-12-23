@@ -139,7 +139,12 @@ the whole copyright page.
      After `II.` it is a new sentence.
    - One letter with a full stop after it is an initial: `J. K.`
    - Letters right after a digit are small, in 2 as well, and they are the
-     first word: `2nd edition`, in English `2nd Edition`.
+     first word: `2ND` is `2nd`, `2nd edition`, in English
+     `2nd Edition`. Rule 5 wins: `3D` stays when the book writes it so.
+   - A word joined to a number in digits by `-` with no space follows the
+     ordinary rule for a word inside the sentence, and is the first word:
+     `1800-talet`, in English `20-Year`. With spaces the dash comes
+     after a chapter number: `Kapittel 1 - Huset`.
 4. Roman numerals stay in capitals: 1–99, and years of four letters or
    more, so `MIX` is a word. `I`, `VI`, `LI` and `LIV` are words too.
    They are numbers only at the end or before `.` `:` `)`, a dash or a
@@ -154,12 +159,16 @@ the whole copyright page.
    - A word here is a run of letters, marks and digits, with ſ as s and
      compared in small letters. It is in capitals when it has at least two
      characters, a capital letter and no small ones.
-   - Look in the same text as for names in 3: no headings, speaker names
-     or text in capitals. Count a word only when the word before it in the
-     same block has a small letter. So `NOTE:` first in a block does not
-     count, nor the second of two words in capitals.
-   - The word keeps its capitals when at least 2 of the places counted,
-     and more than half of them, are in capitals.
+   - Running text is every block in the book, notes, verse and tables
+     too, but not blocks of kind `heading` or `speaker`, and not a
+     block that is itself in capitals. It is the same text as for names
+     in 3.
+   - In it, count a word, in capitals or not, only when the word before it
+     in the same block has a small letter. So `NOTE:` first in a block
+     does not count, nor the second of two words in capitals.
+   - Of the places counted, `c` are in capitals and `n` are all. The
+     word keeps its capitals when `c` ≥ 2 and 2 × `c` > `n`: 2 of 3 is
+     enough, 2 of 4 and 1 of 1 are not.
 
 `vectors/headings.json` has examples, all invented.
 

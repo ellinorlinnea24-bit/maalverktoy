@@ -53,6 +53,10 @@
    {
     "kind": "para",
     "text": "MERK DØRA: Ho er open."
+   },
+   {
+    "kind": "para",
+    "text": "Ho bad um LYS. Han bad um LYS. Ho fekk lys."
    }
   ]
  },
@@ -304,6 +308,39 @@
    "in": "STUDIO 4B",
    "name": true,
    "out": "Studio 4b"
+  },
+  {
+   "in": "LYS I HUSET",
+   "out": "LYS i huset"
+  },
+  {
+   "in": "3D",
+   "out": "3D"
+  },
+  {
+   "in": "2ND",
+   "out": "2nd"
+  },
+  {
+   "in": "1800-TALET",
+   "out": "1800-talet"
+  },
+  {
+   "in": "DET NYE 1800-TALET",
+   "out": "Det nye 1800-talet"
+  },
+  {
+   "in": "1800-TALET: HUSET",
+   "out": "1800-talet: huset"
+  },
+  {
+   "in": "KAPITTEL 1 - HUSET",
+   "out": "Kapittel 1 - Huset"
+  },
+  {
+   "in": "THE 20-YEAR HOUSE",
+   "lang": "en",
+   "out": "The 20-Year House"
   }
  ]
 }
