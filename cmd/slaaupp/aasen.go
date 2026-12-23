@@ -12,8 +12,12 @@ import (
 	"strings"
 )
 
-// aasenStig er stigen inne i skrivc-treet til den tolka ordboki.
-const aasenStig = "verktoy/tolkaasen/aasen-tolka.ndjson"
+// aasenStig is where cmd/tolkaasen writes the parsed dictionary. The file
+// is not in git; see cmd/tolkaasen/README.md for how to make it.
+const aasenStig = "bøker/ordbok/aasen-tolka.ndjson"
+
+// aasenVald is the path from -aasen; empty when the flag is not set.
+var aasenVald string
 
 // aasenEtymon svarar til Etymon i tolkaasen.
 type aasenEtymon struct {
@@ -39,11 +43,21 @@ type aasenOrd struct {
 	Tyding      string       `json:"tyding,omitempty"`
 }
 
+// finnAasen gives the path to the parsed dictionary: -aasen, then
+// SLAAUPP_AASEN, then the usual place. A path somebody chose must exist;
+// it never falls back to another file.
 func finnAasen() (string, error) {
-	if s := os.Getenv("SLAAUPP_AASEN"); s != "" {
-		s = heimStig(s)
-		if _, err := os.Stat(s); err != nil {
-			return "", fmt.Errorf("SLAAUPP_AASEN peikar paa %s, som ikkje finst", s)
+	for _, v := range []struct{ namn, stig string }{
+		{"-aasen", aasenVald},
+		{"SLAAUPP_AASEN", os.Getenv("SLAAUPP_AASEN")},
+	} {
+		if v.stig == "" {
+			continue
+		}
+		s := heimStig(v.stig)
+		if !finstFil(s) {
+			return "", fmt.Errorf(
+				"%s peikar paa %s, som ikkje finst", v.namn, s)
 		}
 		return s, nil
 	}
@@ -51,7 +65,16 @@ func finnAasen() (string, error) {
 		return s, nil
 	}
 	return "", feilVantar("den tolka ordboki", aasenStig,
-		"bygg henne med verktoy/tolkaasen, eller set SLAAUPP_AASEN")
+		"bygg henne med cmd/tolkaasen, eller peik paa henne med -aasen")
+}
+
+// aasenMelding tells the log which file the source reads, or why none.
+func aasenMelding() string {
+	stig, err := finnAasen()
+	if err != nil {
+		return err.Error()
+	}
+	return stig
 }
 
 // sokAasen leitar upp ordet i Norsk Ordbog 1873. Han tek baade uppslagsordet
@@ -80,7 +103,7 @@ func sokAasen(ctx context.Context, ord string) (Svar, error) {
 		}
 		lina := les.Bytes()
 		// Rask sikting fyrst: rør berre JSON-tolkaren for linor som i det
-		// heile teke nemna ordet. 36 500 artiklar gjeng daa unna paa ein blunk.
+		// heile teke nemna ordet. 43 000 artiklar gjeng daa unna paa ein blunk.
 		if !inneheldJamnt(lina, laag) {
 			continue
 		}
@@ -241,7 +264,7 @@ func aasenFramlegg(naerved map[string]bool) string {
 // aasenUppslag byggjer Aasen si kolonne i matrisa: kjøn, upphav og tyding
 // for kvart ord, og bøygningsformer der han gjev deim.
 //
-// Formerne kunna berre takast frå dei sterke verbi. Dei 292 av deim hava
+// Formerne kunna berre takast frå dei sterke verbi. 212 av deim hava
 // alle nett tri hovudformer, og alle tri er heile ord: «aka -> ek, ok,
 // eket», altso presens, preteritum og supinum, som i Norsk Grammatik § 207.
 // Dei veike verbi hava endingar i staden — «aabryda -> er, de» — og ei
@@ -339,7 +362,8 @@ func aasenTydingar(tyding string) []string {
 		if i+1 < len(merke) {
 			slutt = merke[i+1]
 		}
-		bit := strings.TrimSpace(t[tekst[i]:slutt])
+		// «1) … – 2) …»: the dash belongs to neither.
+		bit := strings.TrimRight(strings.TrimSpace(t[tekst[i]:slutt]), " –")
 		if i == 0 && innleiing != "" {
 			bit = innleiing + " " + bit
 		}

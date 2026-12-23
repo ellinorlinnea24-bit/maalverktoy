@@ -2,7 +2,7 @@
 //
 // Fire kjeldor vert spurde samstundes:
 //
-//	aasen       Norsk Ordbog 1873, tolka  (lokalt, verktoy/tolkaasen)
+//	aasen       Norsk Ordbog 1873, tolka  (lokalt, cmd/tolkaasen)
 //	ordbank     Norsk ordbank (nn)        (lokalt, or oslo-bergen-tagger)
 //	ordbokapi   Nynorskordboka, Bokmaalsordboka, NorskOrdbok  (nett)
 //	maallekken  Dataordlista m.fl. paa ivaraasen.no           (nett)
@@ -153,6 +153,8 @@ func main() {
 		"stigen tenaren ligg under bak framdøra, t.d. /ordbok")
 	flag.StringVar(&ordbankVald, "ordbank", "",
 		"stig til fullform_nn.txt.xz; elles leitar han sjølv")
+	flag.StringVar(&aasenVald, "aasen", "",
+		"stig til aasen-tolka.ndjson; elles leitar han sjølv")
 	flag.Usage = bruk
 	flag.Parse()
 	grunnSti := grunn.Rein(*grunnFlagg)
@@ -461,7 +463,7 @@ Flagg:
 	flag.PrintDefaults()
 	fmt.Fprintf(os.Stderr, `
 Umgjevnadsvariablar:
-  SLAAUPP_AASEN     stig til aasen-tolka.ndjson
+  SLAAUPP_AASEN     stig til aasen-tolka.ndjson, som -aasen
   SLAAUPP_ORDBANK   stig til fullform_nn.txt.xz, som -ordbank
   SLAAUPP_TENAR     adressa «-t» tek naar han stend aaleine (standard :8073)
 

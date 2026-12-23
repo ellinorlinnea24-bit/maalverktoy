@@ -36,7 +36,7 @@ slaaupp tilfang
 
 | Namn | Kva | Kvar | Nett |
 |---|---|---|---|
-| `aasen` | Norsk Ordbog 1873, tolka | `verktoy/tolkaasen/aasen-tolka.ndjson` | nei |
+| `aasen` | Norsk Ordbog 1873, tolka | `bøker/ordbok/aasen-tolka.ndjson` | nei |
 | `ordbank` | Norsk ordbank, nynorsk fullformliste | `~/vakt/data/…` | nei |
 | `ordbokapi` | Nynorskordboka, Norsk Ordbok, Bokmålsordboka | `api.ordbokapi.org` | ja |
 | `naob` | Det Norske Akademis ordbok | `naob.no` (bufra per ord) | fyrste gong |
@@ -195,11 +195,11 @@ ville vera ei påstand ordboki ikkje gjer.
 **Aasen skriv alle tydingarne sine i eitt felt**, nummererte inne i
 teksti: «1) Huus, Bygning til Opholdssted … 2) Hylster, Gjemme … 3)
 Huusrum». Dei vert delte upp att, so tyding tvo hjaa Aasen stend paa same
-rada som tyding tvo hjaa svenskarne. 4 169 av 33 772 artiklar er delte
+rada som tyding tvo hjaa svenskarne. 4 231 av 43 151 artiklar er delte
 soleis. Berre ei rekkja som byrjar paa 1 og aukar med eitt vert godteki —
 elles ville «(Rietz 216)» verta lesen som tyding seks.
 
-**Aasen fær berre bøygningsformer paa dei 292 sterke verbi.** Dei veike
+**Aasen fær berre bøygningsformer paa dei 212 sterke verbi med tri hovudformer.** Dei veike
 hava endingar i staden for former — `aabryda → er, de` — og ei ending i ei
 formkolonne er ei lygn. Namnord gjev han ingi bøygning for; kjønnet og
 tydingi stend i staden.
@@ -447,6 +447,7 @@ er med. Lesaren gjer det same med `/soga?ord=bok&quotes=0` og so
 -t=:9000                ... paa ein annan port
 -tenar :8080            det same, lang form
 -tid 20s                tidsgrense for heile uppslaget
+-aasen <stig>           den tolka Norsk Ordbog, sjaa «Bygging»
 -ordbank <stig>         fullformlista til Norsk ordbank, sjaa «Bygging»
 -grunn /ordbok          vegane ligg under denne stigen (bak framdøra)
 ```
@@ -476,7 +477,9 @@ Listorne vert henta på nytt når dei er ein månad gamle; slett fila i
 buffermappa um du vil hava dei ferske straks.
 
 Verktøyet finn ordboki ved å ganga uppover frå mappa si, so det verkar same
-kvar det vert kalla frå. `SLAAUPP_AASEN` yverstyrer.
+kvar det vert kalla frå. Ho ligg i `bøker/ordbok/aasen-tolka.ndjson`, og
+ikkje i git; `cmd/tolkaasen` byggjer henne. `-aasen` yverstyrer staden, og
+dernæst `SLAAUPP_AASEN`. Tenaren skriv i loggen kva fil han les.
 
 Fullformlista til Norsk ordbank (`fullform_nn.txt.xz`) ligg ikkje i git.
 Verktøyet tek den fyrste av desse som er sett eller finst:

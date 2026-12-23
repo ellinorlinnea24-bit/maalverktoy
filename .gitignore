@@ -46,5 +46,6 @@
 # GitHub, as with the EPUBs.
 /bøker/artiklar/
 
-# Zoëga-ordboki (fri; sjaa cmd/slaaupp/zoega.go for kvar ho er henta).
+# Zoëga-ordboki (fri; sjaa cmd/slaaupp/zoega.go for kvar ho er henta),
+# and Aasen's Norsk Ordbog, source and result (cmd/tolkaasen/README.md).
 /bøker/ordbok/
