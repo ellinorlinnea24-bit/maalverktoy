@@ -16,6 +16,8 @@ import (
 	"strings"
 )
 
+var danskKlient = nettklient()
+
 // Dei danske listorne kjem frå Det Danske Sprog- og Litteraturselskab, som
 // gjev deim ut under «DSL Åben Licens». Sjølve artikkelteksti i Den Danske
 // Ordbog ligg bak ei botsperra paa ordnet.dk og er ikkje med her — det me
@@ -380,7 +382,7 @@ func danskKlar(ctx context.Context, adresse, namn string) (string, error) {
 	}
 	req.Header.Set("User-Agent", nettNamn)
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := danskKlient.Do(req)
 	if err != nil {
 		return "", fmt.Errorf("henta %s: %w", namn, err)
 	}

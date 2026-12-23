@@ -14,6 +14,8 @@ import (
 	"strings"
 )
 
+var flexikonKlient = nettklient()
+
 // Flexikon er DSL si fullformliste med bøygningsupplysningar — 80 000
 // danske lemma, laga av Jørg Asmussen kring aar 2000. Ho er den einaste
 // frie danske kjelda som segjer *kva* bøygningsform kvar form er, og utan
@@ -171,7 +173,7 @@ func flexikonKlar(ctx context.Context) (string, error) {
 	}
 	req.Header.Set("User-Agent", nettNamn)
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := flexikonKlient.Do(req)
 	if err != nil {
 		return "", fmt.Errorf("henta flexikon: %w", err)
 	}
