@@ -12,9 +12,9 @@
 (() => {
   "use strict";
 
-  // Arbeidsnamn til brukaren hev valt ordi.
+  // «Merke» og «Merknad» hev brukaren valt; «Tak burt» er arbeidsnamn.
   const WORDS = { contents: "Innhald", marks: "Merke", mark: "Merke",
-    note: "Note", card: "Kort", remove: "Tak burt" };
+    note: "Merknad", card: "Kort", remove: "Tak burt" };
 
   const line = document.getElementById("linja");
   if (!line || !window.CSS || !CSS.highlights || !window.Highlight) return;
