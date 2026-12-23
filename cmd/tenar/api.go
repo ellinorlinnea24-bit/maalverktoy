@@ -225,7 +225,7 @@ func (b *Bibliotek) samstellPlass() {
 	hit := map[string]lesestad{}
 	for _, bk := range b.allBooks() {
 		e, finst := ilogg[bk.Id]
-		s := b.plass.hent(bk.Id)
+		s := b.place(bk)
 		switch {
 		case s != nil && (!finst || s.Tid.After(e.T)):
 			nye = append(nye, drill.Event{T: s.Tid,
@@ -264,5 +264,9 @@ func (b *Bibliotek) stadAv(e drill.Event) (lesestad, bool) {
 		s.Del, s.Blokk, s.Merke = st.Del, e.Block, e.Block
 	}
 	bk := b.anyBook(e.Book)
-	return s, bk != nil && s.Del >= 0 && s.Del < len(bk.Delar)
+	if bk == nil {
+		return s, false
+	}
+	s.Parts = len(bk.Delar)
+	return s, s.Del >= 0 && s.Del < s.Parts
 }

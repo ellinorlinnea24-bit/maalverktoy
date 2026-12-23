@@ -26,6 +26,8 @@ type lesestad struct {
 	Brok  float64   `json:"brok"`         // kor langt inn i delen, 0–1
 	Nr    int       `json:"nr,omitempty"` // side, § eller strofe
 	Tid   time.Time `json:"tid"`
+	// Parts er kor mange delar boki hadde daa staden vart sett.
+	Parts int `json:"parts,omitempty"`
 }
 
 type leseplassar struct {
@@ -65,6 +67,30 @@ func (l *leseplassar) hent(bok string) *lesestad {
 		return &s
 	}
 	return nil
+}
+
+// place er leseplassen i boki. Hev ho fenge fleire eller færre delar
+// sidan sist, vert staden flutt dit blokki stend no.
+func (b *Bibliotek) place(bk *hyllebok) *lesestad {
+	s := b.plass.hent(bk.Id)
+	if s == nil || s.Parts == len(bk.Delar) {
+		return s
+	}
+	s.Parts = len(bk.Delar)
+	if at, ok := b.findBlock(bk.Id, s.Blokk); ok && at.Del != s.Del {
+		s.Del, s.Merke = at.Del, s.Blokk
+		s.Brok = b.model(bk.Id).Delar[at.Del].Before(s.Blokk)
+	}
+	s.Del = min(s.Del, max(0, len(bk.Delar)-1))
+	if err := b.plass.endra(func() {
+		// Lesaren kann hava lese vidare imedan.
+		if b.plass.Bok[bk.Id].Tid.Equal(s.Tid) {
+			b.plass.Bok[bk.Id] = *s
+		}
+	}); err != nil {
+		log.Printf("leseplass: %v", err)
+	}
+	return s
 }
 
 // endra gjer ei endring og skriv fili.
@@ -139,7 +165,7 @@ type sistlese struct {
 func (b *Bibliotek) sisteBøker(n int) []sistlese {
 	var ut []sistlese
 	for _, bk := range b.hylla().bøker {
-		if s := b.plass.hent(bk.Id); s != nil {
+		if s := b.place(bk); s != nil {
 			ut = append(ut, sistlese{bk, s})
 		}
 	}
@@ -188,7 +214,7 @@ func (b *Bibliotek) plassruter(mux *http.ServeMux) {
 		lagra(w, b.plass.endra(func() {
 			b.plass.Bok[bk.Id] = lesestad{Del: del, Merke: merke,
 				Blokk: blokk, Brok: brok, Nr: max(0, nr),
-				Tid: time.Now()}
+				Tid: time.Now(), Parts: len(bk.Delar)}
 		}))
 	})
 	// Korleis hylla syner seg: visingi og rekkjefylgja.

@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"aasen/internal/bok"
 	"aasen/internal/epub"
@@ -390,5 +391,38 @@ func TestCapitalsKeepIds(t *testing.T) {
 	if h := b.Modell.Delar[0]; h.Blokker[0].Tekst() !=
 		"Fyrste kapittel" || h.Tittel != "Fyrste kapittel" {
 		t.Errorf("%q %q", h.Tittel, h.Blokker[0].Tekst())
+	}
+}
+
+// Vert ei bok delt upp, er leseplassen der blokki stend no.
+func TestPlaceFollowsBlock(t *testing.T) {
+	kap := func(bb ...string) (k epub.Kapittel) {
+		for _, s := range bb {
+			k.Blokker = append(k.Blokker, &bok.Blokk{
+				Slag: bok.Avsnitt, Bitar: []bok.Bit{{T: s}}})
+		}
+		return k
+	}
+	mappe := t.TempDir()
+	b := &Bibliotek{plass: lesLeseplassar(mappe), egne: prøvekatalog(t,
+		&epub.Bok{Id: "x", Tittel: "Huset", Kapittel: []epub.Kapittel{
+			kap("Snø."), kap("Regn.", "Vind og", "Sol.")}})}
+	id := b.model("x").Delar[1].Blokker[1].Id
+	tid := time.Now().Round(0)
+	b.plass.Bok["x"] = lesestad{Merke: id, Blokk: id, Brok: 0.9, Tid: tid,
+		Parts: 1}
+	bk := &hyllebok{Id: "x", Delar: make([]bokdel, 2)}
+	s := b.place(bk)
+	if s.Del != 1 || s.Merke != id || s.Parts != 2 ||
+		s.Brok <= 0 || s.Brok >= 0.6 || !s.Tid.Equal(tid) {
+		t.Errorf("%+v", s)
+	}
+	if l := lesLeseplassar(mappe).Bok["x"]; l.Del != 1 {
+		t.Errorf("vart ikkje gøymt: %+v", l)
+	}
+	// Blokki er burte, og boki hev færre delar enn fyrr.
+	b.plass.Bok["x"] = lesestad{Del: 7, Blokk: "a9.b9", Tid: tid}
+	if s := b.place(bk); s.Del != 1 {
+		t.Errorf("%+v", s)
 	}
 }

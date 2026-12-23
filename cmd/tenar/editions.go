@@ -141,7 +141,7 @@ func (b *Bibliotek) sistLesi(bk *hyllebok) (*hyllebok, *lesestad) {
 	var beste *hyllebok
 	var stad *lesestad
 	for _, u := range alle {
-		s := b.plass.hent(u.Id)
+		s := b.place(u)
 		if s != nil && (stad == nil || s.Tid.After(stad.Tid)) {
 			beste, stad = u, s
 		}

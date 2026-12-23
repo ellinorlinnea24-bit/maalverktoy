@@ -72,6 +72,12 @@ The server decides this when a book is read in, and a reader takes it as
 it is. Only when no part of a book has a `kind` may a reader look for
 itself, for then the book may come from an older server.
 
+A book made from a PDF is put together again when it is read in: the foot
+of each page (title, author, `Page 12`) is taken out, the sentences it cut
+in two are joined, and each chapter is a part. Its parts then get other
+numbers, so look a place up by its block. A line that ends or opens nearly
+every part of a book (`Prepared for …`) is kept only the first time.
+
 Text is NFC, with white space collapsed as a browser does it. `\n` in a
 run is a line break. **Offsets count UTF-16 units** in the runs of a
 block joined together; pages, pictures and note marks have no length.

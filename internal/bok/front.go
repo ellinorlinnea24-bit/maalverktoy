@@ -79,6 +79,18 @@ func (d *Del) size() (n int) {
 	return n
 }
 
+// Before er kor stor deil av teksten som stend fyre blokki.
+func (d *Del) Before(id string) float64 {
+	n, all := 0, d.size()
+	for _, bl := range d.Blokker {
+		if bl.Id == id {
+			return float64(n) / float64(max(1, all))
+		}
+		n += Lengd(bl.Tekst())
+	}
+	return 0
+}
+
 func (d *Del) hasRights() bool {
 	for _, bl := range d.Blokker {
 		if rights.MatchString(bl.Tekst()) {
