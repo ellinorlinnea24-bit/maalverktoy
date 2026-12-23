@@ -102,6 +102,8 @@ a.namn:focus-visible {
 .f0 { --f: #5B2F2A; } .f1 { --f: #3D4A3A; } .f2 { --f: #2F4054; }
 .f3 { --f: #6B5230; } .f4 { --f: #4A3A4D; } .f5 { --f: #39504F; }
 .f6 { --f: #2B3A67; }
+/* Ein rygg i ljos farge fraa umslaget (front.go) hev mørk skrift. */
+.pale { --skrift: #1A1714; --band: rgb(26 23 20 / 0.4); }
 
 /* Ryggen ligg paa skrivebordet, beint yver arket og so breid som det. */
 .bokstong { --sheet: calc(43 * var(--grunn)); display: block; padding: 0; }
@@ -126,7 +128,7 @@ a.namn:focus-visible {
 .spine-face {
   position: relative; display: grid; align-items: center;
   min-height: 50px; padding: 5px 34px 9px; overflow: hidden;
-  color: #F4F1EA; border-radius: 3px; list-style: none;
+  color: var(--skrift, #F4F1EA); border-radius: 3px; list-style: none;
   background: linear-gradient(rgb(255 255 255 / 0.05),
     rgb(255 255 255 / 0.13) 22%, transparent 52%, rgb(0 0 0 / 0.24)),
     var(--f);
@@ -153,7 +155,7 @@ summary.spine-face:active {
 /* Banda paa ryggen. */
 .spine-face::before {
   content: ""; position: absolute; inset: 0 14px;
-  border-inline: 1px solid rgb(244 241 234 / 0.42);
+  border-inline: 1px solid var(--band, rgb(244 241 234 / 0.42));
 }
 .spine-text {
   display: flex; align-items: baseline; gap: 14px; line-height: 1.28;
@@ -176,7 +178,12 @@ summary .spine-name:not(:has(~ .spine-part)) .last::after {
   position: absolute; inset: auto 0 0; height: 4px;
   background: rgb(0 0 0 / 0.3);
 }
-.rail i { position: absolute; inset: 0 auto 0 0; background: #F4F1EA; }
+.rail i {
+  position: absolute; inset: 0 auto 0 0;
+  background: var(--skrift, #F4F1EA);
+}
+.pale .rail { background: rgb(0 0 0 / 0.2); }
+.pale .rail u { background: rgb(255 255 255 / 0.75); }
 .rail u {
   position: absolute; inset-block: 0; width: 2px;
   background: rgb(0 0 0 / 0.55);

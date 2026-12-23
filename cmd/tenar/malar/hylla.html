@@ -35,7 +35,7 @@
     <div class="sistekort">
       {{- range .Siste}}
       <a class="papir knapp" href="{{.Attende .Stad}}">
-        <span class="rygg f{{.Farge}}"></span>
+        {{template "cover-small" .}}
         <span class="inni">
           <span class="fyrste"><b>{{.Rund}}</b> {{.Forfattar}}</span>
           <span class="andre"><em>{{.Her .Stad}}</em>
@@ -109,7 +109,7 @@
 {{end}}
 
 {{define "hyllor"}}
-<div class="hyllor" data-order="{{.Val.Sort}}">
+<div class="hyllor" data-order="{{.Val.Sort}}" data-view="{{.Val.Vis}}">
   {{- range .Grupper}}
   <section class="hyllerad">
     {{- if .Namn}}
@@ -118,9 +118,10 @@
     {{- end}}
     <div class="ryggjer">
       {{- range .Bøker}}
-      <a class="bokrygg f{{.Farge}}{{if .Frak}} frak{{end}}"
+      {{- if .Framme}}{{template "book-cover" .}}{{else}}
+      <a class="bokrygg {{.Vist.Fargeklasse}}{{if .Frak}} frak{{end}}"
          href="{{.Lenkja}}"
-         style="--w:{{.Rygg.Breidd}}px;--grad:{{.Rygg.Grad}}px"
+         style="{{.Vist.Drakt}}--w:{{.Rygg.Breidd}}px;--grad:{{.Rygg.Grad}}px"
          title="{{.Rund}}{{with .Forfattar}} – {{.}}{{end}}{{with .Treff}}
 {{.}}{{end}}">
         <span class="paaskrift">
@@ -128,12 +129,43 @@
           {{- range .Rygg.Forfattar}}<i>{{.}}</i> {{end}}</span>
         <span class="aar">{{if .Aar}}{{.Aar}}{{end}}</span>
         {{- if .Stad}}<span class="merkeband"></span>{{end}}</a>
-      {{- end}}
+      {{- end}}{{end}}
     </div>
   </section>
   {{- end}}
 </div>
 {{end}}
+
+{{/* Ei bok med framsida ut. Utan bilete er umslaget av klæde. */}}
+{{define "book-cover"}}
+{{- $b := .Vist}}
+      <a class="book-cover {{if not $b.Front}}cloth {{$b.Fargeklasse}}
+        {{- if $b.Frak}} frak{{end}}{{end}}" href="{{.Lenkja}}"
+         {{- with $b.Front}} style="--ratio:{{.Ratio}}"{{end}}
+         title="{{.Rund}}{{with .Forfattar}} – {{.}}{{end}}{{with .Treff}}
+{{.}}{{end}}">
+        {{- with $b.Front}}
+        <img src="{{.Src}}" width="{{.Width}}" height="{{.Height}}"
+             alt="{{$b.Rund}}{{with $b.Forfattar}} – {{.}}{{end}}"
+             loading="lazy">
+        {{- else}}{{with $b.Cloth}}
+        <span class="cloth-text" style="--size:{{.Grad}}">
+          <b>{{range .Tittel}}<span>{{.}}</span> {{end}}</b>
+          {{- with $b.Forfattar}}<i>{{.}}</i>{{end}}</span>{{end}}
+        {{- with $b.Aar}}<small>{{.}}</small>{{end}}{{end}}
+        {{- if .Stad}}<span class="merkeband"></span>{{end}}</a>
+{{- end}}
+
+{{define "cover-small"}}
+{{- with .Front}}<span class="book-cover small" aria-hidden="true"
+          style="--ratio:{{.Ratio}}"><img src="{{.Src}}" alt=""></span>
+{{- else}}<span class="book-cover small cloth {{.Fargeklasse}}
+          {{- if .Frak}} frak{{end}}" aria-hidden="true">
+          {{- with .ClothSmall}}
+          <span class="cloth-text" style="--size:{{.Grad}}">
+            <b>{{range .Tittel}}<span>{{.}}</span> {{end}}</b></span>
+          {{- end}}</span>{{end}}
+{{- end}}
 
 {{define "listehovud"}}
 <a href="{{.Lenkja}}" data-byt data-sort="{{.Verdi}}"
@@ -156,7 +188,8 @@
   <ol>
     {{- range .Bøker}}
     <li><a class="rad" href="{{.Lenkja}}">
-      <span class="tittel"><i class="f{{.Farge}}"></i><b>{{.Rund}}</b>
+      <span class="tittel"><i class="{{.Vist.Fargeklasse}}"
+        {{- with .Vist.Drakt}} style="{{.}}"{{end}}></i><b>{{.Rund}}</b>
         {{- with .Treff}}<small>{{.}}</small>
         {{- else}}{{with .Versjonar}}<small>{{.}}</small>{{end}}
         {{- end}}</span>

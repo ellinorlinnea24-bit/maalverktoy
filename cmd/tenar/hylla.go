@@ -26,8 +26,11 @@ type hyllebok struct {
 	Lenkja                string // tittelbladet
 	Cover                 string // sida med umslaget; tomt: ingi
 	Ord                   int
-	Farge                 int  // kva farge ryggen hev
-	Frak                  bool // tittelen er sett i fraktur
+	Farge                 int    // kva farge ryggen hev
+	Colour                string // fargen av umslaget, i staden for Farge
+	Pale                  bool   // so ljos at skrifti lyt vera mørk
+	Front                 *front // nil: klæde (front.go)
+	Frak                  bool   // tittelen er sett i fraktur
 	Delar                 []bokdel
 	DelOrd                string // «akt», «kapittel», «del»
 	Personar              []string
@@ -98,12 +101,16 @@ func (b *Bibliotek) hylla() *hylle {
 // fargelegg skifter farge paa bøker som elles vilde staa attmed ei like
 // eins, anten hylla stend etter samling eller etter forfattar. Ei bok hev
 // høgst fire grannar i dei tvo rekkjone, og fargane er seks, so det
-// finst alltid ein ledig.
+// finst alltid ein ledig. Vert boki imillom teki fram (front.go), møtest
+// dei paa kvar si sida, so dei skal helst vera ulike òg.
 func (h *hylle) fargelegg() {
 	grannar := map[*hyllebok][]*hyllebok{}
+	nestgrannar := map[*hyllebok][]*hyllebok{}
 	var rader []*hyllerad
 	for _, bk := range h.verk {
-		rader = append(rader, &hyllerad{hyllebok: bk})
+		if bk.Colour == "" {
+			rader = append(rader, &hyllerad{hyllebok: bk})
+		}
 	}
 	for _, etter := range []string{etterForfattar, etterSamling} {
 		sorter(rader, etter, false)
@@ -112,18 +119,36 @@ func (h *hylle) fargelegg() {
 				a, b := g.Bøker[i].hyllebok, r.hyllebok
 				grannar[a] = append(grannar[a], b)
 				grannar[b] = append(grannar[b], a)
+				if i == 0 {
+					continue
+				}
+				c := g.Bøker[i-1].hyllebok
+				nestgrannar[b] = append(nestgrannar[b], c)
+				nestgrannar[c] = append(nestgrannar[c], b)
 			}
 		}
 	}
 	ferdig := map[*hyllebok]bool{}
 	for _, r := range rader {
 		bk := r.hyllebok
-		upptekne := map[int]bool{}
-		for _, g := range grannar[bk] {
-			upptekne[g.Farge] = upptekne[g.Farge] || ferdig[g]
+		var ugild [ryggfargar + 1]int // 0 er best
+		for vekt, gg := range map[int][]*hyllebok{
+			100: grannar[bk], 1: nestgrannar[bk]} {
+			for _, g := range gg {
+				if ferdig[g] {
+					ugild[g.Farge] += vekt
+				}
+			}
 		}
-		for bk.Farge != fargeAasen && upptekne[bk.Farge] {
-			bk.Farge = (bk.Farge + 1) % ryggfargar
+		if bk.Farge != fargeAasen {
+			beste := bk.Farge
+			for i := range ryggfargar {
+				f := (bk.Farge + i) % ryggfargar
+				if ugild[f] < ugild[beste] {
+					beste = f
+				}
+			}
+			bk.Farge = beste
 		}
 		ferdig[bk] = true
 		for _, u := range bk.Utgaavor {
@@ -159,7 +184,7 @@ const grammatikkId = "grammatik"
 func grammatikkbok(v *Verk) *hyllebok {
 	bk := &hyllebok{Id: grammatikkId, Tittel: v.Tittel,
 		Forfattar: "Ivar Aasen", Slag: "Grammatikk", Aar: 1864,
-		Samling: samlingNynorsk,
+		Samling: samlingSpraak,
 		Maal:    []string{danskNorsk}, Lenkja: veg("/del/0"),
 		Farge: fargeAasen, Frak: true, DelOrd: "del"}
 	for _, d := range v.Delar {
@@ -182,7 +207,7 @@ func grammatikkbok(v *Verk) *hyllebok {
 func stykkebok(s *tei.Stykke) *hyllebok {
 	bk := &hyllebok{Id: s.Id, Tittel: s.Tittel,
 		Forfattar: "Henrik Ibsen", Slag: "Skodespel",
-		Samling: samlingIbsen,
+		Samling: samlingSpel,
 		Maal:    []string{danskNorsk}, Lenkja: veg("/ibsen/%s", s.Id),
 		Farge: ryggfarge(s.Id), DelOrd: "akt"}
 	bk.Aar, _ = strconv.Atoi(s.Aar)
@@ -233,6 +258,10 @@ func eigahyllebok(o *oversyn) *hyllebok {
 	// Er umslaget alt eit kapittel, er det sida si.
 	if e.Cover != nil && !o.Kapittel[0].Cover {
 		bk.Cover = veg("/bok/%s/cover", e.Id)
+	}
+	if c := e.Cover; c != nil {
+		bk.Front = &front{veg("/bok/%s/thumb", e.Id), c.Width, c.Height}
+		bk.Colour, bk.Pale = ryggdrakt(o.Colour)
 	}
 	for i, k := range o.Kapittel {
 		d := bokdel{Tittel: k.Tittel, Namn: k.Namn, Bolk: k.Bolk,

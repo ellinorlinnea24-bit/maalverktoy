@@ -37,7 +37,8 @@ func nyRygg(bk *hyllebok, medForf bool) rygg {
 	r.Tittel, r.Grad = bryt(ryggtittel(bk.Tittel))
 	b := 13 + float64(len(r.Tittel)*r.Grad)*1.12
 	if medForf && bk.Forfattar != "" {
-		r.Forfattar = linor(strings.Fields(bk.Forfattar), forfattargrad)
+		r.Forfattar = linor(strings.Fields(bk.Forfattar),
+			ryggrom/float64(forfattargrad))
 		b += float64(len(r.Forfattar)*forfattargrad)*1.12 + 2
 	}
 	r.Breidd = max(bk.Breidd(), int(math.Ceil(b)))
@@ -71,17 +72,17 @@ func bryt(s string) (best []string, grad int) {
 		gradar = []int{max(1, int(ryggrom/l))}
 	}
 	for _, g := range gradar {
-		if l := linor(ord, g); best == nil || len(l) < len(best) {
+		l := linor(ord, ryggrom/float64(g))
+		if best == nil || len(l) < len(best) {
 			best, grad = l, g
 		}
 	}
 	return best, grad
 }
 
-// linor fyller linone med ord, og jamnar deim so den lengste vert so
-// stutt som raad med same talet paa linor.
-func linor(ord []string, grad int) []string {
-	rom := float64(ryggrom) / float64(grad)
+// linor fyller linone, som er rom em lange, med ord, og jamnar deim so den
+// lengste vert so stutt som raad med same talet paa linor.
+func linor(ord []string, rom float64) []string {
 	best := fyll(ord, rom)
 	for rom -= 0.25; rom > 0; rom -= 0.25 {
 		l := fyll(ord, rom)

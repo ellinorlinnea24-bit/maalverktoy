@@ -18,7 +18,20 @@ type hylleval struct {
 	Forfattar, Samling, Tid, Maal string
 	Q                             string
 	Sort                          string
-	Snu, Liste                    bool
+	Vis                           string
+	Snu                           bool
+}
+
+// Visingane: ryggjer med éi bok framme paa kvar hylle, alle umslagi, og
+// lista.
+const (
+	visHylle  = "hylle"
+	visCovers = "covers"
+	visListe  = "liste"
+)
+
+func gildVis(s string) bool {
+	return s == visHylle || s == visCovers || s == visListe
 }
 
 func gildSort(s string) bool {
@@ -37,7 +50,7 @@ func (b *Bibliotek) lesHylleval(q url.Values) hylleval {
 		Samling: q.Get("collection"),
 		Tid:     q.Get("tid"), Maal: q.Get("maal"),
 		Q: strings.TrimSpace(q.Get("q")), Sort: q.Get("sort"),
-		Snu: q.Get("snu") == "1", Liste: q.Get("vis") == "liste"}
+		Snu: q.Get("snu") == "1", Vis: q.Get("vis")}
 	b.plass.Lock()
 	defer b.plass.Unlock()
 	if !gildSort(v.Sort) {
@@ -46,19 +59,16 @@ func (b *Bibliotek) lesHylleval(q url.Values) hylleval {
 	if !gildSort(v.Sort) {
 		v.Sort = etterSamling
 	}
-	if q.Get("vis") == "" {
-		v.Liste = b.plass.Liste
+	if !gildVis(v.Vis) {
+		v.Vis = b.plass.Vis
+	}
+	if !gildVis(v.Vis) {
+		v.Vis = visHylle
 	}
 	return v
 }
 
-// Vis er namnet paa visingi i adressa.
-func (v hylleval) Vis() string {
-	if v.Liste {
-		return "liste"
-	}
-	return "hylle"
-}
+func (v hylleval) Liste() bool { return v.Vis == visListe }
 
 func (v hylleval) adresse() string {
 	q := url.Values{}
@@ -70,7 +80,7 @@ func (v hylleval) adresse() string {
 		}
 	}
 	q.Set("sort", v.Sort)
-	q.Set("vis", v.Vis())
+	q.Set("vis", v.Vis)
 	if v.Snu {
 		q.Set("snu", "1")
 	}
@@ -84,7 +94,7 @@ func (v hylleval) Tom() bool {
 
 // Alt er lenkja attende til alle bøkene, i same visingi.
 func (v hylleval) Alt() string {
-	return hylleval{Sort: v.Sort, Snu: v.Snu, Liste: v.Liste}.adresse()
+	return hylleval{Sort: v.Sort, Snu: v.Snu, Vis: v.Vis}.adresse()
 }
 
 // verdien er det ei bok hev i ei spalta. Veit me det ikkje, er ho berre
@@ -139,14 +149,13 @@ type hyllerad struct {
 	Stad  *lesestad
 	Treff string // det leitingi fann inne i boki
 	Rygg  rygg
+	// Framme: framsida er vend ut (front.go).
+	Framme bool
 }
 
 // Lenkja gjeng til versjonen lesaren er i, elles til hovudversjonen.
 func (r *hyllerad) Lenkja() string {
-	if r.Lesi != nil {
-		return r.Lesi.Lenkja
-	}
-	return r.hyllebok.Lenkja
+	return r.Vist().Lenkja
 }
 
 // Prosent er rekna i den versjonen staden høyrer til.
@@ -238,15 +247,13 @@ func (b *Bibliotek) hylleside(v hylleval) hylleside {
 		side.Smular = append(side.Smular, hyllelenkje{
 			Namn: "«" + v.Q + "»", Lenkja: ny.adresse()})
 	}
-	for _, l := range []struct {
-		namn, verdi string
-		liste       bool
-	}{{"Hylle", "hylle", false}, {"Liste", "liste", true}} {
+	for _, l := range [][2]string{{"Hylle", visHylle},
+		{"Omslag", visCovers}, {"Liste", visListe}} {
 		ny := v
-		ny.Liste = l.liste
+		ny.Vis = l[1]
 		side.Visingar = append(side.Visingar, hyllelenkje{
-			Namn: l.namn, Verdi: l.verdi, Lenkja: ny.adresse(),
-			Vald: v.Liste == l.liste})
+			Namn: l[0], Verdi: l[1], Lenkja: ny.adresse(),
+			Vald: v.Vis == l[1]})
 	}
 	for _, l := range [][2]string{{"Samling", etterSamling},
 		{"Forfattar", etterForfattar},
@@ -318,8 +325,11 @@ func (v hylleval) spalte(i int, bøker []*hyllebok) hyllespalte {
 // grupper deler bøkene paa hyllor og set ryggjene.
 func grupper(r []*hyllerad, v hylleval) []hyllegruppe {
 	ut := hyllor(r, v.Sort)
-	for _, g := range ut {
-		g.setRyggjer(v)
+	for i := range ut {
+		ut[i].setRyggjer(v)
+		if v.Vis == visHylle {
+			ut[i].opna()
+		}
 	}
 	return ut
 }
@@ -387,6 +397,7 @@ func (g hyllegruppe) setRyggjer(v hylleval) {
 	for _, b := range g.Bøker {
 		b.Rygg = nyRygg(b.hyllebok,
 			b.Forfattar != g.Namn && b.Forfattar != v.Forfattar)
+		b.Framme = v.Vis == visCovers
 	}
 }
 

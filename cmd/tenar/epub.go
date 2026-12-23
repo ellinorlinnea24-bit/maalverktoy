@@ -279,6 +279,7 @@ func (b *Bibliotek) epubruter(mux *http.ServeMux,
 		vis(w, "kapittel.html", side)
 	})
 	mux.HandleFunc("GET /bok/{id}/img/{name}", b.bilete)
+	b.thumbrute(mux)
 	b.visingrute(mux)
 }
 
@@ -315,6 +316,10 @@ func (b *Bibliotek) bilete(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	sendBilete(w, raatt, slag)
+}
+
+func sendBilete(w http.ResponseWriter, raatt []byte, slag string) {
 	// Ei teikning (svg) kann hava skript i seg. Opnar nokon henne for
 	// seg sjølv, skal det ikkje koma nokon veg.
 	w.Header().Set("Content-Security-Policy",

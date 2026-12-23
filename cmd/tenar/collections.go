@@ -1,12 +1,14 @@
 package main
 
-// Samlingane: hyllone bøkene stend paa. Samlingi stend i books.txt.
-// Vantar ho der, avgjer maalet, so ei ny bok finn plassen sin sjølv.
+// Samlingane: hyllone bøkene stend paa, etter kva slag dei er. Samlingi
+// stend i books.txt. Vantar ho der, avgjer maalet, so ei ny bok finn ein
+// plass sjølv til nokon set henne der ho skal vera.
 
 import "slices"
 
 const (
-	samlingIbsen   = "Henrik Ibsen"
+	samlingSpel    = "Skodespel"
+	samlingSpraak  = "Språk"
 	samlingNynorsk = "Nynorsk og norrønt"
 	samlingNorsk   = "Norsk"
 	samlingNorden  = "Dansk og svensk"
@@ -16,9 +18,12 @@ const (
 // samlingane i den rekkjefylgja dei stend paa sida. Dei stutte stend
 // attmed kvarandre naar det er rom. Ei samling som ikkje er her, kjem
 // etter desse.
-var samlingane = []string{samlingNynorsk, "Data og teknikk",
-	samlingIbsen, samlingNorsk, samlingEngelsk, "Samfunn",
-	samlingNorden, "Liv og handverk"}
+var samlingane = []string{"Romanar", "Klassikarar", samlingSpel, "Fantasy",
+	"Barn og ungdom", "Krim", samlingSpraak, "Filosofi og visdom",
+	"Kjønn og kjærleik", "Brot og straff", "Politikk og samfunn",
+	"Sinn og liv", "Kunst og musikk", "Heim og fritid", "Programmering",
+	"Elektronikk og maskinar",
+	samlingNynorsk, samlingNorsk, samlingNorden, samlingEngelsk}
 
 func samlingsplass(s string) int {
 	if i := slices.Index(samlingane, s); i >= 0 {

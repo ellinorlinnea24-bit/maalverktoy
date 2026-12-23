@@ -25,7 +25,8 @@
 {{/* <details>, so lista opnar seg utan skript òg. */}}
 {{define "spine"}}
 {{- if .Innhald}}
-<details class="spine f{{.Bok.Farge}}" id="spine"
+<details class="spine {{.Bok.Fargeklasse}}" id="spine"
+         {{- with .Bok.Drakt}} style="{{.}}"{{end}}
          {{- if .Oob}} hx-swap-oob="true"{{end}}>
   <summary class="spine-face">{{template "spine-face" .}}</summary>
   <div class="contents">
@@ -41,7 +42,8 @@
   </div>
 </details>
 {{- else}}
-<div class="spine f{{.Bok.Farge}}" id="spine">
+<div class="spine {{.Bok.Fargeklasse}}" id="spine"
+     {{- with .Bok.Drakt}} style="{{.}}"{{end}}>
   <div class="spine-face">{{template "spine-face" .}}</div>
 </div>
 {{- end}}

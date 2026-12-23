@@ -32,7 +32,10 @@ type leseplassar struct {
 	sync.Mutex `json:"-"`
 	sti        string
 	Bok        map[string]lesestad `json:"bok"`
-	Liste      bool                `json:"liste"` // lista for hylla
+	// Vis er «hylle», «covers» eller «liste».
+	Vis string `json:"view"`
+	// Liste er det same fraa den tidi det berre fanst tvo visingar.
+	Liste bool `json:"liste,omitempty"`
 	// «order»: det som stod under «sort», vart valt daa heimesida hadde
 	// ei hylle per forfattar, og skal ikkje gøyma samlingane.
 	Sort string `json:"order"`
@@ -45,6 +48,10 @@ func lesLeseplassar(mappe string) *leseplassar {
 			log.Printf("leseplass: %v", err)
 		}
 	}
+	if l.Liste && l.Vis == "" {
+		l.Vis = visListe
+	}
+	l.Liste = false
 	if l.Bok == nil {
 		l.Bok = map[string]lesestad{}
 	}
@@ -184,18 +191,17 @@ func (b *Bibliotek) plassruter(mux *http.ServeMux) {
 				Tid: time.Now()}
 		}))
 	})
-	// Korleis hylla syner seg: hylle eller liste, og rekkjefylgja.
+	// Korleis hylla syner seg: visingi og rekkjefylgja.
 	mux.HandleFunc("POST /hylla", func(w http.ResponseWriter,
 		r *http.Request) {
-		s := r.FormValue("sort")
-		if !gildSort(s) {
-			http.Error(w, "ukjend rekkjefylgja",
+		s, vis := r.FormValue("sort"), r.FormValue("vis")
+		if !gildSort(s) || !gildVis(vis) {
+			http.Error(w, "ukjend rekkjefylgja eller vising",
 				http.StatusBadRequest)
 			return
 		}
 		lagra(w, b.plass.endra(func() {
-			b.plass.Liste = r.FormValue("vis") == "liste"
-			b.plass.Sort = s
+			b.plass.Vis, b.plass.Sort = vis, s
 		}))
 	})
 }

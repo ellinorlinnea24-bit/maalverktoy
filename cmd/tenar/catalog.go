@@ -36,7 +36,9 @@ type oversyn struct {
 	Maal     string            `json:"lang"` // «nn», «da», «en»; maalAv
 	Kapittel []kapitteloversyn `json:"chapters"`
 	Pakka    pakkehovud        `json:"package"`
-	Samling  string            `json:"-"` // berre fraa books.txt
+	Colour   string            `json:"colour,omitempty"` // paa umslaget
+	// Samling kjem berre fraa books.txt.
+	Samling string `json:"-"`
 }
 
 type kapitteloversyn struct {
@@ -69,6 +71,8 @@ type lesiBok struct {
 type eigaBok struct {
 	fil epub.Fil
 	syn atomic.Pointer[oversyn] // nil: ikkje utrekna enno
+	// thumb er umslaget til hylla (front.go), naar nokon hev bede um det.
+	thumb atomic.Pointer[thumb]
 
 	sync.Mutex
 	raatt *oversyn // syn utan rettingane, slik det vert gøymt
@@ -242,6 +246,10 @@ func (k *katalog) lesInn(e *eigaBok) (*lesiBok, error) {
 			o.Maal = maalAv(b)
 		}
 		o.Hovud.Kapittel = nil
+		if b.Cover != nil {
+			// Let fargen seg ikkje lesa, fær ryggen ein av sine.
+			o.Colour, _ = epub.Colour(e.fil.Stig, b.Cover.Src)
+		}
 	}
 	if danskNorskBok(b, o.Maal) {
 		merkNyStaving(b)

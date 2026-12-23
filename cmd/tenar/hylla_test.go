@@ -228,7 +228,7 @@ func TestUtgaavor(t *testing.T) {
 		"1. versjon, 1850; 2. versjon, 1875; Bokmål, 2013" {
 		t.Error(n)
 	}
-	if r.Samling != samlingIbsen {
+	if r.Samling != samlingSpel {
 		t.Errorf("utgaava paa bokmaal flutte verket til %s", r.Samling)
 	}
 	// Kvart tiaar og kvart maal ein versjon hev, finn verket.

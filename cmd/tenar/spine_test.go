@@ -57,7 +57,7 @@ func TestSamlingar(t *testing.T) {
 	}
 	err := os.WriteFile(filepath.Join(mappe, epub.Rettetavla), []byte(
 		"katt | | | | | Dyr\n"+
-			"hund | | Ola Prøve | | | Samfunn\n"), 0o600)
+			"hund | | Ola Prøve | | | Romanar\n"), 0o600)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +76,7 @@ func TestSamlingar(t *testing.T) {
 		}
 	}
 	if s := strings.Join(namn, ", "); s !=
-		"Nynorsk og norrønt rev, Samfunn hund, Dyr katt" {
+		"Romanar hund, Nynorsk og norrønt rev, Dyr katt" {
 		t.Error(s)
 	}
 	if s := titlar(side("collection=Dyr")); s != "katt" {
