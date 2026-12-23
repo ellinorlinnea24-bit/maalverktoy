@@ -1,25 +1,37 @@
 package main
 
-// Biblioteksida: bøkene paa hylla eller i ei liste, med spaltor til aa
-// bla seg fram i, eit leitefelt og ei rekkjefylgja. Alt valet stend i
-// adressa (/?forfattar=…&slag=…&q=…), so kvar vising er ei vanleg
-// lenkje, og attende-knappen verkar. hylla.js byter berre ut sida
-// mjukare enn nettlesaren gjer.
+// Biblioteksida: bokskaapet, med eit register attmed. Eitt av fire ord
+// (samling, forfattar, tid, maal) segjer kva hyllor bøkene stend paa.
+// Alt valet stend i adressa (/?by=…&vis=…&q=…), so kvar vising er ei
+// vanleg lenkje, og attende-knappen verkar. hylla.js byter berre ut
+// sida mjukare enn nettlesaren gjer.
 
 import (
 	"net/http"
 	"net/url"
-	"sort"
+	"slices"
+	"strconv"
 	"strings"
 )
 
 // hylleval er det lesaren hev valt.
 type hylleval struct {
-	Forfattar, Samling, Tid, Maal string
-	Q                             string
-	Sort                          string
-	Vis                           string
-	Snu                           bool
+	By    string // kva hyllone er: ei av arrangements
+	Shelf string // berre denne hylla; gjeld i lista
+	Q     string
+	Sort  string // rekkjefylgja i lista
+	Vis   string
+	Snu   bool
+}
+
+// arrangements er dei fire maatane bøkene kann vera ordna paa.
+var arrangements = [][2]string{{"Samling", etterSamling},
+	{"Forfattar", etterForfattar}, {"Tid", etterAar},
+	{"Mål", byLanguage}}
+
+func validBy(s string) bool {
+	return slices.ContainsFunc(arrangements,
+		func(a [2]string) bool { return a[1] == s })
 }
 
 // Visingane: ryggjer med éi bok framme paa kvar hylle, alle umslagi, og
@@ -43,27 +55,30 @@ func gildSort(s string) bool {
 	return false
 }
 
-// lesHylleval tek valet or adressa. Vising og rekkjefylgja som ikkje
-// stend der, er dei lesaren hadde sist.
+// lesHylleval tek valet or adressa. Det som ikkje stend der, er som
+// lesaren hadde det sist.
 func (b *Bibliotek) lesHylleval(q url.Values) hylleval {
-	v := hylleval{Forfattar: q.Get("forfattar"),
-		Samling: q.Get("collection"),
-		Tid:     q.Get("tid"), Maal: q.Get("maal"),
+	v := hylleval{By: q.Get("by"), Shelf: q.Get("shelf"),
 		Q: strings.TrimSpace(q.Get("q")), Sort: q.Get("sort"),
 		Snu: q.Get("snu") == "1", Vis: q.Get("vis")}
 	b.plass.Lock()
 	defer b.plass.Unlock()
-	if !gildSort(v.Sort) {
-		v.Sort = b.plass.Sort
+	for _, c := range []struct {
+		val         *string
+		sist, elles string
+		gild        func(string) bool
+	}{{&v.By, b.plass.By, etterSamling, validBy},
+		{&v.Sort, b.plass.Sort, etterSamling, gildSort},
+		{&v.Vis, b.plass.Vis, visHylle, gildVis}} {
+		if !c.gild(*c.val) {
+			*c.val = c.sist
+		}
+		if !c.gild(*c.val) {
+			*c.val = c.elles
+		}
 	}
-	if !gildSort(v.Sort) {
-		v.Sort = etterSamling
-	}
-	if !gildVis(v.Vis) {
-		v.Vis = b.plass.Vis
-	}
-	if !gildVis(v.Vis) {
-		v.Vis = visHylle
+	if !v.Liste() {
+		v.Shelf, v.Snu = "", false
 	}
 	return v
 }
@@ -71,67 +86,32 @@ func (b *Bibliotek) lesHylleval(q url.Values) hylleval {
 func (v hylleval) Liste() bool { return v.Vis == visListe }
 
 func (v hylleval) adresse() string {
-	q := url.Values{}
-	for n, s := range map[string]string{"forfattar": v.Forfattar,
-		"collection": v.Samling, "tid": v.Tid, "maal": v.Maal,
-		"q": v.Q} {
-		if s != "" {
-			q.Set(n, s)
-		}
+	q := url.Values{"by": {v.By}, "sort": {v.Sort}, "vis": {v.Vis}}
+	if v.Shelf != "" {
+		q.Set("shelf", v.Shelf)
 	}
-	q.Set("sort", v.Sort)
-	q.Set("vis", v.Vis)
+	if v.Q != "" {
+		q.Set("q", v.Q)
+	}
 	if v.Snu {
 		q.Set("snu", "1")
 	}
 	return veg("/") + "?" + q.Encode()
 }
 
-// Tom segjer um ingenting er valt burt.
-func (v hylleval) Tom() bool {
-	return v.Forfattar+v.Samling+v.Tid+v.Maal+v.Q == ""
-}
-
 // Alt er lenkja attende til alle bøkene, i same visingi.
 func (v hylleval) Alt() string {
-	return hylleval{Sort: v.Sort, Snu: v.Snu, Vis: v.Vis}.adresse()
+	v.Shelf, v.Q = "", ""
+	return v.adresse()
 }
 
-// spaltor er det ein kann bla i. Verdi gjev det ei bok hev i spalta;
-// veit me det ikkje, er ho berre med under «Alle». Felt er plassen i
-// valet.
-var spaltor = []struct {
-	Namn  string
-	param string
-	verdi func(*hyllebok) []string
-	felt  func(*hylleval) *string
-}{
-	{"Samling", "collection",
-		func(b *hyllebok) []string { return []string{b.Samling} },
-		func(v *hylleval) *string { return &v.Samling }},
-	{"Forfattar", "forfattar",
-		func(b *hyllebok) []string { return authors(b.Forfattar) },
-		func(v *hylleval) *string { return &v.Forfattar }},
-	{"Tid", "tid",
-		(*hyllebok).tider,
-		func(v *hylleval) *string { return &v.Tid }},
-	{"Mål", "maal",
-		func(b *hyllebok) []string { return b.Maal },
-		func(v *hylleval) *string { return &v.Maal }},
-}
-
-// hyllelenkje er noko ein kann velja: eit namn i ei spalta, ei
-// rekkjefylgja, ei vising.
+// hyllelenkje er noko ein kann velja: ei hylle i registeret, eit av dei
+// fire ordi, ei rekkjefylgja, ei vising.
 type hyllelenkje struct {
 	Namn, Lenkja string
 	Verdi        string // det som vert hugsa, t.d. «aar»
 	Tal          int
 	Vald, Snudd  bool
-}
-
-type hyllespalte struct {
-	Namn string
-	Val  []hyllelenkje // «Alle» fyrst
 }
 
 // hyllerad er ei bok paa hylla eller i lista.
@@ -158,9 +138,10 @@ func (r *hyllerad) Prosent(s *lesestad) int {
 	return r.Lesi.Prosent(s)
 }
 
+// hyllegruppe er ei hylle i skaapet. Id er ankeret registeret peikar til.
 type hyllegruppe struct {
-	Namn  string
-	Bøker []*hyllerad
+	Id, Namn string
+	Bøker    []*hyllerad
 }
 
 type hylleside struct {
@@ -168,34 +149,16 @@ type hylleside struct {
 	Account  string
 	Forfalne int
 	Siste    []sistlese
-	Smular   []hyllelenkje // det som er valt; trykk tek det burt
+	By       []hyllelenkje // dei fire ordi
+	Index    []hyllelenkje // hyllone
+	Shelf    *hyllelenkje  // hylla lista er stytt til; trykk syner alt
 	Visingar []hyllelenkje
 	Sort     []hyllelenkje
-	Spaltor  []hyllespalte
-	Grupper  []hyllegruppe // hylla
+	Grupper  []hyllegruppe // skaapet; tomt i lista
 	Bøker    []*hyllerad   // lista
 	Tal      int
 	Alle     int
 	Articles bool // there is a reading list
-}
-
-// høver segjer um boki er med i valet. Spalta nr utan vert ikkje rekna
-// med, so ho kann syna kva ein kunde ha valt i staden.
-func (v hylleval) høver(bk *hyllebok, utan int) bool {
-	for i, s := range spaltor {
-		vil := *s.felt(&v)
-		if vil == "" || i == utan {
-			continue
-		}
-		har := false
-		for _, m := range s.verdi(bk) {
-			har = har || m == vil
-		}
-		if !har {
-			return false
-		}
-	}
-	return true
 }
 
 func (b *Bibliotek) hylleside(v hylleval) hylleside {
@@ -203,46 +166,64 @@ func (b *Bibliotek) hylleside(v hylleval) hylleside {
 	side := hylleside{Val: v, Account: b.account,
 		Forfalne: b.kort.forfalne(), Siste: b.sisteBøker(3),
 		Alle: len(h.verk), Articles: b.articles != nil}
-	treff := map[*hyllebok]string{}
-	var funne []*hyllebok // etter leitefeltet, fyre spaltone
+	var funne []*hyllerad
 	for _, bk := range h.verk {
 		if t, ok := bk.finn(v.Q); ok {
-			treff[bk] = t
-			funne = append(funne, bk)
-		}
-	}
-	for i := range spaltor {
-		side.Spaltor = append(side.Spaltor, v.spalte(i, funne))
-	}
-	for _, bk := range funne {
-		if v.høver(bk, -1) {
-			r := &hyllerad{hyllebok: bk, Treff: treff[bk]}
+			r := &hyllerad{hyllebok: bk, Treff: t}
 			r.Lesi, r.Stad = b.sistLesi(bk)
-			side.Bøker = append(side.Bøker, r)
+			funne = append(funne, r)
 		}
 	}
-	side.Tal = len(side.Bøker)
-	sorter(side.Bøker, v.Sort, v.Snu)
-	side.Grupper = grupper(side.Bøker, v)
+	skaap := shelves(funne, v.By)
+	for _, g := range skaap {
+		l := hyllelenkje{Namn: g.Namn, Lenkja: "#" + g.Id,
+			Tal: len(g.Bøker)}
+		if v.Liste() {
+			ny := v
+			ny.Shelf = g.Namn
+			if l.Vald = v.Shelf == g.Namn; l.Vald {
+				ny.Shelf = "" // ein gong til: alle
+			}
+			l.Lenkja = ny.adresse()
+		}
+		side.Index = append(side.Index, l)
+	}
+	if v.Liste() {
+		side.Bøker = funne
+		if v.Shelf != "" {
+			ny := v
+			ny.Shelf = ""
+			side.Shelf = &hyllelenkje{Namn: v.Shelf,
+				Lenkja: ny.adresse()}
+			side.Bøker = nil
+			for _, g := range skaap {
+				if g.Namn == v.Shelf {
+					side.Bøker = g.Bøker
+				}
+			}
+		}
+		sorter(side.Bøker, v.Sort, v.Snu)
+		side.Tal = len(side.Bøker)
+	} else {
+		side.Grupper, side.Tal = skaap, len(funne)
+		for i := range skaap {
+			skaap[i].set(v.Vis)
+		}
+	}
 
-	for _, s := range spaltor {
+	for _, a := range arrangements {
 		ny := v
-		if vald := *s.felt(&v); vald != "" {
-			*s.felt(&ny) = ""
-			side.Smular = append(side.Smular,
-				hyllelenkje{Namn: vald, Lenkja: ny.adresse()})
-		}
-	}
-	if v.Q != "" {
-		ny := v
-		ny.Q = ""
-		side.Smular = append(side.Smular, hyllelenkje{
-			Namn: "«" + v.Q + "»", Lenkja: ny.adresse()})
+		ny.By, ny.Shelf = a[1], ""
+		side.By = append(side.By, hyllelenkje{Namn: a[0],
+			Verdi: a[1], Lenkja: ny.adresse(), Vald: v.By == a[1]})
 	}
 	for _, l := range [][2]string{{"Hylle", visHylle},
 		{"Omslag", visCovers}, {"Liste", visListe}} {
 		ny := v
 		ny.Vis = l[1]
+		if !ny.Liste() {
+			ny.Shelf, ny.Snu = "", false
+		}
 		side.Visingar = append(side.Visingar, hyllelenkje{
 			Namn: l[0], Verdi: l[1], Lenkja: ny.adresse(),
 			Vald: v.Vis == l[1]})
@@ -271,125 +252,91 @@ func (s hylleside) Rekkja(verdi string) hyllelenkje {
 	return hyllelenkje{}
 }
 
-// spalte tel upp kva som finst i spalta nr i, naar dei andre spaltone
-// og leitingi er tekne med.
-func (v hylleval) spalte(i int, bøker []*hyllebok) hyllespalte {
-	s := spaltor[i]
-	vald := *s.felt(&v)
-	tal, alle := map[string]int{}, 0
-	for _, bk := range bøker {
-		if !v.høver(bk, i) {
-			continue
+const andreForfattarar = "Andre forfattarar"
+
+// letterShelves er kor alfabetet er delt. Tri einslege bøker fyller ikkje
+// ei hylle, so forfattarane stend i lag, som paa eit bibliotek.
+var letterShelves = strings.Fields("a–b c–d e–g h i–j k–l m–n o–p q–r " +
+	"s t–v w–å")
+
+// letterShelf er hylla etternamnet stend paa. Bøker utan forfattar, og
+// namn i andre alfabet, stend for seg.
+func letterShelf(namn string) string {
+	nykel := []rune(leiteform(namnenykel(namn)))
+	if len(nykel) == 0 || nykel[0] < 'a' || nykel[0] > '}' {
+		return andreForfattarar
+	}
+	hylle := ""
+	for _, s := range letterShelves {
+		if nykel[0] >= []rune(s)[0] {
+			hylle = s
 		}
-		alle++
-		for _, m := range s.verdi(bk) {
-			tal[m]++
-		}
 	}
-	if vald != "" && tal[vald] == 0 {
-		tal[vald] = 0 // det valde stend, òg naar det er tomt
-	}
-	var namn []string
-	for n := range tal {
-		namn = append(namn, n)
-	}
-	nykel := sortnykel
-	if s.param == "forfattar" {
-		nykel = namnenykel
-	}
-	sort.Slice(namn, func(a, b int) bool {
-		return nykel(namn[a]) < nykel(namn[b])
-	})
-	lenkja := func(n string) string {
-		ny := v
-		*s.felt(&ny) = n
-		return ny.adresse()
-	}
-	ut := hyllespalte{Namn: s.Namn, Val: []hyllelenkje{{Namn: "Alle",
-		Lenkja: lenkja(""), Tal: alle, Vald: vald == ""}}}
-	for _, n := range namn {
-		ut.Val = append(ut.Val, hyllelenkje{Namn: n,
-			Lenkja: lenkja(n), Tal: tal[n], Vald: n == vald})
-	}
-	return ut
+	return strings.ToUpper(hylle)
 }
 
-// grupper deler bøkene paa hyllor og set ryggjene.
-func grupper(r []*hyllerad, v hylleval) []hyllegruppe {
-	ut := hyllor(r, v.Sort)
-	for i := range ut {
-		ut[i].setRyggjer(v)
-		if v.Vis == visHylle {
-			ut[i].opna()
-		}
-	}
-	return ut
-}
-
-// hyllor deler bøkene: ei hylle per samling, per forfattar eller per
-// tiaar, og elles éi lang. Bøkene er sorterte paa fyrehand.
-func hyllor(r []*hyllerad, etter string) []hyllegruppe {
-	namn := func(b *hyllerad) string { return "" }
-	switch etter {
-	case etterSamling:
-		namn = func(b *hyllerad) string { return b.Samling }
+// shelfNames er hyllone boki stend paa. Ei bok paa tvo maal stend paa
+// baae.
+func (bk *hyllebok) shelfNames(by string) []string {
+	switch by {
 	case etterForfattar:
-		namn = func(b *hyllerad) string { return b.Forfattar }
+		return []string{letterShelf(bk.Forfattar)}
 	case etterAar:
-		namn = func(b *hyllerad) string { return b.tidAv() }
+		return []string{bk.tidAv()}
+	case byLanguage:
+		return bk.Maal
 	}
+	return []string{bk.Samling}
+}
+
+// shelves set bøkene paa hyllone. Kvar hylle hev sine eigne rader, for
+// den same boki kann standa ulikt paa tvo av deim.
+func shelves(r []*hyllerad, by string) []hyllegruppe {
+	r = slices.Clone(r)
+	sorter(r, by, false)
 	var ut []hyllegruppe
 	for _, b := range r {
-		if n := len(ut); n > 0 && ut[n-1].Namn == namn(b) {
-			ut[n-1].Bøker = append(ut[n-1].Bøker, b)
-			continue
+		for _, n := range b.shelfNames(by) {
+			i := slices.IndexFunc(ut, func(g hyllegruppe) bool {
+				return g.Namn == n
+			})
+			if i < 0 {
+				i = len(ut)
+				ut = append(ut, hyllegruppe{Namn: n})
+			}
+			rad := *b
+			ut[i].Bøker = append(ut[i].Bøker, &rad)
 		}
-		ut = append(ut, hyllegruppe{Namn: namn(b),
-			Bøker: []*hyllerad{b}})
 	}
-	if etter == etterForfattar {
-		return forfattarhyllor(ut)
+	// Sorteringi hev alt sett dei andre hyllone rett.
+	slices.SortStableFunc(ut, func(a, b hyllegruppe) int {
+		if by == byLanguage {
+			return strings.Compare(sortnykel(a.Namn),
+				sortnykel(b.Namn))
+		}
+		sist := func(g hyllegruppe) int {
+			if g.Namn == andreForfattarar {
+				return 1
+			}
+			return 0
+		}
+		return sist(a) - sist(b)
+	})
+	for i := range ut {
+		ut[i].Id = "shelf-" + strconv.Itoa(i+1)
 	}
 	return ut
 }
 
-const (
-	eigaHylle = 3  // so mange bøker gjev ein forfattar si eiga hylle
-	heilRad   = 12 // so mange fyller ei rad aaleine
-)
-
-// forfattarhyllor let dei som hev faa bøker, dela éi hylle; elles vart
-// det mest berre namn og tomrom. Dei stutte hyllone kjem fyrst, for dei
-// kann standa attmed kvarandre, og dei som fyller ei rad, til slutt.
-func forfattarhyllor(alle []hyllegruppe) []hyllegruppe {
-	var stutte, lange []hyllegruppe
-	andre := hyllegruppe{Namn: "Andre forfattarar"}
-	for _, g := range alle {
-		switch n := len(g.Bøker); {
-		case g.Namn == "" || n < eigaHylle:
-			andre.Bøker = append(andre.Bøker, g.Bøker...)
-		case n < heilRad:
-			stutte = append(stutte, g)
-		default:
-			lange = append(lange, g)
-		}
-	}
-	if len(andre.Bøker) > 0 {
-		if len(stutte)+len(lange) == 0 {
-			andre.Namn = "" // «andre» enn kven
-		}
-		stutte = append(stutte, andre)
-	}
-	return append(stutte, lange...)
-}
-
-// setRyggjer set bøkene paa hylla. Forfattaren stend paa ryggen naar han
-// ikkje alt stend yver hylla eller er vald.
-func (g hyllegruppe) setRyggjer(v hylleval) {
+// set gjer bøkene ferdige til skaapet: ryggjer med éi bok framme, eller
+// alle umslagi.
+func (g *hyllegruppe) set(vis string) {
 	for _, b := range g.Bøker {
-		b.Rygg = nyRygg(b.hyllebok,
-			b.Forfattar != g.Namn && b.Forfattar != v.Forfattar)
-		b.Framme = v.Vis == visCovers
+		b.Rygg = nyRygg(b.hyllebok)
+		b.Framme = vis == visCovers
+	}
+	if vis == visHylle {
+		g.opna()
 	}
 }
 

@@ -1,11 +1,9 @@
 package main
 
 import (
-	"fmt"
 	"net/url"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 
@@ -79,62 +77,8 @@ func TestSamlingar(t *testing.T) {
 		"Romanar hund, Nynorsk og norrønt rev, Dyr katt" {
 		t.Error(s)
 	}
-	if s := titlar(side("collection=Dyr")); s != "katt" {
+	if s := titlar(side("vis=liste&shelf=Dyr")); s != "katt" {
 		t.Error(s)
-	}
-	// Er forfattaren vald, treng ikkje kvar rygg segja det.
-	for _, r := range side("forfattar=Ola+Pr%C3%B8ve").Bøker {
-		if r.Rygg.Tittel == nil || r.Rygg.Forfattar != nil {
-			t.Errorf("%+v", r.Rygg)
-		}
-	}
-	// Ingen hev tri bøker: éi hylle utan namn, og namni paa ryggjene.
-	g := side("sort=forfattar").Grupper
-	if len(g) != 1 || len(g[0].Bøker) != 3 || g[0].Namn != "" {
-		t.Fatalf("%d hyllor: %q", len(g), g[0].Namn)
-	}
-	var s string
-	for _, r := range g[0].Bøker {
-		s += r.Tittel + strings.Join(r.Rygg.Forfattar, "") + " "
-	}
-	if s != "hundOla Prøve kattKari Testar revKari Testar " {
-		t.Error(s)
-	}
-}
-
-// Tri bøker gjev si eiga hylle. Dei andre deler éi, og ei hylle som
-// fyller ei heil rad, kjem etter den.
-func TestForfattarhyllor(t *testing.T) {
-	var rader []*hyllerad
-	for _, f := range []struct {
-		namn string
-		n    int
-	}{{"", 4}, {"Kari Å", 3}, {"Ola B", 2}, {"Per C", 20}, {"Liv D", 5},
-		{"Eva E", 1}} {
-		for range f.n {
-			rader = append(rader, &hyllerad{hyllebok: &hyllebok{
-				Tittel: "Bok", Forfattar: f.namn}})
-		}
-	}
-	syn := func(r []*hyllerad, snu bool) string {
-		sorter(r, etterForfattar, snu)
-		var ut []string
-		for _, g := range grupper(r, hylleval{Sort: etterForfattar}) {
-			n := len(g.Bøker)
-			ut = append(ut, fmt.Sprint(g.Namn, " ", n, " ",
-				g.Bøker[n-1].Rygg.Forfattar != nil))
-		}
-		return strings.Join(ut, ", ")
-	}
-	for snu, vil := range map[bool]string{
-		false: "Liv D 5 false, Kari Å 3 false, ",
-		true:  "Kari Å 3 false, Liv D 5 false, ",
-	} {
-		s := syn(slices.Clone(rader), snu)
-		if !strings.HasPrefix(s, vil+"Andre forfattarar 7 ") ||
-			!strings.HasSuffix(s, ", Per C 20 false") {
-			t.Errorf("snudd %v: %s", snu, s)
-		}
 	}
 }
 
@@ -158,7 +102,7 @@ func TestFargelegg(t *testing.T) {
 	}
 	for _, etter := range []string{etterSamling, etterForfattar} {
 		sorter(rader, etter, false)
-		for _, g := range hyllor(rader, etter) {
+		for _, g := range shelves(rader, etter) {
 			for i, r := range g.Bøker[1:] {
 				if r.Farge == g.Bøker[i].Farge {
 					t.Errorf("%s %s: %d er lik den neste",

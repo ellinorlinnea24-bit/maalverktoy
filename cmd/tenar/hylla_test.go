@@ -43,15 +43,17 @@ func TestHyllevalet(t *testing.T) {
 	b := prøvehylle(t)
 	for spurt, vil := range map[string]string{
 		// Aa og å er same bokstaven, og han kjem sist.
-		"sort=tittel":                    "Båten, Ærfuglen, Åkeren",
-		"sort=tittel&snu=1":              "Åkeren, Ærfuglen, Båten",
-		"sort=aar&forfattar=Ola+B%C3%B8": "Båten, Ærfuglen",
-		"tid=1920-%C3%A5ra":              "Åkeren",
-		"q=aakeren":                      "Åkeren",
-		"q=baten":                        "Båten",
-		"q=finst+ikkje":                  "",
+		"sort=tittel":             "Båten, Ærfuglen, Åkeren",
+		"sort=tittel&snu=1":       "Åkeren, Ærfuglen, Båten",
+		"by=forfattar&shelf=A–B":  "Båten, Ærfuglen",
+		"by=aar&shelf=1920-åra":   "Åkeren",
+		"by=aar&shelf=1720-åra":   "",
+		"q=aakeren":               "Åkeren",
+		"q=baten":                 "Båten",
+		"q=finst+ikkje":           "",
+		"q=baten&by=rusk&shelf=x": "",
 	} {
-		q, err := url.ParseQuery(spurt)
+		q, err := url.ParseQuery("vis=liste&" + spurt)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -61,20 +63,84 @@ func TestHyllevalet(t *testing.T) {
 	}
 }
 
-// Tali i ei spalta tel det dei andre vali lèt standa.
-func TestSpaltetal(t *testing.T) {
+// indeks er registeret: «A–B 2, W–Å 1».
+func indeks(s hylleside) string {
+	var ut []string
+	for _, l := range s.Index {
+		ut = append(ut, fmt.Sprint(l.Namn, " ", l.Tal))
+	}
+	return strings.Join(ut, ", ")
+}
+
+// Registeret syner dei same hyllone som skaapet, og berre dei leitingi
+// hev bøker til. I lista styttar eit namn lista, og eit trykk til syner
+// alt att.
+func TestIndex(t *testing.T) {
 	b := prøvehylle(t)
-	s := b.hylleside(b.lesHylleval(url.Values{
-		"forfattar": {"Ola Bø"}}))
-	for i, vil := range []int{2, 3, 2, 2} {
-		if n := s.Spaltor[i].Val[0].Tal; n != vil {
-			t.Errorf("%s: %d, vil ha %d", s.Spaltor[i].Namn, n, vil)
+	for spurt, vil := range map[string]string{
+		"by=collection":       "Nynorsk og norrønt 3",
+		"by=forfattar":        "A–B 2, W–Å 1",
+		"by=aar":              "1920-åra 1, 1930-åra 2",
+		"by=language":         "Nynorsk 3",
+		"by=forfattar&q=ærf":  "A–B 1",
+		"by=forfattar&q=xyz":  "",
+		"by=aar&shelf=A–B":    "1920-åra 1, 1930-åra 2",
+		"by=forfattar&sort=x": "A–B 2, W–Å 1",
+	} {
+		q, _ := url.ParseQuery(spurt)
+		s := b.hylleside(b.lesHylleval(q))
+		if fekk := indeks(s); fekk != vil {
+			t.Errorf("%s: %q, vil ha %q", spurt, fekk, vil)
+		}
+		for i, g := range s.Grupper {
+			if l := s.Index[i]; l.Lenkja != "#"+g.Id ||
+				l.Namn != g.Namn || l.Tal != len(g.Bøker) {
+				t.Errorf("%s: %+v vil til %s", spurt, l,
+					g.Id)
+			}
+		}
+	}
+	q, _ := url.ParseQuery("vis=liste&by=forfattar&shelf=A–B")
+	s := b.hylleside(b.lesHylleval(q))
+	if s.Shelf == nil || !s.Index[0].Vald || s.Index[1].Vald ||
+		strings.Contains(s.Index[0].Lenkja, "shelf=") ||
+		!strings.Contains(s.Index[1].Lenkja, "shelf=") {
+		t.Errorf("%+v %+v", s.Shelf, s.Index)
+	}
+}
+
+func TestLetterShelf(t *testing.T) {
+	for namn, vil := range map[string]string{
+		"Kari Berg": "A–B", "Ola Holm": "H", "Per Quist": "Q–R",
+		"Eva Ås": "W–Å", "Ivar Aas": "W–Å", "Liv Øen": "W–Å",
+		"Jón Ólafsson": "O–P", "Eva Émile": "E–G", "Per Zahl": "W–Å",
+		"Kari Vik & Ola Berg": "T–V", "": andreForfattarar,
+		"孔子": andreForfattarar} {
+		if s := letterShelf(namn); s != vil {
+			t.Errorf("%q: %q, vil ha %q", namn, s, vil)
 		}
 	}
 }
 
+// Ei bok paa tvo maal stend paa baae hyllone, og er for seg paa kvar.
+func TestTwoLanguages(t *testing.T) {
+	r := []*hyllerad{{hyllebok: &hyllebok{Tittel: "Katten",
+		Maal: []string{"Norrønt", "Engelsk"}}},
+		{hyllebok: &hyllebok{Tittel: "Hunden",
+			Maal: []string{"Norrønt"}}}}
+	g := shelves(r, byLanguage)
+	if len(g) != 2 || g[0].Namn != "Engelsk" || len(g[0].Bøker) != 1 ||
+		len(g[1].Bøker) != 2 {
+		t.Fatalf("%+v", g)
+	}
+	g[0].set(visHylle)
+	if !g[0].Bøker[0].Framme || g[1].Bøker[1].Framme {
+		t.Error("boki er vend likt paa baae")
+	}
+}
+
 // Det boki ikkje segjer um seg sjølv, vert ikkje gissa: ho er med under
-// «Alle», og gjev ingi tom rad i spalta. Forma svarar ikkje, for ei
+// hylla for deim utan forfattar. Forma svarar ikkje, for ei
 // lærebok kann hava mange linor som ser ut som talarnamn.
 func TestUkjentSlag(t *testing.T) {
 	b := &Bibliotek{verk: &Verk{}}
@@ -92,12 +158,9 @@ func TestUkjentSlag(t *testing.T) {
 	if h["a"].Slag != "Roman" || h["b"].Slag != "" {
 		t.Errorf("slaget: %q, %q", h["a"].Slag, h["b"].Slag)
 	}
-	s := b.hylleside(b.lesHylleval(url.Values{}))
-	var ut []string
-	for _, v := range s.Spaltor[1].Val {
-		ut = append(ut, fmt.Sprint(v.Namn, " ", v.Tal))
-	}
-	if f := strings.Join(ut, ", "); f != "Alle 2, J. K. Prøve 1" {
+	s := b.hylleside(b.lesHylleval(url.Values{
+		"by": {etterForfattar}}))
+	if f := indeks(s); f != "O–P 1, Andre forfattarar 1" {
 		t.Error(f)
 	}
 }
@@ -159,7 +222,7 @@ func TestLeseplassKvarSin(t *testing.T) {
 }
 
 // Bøkene til eigaren finst ikkje for ein ven: korkje paa hylla, i
-// spaltone, i leitingi eller som leseplass.
+// registeret, i leitingi eller som leseplass.
 func TestVenSerIkkjeEigneBøker(t *testing.T) {
 	x := newRig(t)
 	eig, ven := x.in(ownerID, "Eigar", true), x.in(friendID, "Ven", false)
@@ -211,7 +274,7 @@ func TestUtgaavor(t *testing.T) {
 		v, _ := url.ParseQuery(q)
 		return b.hylleside(b.lesHylleval(v))
 	}
-	s := side("sort=aar")
+	s := side("vis=liste&sort=aar")
 	if titlar(s) != "Spelet på Tunet, Eit anna spel" || s.Alle != 2 {
 		t.Fatalf("%q, %d", titlar(s), s.Alle)
 	}
@@ -231,33 +294,22 @@ func TestUtgaavor(t *testing.T) {
 	if r.Samling != samlingSpel {
 		t.Errorf("utgaava paa bokmaal flutte verket til %s", r.Samling)
 	}
-	// Kvart tiaar og kvart maal ein versjon hev, finn verket.
-	for _, q := range []string{"tid=1870-%C3%A5ra", "maal=Bokm%C3%A5l"} {
-		if titlar(side(q)) != "Spelet på Tunet" {
-			t.Errorf("%s: %q", q, titlar(side(q)))
+	// Verket stend i tiaaret det kom ut, og paa kvart maal det hev.
+	for q, vil := range map[string]string{"by=aar": "1850-åra 1, " +
+		"1860-åra 1", "by=language": "Bokmål 1, Dansk-norsk 2"} {
+		if f := indeks(side(q)); f != vil {
+			t.Errorf("%s: %q", q, f)
 		}
 	}
 	b.plass.Bok["spel-paa"] = lesestad{Tid: time.Now()}
-	if l := side("").Bøker[0].Lenkja(); l != "/ibsen/spel-paa" {
+	r = side("vis=liste&sort=aar").Bøker[0]
+	if l := r.Lenkja(); l != "/ibsen/spel-paa" {
 		t.Error(l)
 	}
 }
 
 func TestTwoAuthors(t *testing.T) {
-	bk := &hyllebok{Forfattar: "Anne Vik & Per Aas"}
-	for _, c := range []struct {
-		want string
-		in   bool
-	}{{"", true}, {"Anne Vik", true}, {"Per Aas", true},
-		{"Anne Vik & Per Aas", false}, {"Vik", false}} {
-		if g := (hylleval{Forfattar: c.want}).høver(bk, -1); g != c.in {
-			t.Errorf("%q: %v", c.want, g)
-		}
-	}
-	if g := namnenykel(bk.Forfattar); g != namnenykel("Anne Vik") {
+	if g := namnenykel("Anne Vik & Per Aas"); g != namnenykel("Anne Vik") {
 		t.Errorf("sorts as %q", g)
-	}
-	if g := authors(""); g != nil {
-		t.Errorf("no author gives %q", g)
 	}
 }

@@ -13,9 +13,9 @@ import (
 // rygg er ei bok slik ho stend paa ei viss hylla.
 type rygg struct {
 	Tittel    []string // ei line eller fleire
-	Forfattar []string // tom naar han stend yver hylla
-	Grad      int      // px
-	Breidd    int      // px
+	Forfattar []string
+	Grad      int // px
+	Breidd    int // px
 }
 
 // ryggrom er lengdi skrifti hev paa ryggen, i pikslar: hogdi i
@@ -31,12 +31,12 @@ var (
 	fleirlin = []int{15, 14, 13}
 )
 
-// nyRygg set boki paa ei hylla. medForf: namnet lyt standa paa ryggen.
-func nyRygg(bk *hyllebok, medForf bool) rygg {
+// nyRygg set boki paa ei hylla.
+func nyRygg(bk *hyllebok) rygg {
 	var r rygg
 	r.Tittel, r.Grad = bryt(ryggtittel(bk.Tittel))
 	b := 13 + float64(len(r.Tittel)*r.Grad)*1.12
-	if medForf && bk.Forfattar != "" {
+	if bk.Forfattar != "" {
 		r.Forfattar = linor(strings.Fields(bk.Forfattar),
 			ryggrom/float64(forfattargrad))
 		b += float64(len(r.Forfattar)*forfattargrad)*1.12 + 2

@@ -153,9 +153,10 @@ type articleList struct {
 	Tabs    []articleTab
 	Status  string
 	Entries []articleRow
-	Failed  string // why the last link was not saved
-	Address string // that link
-	Due     int    // cards due
+	Failed  string      // why the last link was not saved
+	Address string      // that link
+	Due     int         // cards due
+	Home    []*hyllebok // homeSpines
 }
 
 type articlePage struct {
@@ -170,7 +171,8 @@ func (b *Bibliotek) articleList(status string) articleList {
 	if status != article.Read && status != article.Archived {
 		status = article.Unread
 	}
-	l := articleList{Status: status, Due: b.kort.forfalne()}
+	l := articleList{Status: status, Due: b.kort.forfalne(),
+		Home: b.homeSpines()}
 	for _, e := range b.articles.List(status) {
 		row := articleRow{Entry: e}
 		place := b.plass.hent(e.Id())

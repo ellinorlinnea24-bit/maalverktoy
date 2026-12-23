@@ -11,8 +11,7 @@
 </head>
 <body class="hylle-sida">
 <nav class="hylletopp apparat">
-  <span class="vinstre"><a class="knapp" href="{{veg "/"}}">‹
-    Bibliotek</a></span>
+  <span class="vinstre">{{template "home" .Home}}</span>
   <h1 class="her"><span class="namn aaleine">{{listName}}</span></h1>
   <span class="hogre">{{template "kortlenkje" .Due}}</span>
 </nav>

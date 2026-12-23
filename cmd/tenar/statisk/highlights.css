@@ -16,7 +16,7 @@
   --pencil-1: #E3B94F; --pencil-2: #F0897C;
   --pencil-3: #93C983; --pencil-4: #8FB6EE;
 }
-:root[data-theme="light"] {
+:root:is([data-theme="light"], [data-theme="ivory"]) {
   --pencil-1: #94660A; --pencil-2: #B23A2E;
   --pencil-3: #3F7A35; --pencil-4: #2E5FA3;
 }

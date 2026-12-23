@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -41,6 +42,8 @@ type leseplassar struct {
 	// «order»: det som stod under «sort», vart valt daa heimesida hadde
 	// ei hylle per forfattar, og skal ikkje gøyma samlingane.
 	Sort string `json:"order"`
+	// By er kva hyllone er: samling, forfattar, tid eller maal.
+	By string `json:"by,omitempty"`
 }
 
 func lesLeseplassar(mappe string) *leseplassar {
@@ -161,6 +164,24 @@ type sistlese struct {
 	Stad *lesestad
 }
 
+// Short er tittelen utan undertittel, so korti er like høge.
+func (s sistlese) Short() string { return ryggtittel(s.Rund()) }
+
+// homeSpines er dei tri bøkene paa knappen heim: dei lesaren sist las, og
+// elles dei fyrste paa hylla.
+func (b *Bibliotek) homeSpines() []*hyllebok {
+	var ut []*hyllebok
+	for _, s := range b.sisteBøker(3) {
+		ut = append(ut, s.hyllebok)
+	}
+	for _, bk := range b.hylla().verk {
+		if len(ut) < 3 && !slices.Contains(ut, bk) {
+			ut = append(ut, bk)
+		}
+	}
+	return ut
+}
+
 // sisteBøker gjev dei n bøkene lesaren sist hadde oppe.
 func (b *Bibliotek) sisteBøker(n int) []sistlese {
 	var ut []sistlese
@@ -221,13 +242,14 @@ func (b *Bibliotek) plassruter(mux *http.ServeMux) {
 	mux.HandleFunc("POST /hylla", func(w http.ResponseWriter,
 		r *http.Request) {
 		s, vis := r.FormValue("sort"), r.FormValue("vis")
-		if !gildSort(s) || !gildVis(vis) {
+		by := r.FormValue("by")
+		if !gildSort(s) || !gildVis(vis) || !validBy(by) {
 			http.Error(w, "ukjend rekkjefylgja eller vising",
 				http.StatusBadRequest)
 			return
 		}
 		lagra(w, b.plass.endra(func() {
-			b.plass.Vis, b.plass.Sort = vis, s
+			b.plass.Vis, b.plass.Sort, b.plass.By = vis, s, by
 		}))
 	})
 }

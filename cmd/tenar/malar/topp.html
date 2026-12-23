@@ -7,7 +7,7 @@
   <div class="bar-row">
     <span class="vinstre">
       {{- if .Kjelde}}{{template "back" listName}}
-      {{- else}}{{template "back"}}{{end}}</span>
+      {{- else}}{{template "home" .Home}}{{end}}</span>
     {{template "spine" .}}
     <span class="hogre">{{template "kortlenkje" .Forfalne}}</span>
   </div>
@@ -15,11 +15,21 @@
 </nav>
 {{end}}
 
-{{/* Paa smal skjerm stend pili aaleine; namnet er der for skjermlesaren. */}}
+{{/* Paa smal skjerm stend pili eller hylla aaleine; namnet er der for
+     skjermlesaren. */}}
 {{define "back"}}
-<a class="knapp back"
-   href="{{if .}}{{veg "/articles"}}{{else}}{{veg "/"}}{{end}}">‹
-  <span>{{or . "Bibliotek"}}</span></a>
+<a class="knapp back" href="{{veg "/articles"}}">‹
+  <span class="word">{{.}}</span></a>
+{{- end}}
+
+{{/* Vegen heim: ei liti hylle med dei tri bøkene ein sist las. */}}
+{{define "home"}}
+<a class="knapp back home" href="{{veg "/"}}"><span class="mini"
+  aria-hidden="true">
+  {{- range .}}<i class="{{.Fargeklasse}}"
+    {{- with .Drakt}} style="{{.}}"{{end}}></i>
+  {{- else}}<i class="f0"></i><i class="f1"></i><i class="f2"></i>
+  {{- end}}</span><span class="word">Bibliotek</span></a>
 {{- end}}
 
 {{/* <details>, so lista opnar seg utan skript òg. */}}

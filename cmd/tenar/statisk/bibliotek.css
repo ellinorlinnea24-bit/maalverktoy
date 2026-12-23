@@ -36,9 +36,8 @@
   display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
   gap: 0.35rem 1rem; padding: 0.55rem 1.25rem 0.7rem;
   font-size: 1rem; line-height: 1.4; container-type: inline-size;
-}
-.hylletopp:not(.topp) {
-  background: var(--stong); border-bottom: 1px solid var(--linje);
+  background: var(--wood), var(--skrivebord);
+  font-feature-settings: "liga" 1, "lnum" 1;
 }
 .hylletopp .hogre {
   justify-self: end; display: flex; align-items: center; gap: 1rem;
@@ -59,6 +58,26 @@
 a.namn:hover { color: var(--indigo); }
 a.namn:focus-visible {
   outline: 2px solid var(--indigo); outline-offset: 3px; border-radius: 2px;
+}
+/* Vegen heim er ei liti hylle; den siste boki hallar seg naar ein
+   peikar. */
+.home { gap: 0.6rem; }
+.hylletopp .vinstre .home { padding: 0.35rem 1rem 0.5rem 0.75rem; }
+.mini {
+  display: flex; align-items: flex-end; gap: 1px; height: 27px;
+  padding: 0 2px; border-bottom: 3px solid #8E744E;
+}
+.mini i {
+  width: 9px; height: 25px; border-radius: 1px 1px 0 0;
+  background: var(--f); transform-origin: 100% 100%;
+  box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.25),
+              inset -1px 0 0 rgb(0 0 0 / 0.2);
+  transition: transform var(--rørsle);
+}
+.mini i:nth-child(2) { height: 21px; }
+.mini i:nth-child(3) { height: 23px; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .home:hover .mini i:last-child { transform: rotate(9deg) translateX(1px); }
 }
 /* Pillene. Stoffet er .knapp; her stend berre forma. */
 .kortlenkje, .hylletopp :where(.vinstre, .her, .hogre) .knapp {
@@ -88,6 +107,7 @@ a.namn:focus-visible {
     grid-template-columns: auto 1fr auto; column-gap: 0.6rem;
     padding: 0.5rem 0.7rem 0.75rem;
   }
+  .hylletopp .home .word { display: none; }
   .her { flex-direction: column; align-items: center; line-height: 1.2; }
   .her .namn { font-size: 1.05rem; text-align: center; }
   /* 100 %: paa smale telefonar er det mindre rom enn 11rem. */
@@ -116,17 +136,12 @@ a.namn:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .bokstong { transition: none; }
 }
-.hylletopp.bokstong {
-  background: var(--skrivebord); border: 0;
-  box-shadow: 0 7px 13px -7px rgb(0 0 0 / 0.26);
-  backdrop-filter: none; -webkit-backdrop-filter: none;
-}
+.hylletopp.bokstong { box-shadow: 0 7px 13px -7px rgb(0 0 0 / 0.26); }
 .bar-row {
   position: relative; display: grid; align-items: center; gap: 8px;
   grid-template-columns: minmax(max-content, 1fr) minmax(0, var(--sheet))
     minmax(max-content, 1fr);
   min-height: 68px; padding: 8px 20px;
-  font-feature-settings: "liga" 1, "lnum" 1;
 }
 .bar-row .hogre { gap: 8px; }
 /* Kor mange kort som ventar, stend i biblioteket. Her les ein. */
@@ -208,7 +223,8 @@ summary .spine-name:not(:has(~ .spine-part)) .last::after {
   .bar-row .vinstre .back {
     width: 44px; padding: 0 2px 3px 0; font-size: 1.5rem;
   }
-  .back span {
+  .bar-row .vinstre .home { width: auto; padding: 0 8px 6px; }
+  .bar-row .word {
     position: absolute; width: 1px; height: 1px; overflow: hidden;
     clip-path: inset(50%);
   }
@@ -335,7 +351,7 @@ summary .spine-name:not(:has(~ .spine-part)) .last::after {
 .haldfram .knapp { --eigen: var(--indigo); }
 .forfalne {
   min-width: 1.4em; padding: 0 0.35em; border-radius: 999px;
-  background: var(--stjerne); color: var(--papir);
+  background: var(--stjerne); color: #1A1714;
   font-size: 0.85em; text-align: center; font-variant-numeric: lining-nums;
 }
 
@@ -702,12 +718,13 @@ p.anvisning { padding-left: 2em; }
    form. */
 :root {
   --kj-han: #23405E; --kj-ho: #8A3324; --kj-inkje: #5C5F58;
-  --djup: color-mix(in srgb, var(--fals) 26%, var(--skrivebord));
+  --djup: #DAD3C4; /* litt djupare enn papiret */
 }
 :root[data-theme="dark"] {
   --kj-han: #93A6DC; --kj-ho: #E08E7C; --kj-inkje: #B9BCB2;
   --djup: #1C1912;
 }
+:root[data-theme="ivory"] { --djup: #E3D4B6; }
 /* Platone ligg i same ruta: høgdi er den same kva fana ein vel. */
 .plator, .sitata { display: grid; grid-template-columns: minmax(0, 1fr); }
 .plator > *, .sitata > * { grid-area: 1 / 1; min-width: 0; }
@@ -748,6 +765,7 @@ p.anvisning { padding-left: 2em; }
   background: var(--djup);
 }
 .fane[aria-current="true"] {
+  --blekk: inherit; --indigo: inherit; /* stend paa treet */
   padding-bottom: 0.65rem; color: var(--blekk);
   background: var(--skrivebord);
 }
@@ -794,9 +812,8 @@ p.anvisning { padding-left: 2em; }
 .eske > .eske { margin-top: 0.4rem; }
 .eske.gissa { border-style: dashed; background: none; }
 .eske.idag {
-  border: 2px solid var(--framgang); background: var(--skrivebord);
+  border: 2px solid var(--framgang); background: var(--papir);
 }
-.flis .eske.idag { background: var(--papir); }
 .eske p {
   display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem;
   margin: 0; padding: 0 0.2rem;
@@ -1013,7 +1030,7 @@ a.merke:hover, a.merke:focus-visible {
 .framgang {
   display: flex; gap: 1rem; font-variant-numeric: lining-nums;
 }
-.framgang .stjerner { color: var(--stjerne); }
+.framgang .stjerner { color: var(--on-desk-star); }
 .framgang b { font-weight: 600; }
 
 .oving {
@@ -1098,5 +1115,6 @@ a.merke:hover, a.merke:focus-visible {
   .utan-nett .hylle-sida .hylletopp .teljing { display: block; font-size: 0; }
   .utan-nett .teljing::before { content: "Utan nett"; font-size: 0.95rem; }
 }
+.utan-nett .teljing:empty::before { content: "Utan nett"; }
 .utan-nett .bib :is(.bokrygg, .hylleliste a[href], .sistekort a):not(
   .med, [data-byt]) { opacity: 0.35; }

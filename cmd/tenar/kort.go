@@ -337,7 +337,10 @@ func (b *Bibliotek) kortruter(mux *http.ServeMux,
 
 	mux.HandleFunc("GET /kort", func(w http.ResponseWriter,
 		r *http.Request) {
-		vis(w, "kort.html", k.framgangNo(lesartid(r)))
+		vis(w, "kort.html", struct {
+			Framgang
+			Home []*hyllebok
+		}{k.framgangNo(lesartid(r)), b.homeSpines()})
 	})
 
 	mux.HandleFunc("GET /kort/neste", func(w http.ResponseWriter,

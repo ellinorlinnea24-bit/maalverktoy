@@ -12,17 +12,19 @@ type toppdata struct {
 	Del      int // indeks i Bok.Delar; -1 paa tittelbladet
 	Stad     *lesestad
 	Forfalne int
-	Oob      bool   // htmx byter ut ryggen for seg
-	Reiskap  string // siste § i Grammatikken, som hev reiskapen sin her
-	Kjelde   string // ein artikkel syner kvar han kjem ifraa
-	Lang     string // maalet i namnet paa artikkelen
-	Cover    bool   // sida med umslaget, fyre fyrste delen
+	Oob      bool        // htmx byter ut ryggen for seg
+	Reiskap  string      // siste § i Grammatikken, som hev reiskapen her
+	Kjelde   string      // ein artikkel syner kvar han kjem ifraa
+	Lang     string      // maalet i namnet paa artikkelen
+	Cover    bool        // sida med umslaget, fyre fyrste delen
+	Home     []*hyllebok // homeSpines; i Grammatikken ingi
 }
 
 // topp er stonga paa ei side i boki id.
 func (b *Bibliotek) topp(id string, del int) toppdata {
 	return toppdata{Bok: b.anyBook(id), Del: del,
-		Stad: b.plass.hent(id), Forfalne: b.kort.forfalne()}
+		Stad: b.plass.hent(id), Forfalne: b.kort.forfalne(),
+		Home: b.homeSpines()}
 }
 
 // Topp er stonga i Grammatikken. Sidone der er dei same for alle

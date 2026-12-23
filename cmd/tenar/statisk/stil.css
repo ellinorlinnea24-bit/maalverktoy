@@ -60,13 +60,34 @@
 /* -- 2  FARGAR OG MAAL --------------------------------------------- */
 :root {
   --papir: #FCFBF9;
-  --skrivebord: #E7E1D4;
+  --skrivebord: #D3C5AC;
   --blekk: #1A1714;
   --blekk-mjuk: #57514A;
   --indigo: #2B3A67;
   --linje: #E4DFD6;
   --uthev: #F1ECE2;
-  --stong: #FAF7F1;
+  /* Blekket paa treet. body set --blekk til dette, og .papir set det
+     attende (--ink), so det same namnet er rett baae stader. */
+  --on-desk: #1F1913;
+  --on-desk-soft: #4E4437;
+  --on-desk-blue: #2B3A67;
+  --on-desk-star: #6B4E00;
+  --ink: var(--blekk);
+  --ink-soft: var(--blekk-mjuk);
+  --ink-blue: var(--indigo);
+  --ink-raise: var(--uthev);
+  /* Treet: aarringane (grain.webp) med ein dis av fargen under yver.
+     --grain er kor sterke dei er, 0–1. Hylleborda er av eit anna tre. */
+  --grain: 0.2;
+  --veil: calc(100% - var(--grain) * 100%);
+  --wood: linear-gradient(
+      color-mix(in srgb, var(--skrivebord) var(--veil), transparent) 0 0),
+    url("grain.webp") 0 0 / 900px 450px;
+  --board: #B1956B;
+  --board-wood: linear-gradient(
+      color-mix(in srgb, var(--board) var(--veil), transparent) 0 0),
+    url("grain.webp") 0 0 / 900px 450px;
+  --case: #C3B08F;
   /* Ryggen ligg paa skrivebordet, ikkje paa papir, og treng difor
      eigne fargar: --linje er 3 verdiar fraa skrivebordsfargen og
      var reint usynleg der. Skiltet er det einaste feltet i heile
@@ -179,7 +200,7 @@
      gradient - og eit lineært fall les kaldare og hardare enn den mjuke
      klokkeforma ein box-shadow gjev. Difor stod dei ikkje til kvarandre
      sjølv med same farge. Stoppa nedanfor legg seg nær ei uskarpleik. */
-  --skugge: 0 0 0;
+  --skugge: 60 42 20;
   --skuggestyrke: 0.28;
   /* Lepane paa det ein kan trykkja paa (sjaa TRYKKJET). Mørk drakt har
      sine eigne i dei tre listene nedanfor. */
@@ -191,33 +212,54 @@
    det maskina meiner, so mørk kjem i to utgaaver: ei for maskinvalet og ei
    for lesarvalet. Ljos maa staa ein gong til av same grunn - ho skal slaa
    maskinvalet naar lesaren har bede om ljost paa ei mørk maskin.
-   Hald dei tre listene i same rekkjefylgje; det er einaste vernet mot at
+   Hald dei fire listene i same rekkjefylgje; det er einaste vernet mot at
    dei glid frå kvarandre. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --papir: #2A261D; --skrivebord: #0A0907;
+    --papir: #2A261D; --skrivebord: #17130E;
     --blekk: #EDE8DE; --blekk-mjuk: #A29A8D; --indigo: #93A6DC;
-    --linje: #3D382F; --uthev: #322E24; --stong: #17150F;
+    --linje: #3D382F; --uthev: #322E24; --grain: 0.3;
     --ryggstrek: #2C271E; --skilt: #1B2440; --skilt-blekk: #C9D3F0;
     --fals: #2C271E; --falsljos: transparent; --knappekant: #6E6757;
-  --lepp-ljos: rgb(255 255 255 / 0.07); --lepp-mørk: rgb(0 0 0 / 0.5);
+    --lepp-ljos: rgb(255 255 255 / 0.07); --lepp-mørk: rgb(0 0 0 / 0.5);
+    --on-desk: #EDE8DE; --on-desk-soft: #B0A798; --on-desk-blue: #93A6DC;
+    --on-desk-star: #F2C14E;
+    --board: #3A2D1F; --case: #1F1912; --skugge: 0 0 0;
   }
 }
 :root[data-theme="dark"] {
-  --papir: #2A261D; --skrivebord: #0A0907;
+  --papir: #2A261D; --skrivebord: #17130E;
   --blekk: #EDE8DE; --blekk-mjuk: #A29A8D; --indigo: #93A6DC;
-  --linje: #3D382F; --uthev: #322E24; --stong: #17150F;
+  --linje: #3D382F; --uthev: #322E24; --grain: 0.3;
   --ryggstrek: #2C271E; --skilt: #1B2440; --skilt-blekk: #C9D3F0;
   --fals: #2C271E; --falsljos: transparent; --knappekant: #6E6757;
   --lepp-ljos: rgb(255 255 255 / 0.07); --lepp-mørk: rgb(0 0 0 / 0.5);
+  --on-desk: #EDE8DE; --on-desk-soft: #B0A798; --on-desk-blue: #93A6DC;
+  --on-desk-star: #F2C14E;
+  --board: #3A2D1F; --case: #1F1912; --skugge: 0 0 0;
 }
 :root[data-theme="light"] {
-  --papir: #FCFBF9; --skrivebord: #E7E1D4;
+  --papir: #FCFBF9; --skrivebord: #D3C5AC;
   --blekk: #1A1714; --blekk-mjuk: #57514A; --indigo: #2B3A67;
-  --linje: #E4DFD6; --uthev: #F1ECE2; --stong: #FAF7F1;
+  --linje: #E4DFD6; --uthev: #F1ECE2; --grain: 0.2;
   --ryggstrek: #C7BFAE; --skilt: #2B3A67; --skilt-blekk: #F4F1EA;
   --fals: #B3A992; --falsljos: #F7F3EA; --knappekant: #8F8574;
   --lepp-ljos: rgb(255 255 255 / 0.9); --lepp-mørk: rgb(var(--skugge) / 0.14);
+  --on-desk: #1F1913; --on-desk-soft: #4E4437; --on-desk-blue: #2B3A67;
+  --on-desk-star: #6B4E00;
+  --board: #B1956B; --case: #C3B08F; --skugge: 60 42 20;
+}
+/* Midt imillom: gulna papir paa brunt tre. Han finst berre som val. */
+:root[data-theme="ivory"] {
+  --papir: #F5EBD5; --skrivebord: #694F38;
+  --blekk: #2A2017; --blekk-mjuk: #5E4E3B; --indigo: #2B3A67;
+  --linje: #DFD0B1; --uthev: #EADDC0; --grain: 1;
+  --ryggstrek: #B49C76; --skilt: #2B3A67; --skilt-blekk: #F4F1EA;
+  --fals: #4B3524; --falsljos: #7D6147; --knappekant: #8D7857;
+  --lepp-ljos: rgb(255 255 255 / 0.5); --lepp-mørk: rgb(var(--skugge) / 0.14);
+  --on-desk: #F8EEDA; --on-desk-soft: #E2D1B2; --on-desk-blue: #F8E7BC;
+  --on-desk-star: #F2C14E;
+  --board: #4B3524; --case: #59412D; --skugge: 20 10 0;
 }
 
 /* Val lesaren gjer. Berre desse rører tokena over. */
@@ -236,8 +278,7 @@ html, body { max-width: 100%; overflow-x: clip; }
 
 body {
   margin: 0;
-  background: var(--skrivebord);
-  color: var(--blekk);
+  background: var(--wood), var(--skrivebord);
   font-family: var(--fraktur);
   line-height: 1.6;
   /* Ingen -webkit-font-smoothing her. «antialiased» slaar av
@@ -285,12 +326,9 @@ p { margin: 0; }
 /* Registeret er bokryggen: ei smal flate langs kanten, med ein fals inn
    mot arka. */
 .register {
-  background: linear-gradient(
-    to right,
-    color-mix(in srgb, var(--skrivebord) 88%, black) 0,
-    var(--skrivebord) 0.5rem,
-    var(--skrivebord) calc(100% - 0.9rem),
-    color-mix(in srgb, var(--skrivebord) 92%, black) 100%);
+  background: linear-gradient(to right,
+    rgb(0 0 0 / 0.12) 0, transparent 0.5rem,
+    transparent calc(100% - 0.9rem), rgb(0 0 0 / 0.08) 100%);
   /* Skuggen i folden, og ljoskanten rett utanfor han. Sjaa --fals. */
   box-shadow: inset -7px 0 9px -8px rgb(0 0 0 / 0.5),
               1px 0 0 0 var(--falsljos);
@@ -309,10 +347,8 @@ p { margin: 0; }
 
 .lesefelt { min-width: 0; display: flex; flex-direction: column; overflow-x: clip; }
 
-/* Linja er sitt eige materiale - korkje ark eller skrivebord, men
-   reiskapen ein arbeider med. Ho ligg øvst og kastar skugge ned paa
-   begge. Visingsluka høyrer derimot til skrivebordet, og kjem fram naar
-   arket blir rive opp. */
+/* Linja ligg øvst og kastar skugge ned paa arket; sjølve treet fær ho
+   av .hylletopp. */
 .topp {
   /* Éin piksel over kanten, og pikselen teken att i utfyllinga. Ved brotne
      rullehøgder - styreflate, 2x-skjerm - hamna stonga paa eit halvt
@@ -320,23 +356,6 @@ p { margin: 0; }
      vindaugskanten der arket synte seg gjennom. No ligg ho eit hakk for
      høgt og dekkjer sprekken; den synlege høgda er den same. */
   position: sticky; top: -1px; padding-top: 1px; z-index: 10;
-  /* Gjennomskinleg, so ein ser arket gaa under henne. Stod paa 92 % og
-     sidan 82 %, og las framleis som ei tett flate. Uskarpleiken nedanfor
-     gjer at skrifta paa knappane held seg roleg sjølv naar flata slepp
-     mykje gjennom. */
-  background: color-mix(in srgb, var(--stong) 55%, transparent);
-  /* Papir, ikkje frosta glas. Ei glasrute held strukturen i det som ligg
-     under henne - ein ser dei mørke formene av skrifta gli forbi - medan
-     tynt papir spreier ljoset til strukturen er borte og arket sin eigen
-     tone tek over. Det er ikkje ein annan filterfunksjon, men ei anna
-     blanding: mykje breiare spreiing, og kontrasten dregen ned mot
-     papirtonen. Metninga ned, ikkje opp: glas gjer fargane skarpare,
-     spreiing i papir gjer dei blassare. */
-  backdrop-filter: blur(30px) contrast(0.62) brightness(1.06) saturate(0.85);
-  -webkit-backdrop-filter: blur(30px) contrast(0.62) brightness(1.06) saturate(0.85);
-  /* Linja grensar ned mot skrivebordet, ikkje mot papir - difor
-     ryggfargen her òg. */
-  border-bottom: 1px solid var(--ryggstrek);
   box-shadow: 0 7px 13px -7px rgb(0 0 0 / 0.26);
 }
 
@@ -351,9 +370,8 @@ main {
      høyrer til der; skrivebordsramma er denne. */
   padding-block: var(--sidemarg);
   font-size: var(--grunn);
-  /* main er skrivebordet arka ligg paa. Rifta har ingen eigen bakgrunn,
-     so det er denne flata ein ser gjennom opninga. */
-  background: var(--skrivebord);
+  /* Korkje main eller rifta har eigen bakgrunn, so det er treet i body
+     ein ser gjennom opninga, med aarringane i eitt. */
   /* Rifta dyttar sida sjølv, so snittet hamnar paa linja. Nettlesaren
      sitt eige rulleanker ville dra imot og gjere plasseringa tilfeldig. */
   overflow-anchor: none;
@@ -370,6 +388,20 @@ main {
      .riftstykke    dei to stykki arket vert skore i (rift.js)
    Skriv aldri background eller box-shadow paa ein av desse; endra
    papiret her, so endrar alt seg. */
+/* Blekket fylgjer det skrifti stend paa: treet, òg i gapet i eit rive
+   ark, eller papiret. */
+body, .rift {
+  --blekk: var(--on-desk); --blekk-mjuk: var(--on-desk-soft);
+  --indigo: var(--on-desk-blue);
+  --uthev: color-mix(in srgb, var(--on-desk) 10%, transparent);
+  color: var(--blekk);
+}
+.papir, .contents, .plata, .eske, .mark-pill, .resten,
+:where(button, .knapp):not(.stille, .i-tekst) {
+  --blekk: var(--ink); --blekk-mjuk: var(--ink-soft);
+  --indigo: var(--ink-blue); --uthev: var(--ink-raise);
+}
+:where(.papir, .plata, .eske, .mark-pill) { color: var(--blekk); }
 .papir {
   background-color: var(--papir);
   /* Kanten er skuggeringen; papir har ingen ramme og ingen runde hjørne
@@ -792,6 +824,7 @@ main {
     color: var(--peikfarge, var(--indigo));
   }
   .knapp.stille:hover {
+    --blekk: var(--ink); --indigo: var(--ink-blue);
     background-color: var(--papir);
     border-color: color-mix(in srgb, var(--eigen) 70%, transparent);
     box-shadow: var(--lepp), var(--glod);
@@ -831,7 +864,13 @@ button:disabled {
   .stykkeark .tekst, #innhald .bolk p { cursor: pointer; }
 }
 .hoppform { display: flex; gap: 0.4rem; align-items: center; }
-.hoppform input { width: 7rem; padding: 0.4rem 0.6rem; font-family: var(--apparat); font-size: 0.8125rem; color: var(--blekk); background-color: transparent; border: 1px solid var(--knappekant); border-radius: 2px; }
+.hoppform input {
+  width: 7rem; padding: 0.4rem 0.6rem;
+  font-family: var(--apparat); font-size: 0.8125rem;
+  color: var(--ink); background-color: var(--papir);
+  border: 1px solid var(--knappekant); border-radius: 2px;
+}
+.hoppform input::placeholder { color: var(--ink-soft); opacity: 1; }
 /* Nettlesaren sine eigne opp/ned-pilar i eit talfelt er teikna av systemet
    og lyder ikkje stilarket: dei kom i ein blaagraa systemfarge midt i ei
    flate av papir og blekk. Feltet tek imot tal like fullt, og «Hopp» er
@@ -961,7 +1000,10 @@ button:disabled {
 :root[data-ui="fraktur"] .stillingsnamn::after,
 :root[data-ui="fraktur"] .tittelark-fot p::after { content: "."; }
 .val { display: flex; gap: 0.35rem; flex-wrap: wrap; }
-.stillingshjelp { margin: 0.1rem 0 0; font-size: 0.6875rem; line-height: 1.5; color: color-mix(in srgb, var(--blekk-mjuk) 80%, transparent); }
+.stillingshjelp {
+  margin: 0.1rem 0 0; font-size: 0.6875rem; line-height: 1.5;
+  color: var(--blekk-mjuk);
+}
 /* Berre Maguntia og Antiqua har historiske ligaturar. Cook har ingen
    GSUB-tabell i det heile, og Grenze manglar hlig - valet er meiningslaust
    for dei, so det staar ikkje der. */
@@ -997,7 +1039,7 @@ button:disabled {
 .delnav > span:empty { display: none; }
 .delnav-merke {
   font-size: 0.8125rem;
-  color: color-mix(in srgb, var(--blekk-mjuk) 75%, transparent);
+  color: var(--blekk-mjuk);
 }
 :root[data-ui="fraktur"] .delnav-merke::after { content: "."; }
 .delnav-tittel { color: var(--blekk); line-height: 1.35; }

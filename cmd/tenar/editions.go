@@ -120,18 +120,6 @@ func (bk *hyllebok) Versjonar() string {
 	return strconv.Itoa(len(bk.Utgaavor)) + " versjonar"
 }
 
-// tider er tiaari versjonane kom i.
-func (bk *hyllebok) tider() []string {
-	if len(bk.Utgaavor) == 0 {
-		return []string{bk.tidAv()}
-	}
-	var ut []string
-	for _, u := range bk.Utgaavor {
-		ut = leggTil(ut, u.tidAv())
-	}
-	return ut
-}
-
 // sistLesi er versjonen lesaren sist hadde oppe, og staden i honom.
 func (b *Bibliotek) sistLesi(bk *hyllebok) (*hyllebok, *lesestad) {
 	alle := bk.Utgaavor

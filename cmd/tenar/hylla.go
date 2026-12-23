@@ -114,7 +114,7 @@ func (h *hylle) fargelegg() {
 	}
 	for _, etter := range []string{etterForfattar, etterSamling} {
 		sorter(rader, etter, false)
-		for _, g := range hyllor(rader, etter) {
+		for _, g := range shelves(rader, etter) {
 			for i, r := range g.Bøker[1:] {
 				a, b := g.Bøker[i].hyllebok, r.hyllebok
 				grannar[a] = append(grannar[a], b)
@@ -421,14 +421,6 @@ func sortnykel(s string) string {
 	return sorteringsform.Replace(strings.ToLower(s))
 }
 
-// authors er kvar forfattar for seg: «A & B» er tvo.
-func authors(s string) []string {
-	if s == "" {
-		return nil
-	}
-	return strings.Split(s, " & ")
-}
-
 // etternamn fyrst: «Henrik Ibsen» -> «ibsen henrik». Hev boki tvo
 // forfattarar, stend ho paa den fyrste.
 func namnenykel(s string) string {
@@ -444,6 +436,7 @@ func namnenykel(s string) string {
 // Rekkjefylgjone bøkene kann standa i.
 const (
 	etterSamling   = "collection"
+	byLanguage     = "language" // berre hyllor, ikkje i lista
 	etterForfattar = "forfattar"
 	etterTittel    = "tittel"
 	etterAar       = "aar"
