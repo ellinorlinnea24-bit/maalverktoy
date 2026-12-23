@@ -151,7 +151,8 @@ the whole copyright page.
    more, so `MIX` is a word. `I`, `VI`, `LI` and `LIV` are words too.
    They are numbers only at the end or before `.` `:` `)`, a dash or a
    new line, and then only when they stand alone or after a word like
-   `kapittel`, `del`, `akt`, `chapter`.
+   `kapittel`, `del`, `akt`, `chapter`. So `LIV` alone is chapter 54,
+   unless 1 gives `Liv`.
    `I` and `VI` are also numbers after any word at the very end or before
    one of the marks, but not before a new line: `Haakon VI`.
    Letters right after a digit are never a Roman numeral.

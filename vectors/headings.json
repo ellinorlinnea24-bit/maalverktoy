@@ -57,6 +57,14 @@
    {
     "kind": "para",
     "text": "Ho bad um LYS. Han bad um LYS. Ho fekk lys."
+   },
+   {
+    "kind": "note",
+    "text": "Der budde Ola fyrr."
+   },
+   {
+    "kind": "speaker",
+    "text": "Den Gamle"
    }
   ]
  },
@@ -372,6 +380,64 @@
   {
    "in": "1–HEIMKOMA",
    "out": "1–Heimkoma"
+  },
+  {
+   "in": "KAPITTEL 1–HEIMKOMA",
+   "out": "Kapittel 1–Heimkoma"
+  },
+  {
+   "in": "KAPITTEL 1- HEIMKOMA",
+   "out": "Kapittel 1- Heimkoma"
+  },
+  {
+   "in": "17. MAI-NORD-NOREG",
+   "out": "17. mai-Nord-Noreg"
+  },
+  {
+   "in": "MAI-FEIRING",
+   "out": "Mai-feiring"
+  },
+  {
+   "in": "AKT II SCENE 1",
+   "out": "Akt II scene 1"
+  },
+  {
+   "in": "BERGEN MCMXCIX",
+   "out": "Bergen MCMXCIX"
+  },
+  {
+   "in": "MI DIM MIX",
+   "out": "Mi dim mix"
+  },
+  {
+   "in": "ΟΔΥΣΣΕΥΣ",
+   "out": "Οδυσσευς"
+  },
+  {
+   "in": "E\u0301COLE",
+   "out": "E\u0301cole"
+  },
+  {
+   "in": "HUSET VED\nVATNET",
+   "source": "Huset ved vatnet",
+   "out": "Huset ved\nvatnet"
+  },
+  {
+   "in": "LIV",
+   "out": "LIV"
+  },
+  {
+   "in": "LIV",
+   "source": "Liv",
+   "out": "Liv"
+  },
+  {
+   "in": "HEIM TIL OLA",
+   "out": "Heim til Ola"
+  },
+  {
+   "in": "DEN GAMLE",
+   "out": "Den gamle"
   },
   {
    "in": "80-YEAR",
