@@ -189,6 +189,9 @@ func (s coverside) Ratio() float64 {
 func (s coverside) Src() string { return coversrc(s.B) }
 
 func coversrc(b *epub.Bok) string {
+	if b.Trimmed {
+		return skoreveg(b.Id, "front")
+	}
 	return veg("/bok/%s/img/%s", b.Id, url.PathEscape(b.Cover.Src))
 }
 
@@ -249,7 +252,8 @@ func (b *Bibliotek) epubruter(mux *http.ServeMux,
 			return
 		}
 		if k := &bk.Kapittel[n-1]; k.Cover {
-			s := coverside{Topp: b.topp(bk.Id, n-1), B: bk.Bok,
+			s := coverside{Topp: b.topp(bk.Id, n-1),
+				B:         &b.egne.syn(bk.Id).Hovud,
 				Forfattar: namnFram(bk.Forfattar),
 				Blokk:     k.Coverblokk()}
 			if n < len(bk.Kapittel) {

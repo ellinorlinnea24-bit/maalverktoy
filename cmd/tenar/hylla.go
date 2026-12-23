@@ -260,7 +260,7 @@ func eigahyllebok(o *oversyn) *hyllebok {
 		bk.Cover = veg("/bok/%s/cover", e.Id)
 	}
 	if c := e.Cover; c != nil {
-		bk.Front = &front{veg("/bok/%s/thumb", e.Id), c.Width, c.Height}
+		bk.Front = &front{skoreveg(e.Id, "thumb"), c.Width, c.Height}
 		bk.Colour, bk.Pale = ryggdrakt(o.Colour)
 	}
 	for i, k := range o.Kapittel {

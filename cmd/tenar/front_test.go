@@ -127,7 +127,7 @@ func TestCoversOnShelf(t *testing.T) {
 		s := w.Body.String()
 		_, s, _ = strings.Cut(s, `<div id="samling">`)
 		// umslag med bilete, klæde (utan Grammatikken), ryggjer
-		n := fmt.Sprint(strings.Count(s, `/bok/raud/thumb"`),
+		n := fmt.Sprint(strings.Count(s, `/bok/raud/thumb?v=`),
 			strings.Count(s, "Hesten – Kari Testar\">\n        "+
 				"<span class=\"cloth-text\""),
 			strings.Count(s, "Hesten – Kari Testar\">\n        "+
@@ -146,6 +146,9 @@ func TestCoversOnShelf(t *testing.T) {
 		t.Errorf("%d px, %v", c.Height, err)
 	}
 	x.want(x.do("GET", "/bok/utan/thumb", owner, ""), 404)
+	x.want(x.do("GET", "/bok/raud/front", owner, ""), 200)
+	x.want(x.do("GET", "/bok/utan/front", owner, ""), 404)
+	x.want(x.do("GET", "/bok/raud/front", friend, ""), 404)
 	x.want(x.do("GET", "/bok/raud/thumb", friend, ""), 404)
 }
 

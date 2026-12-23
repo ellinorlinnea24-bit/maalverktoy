@@ -57,6 +57,12 @@ func (e *eigaBok) lagThumb(src string) (*thumb, error) {
 	return t, nil
 }
 
+// skoreveg er adressa til eit bilete me hev skore til sjølve. Utgaava av
+// tolken er med, so nettlesaren ikkje syner det han gøymde fraa fyrr.
+func skoreveg(id, slag string) string {
+	return veg("/bok/%s/%s?v=%d", id, slag, epub.Versjon)
+}
+
 func (b *Bibliotek) thumbrute(mux *http.ServeMux) {
 	mux.HandleFunc("GET /bok/{id}/thumb", func(w http.ResponseWriter,
 		r *http.Request) {
@@ -72,6 +78,25 @@ func (b *Bibliotek) thumbrute(mux *http.ServeMux) {
 			return
 		}
 		sendBilete(w, t.raatt, t.slag)
+	})
+	// Umslaget i full storleik, naar det hev ei rand som skal burt.
+	mux.HandleFunc("GET /bok/{id}/front", func(w http.ResponseWriter,
+		r *http.Request) {
+		id := r.PathValue("id")
+		o := b.egne.syn(id)
+		if o == nil || o.Hovud.Cover == nil {
+			http.NotFound(w, r)
+			return
+		}
+		krympegong <- struct{}{}
+		defer func() { <-krympegong }()
+		raatt, slag, err := epub.Front(b.egne.etter[id].fil.Stig,
+			o.Hovud.Cover.Src)
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		sendBilete(w, raatt, slag)
 	})
 }
 

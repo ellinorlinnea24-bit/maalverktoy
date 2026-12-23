@@ -30,6 +30,9 @@ func TestCoverPage(t *testing.T) {
 			Kapittel: []epub.Kapittel{tekst("Ein"), tekst("Two")}},
 		&epub.Bok{Id: "inni", Tittel: "Hunden", Cover: ute,
 			Kapittel: []epub.Kapittel{inni, tekst("Ein")}},
+		&epub.Bok{Id: "skore", Tittel: "Kua", Cover: ute,
+			Trimmed:  true,
+			Kapittel: []epub.Kapittel{inni, tekst("Ein")}},
 		&epub.Bok{Id: "utan", Tittel: "Hesten",
 			Kapittel: []epub.Kapittel{tekst("Ein")}})
 	x.b.egne.bøker, x.b.egne.etter = k.bøker, k.etter
@@ -59,6 +62,10 @@ func TestCoverPage(t *testing.T) {
 	hev("/bok/inni/1", true, arket, `data-del="0"`, `id="a1.b2"`)
 	hev("/bok/inni/1", false, `/bok/inni/cover"`, `<p class="tekst"`)
 	hev("/bok/inni/2", false, arket, `/bok/inni/cover"`)
+
+	hev("/bok/skore/1", true, arket, `src="/bibliotek/bok/skore/front?v=`)
+	hev("/offline/skore", true, "/bibliotek/bok/skore/front")
+	hev("/offline/inni", false, "/bok/inni/front")
 
 	x.want(x.do("GET", "/bok/utan/cover", owner, ""), 404)
 	hev("/bok/utan/1", false, "/cover")

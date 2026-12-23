@@ -248,7 +248,13 @@ func (k *katalog) lesInn(e *eigaBok) (*lesiBok, error) {
 		o.Hovud.Kapittel = nil
 		if b.Cover != nil {
 			// Let fargen seg ikkje lesa, fær ryggen ein av sine.
-			o.Colour, _ = epub.Colour(e.fil.Stig, b.Cover.Src)
+			l, _ := epub.LookAt(e.fil.Stig, b.Cover.Src)
+			o.Colour = l.Colour
+			if o.Hovud.Trimmed = l.Width > 0; l.Width > 0 {
+				c := *b.Cover
+				c.Width, c.Height = l.Width, l.Height
+				o.Hovud.Cover = &c
+			}
 		}
 	}
 	if danskNorskBok(b, o.Maal) {

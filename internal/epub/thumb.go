@@ -47,6 +47,7 @@ func smaaJpeg(raatt []byte, h int) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	b = skore(b)
 	m := b.Bounds()
 	if m.Dy() > h {
 		b = krymp(b, m.Dx()*h/m.Dy(), h)
@@ -91,28 +92,41 @@ func innsett(b64 []byte) ([]byte, error) {
 	return ut[:n], err
 }
 
-// Colour er fargen paa umslaget, som «#rrggbb»: den som fyller mest, der
-// ein sterk farge tel meir enn ein graa.
-func Colour(sti, namn string) (string, error) {
+// Look er det hylla treng aa vita um eit umslag.
+type Look struct {
+	// Colour er «#rrggbb»: fargen som fyller mest, der ein sterk farge
+	// tel meir enn ein graa.
+	Colour string
+	// Width og Height er maalet naar randi er skori burt (trim.go), og
+	// null naar det ikkje er noka rand.
+	Width, Height int
+}
+
+func LookAt(sti, namn string) (ut Look, err error) {
 	raatt, slag, err := OpnaBilete(sti, namn)
 	if err != nil {
-		return "", err
+		return ut, err
 	}
 	if slag == "image/svg+xml" {
 		m := reInnsett.FindSubmatch(raatt)
 		if m == nil {
-			return "", fmt.Errorf("%s: ei teikning utan foto", namn)
+			return ut, fmt.Errorf("%s: ei teikning utan foto", namn)
 		}
 		if raatt, err = innsett(m[1]); err != nil {
-			return "", err
+			return ut, err
 		}
 	}
 	b, err := pakkUt(raatt)
 	if err != nil {
-		return "", err
+		return ut, err
 	}
-	f := mestFarge(krymp(b, 24, 24))
-	return fmt.Sprintf("#%02x%02x%02x", f.R, f.G, f.B), nil
+	s := skore(b)
+	if m := s.Bounds(); m != b.Bounds() && slag != "image/svg+xml" {
+		ut.Width, ut.Height = m.Dx(), m.Dy()
+	}
+	f := mestFarge(krymp(s, 24, 24))
+	ut.Colour = fmt.Sprintf("#%02x%02x%02x", f.R, f.G, f.B)
+	return ut, nil
 }
 
 func mestFarge(b *image.RGBA) color.RGBA {

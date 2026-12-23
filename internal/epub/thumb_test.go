@@ -67,7 +67,8 @@ func TestThumb(t *testing.T) {
 	for n, vil := range map[string]string{"ute.png": "#c81e28",
 		"ute.svg": "#c81e28", "tom.svg": "", "rusk.jpg": "",
 		"finst-ikkje.png": ""} {
-		s, err := Colour(sti, n)
+		l, err := LookAt(sti, n)
+		s := l.Colour
 		if s != vil || (err == nil) != (vil != "") {
 			t.Errorf("%s: %q %v", n, s, err)
 		}

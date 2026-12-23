@@ -47,8 +47,13 @@ func (b *Bibliotek) medliste(id string) (*medliste, error) {
 		}
 	}
 	if bk.Cover != "" {
-		m.Sidor = append(m.Sidor, bk.Cover,
-			coversrc(&b.egne.syn(id).Hovud))
+		m.Sidor = append(m.Sidor, bk.Cover)
+	}
+	// Er umslaget fyrste kapitlet, kjem biletet med der, um det ikkje er
+	// skore.
+	if o := b.egne.syn(id); o != nil && o.Hovud.Cover != nil &&
+		(bk.Cover != "" || o.Hovud.Trimmed) {
+		m.Sidor = append(m.Sidor, coversrc(&o.Hovud))
 	}
 	if e, ok := b.article(id); ok {
 		m.Sidor = append(m.Sidor, pictureLinks(e)...)
