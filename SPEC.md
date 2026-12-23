@@ -143,8 +143,10 @@ the whole copyright page.
      `2nd Edition`. Rule 5 wins: `3D` stays when the book writes it so.
    - A word joined to a number in digits by `-` with no space follows the
      ordinary rule for a word inside the sentence, and is the first word:
-     `På 1800-talet`, `80-åra`, in English `20-Year`. With spaces, `-`
-     or `–` comes after a chapter number: `Kapittel 1 – Heimkoma`.
+     `På 1800-talet`, `80-åra og Guro`, `Dei 3-Guro`, in English
+     `20-Year`. A `-` with a space on either side, and any `–`, is a dash
+     after a chapter number: `Kapittel 1 - Heimkoma`, `1- Heimkoma`,
+     `1–Heimkoma`.
 4. Roman numerals stay in capitals: 1–99, and years of four letters or
    more, so `MIX` is a word. `I`, `VI`, `LI` and `LIV` are words too.
    They are numbers only at the end or before `.` `:` `)`, a dash or a
