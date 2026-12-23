@@ -64,8 +64,13 @@
     // The card you judge yourself: look only after you have spoken.
     var reveal = e.target.closest("[data-reveal]");
     if (reveal) {
-      var asked = reveal.closest(".soundcard");
+      var asked = reveal.closest(".sporsmaal");
       var hidden = asked.querySelector("template");
+      var gap = asked.querySelector(".hol"); // a hidden passage
+      if (gap) {
+        gap.textContent = gap.dataset.ord;
+        gap.classList.add("turned");
+      }
       reveal.closest(".val").replaceWith(hidden.content);
       hidden.remove();
     }

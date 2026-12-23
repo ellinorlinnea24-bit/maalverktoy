@@ -201,6 +201,9 @@ func sjekkHending(e drill.Event) error {
 	if soundCards[e.Kind] {
 		id = soundCardId(e)
 	}
+	if e.Kind == drill.Passage {
+		id = passageCardId(e.Book, e.Mark)
+	}
 	if e.Card != id {
 		return nei("the card is called " + id)
 	}

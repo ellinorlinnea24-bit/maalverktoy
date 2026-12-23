@@ -25,8 +25,7 @@ import (
 	"time"
 )
 
-// The types of events. Marks and notes are kept and passed on, but
-// nothing here reads them yet.
+// The types of events.
 const (
 	Answer     = "answer"
 	CardAdd    = "card.add"
@@ -46,9 +45,12 @@ const (
 	Sound = "sound" // which sound has this letter
 	Rhyme = "rhyme" // which word shares the stave rhyme
 	Aloud = "aloud" // say it, then judge yourself
+
+	// Passage hides the words of a mark: say them, then judge yourself.
+	Passage = "passage"
 )
 
-var kinds = []string{Word, Line, Sound, Rhyme, Aloud}
+var kinds = []string{Word, Line, Sound, Rhyme, Aloud, Passage}
 
 // Event is one line of the log. Dev and Seq name it: each device counts
 // its own events from 1, with no gaps.
@@ -78,7 +80,14 @@ type Event struct {
 	// itself counts by there (page, §, stanza); on a sound card,
 	// where the letters begin in the text
 	Frac float64 `json:"frac,omitempty"`
-	N    int     `json:"n,omitempty"`
+	N    int     `json:"n,omitempty"` // on a mark, which of the four
+
+	// mark.set: the words Text, from the offset From in Block to the
+	// offset To in Last, or in Block when Last is empty
+	Mark string `json:"mark,omitempty"`
+	From int    `json:"from,omitempty"`
+	Last string `json:"last,omitempty"`
+	To   int    `json:"to,omitempty"`
 
 	raw json.RawMessage // the line as it came
 }
@@ -393,10 +402,11 @@ func ParseEvent(line []byte) (Event, error) {
 	if len(line) > maxLine {
 		return e, errors.New("event too long")
 	}
-	// An unknown event may use a name we know for something else.
+	// An unknown event may use a name we know for something else. So may
+	// a mark: they were stored before anyone had said what is in them.
 	err := json.Unmarshal(line, &e)
 	if t := new(json.UnmarshalTypeError); err != nil &&
-		(!errors.As(err, &t) || e.Known()) {
+		(!errors.As(err, &t) || e.Known() && !e.marks()) {
 		return e, err
 	}
 	var b bytes.Buffer
@@ -429,6 +439,11 @@ func (e Event) Known() bool {
 	_, err := check(Event{Type: e.Type, Kind: e.Kind, Card: "-",
 		Book: "-", Text: "-", Answer: "-"})
 	return err == nil
+}
+
+// marks tells whether the event is about a mark in a text.
+func (e Event) marks() bool {
+	return e.Type == MarkSet || e.Type == MarkDelete || e.Type == NoteSet
 }
 
 // check looks at what each type of event must have.

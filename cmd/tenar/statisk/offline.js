@@ -49,6 +49,9 @@ window.Fraakopla = (function () {
     return send();
   }
 
+  // ventande er det som ikkje er sendt enno, eldste fyrst.
+  function ventande() { return les().ut || []; }
+
   let paaVeg = null;
   function send() {
     const etter = (paaVeg || Promise.resolve()).then(() =>
@@ -342,5 +345,5 @@ window.Fraakopla = (function () {
     start();
   }
 
-  return { hending, nesteKort, svara };
+  return { hending, ventande, nesteKort, svara };
 })();

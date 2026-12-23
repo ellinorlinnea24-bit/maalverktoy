@@ -293,4 +293,5 @@ func (b *Bibliotek) ruter(mux *http.ServeMux, mal *template.Template) {
 	b.apiruter(mux)
 	b.fraakoplaruter(mux, mal)
 	b.soundRoutes(mux, vis)
+	b.markRoutes(mux)
 }

@@ -90,14 +90,25 @@
   }
   function tilOriginal(range) {
     if (!no || !no.kopi) return range;
+    // Eit utval kann byrja yver snittet og enda under.
     var k = no.kopi;
-    if (!k.contains(range.startContainer)) return range;
-    var a = sti(k, range.startContainer), b = sti(k, range.endContainer);
-    if (!a || !b) return range;
-    var r = document.createRange();
-    r.setStart(fylg(no.blokk, a), range.startOffset);
-    r.setEnd(fylg(no.blokk, b), range.endOffset);
+    var a = k.contains(range.startContainer) && sti(k, range.startContainer);
+    var b = k.contains(range.endContainer) && sti(k, range.endContainer);
+    if (!a && !b) return range;
+    var r = range.cloneRange();
+    if (a) r.setStart(fylg(no.blokk, a), range.startOffset);
+    if (b) r.setEnd(fylg(no.blokk, b), range.endOffset);
     return r;
+  }
+
+  // syner segjer um det som stend ved y (i vindauget) i el, er paa den
+  // sida av snittet som er teikna.
+  function syner(el, y) {
+    if (!no || !no.kopi) return true;
+    var over = no.blokk.contains(el);
+    if (!over && !no.kopi.contains(el)) return true;
+    var topp = (over ? no.blokk : no.kopi).getBoundingClientRect().top;
+    return over === (y - topp < no.snitt);
   }
 
   // punktet er der lukene opnar seg: 40 % ned i leseflata.
@@ -198,10 +209,12 @@
     if (c > 0 && c < h - 1) {
       kopi = blokk.cloneNode(true);
       if (blokk.id && !blokk.dataset.b) kopi.dataset.b = blokk.id;
-      kopi.removeAttribute("id");
-      kopi.querySelectorAll("[id]").forEach(function (n) {
-        n.removeAttribute("id");
-      });
+      // data-of er id-en i originalen, til merki (highlights.js).
+      [kopi].concat(Array.from(kopi.querySelectorAll("[id]")))
+        .forEach(function (n) {
+          if (n.id) n.dataset.of = n.id;
+          n.removeAttribute("id");
+        });
       kopi.classList.remove("landa");
       kopi.classList.add("riftkopi");
       kopi.setAttribute("aria-hidden", "true");
@@ -269,7 +282,8 @@
 
     no = {
       rift: rift, kopi: kopi, blokk: blokk, stil: stil, ark: ark,
-      vedLukk: val.vedLukk, eigar: val.eigar || "", skuv: 0, rullTil: 0
+      vedLukk: val.vedLukk, eigar: val.eigar || "", skuv: 0, rullTil: 0,
+      snitt: c
     };
     blokk.dataset.riftStil = stil === null ? "" : stil;
     document.documentElement.style.overflowAnchor = "none";
@@ -292,9 +306,13 @@
       no.rullTil = Math.round(scrollY + s);
       scrollBy({ top: s, behavior: mjuk() ? "smooth" : "auto" });
     }
+    seg();
     return { innhald: innhald, range: range, rift: rift,
       el: anker.el || null };
   }
+
+  // seg: kopien er komen eller faren, og merki lyt teiknast paa nytt.
+  function seg() { document.dispatchEvent(new Event("rift")); }
 
   // skjer maaler dei to stykki og legg arket sitt eige stoff av.
   function skjer(n) {
@@ -315,6 +333,7 @@
     delete n.blokk.dataset.riftStil;
     document.documentElement.style.overflowAnchor = "";
     if (n.vedLukk) n.vedLukk();
+    seg();
   }
 
   function fullfør() {
@@ -385,6 +404,8 @@
   window.Rift = {
     opne: opne,
     lukk: lukk,
+    original: tilOriginal,
+    syner: syner,
     open: function () { return !!no; },
     // rull er kvar sida stend naar opningi hev rulla seg til ro.
     rull: function () { return no && no.skuv ? no.rullTil : scrollY; },

@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="{{veg "/statisk/stil.css"}}">
 <link rel="stylesheet" href="{{veg "/statisk/bibliotek.css"}}">
 <link rel="stylesheet" href="{{veg "/statisk/pronounce.css"}}">
+<link rel="stylesheet" href="{{veg "/statisk/highlights.css"}}">
 {{template "fraakopla"}}
 {{end}}
 
@@ -134,6 +135,7 @@
 <script src="{{veg "/statisk/rift.js"}}" defer></script>
 <script src="{{veg "/statisk/plass.js"}}" defer></script>
 <script src="{{veg "/statisk/bibliotek.js"}}" defer></script>
+<script src="{{veg "/statisk/highlights.js"}}" defer></script>
 </body>
 </html>
 {{end}}
@@ -189,6 +191,7 @@
 
 {{define "spursmaal.html"}}
 {{- if or .Answers .Aloud}}{{template "soundcard" .}}
+{{- else if .Passage}}{{template "passagecard" .}}
 {{- else if .Val}}
 <div class="sporsmaal papir" data-id="{{.Kort.Id}}">
   <p class="spurnad apparat">{{.Spurnad}}</p>
@@ -213,6 +216,33 @@
   <a class="knapp" href="{{veg "/"}}">Bibliotek</a>
 </div>
 {{- end}}
+{{end}}
+
+{{/* Orda i eit merke er gøymde: sei dei, snu, og døm sjølv. */}}
+{{define "passagecard"}}
+<div class="sporsmaal papir passagecard" data-id="{{.Kort.Id}}"
+     data-untimed>
+  <p class="spurnad apparat">{{.Spurnad}}</p>
+  <blockquote class="sitat" lang="{{.Maal}}">
+    {{- .Fyre}}<span class="hol" data-ord="{{.Kort.Ord}}"></span>
+    {{- .Etter -}}
+  </blockquote>
+  <p class="sitatstad apparat">{{.Stad}}</p>
+  <div class="val apparat">
+    <button type="button" class="knapp" data-reveal>Snu</button>
+  </div>
+  <template>
+    {{- with .Kort.Note}}<p class="card-note">{{.}}</p>{{end}}
+    <div class="val apparat">
+      <button type="button" class="svarval" data-tast="1" data-val="yes"
+              data-rett="1">
+        <span class="tast">1</span>Eg sa det slik</button>
+      <button type="button" class="svarval" data-tast="2" data-val="no"
+              data-rett="0">
+        <span class="tast">2</span>Ikkje enno</button>
+    </div>
+  </template>
+</div>
 {{end}}
 
 {{define "bok.html"}}<!doctype html>
@@ -295,6 +325,7 @@
 </nav>
 {{- end}}
 <script src="{{veg "/statisk/plass.js"}}" defer></script>
+<script src="{{veg "/statisk/highlights.js"}}" defer></script>
 </body>
 </html>
 {{end}}
@@ -349,6 +380,7 @@
 <script src="{{veg "/statisk/plass.js"}}" defer></script>
 <script src="{{veg "/statisk/pronounce.js"}}" defer></script>
 <script src="{{veg "/statisk/bibliotek.js"}}" defer></script>
+<script src="{{veg "/statisk/highlights.js"}}" defer></script>
 </body>
 </html>
 {{end}}

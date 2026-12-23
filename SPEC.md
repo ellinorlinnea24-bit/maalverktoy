@@ -125,10 +125,32 @@ kept events for another `dev` belongs to another reader.
 | `card.remove` | `card` |
 | `answer` | `card, choices[], chose, right, ms` |
 | `place` | `book, part, block, frac, n` |
-| `mark.set`, `mark.delete`, `note.set` | reserved; stored and passed on |
+| `mark.set` | `mark, book, part, block, from, last, to, n, text` |
+| `mark.delete` | `mark, book` |
+| `note.set` | `mark, book, text` |
 
 `place`: `block` is the first one in view, `frac` how far into the part
 (0–1), `n` the number the book counts by there. The last one counts.
+
+### Marks
+
+`mark` is a name the device makes up, `m-` and twelve hex digits. The words
+go from the offset `from` in `block` to the offset `to` in `last`; `last` is
+left out when it is the same block. `text` is those words, with `\n` between
+blocks, at most 3000 UTF-16 units. `n` is which of the four marks it is,
+1–4. They have no names; the web draws a solid, a wavy, a dotted and a
+double line. In a bilingual poem a mark is in one language, and passes over
+the blocks in the other.
+
+A second `mark.set` for the same `mark` replaces the first and keeps the
+note. `mark.delete` takes the note too. A `note.set` with no `text` takes the
+note away, and one for a mark that is gone does nothing. A mark without
+`mark`, `book` or `block` is stored and never shown.
+
+When a book has been corrected, the words decide: a reader compares letters
+and digits only, ſ as s, and takes the place nearest the offsets. If the
+block is gone, it looks through the whole book. A mark whose words are gone
+is kept, and shown in the list only.
 
 ## Cards
 
@@ -143,6 +165,10 @@ kept events for another `dev` belongs to another reader.
     rhyme with `form`. `block` is the stanza, `answer` in lower case.
   - `aloud:<book>:<form>`: say the word, look, and judge yourself.
     `answer` is `yes`; the other choice is `no`, and `ms` is left out.
+- `passage:<book>:<mark>`: the words `form` are hidden in `text`, where they
+  begin at offset `n`; say them, look, and judge yourself, as with `aloud`.
+  The note on `mark` is on the back. A mark on a single word makes a `word`
+  card instead, with `mark` in it too.
 - **Right** is `chose == answer`, white space collapsed. `right` in the
   event is only what the device showed; it is used when the card is gone.
 - A second `card.add` for a card that is there does nothing.
@@ -173,6 +199,7 @@ the log instead.
     GET /offline/{id}          the pages of a book, and its rev
     GET /offline/{id}/lookups  the words looked up in it
     GET /cards/deck            the cards due within two days
+    GET /marks/{id}            the marks in a book, where they are now
 
 What is done offline goes to `POST /api/v1/log` like everything else.
 

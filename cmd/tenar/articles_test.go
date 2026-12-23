@@ -389,8 +389,9 @@ func TestArticleAsBook(t *testing.T) {
 		t.Errorf("part: %v %+v", err, part)
 	}
 	m, err := b.medliste(id)
-	if err != nil || len(m.Sidor) != 1 || m.Rev != l[0].Rev ||
-		m.Sidor[0] != "/articles/"+id {
+	if err != nil || len(m.Sidor) != 2 || m.Rev != l[0].Rev ||
+		m.Sidor[0] != "/articles/"+id ||
+		m.Sidor[1] != "/marks/"+id {
 		t.Errorf("offline: %v %+v", err, m)
 	}
 	post(mux, "/articles/"+id, "author=Eva+Example", "")

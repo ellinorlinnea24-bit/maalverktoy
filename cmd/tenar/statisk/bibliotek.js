@@ -843,8 +843,11 @@
       return;
     }
     var flate = tekstflate(e.target);
+    // Eit klikk som endar eit utval, let rifta staa: ein vel ofte yver
+    // snittet, og ordi skal ikkje flytta seg fyrr dei er merkte.
     var vald = window.getSelection();
-    if (flate && (!vald || vald.isCollapsed)) {
+    if (vald && !vald.isCollapsed) return;
+    if (flate) {
       var funne = ordVed(e.clientX, e.clientY);
       if (funne) { trykkOrd(e, flate, funne); return; }
     }

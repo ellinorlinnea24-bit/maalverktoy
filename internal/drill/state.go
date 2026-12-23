@@ -42,8 +42,16 @@ type State struct {
 	Cards    map[string]fsrs.Card
 	Progress Progress
 	Places   map[string]Event // the last place in each book
+	Marks    map[string]Mark
 
 	scheduler *fsrs.FSRS
+}
+
+// Mark is some words a reader has marked: the last mark.set, and the note
+// that hangs on it.
+type Mark struct {
+	Event
+	Note string
 }
 
 // NewState is the state of an empty log.
@@ -51,6 +59,7 @@ func NewState() *State {
 	return &State{Info: map[string]Event{},
 		Cards:     map[string]fsrs.Card{},
 		Places:    map[string]Event{},
+		Marks:     map[string]Mark{},
 		scheduler: fsrs.NewFSRS(fsrs.DefaultParam())}
 }
 
@@ -77,6 +86,17 @@ func (s *State) Apply(e Event) {
 		}
 	case Place:
 		s.Places[e.Book] = e
+	case MarkSet:
+		if e.Mark != "" && e.Book != "" && e.Block != "" {
+			s.Marks[e.Mark] = Mark{e, s.Marks[e.Mark].Note}
+		}
+	case MarkDelete:
+		delete(s.Marks, e.Mark)
+	case NoteSet:
+		if m, ok := s.Marks[e.Mark]; ok {
+			m.Note = e.Text
+			s.Marks[e.Mark] = m
+		}
 	case CardRemove:
 		delete(s.Info, e.Card)
 		delete(s.Cards, e.Card)

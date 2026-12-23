@@ -37,7 +37,8 @@ type Kort struct {
 	Ord   string
 	Tekst string // replikken eller setningi
 	Svar  string // det rette svaret, slik det stend paa knappen
-	Nr    int    // berre for korta i pronounce.go
+	Nr    int    // for korti i pronounce.go og highlights.go
+	Note  string // noti til merket kortet kom av
 }
 
 // kortstokk er loggen til lesaren, og bøkene han kann ha kort fraa.
@@ -86,7 +87,7 @@ func (b *Bibliotek) kortAv(e drill.Event) Kort {
 	if e.Kind == drill.Line {
 		c.Slag = "replikk"
 	}
-	if soundCards[e.Kind] {
+	if soundCards[e.Kind] || e.Kind == drill.Passage {
 		c.Slag, c.Nr = e.Kind, e.N
 	}
 	if st, ok := b.findBlock(e.Book, e.Block); ok {
@@ -117,6 +118,9 @@ type Spursmaal struct {
 	Tomt    bool   // ingen kort i det heile
 
 	SoundCard // berre for korta i pronounce.go
+
+	Passage bool   // eit gøymt stykke; lesaren dømer sjølv
+	Maal    string // maalet stykket er paa
 }
 
 // Val er eitt svar aa trykkja paa.
@@ -221,6 +225,9 @@ func (b *Bibliotek) spursmaal(c Kort, r *rand.Rand) Spursmaal {
 	}
 	if q, ok := b.soundQuestion(c, sp, r); ok {
 		return q
+	}
+	if c.Slag == drill.Passage {
+		return b.passageQuestion(c, sp)
 	}
 	if c.Slag == "replikk" {
 		sp.Spurnad = "Kven seier dette?"
@@ -358,7 +365,7 @@ func (b *Bibliotek) neste() Spursmaal {
 	b.kort.Look(func(s *drill.State) {
 		id, ok := s.NextDue(drill.Now(), b.kort.brukeleg)
 		if ok {
-			c = b.kortAv(s.Info[id])
+			c = b.cardIn(s, id)
 		} else if t, ok := s.Soonest(b.kort.brukeleg); ok {
 			sp.Neste = drill.InWords(t)
 		} else {

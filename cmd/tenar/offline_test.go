@@ -17,7 +17,7 @@ func TestWithoutNetwork(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &m); err != nil {
 		t.Fatal(err)
 	}
-	if len(m.Sidor) != 2 || m.Rev == "" {
+	if len(m.Sidor) != 3 || m.Rev == "" { // title page, chapter, marks
 		t.Errorf("%+v", m)
 	}
 	for _, s := range m.Sidor {

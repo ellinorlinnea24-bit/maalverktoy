@@ -89,6 +89,7 @@ func (b *Bibliotek) medliste(id string) (*medliste, error) {
 				veg("/del/%d#p%s", del, nr)
 		}
 	}
+	m.Sidor = append(m.Sidor, veg("/marks/%s", id))
 	return m, nil
 }
 
@@ -156,7 +157,7 @@ func (b *Bibliotek) bunke(no time.Time,
 		for _, id := range ids[:min(len(ids), bunkemest)] {
 			kort = append(kort, bunkekort{Id: id,
 				Fell: s.Cards[id].Due})
-			korti = append(korti, b.kortAv(s.Info[id]))
+			korti = append(korti, b.cardIn(s, id))
 		}
 	})
 	rnd := rand.New(rand.NewSource(no.UnixNano()))
