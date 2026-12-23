@@ -93,7 +93,8 @@ const Aartavla = "aar.txt"
 // Ei tom ruta let det som stend i boki vera, og rutone sist kann ein
 // lata vera aa skriva. Maalet er ein kode: «nn», «nb», «en», eller «da»
 // for dansk og for norsk i den gamle danske stavingi. Samlingi er
-// hylla boki stend paa, med namnet slik det skal lesast.
+// hylla boki stend paa, med namnet slik det skal lesast. Tvo forfattarar
+// er skrivne «A & B».
 const Rettetavla = "books.txt"
 
 // Retting er det som skal gjelda i staden for det boki sjølv segjer.

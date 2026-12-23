@@ -421,8 +421,18 @@ func sortnykel(s string) string {
 	return sorteringsform.Replace(strings.ToLower(s))
 }
 
-// etternamn fyrst: «Henrik Ibsen» -> «ibsen henrik».
+// authors er kvar forfattar for seg: «A & B» er tvo.
+func authors(s string) []string {
+	if s == "" {
+		return nil
+	}
+	return strings.Split(s, " & ")
+}
+
+// etternamn fyrst: «Henrik Ibsen» -> «ibsen henrik». Hev boki tvo
+// forfattarar, stend ho paa den fyrste.
 func namnenykel(s string) string {
+	s, _, _ = strings.Cut(s, " & ")
 	f := strings.Fields(s)
 	if len(f) < 2 {
 		return sortnykel(s)

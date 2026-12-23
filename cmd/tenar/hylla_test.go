@@ -242,3 +242,22 @@ func TestUtgaavor(t *testing.T) {
 		t.Error(l)
 	}
 }
+
+func TestTwoAuthors(t *testing.T) {
+	bk := &hyllebok{Forfattar: "Anne Vik & Per Aas"}
+	for _, c := range []struct {
+		want string
+		in   bool
+	}{{"", true}, {"Anne Vik", true}, {"Per Aas", true},
+		{"Anne Vik & Per Aas", false}, {"Vik", false}} {
+		if g := (hylleval{Forfattar: c.want}).høver(bk, -1); g != c.in {
+			t.Errorf("%q: %v", c.want, g)
+		}
+	}
+	if g := namnenykel(bk.Forfattar); g != namnenykel("Anne Vik") {
+		t.Errorf("sorts as %q", g)
+	}
+	if g := authors(""); g != nil {
+		t.Errorf("no author gives %q", g)
+	}
+}
