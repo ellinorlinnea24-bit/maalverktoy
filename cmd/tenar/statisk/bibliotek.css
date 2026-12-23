@@ -121,6 +121,8 @@ a.namn:focus-visible {
   font-feature-settings: "liga" 1, "lnum" 1;
 }
 .bar-row .hogre { gap: 8px; }
+/* Kor mange kort som ventar, stend i biblioteket. Her les ein. */
+.bar-row .forfalne { display: none; }
 .bar-row > :not(.spine) .knapp {
   min-height: 44px; min-width: 44px; padding: 0 13px;
 }
@@ -404,7 +406,7 @@ p.anvisning { padding-left: 2em; }
 .stykke-sida .delnav {
   max-width: calc(43 * var(--grunn)); margin: 0 auto 4rem;
 }
-.stykke-sida .ark-flate:has(+ .delnav) { margin-bottom: 1.25rem; }
+.stykke-sida .ark-flate:has(~ .delnav) { margin-bottom: 1.25rem; }
 @media (max-width: 600px) {
   .stykke-sida .delnav { margin-inline: 0; padding-inline: 0; }
 }
@@ -713,6 +715,12 @@ p.anvisning { padding-left: 2em; }
 .hode .o {
   padding-bottom: 0.3rem; font-size: 3.1rem; font-weight: 700;
   line-height: 0.95; overflow-wrap: anywhere; min-width: 0;
+  max-width: calc(100% - 3rem); /* til knappen som let att */
+}
+.riftinnhald:has(> .plator)::before { content: none; }
+.riftinnhald:has(> .plator) > .mark-text { padding-right: 3rem; }
+.riftpakke:has(> .riftinnhald > .plator:first-child) .rift-att {
+  top: calc(var(--luft) + 2rem);
 }
 [data-kjoen="hankjøn"], [data-kjoen="samkjøn"] { color: var(--kj-han); }
 [data-kjoen="hokjøn"] { color: var(--kj-ho); }

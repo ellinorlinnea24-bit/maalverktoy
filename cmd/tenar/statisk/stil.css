@@ -897,9 +897,14 @@ button:disabled {
 /* Rifta rullar aldri; sjaa rift.js. */
 .riftinnhald { padding-block: calc(var(--luft) + 1.6rem); }
 .rift-att {
-  position: absolute; z-index: 2; top: calc(var(--luft) + 0.9rem); right: 1rem;
+  position: absolute; z-index: 2; top: calc(var(--luft) + 1.25rem);
   width: 2.25rem; height: 2.25rem; padding: 0; border-radius: 999px;
   font-size: 1.35rem; line-height: 1; color: var(--blekk-mjuk);
+}
+/* Knappen stend i kanten av satsen, paa den fyrste lina, og teksten vik.
+   right kjem av satsen (rift.js). */
+.riftinnhald::before {
+  content: ""; float: right; width: 3rem; height: 2rem;
 }
 .rift p, .rift td {
   text-align: left; hyphens: manual; -webkit-hyphens: manual;
