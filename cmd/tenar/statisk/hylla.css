@@ -146,8 +146,9 @@
     var(--board-wood), var(--board);
   box-shadow: 0 9px 13px rgb(var(--skugge) / 0.35);
 }
-/* Papirskiltet i messingramma. */
+/* Papirskiltet i messingramma. Eit merkeband heng attum det. */
 .plate {
+  position: relative; z-index: 2;
   display: inline-flex; gap: 9px; align-items: baseline;
   padding: 1px 12px 2px; white-space: nowrap; color: var(--ink);
   background: var(--papir); font-size: 1.06rem; font-style: italic;
