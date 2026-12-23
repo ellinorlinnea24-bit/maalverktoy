@@ -1,0 +1,1055 @@
+// Merki: vel nokre ord og trykk 1–4, so vert dei streka under. N gjev ei
+// note i margen, K eit kort, X tek merket burt, Z angrar, Escape slepper.
+//
+// Tastane verkar berre naar ord er valde, naar eit merke er teke, eller
+// rett etter at det vart gjort. Kvar ting ein gjer, er ei hending i
+// loggen (SPEC.md) og gjeng gjenom offline.js, so alt verkar utan nett.
+//
+// Strekane er teikna med CSS Custom Highlight, so teksten i sida er den
+// same med og utan. Berre noti og korttikni er spenn, utan tekst i seg.
+//
+// Ein stad i teksten er blokki og plassen i henne, talde som i SPEC.md.
+(() => {
+  "use strict";
+
+  // «Merke» og «Merknad» hev brukaren valt; «Tak burt» er arbeidsnamn.
+  const WORDS = { contents: "Innhald", marks: "Merke", mark: "Merke",
+    note: "Merknad", card: "Kort", remove: "Tak burt" };
+
+  const line = document.getElementById("linja");
+  if (!line || !window.CSS || !CSS.highlights || !window.Highlight) return;
+
+  const base = document.querySelector('meta[name="grunn"]').content;
+  const BOOK = line.dataset.bok;
+  const KINDS = [1, 2, 3, 4];
+  const LONGEST = 3000;   // teikn i eitt merke; ei hending hev 16 kB
+  const CUE = 400;        // teikn paa kvar sida av holet i eit kort
+  const NARROWEST = 80;   // px margen lyt ha til ei note
+  const GAP = 12;         // px millom teksten og noti
+  const EDGE = 6;         // px millom noti og kanten av arket
+  const ID = /^a\d+\.b\d+$/;
+  const LETTER = /[\p{L}\p{N}]/u;
+  const WORD = /^[\p{L}ſ]+(?:[-'’][\p{L}ſ]+)*$/u; // som reOrd i kort.go
+  const coarse = matchMedia("(pointer: coarse)");
+
+  let sheet = null, part = 0;
+  let marks = [];       // alle merki i boki; eit merke vert aldri endra
+  let parts = [];       // adressone til delane
+  let drawn = new Map(); // merke -> bitane det er teikna i
+  let picked = "";      // merket ein hev trykt paa
+  let fresh = "";       // merket ein nett gjorde
+  let held = null;      // det valde, medan knappane syner
+  let near = null;      // der ein trykte sist, i sida
+  let writing = null;   // merket ein skriv note til
+  let undo = [];
+  let only = 0;         // lista syner berre dette slaget
+  let edits = 0;        // kor mange hendingar sida hev gjort
+
+  const find = (id) => marks.find((m) => m.id === id);
+
+  // ---- Teksten i ei blokk -------------------------------------------
+
+  const TABLE = ".tabell, .oppsett";
+  const NOT_TEXT = ".tal, .talar, .nr, .stikkord, .mark-sign, .margin-note";
+
+  // nameOf er id-en til blokki e er, eller "".
+  function nameOf(e) {
+    if (e.dataset.of && ID.test(e.dataset.of)) return e.dataset.of;
+    if (ID.test(e.id)) return e.id;
+    return e.matches(".strofepar, td, th, caption, figcaption") ? ""
+      : e.dataset.b || "";
+  }
+
+  // blocks er blokkene paa arket, utan kopien rifta gjer.
+  function blocks() {
+    return sheet ? Array.from(sheet.querySelectorAll("[id], [data-b]"))
+      .filter((e) => nameOf(e) && !e.closest(".rift, .riftkopi")) : [];
+  }
+
+  // twin er den same blokki i kopien under rifta.
+  function twin(id) {
+    const k = sheet.querySelector(".riftkopi");
+    return k && [k, ...k.querySelectorAll("[data-of], [data-b]")]
+      .find((e) => nameOf(e) === id);
+  }
+
+  const sideOf = (e) => {
+    const s = e.closest(".strofepar .side");
+    return s ? s.lang : "";
+  };
+
+  // read er teksten i blokki slik modellen hev honom, og kvar i treet
+  // kvart teikn stend (null: eit skilje utan teikn i sida).
+  function read(block) {
+    const at = [];
+    let text = "", room = true;
+    const add = (c, node, i) => {
+      text += c;
+      at.push(node ? { node, i } : null);
+    };
+    const gap = (c) => { add(c); room = true; };
+    const walk = (n) => {
+      if (n.nodeType === 3) {
+        const s = n.nodeValue;
+        for (let i = 0; i < s.length; i++) {
+          if (!/[ \t\r\n\f]/.test(s[i])) {
+            add(s[i], n, i);
+            room = false;
+          } else if (!room) {
+            add(" ", n, i);
+            room = true;
+          }
+        }
+      } else if (n.nodeType === 1 && !n.matches(NOT_TEXT)) {
+        if (n.matches("br")) gap("\n");
+        else if (n.matches("img, .notemerke")) room = false;
+        else n.childNodes.forEach(walk);
+      }
+    };
+    if (block.matches(TABLE)) {
+      block.querySelectorAll("caption").forEach(walk);
+      block.querySelectorAll("tr").forEach((r) => {
+        Array.from(r.cells).forEach((c) => {
+          room = true;
+          walk(c);
+          gap("\t");
+        });
+        gap("\n");
+      });
+    } else if (block.matches(".replikk")) {
+      block.querySelectorAll(".tale > p").forEach((p, i) => {
+        if (i) gap("\n");
+        walk(p);
+      });
+    } else {
+      walk(block);
+    }
+    return { text, at };
+  }
+
+  function rangeOf(r, from, to) {
+    let a = from, z = Math.min(to, r.at.length) - 1;
+    while (a <= z && !r.at[a]) a++;
+    while (z >= a && !r.at[z]) z--;
+    if (a > z) return null;
+    const range = document.createRange();
+    range.setStart(r.at[a].node, r.at[a].i);
+    range.setEnd(r.at[z].node, r.at[z].i + 1);
+    return range;
+  }
+
+  // letters er berre bokstavar og tal, og kvar i teksten dei stend, so
+  // teiknsetjing og mellomrom ikkje skil det som er same ordi.
+  function letters(s) {
+    const at = [];
+    let text = "", i = 0;
+    for (const c of s) {
+      if (LETTER.test(c)) {
+        text += c === "ſ" ? "s" : c;
+        for (let k = 0; k < c.length; k++) at.push(i + k);
+      }
+      i += c.length;
+    }
+    return { text, at };
+  }
+
+  // span er blokkene fraa a til z. I eit tvimaalt dikt gjeld berre det
+  // maalet merket er paa.
+  function span(all, a, z) {
+    const lang = sideOf(all[a]) || sideOf(all[z]);
+    return all.slice(a, z + 1).filter((e) => {
+      const own = sideOf(e);
+      return !lang || !own || own === lang;
+    });
+  }
+
+  // locate er bitane av merket: blokki, teksten hennar, fraa og til.
+  function locate(m, all) {
+    const names = all.map(nameOf);
+    const a = names.indexOf(m.block), z = names.indexOf(m.last);
+    if (m.loose || a < 0 || z < a) return [];
+    const own = span(all, a, z);
+    const bits = own.map((el, i) => {
+      const r = read(el);
+      return { el, r, from: i ? 0 : m.from,
+        to: i < own.length - 1 ? r.text.length : m.to };
+    });
+    const want = letters(m.text).text;
+    if (letters(bits.map((b) => b.r.text.slice(b.from, b.to)).join("\n"))
+      .text === want) return bits;
+    // Sida er ei onnor enn den tenaren leita i: finn ordi i blokki.
+    if (bits.length > 1 || !want) return [];
+    const l = letters(bits[0].r.text);
+    let best = -1;
+    for (let i = -1; (i = l.text.indexOf(want, i + 1)) >= 0;) {
+      if (best < 0 || Math.abs(l.at[i] - m.from) <
+        Math.abs(l.at[best] - m.from)) best = i;
+    }
+    if (best < 0) return [];
+    return [{ ...bits[0], from: l.at[best],
+      to: l.at[best + want.length - 1] + 1 }];
+  }
+
+  // ---- Teikna --------------------------------------------------------
+
+  // wordEdge flyttar ein stad inne i eit ord ut til enden av ordet, so
+  // eit teikn i sida aldri kløyver ordet for uppslaget.
+  function wordEdge(r, i, step) {
+    const same = (k) => r.at[k] && r.at[k - step] &&
+      r.at[k].node === r.at[k - step].node && LETTER.test(r.text[k]);
+    while (same(i + step)) i += step;
+    return i;
+  }
+
+  function insert(place, after, el) {
+    const { node, i } = place, at = after ? i + 1 : i;
+    if (at <= 0) node.before(el);
+    else if (at >= node.length) node.after(el);
+    else node.splitText(at).before(el);
+  }
+
+  function sign(cls, m) {
+    const s = document.createElement("span");
+    s.className = cls;
+    s.dataset.mark = m.id;
+    s.setAttribute("aria-label", m.note || WORDS.card);
+    s.setAttribute("role", "note");
+    return s;
+  }
+
+  function clearSigns() {
+    document.querySelectorAll(".mark-sign, .margin-note").forEach((s) => {
+      const p = s.parentNode;
+      s.remove();
+      p.normalize(); // uppslaget les ordet or éin tekstnode
+    });
+    document.querySelectorAll(".has-note").forEach((e) =>
+      e.classList.remove("has-note"));
+  }
+
+  // marginOf er breiddi margen hev til ei note attmed blokki; 0 naar ho
+  // lyt i rifta. I eit tvimaalt dikt er spalta til høgre tom.
+  function marginOf(block) {
+    const pair = block.closest(".strofepar"), host = pair || block;
+    if (block.closest(TABLE)) return { width: 0 };
+    const inset = pair ? 2 * parseFloat(getComputedStyle(pair).fontSize) : 0;
+    const width = Math.floor(sheet.getBoundingClientRect().right -
+      host.getBoundingClientRect().right + inset - GAP - EDGE);
+    return { host, inset, width: width < NARROWEST ? 0 : width };
+  }
+
+  // signs set inn noti og korttiknet. Kopien i rifta fær dei same, so
+  // stigane rifta nyttar millom deim framleis stemmer.
+  function signs() {
+    clearSigns();
+    const all = blocks();
+    marks.forEach((m) => {
+      if (!m.note && !m.card) return;
+      const bits = locate(m, all);
+      if (!bits.length) return;
+      const first = bits[0], last = bits[bits.length - 1];
+      const room = m.note ? marginOf(first.el) : { width: 0 };
+      [[first, last], [twin(nameOf(first.el)), twin(nameOf(last.el))]]
+        .forEach(([a, z], copy) => {
+          if (z) endSign(m, copy ? z : z.el, last, room);
+          if (a && room.width) marginNote(m, copy ? a : a.el, first, room);
+        });
+    });
+    stack();
+  }
+
+  function endSign(m, el, bit, room) {
+    if (!m.card && (!m.note || room.width)) return;
+    const r = read(el);
+    let i = Math.min(bit.to, r.at.length) - 1;
+    while (i > bit.from && !r.at[i]) i--;
+    if (!r.at[i]) return;
+    const s = sign("mark-sign", m);
+    s.classList.toggle("card", m.card);
+    s.classList.toggle("noted", !!m.note && !room.width);
+    insert(r.at[LETTER.test(r.text[i]) ? wordEdge(r, i, 1) : i], true, s);
+  }
+
+  function marginNote(m, el, bit, room) {
+    const r = read(el);
+    let i = bit.from;
+    while (i < bit.to && !r.at[i]) i++;
+    if (!r.at[i]) return;
+    const s = sign("margin-note", m);
+    s.dataset.note = m.note;
+    s.style.width = Math.min(room.width, 220) + "px";
+    s.style.left = "calc(100% + " + (GAP - room.inset) + "px)";
+    if (!el.closest(".strofepar")) el.classList.add("has-note");
+    insert(r.at[LETTER.test(r.text[i]) ? wordEdge(r, i, -1) : i], false, s);
+  }
+
+  // stack flyttar ei note ned naar den fyre tek plassen hennar. Er rifta
+  // open, vik ei note ho vilde skjera av, upp, so ho stend heil attmed
+  // lina si; berre den eine av originalen og kopien syner.
+  function stack() {
+    const all = Array.from(sheet ? sheet.querySelectorAll(".margin-note")
+      : []);
+    all.forEach((s) => {
+      s.style.marginTop = s.style.visibility = "";
+    });
+    const rift = sheet && sheet.querySelector(".rift");
+    const cut = rift ? rift.getBoundingClientRect().top : Infinity;
+    const boxes = all.map((el) => {
+      const { top, bottom } = el.getBoundingClientRect();
+      return { el, top, bottom, down: 0 };
+    }).filter((b) => {
+      const shown = !window.Rift || Rift.syner(b.el, b.top + 4);
+      if (!shown) b.el.style.visibility = "hidden";
+      return shown;
+    }).sort((a, b) => a.top - b.top);
+    const above = boxes.filter((b) => b.top + 4 < cut);
+    [above, boxes.slice(above.length)].forEach((group) => {
+      let low = -Infinity;
+      group.forEach((b) => {
+        b.down = Math.max(0, low - b.top);
+        low = b.bottom + b.down + 8;
+      });
+    });
+    let floor = cut - 4;
+    above.reverse().forEach((b) => {
+      b.down = Math.min(b.down, floor - b.bottom);
+      floor = b.top + b.down - 8;
+    });
+    boxes.forEach((b) => {
+      if (b.down) b.el.style.marginTop = Math.round(b.down) + "px";
+    });
+  }
+
+  function paint() {
+    drawn = new Map();
+    const groups = new Map(KINDS.map((k) => [k, []]));
+    const all = blocks(), taken = [];
+    marks.forEach((m) => {
+      const out = [];
+      locate(m, all).forEach((b) => {
+        const copy = twin(nameOf(b.el));
+        [[b.el, b.r], copy && [copy, read(copy)]].forEach((v) => {
+          const range = v && rangeOf(v[1], b.from, b.to);
+          if (range) out.push({ el: v[0], range, copy: v[0] === copy });
+        });
+      });
+      if (!out.length) return;
+      drawn.set(m.id, out);
+      out.forEach((b) => {
+        groups.get(m.n).push(b.range);
+        if (m.id === picked) taken.push(b.range);
+      });
+    });
+    groups.forEach((ranges, k) => {
+      CSS.highlights.set("pencil-" + k, new Highlight(...ranges));
+    });
+    CSS.highlights.set("picked", new Highlight(...taken));
+  }
+
+  function draw() {
+    signs();
+    paint();
+    list();
+    document.querySelectorAll(".mark-text").forEach((p) => {
+      const m = find(p.dataset.mark);
+      if (m && m.note) p.textContent = m.note;
+      else p.remove();
+    });
+  }
+
+  // ---- Det som er valt -----------------------------------------------
+
+  // inside er bolken av teksten som ligg inne i utvalet.
+  function inside(range, r) {
+    const cmp = (i, d) => range.comparePoint(r.at[i].node, r.at[i].i + d);
+    let from = 0, to = r.at.length;
+    while (from < to && !(r.at[from] && cmp(from, 0) >= 0)) from++;
+    while (to > from && !(r.at[to - 1] && cmp(to - 1, 1) <= 0)) to--;
+    while (from < to && /\s/.test(r.text[from])) from++;
+    while (to > from && /\s/.test(r.text[to - 1])) to--;
+    return { from, to };
+  }
+
+  function chosen() {
+    const s = getSelection();
+    if (!sheet || !s.rangeCount || s.isCollapsed) return null;
+    const live = s.getRangeAt(0);
+    if (!live.intersectsNode(sheet) || live.toString().length > LONGEST) {
+      return null;
+    }
+    const inRift = (n) => (n.nodeType === 1 ? n : n.parentElement)
+      .closest(".rift");
+    if (inRift(live.startContainer) || inRift(live.endContainer)) return null;
+    const range = window.Rift ? Rift.original(live) : live;
+    const hit = blocks().filter((e) => range.intersectsNode(e))
+      .map((el) => {
+        const r = read(el);
+        return { el, text: r.text, ...inside(range, r) };
+      }).filter((b) => b.to > b.from);
+    if (!hit.length) return null;
+    const own = span(hit.map((b) => b.el), 0, hit.length - 1);
+    const bits = hit.filter((b) => own.includes(b.el));
+    const last = bits[bits.length - 1];
+    const text = bits.map((b) => b.text.slice(b.from, b.to)).join("\n");
+    return LETTER.test(text) ? { block: nameOf(bits[0].el),
+      from: bits[0].from, last: nameOf(last.el), to: last.to, text,
+      range: range.cloneRange(), live: live.cloneRange() } : null;
+  }
+
+  const sameSpot = (a, b) => a.block === b.block && a.from === b.from &&
+    a.last === b.last && a.to === b.to;
+
+  // touching er merki som ligg heilt eller delvis i det valde.
+  function touching(c) {
+    return marks.filter((m) => (drawn.get(m.id) || []).some((b) => !b.copy &&
+      c.range.compareBoundaryPoints(Range.START_TO_END, b.range) > 0 &&
+      c.range.compareBoundaryPoints(Range.END_TO_START, b.range) < 0));
+  }
+
+  // ---- Endringar ------------------------------------------------------
+
+  const isWord = (m) => WORD.test(m.text);
+  const cardId = (m) => isWord(m)
+    ? "word:" + BOOK + ":" + m.text.toLowerCase()
+    : "passage:" + BOOK + ":" + m.id;
+
+  function newId() {
+    return "m-" + Array.from(crypto.getRandomValues(new Uint8Array(6)),
+      (b) => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  // between er hendingane som gjer merket was til want. null er inkje
+  // merke. Eit ordkort stend naar merket fer, for det kann vera eldre;
+  // berre naar ein angrar at det vart gjort, gjeng det med.
+  function between(was, want, undoing) {
+    const m = want || was, out = [];
+    const event = (type, more) =>
+      out.push({ type, book: BOOK, mark: m.id, ...more });
+    const drop = () => out.push({ type: "card.remove", card: cardId(was) });
+    if (!want) {
+      if (was.card && (undoing || !isWord(was))) drop();
+      event("mark.delete");
+      return out;
+    }
+    if (!was || was.n !== want.n || !sameSpot(was, want)) {
+      event("mark.set", { part: "a" + (m.part + 1), block: m.block,
+        from: m.from, ...(m.last !== m.block && { last: m.last }), to: m.to,
+        n: m.n, text: m.text });
+    }
+    if ((was ? was.note : "") !== want.note) {
+      event("note.set", { text: want.note });
+    }
+    if (want.card && !(was && was.card)) out.push(cardEvent(want));
+    else if (!want.card && was && was.card) drop();
+    return out;
+  }
+
+  // change gjer kvart par [was, want] til hendingar.
+  function change(pairs, undoing = false) {
+    if (!undoing) undo.push(pairs.map(([was, want]) => [want, was]));
+    const events = pairs.flatMap(([was, want]) =>
+      between(was, want, undoing));
+    events.forEach(replay);
+    edits++;
+    events.forEach((e) => Fraakopla.hending(e).then((sent) => {
+      if (sent) refresh();
+    }));
+    draw();
+  }
+
+  // replay flyttar merki eitt steg fram, som State.Apply i drill.
+  function replay(e) {
+    const old = find(e.mark);
+    const put = (id, more) => {
+      marks = marks.map((m) => m.id === id ? { ...m, ...more } : m);
+    };
+    if (e.type === "mark.set") {
+      const m = { id: e.mark, n: e.n, part: parseInt(e.part.slice(1), 10) - 1,
+        block: e.block, from: e.from || 0, last: e.last || e.block, to: e.to,
+        text: e.text, note: "", card: false, ...(old && { note: old.note,
+          card: old.card }) };
+      if (old) put(e.mark, m);
+      else marks = marks.concat(m);
+    } else if (e.type === "mark.delete") {
+      marks = marks.filter((m) => m.id !== e.mark);
+    } else if (e.type === "note.set" && old) {
+      put(e.mark, { note: e.text });
+    } else if (e.type === "card.add" || e.type === "card.remove") {
+      marks.filter((m) => cardId(m) === e.card).forEach((m) =>
+        put(m.id, { card: e.type === "card.add" }));
+    }
+  }
+
+  // cardEvent er kortet av merket: setningi eller strofa ikring, og kvar
+  // i henne ordi stend. Er heile setningi merkt, kjem ho fyre med, so det
+  // er noko aa hugsa etter.
+  function cardEvent(m) {
+    const all = blocks(), bits = locate(m, all);
+    let text = m.text, from = 0, to = text.length, verse = false;
+    if (bits.length) {
+      let a = all.indexOf(bits[0].el);
+      let z = all.indexOf(bits[bits.length - 1].el);
+      const isVerse = (e) => !!e && e.matches(".vers");
+      verse = isVerse(all[a]) || !!all[a].querySelector(".vers");
+      if (isVerse(all[a])) { // kvar line er ei blokk; tak heile strofa
+        const lang = sideOf(all[a]);
+        const joins = (e) => isVerse(e) && sideOf(e) === lang;
+        while (!all[a].matches(".strofe") && joins(all[a - 1])) a--;
+        while (joins(all[z + 1]) && !all[z + 1].matches(".strofe")) z++;
+      } else if (bits[0].from === 0 && a) {
+        a--; // setningi fyre kann standa i avsnittet fyre
+      }
+      const own = span(all, a, z);
+      text = "";
+      own.forEach((e, i) => {
+        const t = read(e).text;
+        if (i) text += "\n";
+        if (e === bits[0].el) from = text.length + bits[0].from;
+        if (e === bits[bits.length - 1].el) {
+          to = text.length + bits[bits.length - 1].to;
+        }
+        text += t;
+      });
+    }
+    let start = 0, end = text.length;
+    if (!verse) {
+      const stops = Array.from(text.matchAll(/[.!?]["»”’)]*\s+|\n/g));
+      const starts = stops.map((s) => s.index + s[0].length)
+        .filter((i) => i <= from);
+      const stop = stops.find((s) => s.index >= to - 1);
+      start = starts.pop() || 0;
+      if (stop) end = stop.index + stop[0].trimEnd().length;
+      if (!LETTER.test(text.slice(start, from) + text.slice(to, end))) {
+        start = starts.pop() || 0;
+      }
+    }
+    if (from - start > CUE) start = text.indexOf(" ", from - CUE) + 1;
+    if (start > from || start < 0) start = from;
+    if (end - to > CUE) end = Math.max(to, text.lastIndexOf(" ", to + CUE));
+    end = Math.max(end, to);
+    const form = text.slice(from, to), cut = text.slice(start, end);
+    const e = { type: "card.add", card: cardId(m), book: BOOK,
+      part: "a" + (m.part + 1), block: m.block, mark: m.id, form };
+    return isWord(m)
+      ? { ...e, kind: "word", answer: form.toLowerCase(),
+        text: cut.replace(/\s*\n\s*/g, verse ? " / " : " ") }
+      : { ...e, kind: "passage", answer: "yes", text: cut, n: from - start };
+  }
+
+  // ---- Tastane --------------------------------------------------------
+
+  function lastKind() {
+    try { return +localStorage.getItem("pencil") || 1; } catch (e) { return 1; }
+  }
+
+  function make(c, n) {
+    return { id: newId(), n, part, block: c.block, from: c.from,
+      last: c.last, to: c.to, text: c.text, note: "", card: false };
+  }
+
+  function hide() {
+    pill.hidden = true;
+    held = null;
+    picked = "";
+  }
+
+  function letGo() {
+    finish(true);
+    hide();
+    fresh = "";
+    paint();
+  }
+
+  // act gjer det tasten segjer, og svarar um han galdt noko.
+  function act(key) {
+    const c = chosen() || held;
+    const on = c ? marks.find((m) => sameSpot(m, c)) : find(picked || fresh);
+    if (key === "Escape") {
+      if (!c && pill.hidden) { fresh = ""; return false; }
+      getSelection().removeAllRanges();
+      letGo();
+      return true;
+    }
+    if (key === "z") {
+      const pairs = undo.pop();
+      if (!pairs) return false;
+      hide();
+      fresh = "";
+      change(pairs, true);
+      return true;
+    }
+    if (!c && !on) return false;
+    const done = (m) => {
+      if (c) {
+        const r = c.live.getBoundingClientRect();
+        near = { x: r.left + r.width / 2 + scrollX, y: r.top + scrollY };
+        getSelection().removeAllRanges();
+      }
+      hide();
+      fresh = m ? m.id : "";
+    };
+    if (/^[1-4]$/.test(key)) {
+      const n = +key;
+      try { localStorage.setItem("pencil", n); } catch (e) { /* inkje */ }
+      const want = !on ? make(c, n) : on.n === n ? null : { ...on, n };
+      done(want);
+      change([[on || null, want]]);
+      return true;
+    }
+    if (key === "n" || key === "k") {
+      const m = on || make(c, lastKind());
+      done(m);
+      if (key === "k") {
+        change([[on || null, { ...m, card: !m.card }]]);
+      } else {
+        if (!on) change([[null, m]]);
+        write(m.id);
+      }
+      return true;
+    }
+    if (key === "x" || key === "Backspace" || key === "Delete") {
+      const gone = c ? touching(c) : [on];
+      if (!gone.length) return false;
+      done(null);
+      change(gone.map((m) => [m, null]));
+      return true;
+    }
+    return false;
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing || e.repeat ||
+      e.target.closest && e.target.closest("input, textarea, select")) return;
+    const d = /^(?:Digit|Numpad)([1-4])$/.exec(e.code);
+    const key = d ? d[1] : e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (d && openList() ? filter(+key) : act(key)) {
+      e.preventDefault();
+      e.stopImmediatePropagation(); // rifta under vert ståande
+    }
+  }, true);
+
+  // ---- Knappane -------------------------------------------------------
+
+  const pill = document.createElement("div");
+  pill.className = "mark-pill byte apparat";
+  pill.lang = "nn";
+  pill.setAttribute("role", "toolbar");
+  pill.setAttribute("aria-label", WORDS.mark);
+  pill.hidden = true;
+  document.body.append(pill);
+  let under = false; // knappane stend under det dei gjeld
+
+  function button(key, label, html, on) {
+    return '<button type="button" class="knapp" data-key="' + key +
+      '" aria-label="' + label + '"' +
+      (on === undefined ? "" : ' aria-pressed="' + on + '"') + ">" + html +
+      "</button>";
+  }
+  const swatch = (k) => '<span class="pencil-' + k + '">' + k + "</span>";
+
+  function buttons(m) {
+    pill.classList.remove("writing");
+    pill.innerHTML = KINDS.map((k) => button(k, WORDS.mark + " " + k,
+      swatch(k), !!m && m.n === k)).join("") +
+      button("n", WORDS.note, "N") +
+      button("k", WORDS.card, "K", !!m && m.card) +
+      (m ? button("x", WORDS.remove, "X") : "");
+  }
+
+  // anchor er det knappane stend attmed: det valde, eller den lina av
+  // merket som er næmast der ein trykte.
+  function anchor() {
+    if (held) return held.live.getBoundingClientRect();
+    const row = !drawn.has(picked) && openList() &&
+      openList().querySelector('[data-row="' + CSS.escape(picked) + '"]');
+    if (row) return row.getBoundingClientRect();
+    let best = null, least = Infinity;
+    (drawn.get(picked) || []).forEach((b) =>
+      Array.from(b.range.getClientRects()).forEach((r) => {
+        if (!r.width || window.Rift &&
+          !Rift.syner(b.el, (r.top + r.bottom) / 2)) return;
+        const x = near ? near.x - scrollX : r.left;
+        const y = near ? near.y - scrollY : r.top;
+        const d = Math.hypot(Math.max(r.left - x, 0, x - r.right),
+          3 * Math.max(r.top - y, 0, y - r.bottom));
+        if (d < least) { least = d; best = r; }
+      }));
+    return best;
+  }
+
+  const barBottom = () => document.querySelector(".hylletopp")
+    .getBoundingClientRect().bottom;
+
+  // show syner knappane. Paa ein fingerskjerm hev systemet sin eigen
+  // meny yver det valde, so der stend dei under.
+  function show() {
+    pill.hidden = false;
+    const r = anchor();
+    if (!r) { pill.hidden = true; return; }
+    under = !!held && coarse.matches ||
+      r.top - pill.offsetHeight - 12 < barBottom();
+    follow();
+  }
+
+  // follow held knappane attmed det dei gjeld, for arket kann flytta seg
+  // naar rifta og flisene opnar seg.
+  let following = 0;
+  function follow() {
+    cancelAnimationFrame(following);
+    if (pill.hidden) return;
+    const r = anchor();
+    if (r) {
+      const w = pill.offsetWidth, h = pill.offsetHeight;
+      const wide = document.documentElement.clientWidth;
+      const x = Math.max(8, Math.min(wide - w - 8,
+        r.left + r.width / 2 - w / 2));
+      let y = under ? r.bottom + 10 : r.top - h - 10;
+      if (r.top < innerHeight && r.bottom > innerHeight - h - 20 && under) {
+        y = innerHeight - h - 12; // utvalet gjeng ut or vindauget
+      }
+      const left = Math.round(x + scrollX) + "px";
+      const top = Math.round(y + scrollY) + "px";
+      if (pill.style.left !== left) pill.style.left = left;
+      if (pill.style.top !== top) pill.style.top = top;
+    }
+    following = requestAnimationFrame(follow);
+  }
+
+  // Trykket skal ikkje taka utvalet burt.
+  pill.addEventListener("pointerdown", (e) => {
+    if (!e.target.closest("textarea")) e.preventDefault();
+  });
+  pill.addEventListener("click", (e) => {
+    e.stopPropagation(); // elles let bibliotek.js att rifta
+    const b = e.target.closest("[data-key]");
+    if (b) act(b.dataset.key);
+  });
+
+  // ---- Noti -----------------------------------------------------------
+
+  function write(id) {
+    const m = find(id);
+    if (!m) return;
+    picked = fresh = id;
+    paint();
+    pill.classList.add("writing");
+    pill.innerHTML = '<textarea rows="1" aria-label="' + WORDS.note +
+      '"></textarea>';
+    const t = pill.firstChild;
+    const grow = () => {
+      t.style.height = "auto";
+      t.style.height = t.scrollHeight + t.offsetHeight - t.clientHeight +
+        "px";
+    };
+    t.value = m.note;
+    writing = { id, t };
+    show();
+    grow();
+    t.focus({ preventScroll: true });
+    t.addEventListener("input", grow);
+    t.addEventListener("blur", () => finish(true));
+    t.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      if (e.isComposing || e.key !== "Escape" &&
+        (e.key !== "Enter" || e.shiftKey)) return;
+      e.preventDefault();
+      finish(e.key === "Enter");
+    });
+  }
+
+  // finish lagrar det ein skreiv, òg naar ein berre trykkjer attmed.
+  function finish(save) {
+    if (!writing) return;
+    const { id, t } = writing, m = find(id);
+    writing = null; // blur kjem att hit naar feltet vert gøymt
+    hide();
+    const note = t.value.trim().slice(0, LONGEST);
+    if (save && m && note !== m.note) change([[m, { ...m, note }]]);
+    else paint();
+  }
+
+  // inRift syner noti i rifta naar margen er for smal: yver uppslaget um
+  // eit ord vart slege upp, elles aaleine.
+  function inRift(m) {
+    const p = document.createElement("p");
+    p.className = "mark-text";
+    p.dataset.mark = m.id;
+    p.textContent = m.note;
+    const open = document.querySelector(".rift.open .riftinnhald");
+    if (open && Rift.eigar() === "ord") {
+      open.prepend(p);
+      return;
+    }
+    const b = (drawn.get(m.id) || [])[0];
+    if (b && window.Rift) {
+      Rift.opne({ range: b.range }, (inn) => inn.append(p),
+        { eigar: "note" });
+    }
+  }
+
+  // ---- Trykk ----------------------------------------------------------
+
+  // under fingeren: det stuttaste merket som er teikna der.
+  function markAt(e) {
+    const note = e.target.closest(".margin-note");
+    if (note) return note.dataset.mark;
+    if (!sheet || !sheet.contains(e.target) ||
+      e.target.closest("a, button, .rift")) return "";
+    const hits = marks.filter((m) => (drawn.get(m.id) || []).some((b) =>
+      b.el.contains(e.target) &&
+      Array.from(b.range.getClientRects()).some((r) =>
+        e.clientX >= r.left - 2 && e.clientX <= r.right + 2 &&
+        e.clientY >= r.top - 3 && e.clientY <= r.bottom + 5)));
+    hits.sort((a, b) => a.text.length - b.text.length);
+    return hits.length ? hits[0].id : "";
+  }
+
+  function pick(id) {
+    const m = find(id);
+    if (!m) return;
+    held = null;
+    picked = fresh = id;
+    paint();
+    buttons(m);
+    show();
+  }
+
+  // Kvar trykket var, lyt finnast fyrr bibliotek.js opnar rifta.
+  let hit = "";
+  document.addEventListener("click", (e) => {
+    hit = pill.contains(e.target) ? "" : markAt(e);
+  }, true);
+
+  document.addEventListener("click", (e) => {
+    if (!e.target.isConnected && !hit) return;
+    const row = e.target.closest("[data-row]");
+    if (row) { fromList(e, row); return; }
+    const kind = e.target.closest("[data-only]");
+    if (kind) { filter(+kind.dataset.only); return; }
+    const tab = e.target.closest("[data-tab]");
+    if (tab && tab.matches("button")) { turn(tab.dataset.tab); return; }
+    if (e.target.closest(".rift, .fliser") || chosen()) return;
+    if (!hit) {
+      if (!pill.hidden || fresh) letGo();
+      return;
+    }
+    finish(true);
+    near = { x: e.pageX, y: e.pageY };
+    const m = find(hit);
+    pick(hit);
+    if (m.note && !sheet.querySelector('.margin-note[data-mark="' +
+      CSS.escape(hit) + '"]')) inRift(m);
+  });
+
+  function seen() {
+    const c = chosen();
+    if (!c || writing) return;
+    hide();
+    fresh = "";
+    held = c;
+    paint();
+    buttons(marks.find((m) => sameSpot(m, c)));
+    show();
+  }
+  document.addEventListener("pointerup", (e) => {
+    if (!pill.contains(e.target)) setTimeout(seen, 0);
+  });
+  let still = 0;
+  document.addEventListener("selectionchange", () => {
+    if (!coarse.matches) return;
+    clearTimeout(still); // handtaki er framleis i rørsla
+    still = setTimeout(seen, 350);
+  });
+
+  // ---- Lista ----------------------------------------------------------
+  // Ei onnor fana i innhaldslista under ryggen. Ho finst fyrst naar det
+  // er noko i henne.
+
+  const contents = () => document.querySelector(".spine .contents");
+
+  // openList er lista naar ho er framme.
+  function openList() {
+    return document.querySelector(
+      '.spine[open] .contents[data-tab="marks"]');
+  }
+
+  const blockNr = (id) => +(/\d+$/.exec(id) || [0])[0];
+
+  function sorted() {
+    const here = new Map(blocks().map((e, i) => [nameOf(e), i]));
+    const at = (m) => here.has(m.block) ? here.get(m.block)
+      : blockNr(m.block);
+    return marks.slice().sort((a, b) => a.part - b.part ||
+      !!a.loose - !!b.loose || at(a) - at(b) || a.from - b.from);
+  }
+
+  function element(tag, cls, text) {
+    const e = document.createElement(tag);
+    e.className = cls;
+    if (text) e.textContent = text;
+    return e;
+  }
+
+  function rowOf(m) {
+    const li = element("li", ""), a = element("a", "knapp stille");
+    a.dataset.row = m.id;
+    a.href = m.part === part ? "#" + m.block
+      : parts[m.part] ? parts[m.part] + "#" + m.block : "#";
+    if (m.loose) a.classList.add("loose");
+    const words = element("span", "pencil-" + m.n, m.text);
+    if (sheet && sheet.lang) words.lang = sheet.lang;
+    const first = element("span", "quoted");
+    first.append(words);
+    if (m.card) first.append(element("i", "card-sign"));
+    a.append(first);
+    if (m.note) a.append(element("span", "row-note", m.note));
+    li.append(a);
+    return li;
+  }
+
+  function list() {
+    const c = contents();
+    if (!c) return;
+    let tabs = c.querySelector(".mark-tabs");
+    let rows = c.querySelector(".mark-rows");
+    if (!marks.length) {
+      if (tabs) { tabs.remove(); rows.remove(); }
+      delete c.dataset.tab;
+      return;
+    }
+    if (!tabs) {
+      tabs = element("div", "mark-tabs");
+      rows = element("ol", "mark-rows");
+      c.prepend(tabs, rows);
+    }
+    const on = c.dataset.tab === "marks";
+    const kinds = KINDS.filter((k) => marks.some((m) => m.n === k));
+    if (!kinds.includes(only)) only = 0;
+    const tab = (name, label, is) => '<button type="button" class="knapp"' +
+      ' data-tab="' + name + '"' + (is ? ' aria-current="true"' : "") + ">" +
+      label + "</button>";
+    tabs.innerHTML = '<span class="byte">' +
+      tab("contents", WORDS.contents, !on) + tab("marks", WORDS.marks, on) +
+      "</span>" + (on && kinds.length > 1 ? '<span class="byte">' +
+      kinds.map((k) => '<button type="button" class="knapp" data-only="' +
+        k + '" aria-label="' + WORDS.mark + " " + k + '" aria-pressed="' +
+        (only === k) + '">' + swatch(k) + "</button>").join("") + "</span>"
+        : "");
+    rows.replaceChildren(...sorted().filter((m) => !only || m.n === only)
+      .map(rowOf));
+  }
+
+  function turn(name) {
+    const c = contents();
+    if (name === "marks") c.dataset.tab = name;
+    else delete c.dataset.tab;
+    list();
+    c.scrollTop = 0;
+    c.querySelector(".mark-tabs [aria-current]").focus();
+  }
+
+  function filter(k) {
+    only = only === k ? 0 : k;
+    list();
+    return true;
+  }
+
+  // Eit merke i den same delen vert teke; i ein annan del ventar det til
+  // sida er komi. Eit som er burte or boki, kann ein taka i lista.
+  function fromList(e, row) {
+    const m = find(row.dataset.row);
+    if (!m || e.metaKey || e.ctrlKey) return;
+    if (m.loose) {
+      e.preventDefault();
+      pick(m.id);
+    } else if (drawn.has(m.id)) {
+      e.preventDefault();
+      row.closest(".spine").open = false;
+      goTo(m.id);
+    } else {
+      try { sessionStorage.setItem("mark", m.id); } catch (err) { /* */ }
+    }
+  }
+
+  function goTo(id) {
+    const b = (drawn.get(id) || [])[0];
+    if (!b) return;
+    if (window.Rift) Rift.lukk(true);
+    const r = drawn.get(id)[0].range.getClientRects()[0];
+    if (!r) return; // det andre maalet er framme
+    scrollBy(0, r.top - barBottom() - innerHeight / 4);
+    near = null;
+    pick(id);
+  }
+
+  // ---- Fraa tenaren ---------------------------------------------------
+
+  // load hentar merki, og legg paa det som ikkje er sendt enno. Kom det
+  // ei endring medan svaret var paa veg, er det for gamalt.
+  async function load() {
+    const before = edits;
+    let got = null;
+    try {
+      const r = await fetch(base + "/marks/" + encodeURIComponent(BOOK));
+      if (r.ok && !r.redirected) got = await r.json();
+    } catch (e) { /* utan nett: berre det som ligg i utboksen */ }
+    if (before !== edits) return;
+    if (got) {
+      parts = got.parts;
+      marks = got.marks;
+    }
+    Fraakopla.ventande().forEach((e) => {
+      if (e.book === BOOK || e.type === "card.remove") replay(e);
+    });
+    if (picked && !find(picked)) hide();
+    draw();
+  }
+
+  let soon = 0;
+  function refresh() {
+    clearTimeout(soon);
+    soon = setTimeout(load, 1200);
+  }
+
+  function start() {
+    sheet = document.querySelector("#innhald .bolk, .stykkeark[data-del]");
+    part = sheet ? +sheet.dataset.del : 0;
+    draw();
+  }
+
+  document.addEventListener("rift", () => {
+    stack();
+    paint();
+  });
+  document.addEventListener("htmx:beforeSwap", letGo);
+  document.addEventListener("htmx:afterSettle", start);
+  document.addEventListener("htmx:historyRestore", start);
+  addEventListener("pageshow", (e) => { if (e.persisted) load(); });
+  let width = innerWidth, resized = 0;
+  addEventListener("resize", () => {
+    if (innerWidth === width) return; // berre tastaturet paa telefonen
+    width = innerWidth;
+    clearTimeout(resized);
+    resized = setTimeout(draw, 150);
+  });
+  // lesar.js byter ſ og s i tekstnodane han fann, so dei lyt vera heile.
+  const looks = document.getElementById("stilling");
+  if (looks) {
+    looks.addEventListener("click", () => {
+      clearSigns();
+      setTimeout(draw, 0);
+    }, true);
+  }
+
+  start();
+  load().then(async () => {
+    let id = "";
+    try {
+      id = sessionStorage.getItem("mark");
+      sessionStorage.removeItem("mark");
+    } catch (e) { /* inkje lager */ }
+    await document.fonts.ready; // skrifti flytter teksten
+    draw();
+    if (id) goTo(id);
+  });
+})();
