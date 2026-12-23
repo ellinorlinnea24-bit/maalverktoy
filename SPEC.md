@@ -132,6 +132,8 @@ the whole copyright page.
      rule: `17. mai-feiring`, but `17. mai-Guro` when the book has Guro.
      After `II.` it is a new sentence.
    - One letter with a full stop after it is an initial: `J. K.`
+   - Letters right after a digit are small, in 2 as well, and they are the
+     first word: `2nd edition`, in English `2nd Edition`.
 4. Roman numerals stay in capitals: 1–99, and years of four letters or
    more, so `MIX` is a word. `I`, `VI`, `LI` and `LIV` are words too.
    They are numbers only at the end or before `.` `:` `)`, a dash or a
@@ -139,6 +141,19 @@ the whole copyright page.
    `kapittel`, `del`, `akt`, `chapter`.
    `I` and `VI` are also numbers after any word at the very end or before
    one of the marks, but not before a new line: `Haakon VI`.
+   Letters right after a digit are never a Roman numeral.
+5. In titles and headings, a word the book mostly writes in capitals keeps
+   them: `PDF-filer`, `Hus i 3D`. This goes before 2, 3 and 4, but not
+   before 1. Names of people and publishers have no such list.
+   - A word here is a run of letters, marks and digits, with ſ as s and
+     compared in small letters. It is in capitals when it has at least two
+     characters, a capital letter and no small ones.
+   - Look in the same text as for names in 3: no headings, speaker names
+     or text in capitals. Count a word only when the word before it in the
+     same block has a small letter. So `NOTE:` first in a block does not
+     count, nor the second of two words in capitals.
+   - The word keeps its capitals when at least 2 of the places counted,
+     and more than half of them, are in capitals.
 
 `vectors/headings.json` has examples, all invented.
 

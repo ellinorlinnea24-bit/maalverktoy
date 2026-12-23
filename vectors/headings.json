@@ -29,6 +29,30 @@
    {
     "kind": "para",
     "text": "Der låg Nes, og Nes sov. Eit nes. Eit nes. Eit nes. Eit nes. Eit nes. Eit nes. Eit nes. Eit nes. Eit nes. Eit nes. Eit nes. Eit nes. Eit nes. Eit nes. Eit nes. Eit nes. Eit nes. Eit nes. Eit nes."
+   },
+   {
+    "kind": "para",
+    "text": "Ho fekk ei PDF-fil og sende ein PDF heim."
+   },
+   {
+    "kind": "para",
+    "text": "Fila var i JSON, og han las JSON att."
+   },
+   {
+    "kind": "para",
+    "text": "Ho teikna i 3D, og han såg det i 3D. Ho ropa STOGG ein gong."
+   },
+   {
+    "kind": "para",
+    "text": "Ho ropa INN, og han ropa INN. Han gjekk inn. Ho kom inn."
+   },
+   {
+    "kind": "para",
+    "text": "MERK DØRA: Ho er stengd."
+   },
+   {
+    "kind": "para",
+    "text": "MERK DØRA: Ho er open."
    }
   ]
  },
@@ -211,6 +235,75 @@
    "in": "J.K. DIKTAR",
    "name": true,
    "out": "J.K. Diktar"
+  },
+  {
+   "in": "PDF OG JSON",
+   "out": "PDF og JSON"
+  },
+  {
+   "in": "PDF-FILER",
+   "out": "PDF-filer"
+  },
+  {
+   "in": "READING PDF AND JSON FILES",
+   "lang": "en",
+   "out": "Reading PDF And JSON Files"
+  },
+  {
+   "in": "CSV",
+   "out": "Csv"
+  },
+  {
+   "in": "PDF",
+   "source": "Pdf og meir",
+   "out": "Pdf"
+  },
+  {
+   "in": "STOGG NO",
+   "out": "Stogg no"
+  },
+  {
+   "in": "INN I HUSET",
+   "out": "Inn i huset"
+  },
+  {
+   "in": "MERK",
+   "out": "Merk"
+  },
+  {
+   "in": "DØRA",
+   "out": "Døra"
+  },
+  {
+   "in": "HUS I 3D",
+   "out": "Hus i 3D"
+  },
+  {
+   "in": "2ND EDITION",
+   "lang": "en",
+   "out": "2nd Edition"
+  },
+  {
+   "in": "THE 1960S",
+   "lang": "en",
+   "out": "The 1960s"
+  },
+  {
+   "in": "2ND EDITION",
+   "out": "2nd edition"
+  },
+  {
+   "in": "HUSET 4B",
+   "out": "Huset 4b"
+  },
+  {
+   "in": "HUSET 2X",
+   "out": "Huset 2x"
+  },
+  {
+   "in": "STUDIO 4B",
+   "name": true,
+   "out": "Studio 4b"
   }
  ]
 }
