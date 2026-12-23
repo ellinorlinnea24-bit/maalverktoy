@@ -10,8 +10,8 @@ reader does not know are kept and passed on.
     GET /api/v1/library        [{id, kind, title, author, lang, year,
                                  rev, bytes}]
     GET /api/v1/books/{id}.zip ETag = rev
-        book.json              the book, with parts:[{id, title}]
-        parts/a1.json          {id, title, blocks:[…]}
+        book.json              the book, with parts:[{id, title, kind}]
+        parts/a1.json          {id, title, kind, blocks:[…]}
         lookup.jsonl           the words looked up so far
     GET /api/v1/books/{id}/img/{src}  a picture in a book or article
 
@@ -31,6 +31,7 @@ has one part; those in the archive are left out of the library.
 | `lang` | article | any language: `en`, `sv` |
 | `hyph` | book | the hyphenation pattern: `da`, `nn`, `nb` |
 | `cast` | play | `{id, name, desc, speeches, words}` |
+| `kind` | part | `cover`, `title`, `copyright`; see below |
 | `id` | block | `a3.b17`; see below |
 | `kind` | block | one of the kinds below |
 | `level` | heading | 1 is the highest; 4 in a poem is the stanza number |
@@ -51,6 +52,20 @@ The kinds of blocks are `heading`, `speech`, `direction`, `para`,
 `verse`, `speaker`, `remark`, `table`, `figure`, `note` and `break`. The
 runs of a figure are its caption. A `note` has its mark in `n`, and
 stands last in the chapter, or where the book has its notes.
+
+A part with a `kind` is a page before or after the text, which a reader
+sets by itself; all other parts are without one.
+
+- `cover`: the picture of the cover, and at most its name. Only the first
+  part can be it. The picture is the first figure in the part.
+- `title`: a title page. A book may have more than one, as a half title
+  comes before the full one.
+- `copyright`: the page with the rights and the ISBN, near the front
+  or the back.
+
+The server decides this when a book is read in, and a reader takes it as
+it is. Only when no part of a book has a `kind` may a reader look for
+itself, for then the book may come from an older server.
 
 Text is NFC, with white space collapsed as a browser does it. `\n` in a
 run is a line break. **Offsets count UTF-16 units** in the runs of a
