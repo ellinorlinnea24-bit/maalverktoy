@@ -220,13 +220,14 @@
 <html lang="nn">
 <head>
 {{template "hovud"}}
-<title>{{.B.Tittel}} — {{.Forfattar}}</title>
+<title>{{.B.Tittel}}{{with .Forfattar}} — {{.}}{{end}}</title>
 </head>
 <body class="stykke-sida">
 {{template "topp" .Topp}}
 <main class="ark-flate papir" lang="{{.Maal}}">
   <header class="tittelblad">
-    <p class="forfattar-namn">{{.Forfattar}}</p>
+    {{- with .Forfattar}}
+    <p class="forfattar-namn">{{.}}</p>{{end}}
     <h1>{{.B.Tittel}}</h1>
     {{- with .B.Undertittel}}<p class="undertittel">{{.}}</p>{{end}}
     {{- with .B.Aar}}<p class="aar">{{.}}</p>{{end}}

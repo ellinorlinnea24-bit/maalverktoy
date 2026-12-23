@@ -8,6 +8,7 @@ package main
 import (
 	"html/template"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -147,8 +148,13 @@ func merktMaal(bk *epub.Bok) string {
 	return merke
 }
 
-// namnFram snur «Ibsen, Henrik» til «Henrik Ibsen».
+var reInitial = regexp.MustCompile(`\.(\p{Lu})`)
+
+// namnFram snur «Ibsen, Henrik» til «Henrik Ibsen». Filene skriv namni
+// ulikt, so «J.K.» vert «J. K.», og eit skiljeteikn som heng att bak
+// namnet, gjeng burt; elles fær same forfattaren tvo hyllor.
 func namnFram(s string) string {
+	s = reInitial.ReplaceAllString(strings.TrimRight(s, " ,;"), ". $1")
 	if i := strings.Index(s, ", "); i > 0 && !strings.Contains(s[i+2:],
 		",") {
 		return s[i+2:] + " " + s[:i]

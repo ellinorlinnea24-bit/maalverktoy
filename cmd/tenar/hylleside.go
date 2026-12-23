@@ -85,6 +85,15 @@ func (v hylleval) Alt() string {
 	return hylleval{Sort: v.Sort, Snu: v.Snu, Liste: v.Liste}.adresse()
 }
 
+// verdien er det ei bok hev i ei spalta. Veit me det ikkje, er ho berre
+// med under «Alle».
+func verdien(s string) []string {
+	if s == "" {
+		return nil
+	}
+	return []string{s}
+}
+
 // spaltor er det ein kann bla i. Verdi gjev det ei bok hev i spalta, og
 // felt er plassen i valet.
 var spaltor = []struct {
@@ -94,10 +103,10 @@ var spaltor = []struct {
 	felt  func(*hylleval) *string
 }{
 	{"Forfattar", "forfattar",
-		func(b *hyllebok) []string { return []string{b.Forfattar} },
+		func(b *hyllebok) []string { return verdien(b.Forfattar) },
 		func(v *hylleval) *string { return &v.Forfattar }},
 	{"Slag", "slag",
-		func(b *hyllebok) []string { return []string{b.Slag} },
+		func(b *hyllebok) []string { return verdien(b.Slag) },
 		func(v *hylleval) *string { return &v.Slag }},
 	{"Tid", "tid",
 		(*hyllebok).tider,

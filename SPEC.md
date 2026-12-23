@@ -73,9 +73,11 @@ the books say about themselves; both stay out of git, as the books do.
 The file name is without its ending. An empty field leaves things as
 they are, and `#` begins a comment. The language is a code; `da` is also
 for Norwegian in the old Danish spelling, which is otherwise found from
-the text (`af`, where later books have `av`). What the reader knows about each
-book is kept in `catalog.json`, among the cards. It may be thrown away;
-the next start makes it again.
+the text (`af`, where later books have `av`). Where the files spell one
+author in two ways, choose a spelling here; initials (`J.K.`) are spaced
+alike without it. A book's kind is its subtitle, and is otherwise left
+unknown. What the reader knows about each book is kept in `catalog.json`,
+among the cards. It may be thrown away; the next start makes it again.
 
 ### Lookups
 

@@ -33,7 +33,6 @@ type oversyn struct {
 	// av det nytt, vert oversynet rekna ut paa nytt.
 	Fili     string            `json:"file"`
 	Hovud    epub.Bok          `json:"head"` // utan kapittel
-	Slag     string            `json:"kind"` // «Roman»
 	Maal     string            `json:"lang"` // «nn», «da», «en»; maalAv
 	Kapittel []kapitteloversyn `json:"chapters"`
 	Pakka    pakkehovud        `json:"package"`
@@ -234,7 +233,7 @@ func (k *katalog) lesInn(e *eigaBok) (*lesiBok, error) {
 	o := e.raatt
 	nytt := o == nil
 	if nytt {
-		o = &oversyn{Fili: merke, Hovud: *b, Slag: slagAv(b),
+		o = &oversyn{Fili: merke, Hovud: *b,
 			Maal: e.fil.Retting.Maal, Kapittel: kapitteloversyni(b)}
 		if o.Maal == "" {
 			o.Maal = maalAv(b)

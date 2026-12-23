@@ -120,7 +120,7 @@
       {{- range .Bøker}}
       <a class="bokrygg f{{.Farge}}{{if .Frak}} frak{{end}}"
          href="{{.Lenkja}}" style="--w:{{.Breidd}}px;--t:{{.Teikn}}"
-         title="{{.Rund}} – {{.Forfattar}}{{with .Treff}}
+         title="{{.Rund}}{{with .Forfattar}} – {{.}}{{end}}{{with .Treff}}
 {{.}}{{end}}">
         <span class="paaskrift">{{.Tittel}}</span>
         <span class="aar">{{if .Aar}}{{.Aar}}{{end}}</span>

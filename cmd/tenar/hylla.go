@@ -12,7 +12,6 @@ import (
 	"sync"
 	"unicode"
 
-	"aasen/internal/bok"
 	"aasen/internal/epub"
 	"aasen/internal/tei"
 )
@@ -20,7 +19,7 @@ import (
 // hyllebok er ei bok slik hylla ser henne.
 type hyllebok struct {
 	Id, Tittel, Forfattar string
-	Slag                  string // «Roman», «Skodespel»
+	Slag                  string // «Roman»; tomt: ukjent
 	Aar                   int    // 0: ukjent
 	Maal                  []string
 	Lenkja                string // tittelbladet
@@ -180,7 +179,7 @@ func stykkebok(s *tei.Stykke) *hyllebok {
 func eigahyllebok(o *oversyn) *hyllebok {
 	e := &o.Hovud
 	bk := &hyllebok{Id: e.Id, Tittel: e.Tittel,
-		Forfattar: namnFram(e.Forfattar), Slag: o.Slag,
+		Forfattar: namnFram(e.Forfattar), Slag: slagAv(e),
 		Lenkja: veg("/bok/%s", e.Id), Farge: ryggfarge(e.Id),
 		DelOrd: "kapittel"}
 	bk.Aar, _ = strconv.Atoi(e.Aar)
@@ -213,34 +212,15 @@ func eigahyllebok(o *oversyn) *hyllebok {
 	return bk
 }
 
-// slagAv segjer kva slags bok det er. Ei EPUB fører det sjeldan, so
-// forma lyt svara: talarnamn gjer eit skodespel, vers eit dikt, og
-// resten er prosa.
+// slagAv er det boki sjølv segjer at ho er: «roman» under tittelen. Dei
+// fleste segjer ingenting, og daa er slaget tomt. Forma svarar ikkje: ei
+// lærebok kann hava mange linor som ser ut som talarnamn.
 func slagAv(e *epub.Bok) string {
-	if e.Undertittel != "" {
-		r := []rune(e.Undertittel)
-		return string(unicode.ToUpper(r[0])) + string(r[1:])
+	r := []rune(e.Undertittel)
+	if len(r) == 0 {
+		return ""
 	}
-	kven, vers, prosa := 0, 0, 0
-	for _, k := range e.Kapittel {
-		for _, b := range k.Blokker {
-			switch b.Slag {
-			case bok.Talar:
-				kven++
-			case bok.Vers:
-				vers++
-			case bok.Avsnitt:
-				prosa++
-			}
-		}
-	}
-	switch {
-	case kven >= 50:
-		return "Skodespel"
-	case vers > prosa:
-		return "Dikt"
-	}
-	return "Roman"
+	return string(unicode.ToUpper(r[0])) + string(r[1:])
 }
 
 // tidAv er tiaaret boki kom ut i.

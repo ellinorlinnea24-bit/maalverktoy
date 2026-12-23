@@ -18,7 +18,7 @@ func prøvekatalog(t *testing.T, bøker ...*epub.Bok) *katalog {
 	t.Helper()
 	k := &katalog{etter: map[string]*eigaBok{}}
 	for _, b := range bøker {
-		o := &oversyn{Hovud: *b, Slag: slagAv(b), Maal: maalAv(b),
+		o := &oversyn{Hovud: *b, Maal: maalAv(b),
 			Kapittel: kapitteloversyni(b)}
 		o.Hovud.Kapittel = nil
 		e := &eigaBok{fil: epub.Fil{Id: b.Id},

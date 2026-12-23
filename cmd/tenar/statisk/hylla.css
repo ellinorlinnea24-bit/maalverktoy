@@ -242,5 +242,5 @@
     grid-row: 2; font-size: 0.93rem;
   }
   .hylleliste .forf { padding-left: 0.9rem; }
-  .hylleliste .slag::before { content: "· "; }
+  .hylleliste .slag:not(:empty)::before { content: "· "; }
 }

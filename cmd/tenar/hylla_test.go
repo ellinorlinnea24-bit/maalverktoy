@@ -1,11 +1,13 @@
 package main
 
 import (
+	"fmt"
 	"net/url"
 	"strings"
 	"testing"
 	"time"
 
+	"aasen/internal/bok"
 	"aasen/internal/epub"
 	"aasen/internal/tei"
 )
@@ -67,6 +69,52 @@ func TestSpaltetal(t *testing.T) {
 	for i, vil := range []int{3, 2, 2, 2} {
 		if n := s.Spaltor[i].Val[0].Tal; n != vil {
 			t.Errorf("%s: %d, vil ha %d", s.Spaltor[i].Namn, n, vil)
+		}
+	}
+}
+
+// Det boki ikkje segjer um seg sjølv, vert ikkje gissa: ho er med under
+// «Alle», og gjev ingi tom rad i spalta. Forma svarar ikkje, for ei
+// lærebok kann hava mange linor som ser ut som talarnamn.
+func TestUkjentSlag(t *testing.T) {
+	b := &Bibliotek{verk: &Verk{}}
+	b.loadOwn(t.TempDir())
+	var tala []*bok.Blokk
+	for range 60 {
+		tala = append(tala, &bok.Blokk{Slag: bok.Talar})
+	}
+	b.egne = prøvekatalog(t,
+		&epub.Bok{Id: "a", Tittel: "Katten", Forfattar: "Prøve, J.K.",
+			Undertittel: "roman", Kapittel: []epub.Kapittel{{}}},
+		&epub.Bok{Id: "b", Tittel: "Lærebok",
+			Kapittel: []epub.Kapittel{{Blokker: tala}}})
+	s := b.hylleside(b.lesHylleval(url.Values{}))
+	for i, vil := range []string{"Alle 2, J. K. Prøve 1",
+		"Alle 2, Roman 1"} {
+		var ut []string
+		for _, v := range s.Spaltor[i].Val {
+			ut = append(ut, fmt.Sprint(v.Namn, " ", v.Tal))
+		}
+		if fekk := strings.Join(ut, ", "); fekk != vil {
+			t.Errorf("%s: %q, vil ha %q", s.Spaltor[i].Namn,
+				fekk, vil)
+		}
+	}
+}
+
+func TestNamnFram(t *testing.T) {
+	for inn, vil := range map[string]string{
+		"Prøve, Kari":       "Kari Prøve",
+		"Prøve, J.R.R.":     "J. R. R. Prøve",
+		"J.K. Prøve":        "J. K. Prøve",
+		"J. K. Prøve":       "J. K. Prøve",
+		"Kari Prøve;":       "Kari Prøve",
+		"Ei, Kari, To, Ola": "Ei, Kari, To, Ola",
+		"Dr. Kari T. Prøve": "Dr. Kari T. Prøve",
+		"":                  "",
+	} {
+		if fekk := namnFram(inn); fekk != vil {
+			t.Errorf("%q: %q, vil ha %q", inn, fekk, vil)
 		}
 	}
 }
