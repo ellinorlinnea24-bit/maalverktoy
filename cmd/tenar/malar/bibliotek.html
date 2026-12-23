@@ -270,6 +270,35 @@
 </form>
 {{end}}
 
+{{/* Umslaget fyller heile arket, og arket hev formi av det. Er det eit
+     kapittel i boki, tek plass.js vare paa staden som elles. */}}
+{{define "cover.html"}}<!doctype html>
+<html lang="nn">
+<head>
+{{template "hovud"}}
+<title>{{.B.Tittel}}{{with .Forfattar}} — {{.}}{{end}}</title>
+</head>
+<body class="stykke-sida cover-page" style="--ratio:{{.Ratio}}">
+{{template "topp" .Topp}}
+<main class="cover papir{{if .Blokk}} stykkeark{{end}}"
+      {{- if .Blokk}} data-bok="{{.B.Id}}" data-del="0"{{end}}>
+  <img {{- with .Blokk}} id="{{.}}"{{end}} alt="Omslag: {{.B.Tittel}}"
+       src="{{.Src}}"
+       width="{{.B.Cover.Width}}" height="{{.B.Cover.Height}}">
+</main>
+{{- with .Neste}}
+<nav class="delnav apparat" aria-label="Kapittel">
+  <a class="delnav-lenkje papir knapp neste" href="{{.Lenkja}}">
+    <span class="delnav-merke">Neste</span>
+    <span class="delnav-tittel">{{stutt .Namn 60}}</span>
+  </a>
+</nav>
+{{- end}}
+<script src="{{veg "/statisk/plass.js"}}" defer></script>
+</body>
+</html>
+{{end}}
+
 {{define "kapittel.html"}}<!doctype html>
 <html lang="nn">
 <head>
@@ -301,6 +330,11 @@
        href="{{veg "/bok/%s/%d" .B.Id .Førre}}">
     <span class="delnav-merke">Førre</span>
     <span class="delnav-tittel">{{stutt (kapitteltittel .B .Førre) 60}}</span>
+  </a>
+  {{- else if .Topp.Bok.Cover}}
+  <a class="delnav-lenkje papir knapp forrige" href="{{.Topp.Bok.Cover}}">
+    <span class="delnav-merke">Førre</span>
+    <span class="delnav-tittel">Omslag</span>
   </a>
   {{- else}}<span></span>{{end}}
   {{- if .Neste}}

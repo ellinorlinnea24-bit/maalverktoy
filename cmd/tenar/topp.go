@@ -16,6 +16,7 @@ type toppdata struct {
 	Reiskap  string // siste § i Grammatikken, som hev reiskapen sin her
 	Kjelde   string // ein artikkel syner kvar han kjem ifraa
 	Lang     string // maalet i namnet paa artikkelen
+	Cover    bool   // sida med umslaget, fyre fyrste delen
 }
 
 // topp er stonga paa ei side i boki id.
@@ -33,7 +34,9 @@ func (d sidedata) Topp() toppdata {
 
 // Innhald: ryggen er ein knapp. Paa tittelbladet stend lista alt paa
 // sida, og ein artikkel hev ingi.
-func (t toppdata) Innhald() bool { return t.Del >= 0 && t.Kjelde == "" }
+func (t toppdata) Innhald() bool {
+	return (t.Del >= 0 || t.Cover) && t.Kjelde == ""
+}
 
 // brote er ein tekst med det siste ordet for seg, so pili etter det
 // aldri vert ståande aaleine paa ei line.
@@ -55,6 +58,9 @@ func (t toppdata) Namn() brote {
 // Delnamn er delen ein er i. Heiter han det same som boki, vert det
 // ikkje sagt tvo gonger.
 func (t toppdata) Delnamn() brote {
+	if t.Cover {
+		return brote{Siste: "Omslag"}
+	}
 	if t.Del < 0 || t.Del >= len(t.Bok.Delar) {
 		return brote{}
 	}
@@ -143,7 +149,7 @@ func (t toppdata) Bitar() []toppbit {
 		d := &t.Bok.Delar[i]
 		ut[i] = toppbit{bokdel: d, No: i == t.Del, Her: i == her,
 			Lesen: i < her, Fyrst: d.Bolk != bolk, Attaat: d.Merk}
-		if t.Del < 0 && d.Merk == "" {
+		if t.Del < 0 && !t.Cover && d.Merk == "" {
 			ut[i].Attaat = d.Lengd
 		}
 		bolk = d.Bolk

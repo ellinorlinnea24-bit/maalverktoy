@@ -47,6 +47,7 @@ type kapitteloversyn struct {
 	Ord    int      `json:"words"`
 	Tal    bool     `json:"number,omitempty"`
 	Maal   []string `json:"langs,omitempty"`
+	Cover  bool     `json:"cover,omitempty"`
 }
 
 // ord er kor lang boki er.
@@ -399,7 +400,7 @@ func kapitteloversyni(b *epub.Bok) (ut []kapitteloversyn) {
 	for _, k := range b.Kapittel {
 		o := kapitteloversyn{Tittel: k.Tittel, Namn: k.Namn(),
 			Bolk: k.Bolk, Side: k.Side, Ord: ordtal(k.Tekst),
-			Tal: k.BerreTal()}
+			Tal: k.BerreTal(), Cover: k.Cover}
 		for _, m := range k.Maal {
 			if m != "" {
 				o.Maal = append(o.Maal, m)

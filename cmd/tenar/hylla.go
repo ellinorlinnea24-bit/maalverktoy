@@ -24,6 +24,7 @@ type hyllebok struct {
 	Aar                   int    // 0: ukjent
 	Maal                  []string
 	Lenkja                string // tittelbladet
+	Cover                 string // sida med umslaget; tomt: ingi
 	Ord                   int
 	Farge                 int  // kva farge ryggen hev
 	Frak                  bool // tittelen er sett i fraktur
@@ -228,6 +229,10 @@ func eigahyllebok(o *oversyn) *hyllebok {
 	}
 	if bk.Samling = o.Samling; bk.Samling == "" {
 		bk.Samling = samlingEtter(bk.Maal)
+	}
+	// Er umslaget alt eit kapittel, er det sida si.
+	if e.Cover != nil && !o.Kapittel[0].Cover {
+		bk.Cover = veg("/bok/%s/cover", e.Id)
 	}
 	for i, k := range o.Kapittel {
 		d := bokdel{Tittel: k.Tittel, Namn: k.Namn, Bolk: k.Bolk,

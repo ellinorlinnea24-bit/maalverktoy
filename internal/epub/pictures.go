@@ -190,15 +190,9 @@ func (a *arkiv) bilete(n *html.Node, side string) *bok.Picture {
 		src = s
 	}
 	sti := path.Join(path.Dir(side), src)
-	namn := a.namn[sti]
-	if namn == "" {
-		return nil
-	}
-	p := a.sett[sti]
+	p := a.paaStig(sti)
 	if p == nil {
-		p = &bok.Picture{Src: namn}
-		p.Width, p.Height = a.maal(sti)
-		a.sett[sti] = p
+		return nil
 	}
 	if p.Width > 0 && p.Width < minstBilete ||
 		p.Height > 0 && p.Height < minstBilete {
@@ -214,6 +208,21 @@ func (a *arkiv) bilete(n *html.Node, side string) *bok.Picture {
 		ut.Alt = alt
 	}
 	return &ut
+}
+
+// paaStig er biletet paa stigen, maalt fyrste gongen nokon spyr.
+func (a *arkiv) paaStig(sti string) *bok.Picture {
+	namn := a.namn[sti]
+	if namn == "" {
+		return nil
+	}
+	p := a.sett[sti]
+	if p == nil {
+		p = &bok.Picture{Src: namn}
+		p.Width, p.Height = a.maal(sti)
+		a.sett[sti] = p
+	}
+	return p
 }
 
 // maal er breiddi og høgdi, eller 0 naar me ikkje veit deim.

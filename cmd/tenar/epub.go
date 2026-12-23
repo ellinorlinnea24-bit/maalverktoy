@@ -8,6 +8,7 @@ package main
 import (
 	"html/template"
 	"net/http"
+	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
@@ -169,6 +170,28 @@ type bokside struct {
 	Maal      string
 }
 
+// coverside er umslaget: ei sida for seg, eller fyrste kapitlet naar
+// boki sjølv hev umslaget der.
+type coverside struct {
+	Topp      toppdata
+	B         *epub.Bok
+	Forfattar string
+	Blokk     string  // blokka biletet er i; tomt: sida er ikkje i boki
+	Neste     *bokdel // nil: ingen
+}
+
+// Ratio er breiddi av umslaget naar høgdi er 1.
+func (s coverside) Ratio() float64 {
+	return float64(s.B.Cover.Width) / float64(s.B.Cover.Height)
+}
+
+// Src er adressa til biletet.
+func (s coverside) Src() string { return coversrc(s.B) }
+
+func coversrc(b *epub.Bok) string {
+	return veg("/bok/%s/img/%s", b.Id, url.PathEscape(b.Cover.Src))
+}
+
 type kapittelside struct {
 	Topp      toppdata
 	B         *lesiBok
@@ -199,12 +222,40 @@ func (b *Bibliotek) epubruter(mux *http.ServeMux,
 		vis(w, "bok.html", bokside{Topp: b.topp(bk.Id, -1), B: bk,
 			Forfattar: namnFram(bk.Forfattar), Maal: o.Maal})
 	})
+	mux.HandleFunc("GET /bok/{id}/cover", func(w http.ResponseWriter,
+		r *http.Request) {
+		o := b.egne.syn(r.PathValue("id"))
+		if o == nil || o.Hovud.Cover == nil {
+			http.NotFound(w, r)
+			return
+		}
+		t := b.topp(o.Hovud.Id, -1)
+		if t.Bok.Cover == "" { // umslaget er fyrste kapitlet
+			http.Redirect(w, r, t.Bok.Delar[0].Lenkja,
+				http.StatusFound)
+			return
+		}
+		t.Cover = true
+		vis(w, "cover.html", coverside{Topp: t, B: &o.Hovud,
+			Forfattar: namnFram(o.Hovud.Forfattar),
+			Neste:     &t.Bok.Delar[0]})
+	})
 	mux.HandleFunc("GET /bok/{id}/{nr}", func(w http.ResponseWriter,
 		r *http.Request) {
 		bk := b.egne.les(r.PathValue("id"))
 		n, err := strconv.Atoi(r.PathValue("nr"))
 		if bk == nil || err != nil || n < 1 || n > len(bk.Kapittel) {
 			http.NotFound(w, r)
+			return
+		}
+		if k := &bk.Kapittel[n-1]; k.Cover {
+			s := coverside{Topp: b.topp(bk.Id, n-1), B: bk.Bok,
+				Forfattar: namnFram(bk.Forfattar),
+				Blokk:     k.Coverblokk()}
+			if n < len(bk.Kapittel) {
+				s.Neste = &s.Topp.Bok.Delar[n]
+			}
+			vis(w, "cover.html", s)
 			return
 		}
 		side := kapittelside{Topp: b.topp(bk.Id, n-1), B: bk,

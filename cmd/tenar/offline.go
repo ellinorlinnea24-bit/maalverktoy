@@ -46,6 +46,10 @@ func (b *Bibliotek) medliste(id string) (*medliste, error) {
 			m.Sidor = append(m.Sidor, d.Lenkja)
 		}
 	}
+	if bk.Cover != "" {
+		m.Sidor = append(m.Sidor, bk.Cover,
+			coversrc(&b.egne.syn(id).Hovud))
+	}
 	if e, ok := b.article(id); ok {
 		m.Sidor = append(m.Sidor, pictureLinks(e)...)
 	}

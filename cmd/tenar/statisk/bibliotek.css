@@ -282,6 +282,7 @@ summary .spine-name:not(:has(~ .spine-part)) .last::after {
   grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
 }
 .innh.rutor .bolknamn { grid-column: 1 / -1; padding-inline: 12px; }
+.innh.rutor .cover-row { grid-column: span 2; }
 .innh.rutor li > a {
   display: grid; grid-template-columns: 1fr; place-items: center;
   min-height: 44px; padding: 0;
@@ -403,6 +404,24 @@ p.anvisning { padding-left: 2em; }
 @media (max-width: 600px) {
   .stykke-sida .delnav { margin-inline: 0; padding-inline: 0; }
 }
+
+/* -- Umslaget ------------------------------------------------------- */
+/* Arket er umslaget: same formi, ingen marg, og ingenting skore av. Det
+   er so stort som skjermen gjev rom til med lappen under. */
+.cover-page {
+  --cover: min(100%, max(18rem, 100vh - var(--toppline) - 8.75rem)
+    * var(--ratio));
+}
+@supports (height: 1dvh) {
+  .cover-page {
+    --cover: min(100%, max(18rem, 100dvh - var(--toppline) - 8.75rem)
+      * var(--ratio));
+  }
+}
+.cover { width: var(--cover); margin: 1.5rem auto 1.25rem; padding: 0; }
+.cover img { display: block; width: 100%; height: auto; }
+.cover-page .delnav { width: var(--cover); margin-bottom: 1.25rem; }
+@media (max-width: 600px) { .cover { margin-top: 0; } }
 
 /* -- EPUB-bøkene --------------------------------------------------- */
 /* Eit hopp landar klart av stonga, og ei blokk lengst ned kann òg koma

@@ -26,7 +26,7 @@ import (
 // Versjon er kva utgaava av tolken dette er. Han skal aukast naar same
 // fili gjev ei onnor bok enn fyrr, so det som er gøymt um boki
 // (cmd/tenar/catalog.go), vert reikna ut paa nytt.
-const Versjon = 3
+const Versjon = 4
 
 // Bok er ei EPUB-bok, eller ei bok i Markdown (md.go).
 type Bok struct {
@@ -34,12 +34,13 @@ type Bok struct {
 	Tittel      string
 	Undertittel string // «roman»
 	Forfattar   string
-	Aar         string // aaret verket vart skrive, um me veit det
-	Utgjeven    string // aaret denne utgaava kom, etter fili sjølv
-	Utgjeving   string // «Oslo: Gyldendal, 1957»
-	Kjelde      string // adressa skanningi er henta fraa
-	Maal        string // dc:language, t.d. «nn», «nb», «no»
-	Sider       int    // siste prenta sida, um sidone er merkte
+	Aar         string       // aaret verket vart skrive, um me veit det
+	Utgjeven    string       // aaret denne utgaava kom, etter fili sjølv
+	Utgjeving   string       // «Oslo: Gyldendal, 1957»
+	Kjelde      string       // adressa skanningi er henta fraa
+	Maal        string       // dc:language, t.d. «nn», «nb», «no»
+	Sider       int          // siste prenta sida, um sidone er merkte
+	Cover       *bok.Picture // umslaget (cover.go), eller nil
 	Kapittel    []Kapittel
 }
 
@@ -53,6 +54,7 @@ type Kapittel struct {
 	// Bitar er kapitlet i strofepar naar det er tvimaalt, elles nil.
 	Bitar []Bit
 	Maal  [2]string // maalet paa kvar sida av pari
+	Cover bool      // kapitlet er umslaget og ikkje noko anna
 }
 
 // lesar les ei fil i arkivet.
@@ -126,6 +128,7 @@ func Les(sti string) (*Bok, error) {
 			utanfor: ref.Linear == "no"})
 	}
 
+	b.Cover = p.cover(ark, mappe)
 	notar := finnNotar(dok)
 	for i, d := range dok {
 		if d.utanfor {
@@ -142,9 +145,12 @@ func Les(sti string) (*Bok, error) {
 		k := s.kapittel(d.body, her)
 		if k.Tekst == "" {
 			// Ei sida med berre bilete høyrer til kapitlet fyre.
-			// Umslaget hev ikkje noko fyre seg, og er ikkje med.
+			// Umslaget hev ikkje noko fyre seg, og er ikkje eit
+			// kapittel.
 			if n := len(b.Kapittel); n > 0 {
 				b.Kapittel[n-1].leggBilete(k.Blokker)
+			} else if b.Cover == nil {
+				b.Cover = fyrstebilete(k.Blokker)
 			}
 			continue
 		}
@@ -153,6 +159,12 @@ func Les(sti string) (*Bok, error) {
 		}
 		if k.Tittel == "" {
 			k.Tittel = stutt(rein(k.Tekst), 40)
+		}
+		if len(b.Kapittel) == 0 {
+			if b.Cover == nil {
+				b.Cover = framside(k.Blokker)
+			}
+			k.Cover = k.erCover(b.Cover)
 		}
 		b.Kapittel = append(b.Kapittel, k)
 	}
@@ -236,6 +248,10 @@ type pakke struct {
 			Hending string `xml:"event,attr"`
 			Dato    string `xml:",chardata"`
 		} `xml:"date"`
+		Meta []struct {
+			Namn    string `xml:"name,attr"`
+			Innhald string `xml:"content,attr"`
+		} `xml:"meta"`
 	} `xml:"metadata"`
 	Manifest []element `xml:"manifest>item"`
 	Spine    struct {
