@@ -94,6 +94,10 @@ type Sitat struct {
 	// med, so sitati kann standa i same bolken som bøygningi dei høyra
 	// til, og ikkje verta gjentekne under kvar ordklassa.
 	Klassa string `json:"klassa,omitempty"`
+
+	// Samling er namnet paa sitatsamlingi, um sitatet kjem or ei. Det
+	// høyrer daa til ordet, og ikkje til ei tyding i ei ordbok.
+	Samling string `json:"collection,omitempty"`
 }
 
 func nyttUppslag(maal, kjelde, lemma string, klassa ordklassa, rang int) *Uppslag {
