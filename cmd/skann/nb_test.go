@@ -287,3 +287,11 @@ func TestSameLine(t *testing.T) {
 		t.Errorf("got %+v", got)
 	}
 }
+
+func TestDashRow(t *testing.T) {
+	j := joiner{}
+	got := j.join([]string{"- Eg veit - - -, sa ho. Vent - - -"})
+	if want := "– Eg veit – – –, sa ho. Vent – – –"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}

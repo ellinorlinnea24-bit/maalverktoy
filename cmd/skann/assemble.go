@@ -38,7 +38,7 @@ var (
 	punctOnly  = regexp.MustCompile(`^[\p{P}\p{S}\s]+$`)
 	yearLine   = regexp.MustCompile(`^1[89]\d\d\b`)
 	listLine   = regexp.MustCompile(`^[A-Z]?\s?\d+\s[^:]{2,30}:`)
-	spacedDash = regexp.MustCompile(` - `)
+	spacedDash = regexp.MustCompile(` -([ ,.:;!?)»])`)
 	signature  = regexp.MustCompile(`^\d+\.\s`) // "3. Sol-huset"
 	stamps     = regexp.MustCompile(
 		`(?i)skole|lesesal|bibliotek|trykkeri|depot|NB Rana`)
@@ -543,7 +543,9 @@ func (j *joiner) join(lines []string) string {
 	// One dash for speech and breaks: Vision gives -, -- and —.
 	s = strings.ReplaceAll(s, "—", "–")
 	s = strings.ReplaceAll(s, "-- ", "– ")
-	s = spacedDash.ReplaceAllString(s, " – ")
+	// Twice: in «- - -» each dash shares its space with the next.
+	s = spacedDash.ReplaceAllString(s, " –$1")
+	s = spacedDash.ReplaceAllString(s, " –$1")
 	if strings.HasPrefix(s, "- ") { // a line of speech
 		s = "–" + s[1:]
 	}
