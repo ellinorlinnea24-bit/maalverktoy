@@ -799,9 +799,30 @@ p.anvisning { padding-left: 2em; }
 }
 /* Kvitt i biletet vert til papiret. */
 :root:not([data-theme="dark"]) .bokark img { mix-blend-mode: multiply; }
-/* Strekteikningar er svarte paa ingenting. Paa mørkt papir treng dei
-   det kvite papiret sitt. */
+/* Paa mørkt papir ser pictures.js etter kva slag bilete det er. Strek
+   paa kvitt fær ljost blekk og stend rett paa arket: det kvite vert
+   svart, og svart er ingenting i «screen». Fargane held seg um lag. Ei
+   skuggelagd teikning vilde verta eit negativ; ho held papiret sitt,
+   gulna og dempa, og kanten kverv ut i arket. */
 :root[data-theme="dark"] .bokark img { background: #f4f1ea; }
+:root[data-theme="dark"] .bokark img.on-white {
+  --soft: transparent, #000 14px calc(100% - 14px), transparent;
+  background: #fff; filter: brightness(0.62) sepia(0.6);
+  -webkit-mask: linear-gradient(var(--soft)),
+    linear-gradient(90deg, var(--soft));
+  -webkit-mask-composite: source-in;
+  mask: linear-gradient(var(--soft)), linear-gradient(90deg, var(--soft));
+  mask-composite: intersect;
+}
+:root[data-theme="dark"] .bokark img.line-art {
+  background: #fff; mix-blend-mode: screen;
+  filter: brightness(1.06) invert(1) hue-rotate(180deg) sepia(0.2)
+    brightness(0.92);
+}
+/* Ikkje syn det kvite fyrst. */
+:root[data-theme="dark"].looks .bokark img:not(.looked) {
+  visibility: hidden;
+}
 .bokark .tabell { margin: var(--halv) 0; overflow-x: auto; }
 .tabell table { border-collapse: collapse; font-size: 0.9em; }
 .tabell caption {
