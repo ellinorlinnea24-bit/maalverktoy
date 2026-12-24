@@ -211,7 +211,7 @@ func (g *gate) openRoutes() *http.ServeMux {
 	g.openMux = http.NewServeMux()
 	// fonts, CSS, JS: no book text
 	g.openMux.Handle("GET /statisk/", g.owner)
-	g.openMux.Handle("GET /favicon.ico", g.owner)
+	iconRoutes(g.openMux, g.owner)
 	return g.openMux
 }
 

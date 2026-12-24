@@ -124,7 +124,7 @@ func (g *gate) moving(w http.ResponseWriter, r *http.Request) {
 func (g *gate) useOwnAddress(o *ownAddress) {
 	m := http.NewServeMux()
 	m.Handle("GET /statisk/", g.owner)
-	m.Handle("GET /favicon.ico", g.owner)
+	iconRoutes(m, g.owner)
 	m.HandleFunc("GET /login", o.leave)
 	m.HandleFunc("GET "+donePath, g.arrive)
 	m.HandleFunc("POST /logout", func(w http.ResponseWriter,
