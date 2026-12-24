@@ -68,6 +68,68 @@ func TestLookupFromPhone(t *testing.T) {
 	}
 }
 
+// Hev ingi dansk ordbok ordet, er kvart lemma norsk. heads gjev likevel det
+// danske ordet, det same som paa vevsida, òg i lookup.jsonl.
+func TestDanishHeads(t *testing.T) {
+	for _, danish := range []bool{true, false} {
+		b := danishBooks(t, true)
+		if !danish {
+			b.ordbok = withoutDanish(t, b.ordbok)
+		}
+		_, l := askWhole(t, b, `{"book":"peer","form":"Snig"}`)
+		want := []lineHead{{"namnord", "snig"}}
+		if !reflect.DeepEqual(l.Heads, want) ||
+			l.Entries[len(l.Entries)-1].Lemma != "snik" ||
+			!danish && len(l.Entries) != 1 {
+			t.Errorf("dansk ordbok %v: %+v", danish, l)
+		}
+		s, _ := b.minne.hent("ibsen|snig")
+		if p := s.Plator()[0]; p.Lemma != want[0].Word ||
+			p.Klassa != want[0].Class {
+			t.Errorf("vevsida: %+v", p)
+		}
+		file := b.uppslagi([]ordform{{"ibsen", "snig"}})
+		if !strings.Contains(string(file),
+			`"heads":[{"class":"namnord","word":"snig"}]`) {
+			t.Errorf("lookup.jsonl: %s", file)
+		}
+	}
+	// I ei nynorsk bok er feltet ikkje med.
+	_, l := askWhole(t, danishBooks(t, true),
+		`{"book":"peer","lang":"nn","form":"snik"}`)
+	if len(l.Entries) == 0 || l.Heads != nil {
+		t.Errorf("nynorsk: %+v", l)
+	}
+}
+
+// withoutDanish er slaaupp utan ei dansk ordbok.
+func withoutDanish(t *testing.T, whole string) string {
+	t.Helper()
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter,
+		r *http.Request) {
+		q := r.URL.Query()
+		if q.Has("kjelder") {
+			var k []string
+			for _, n := range strings.Split(q.Get("kjelder"), ",") {
+				if n != "dansk" {
+					k = append(k, n)
+				}
+			}
+			q.Set("kjelder", strings.Join(k, ","))
+		}
+		a, err := http.Get(whole + r.URL.Path + "?" + q.Encode())
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadGateway)
+			return
+		}
+		defer a.Body.Close()
+		w.WriteHeader(a.StatusCode)
+		io.Copy(w, a.Body)
+	}))
+	t.Cleanup(s.Close)
+	return s.URL
+}
+
 // Svaret er det same som paa vevsida, i kvart slag bok: danske ord i ei
 // dansk bok gjeng um /danish, og lang ſ er s.
 func TestLookupAnswersLikeTheWeb(t *testing.T) {

@@ -285,6 +285,7 @@ the whole copyright page.
 ### Lookups
 
     {"dict":"ibsen", "form":"iaften", "hit":"aften",
+     "heads":[{class, word}],
      "entries":[{src, dictionary, lemma, class, gender, senses[],
                  examples[][], count, origin[], lines[]}],
      "chain":[{lang, word, sense}],
@@ -305,6 +306,12 @@ the Norwegian ones as help, then the rest. There `hit` is the Danish base
 word, and the Norwegian entries may have another `lemma`: `kvinde`, and
 `kvinne` from NAOB. In the first of the `endings` for a class, the forms
 are Danish when they are known.
+
+`heads` is the word to put at the top for each word class, in the edition's
+own language, as the web does. It is there for `da`, also when no Danish
+dictionary has the word and every `lemma` is Norwegian: `snig`, where NAOB
+has `snik`. For a class that is not in it, and when the field is missing,
+use `lemma` as before. In other editions the `lemma` is already right.
 
 `dictionary` is the dictionary's own name. `src` says who answered, and
 `ordbokapi` answers for three: Nynorskordboka, Bokmålsordboka and Norsk

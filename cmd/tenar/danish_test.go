@@ -155,10 +155,16 @@ func TestLanguageIsPerEdition(t *testing.T) {
 // Eit svar fraa fyrr vert lagt i rett rekkja med det same, og spurt um att.
 func TestSavedDanishWords(t *testing.T) {
 	dir := t.TempDir()
-	const k = `"Utg":9,"Kjelder":[{"kjelde":"naob"},{"kjelde":"dansk"}],` +
+	const rest = `"Kjelder":[{"kjelde":"naob"},{"kjelde":"dansk"}],` +
 		`"Kjede":[{"Maal":"norrønt","Ord":"x"}]}`
+	const k = `"Utg":9,` + rest
+	// Utgaava 10 er gamal ho òg, um ho ikkje hev det danske grunnordet.
+	const ten = `"Utg":10,"Lemmas":["snig"],`
 	err := os.WriteFile(filepath.Join(dir, "uppslag.json"),
-		[]byte(`{"ibsen|snig":{`+k+`,"nb|snig":{`+k+`}`), 0o600)
+		[]byte(`{"ibsen|snig":{`+k+`,"nb|snig":{`+k+
+			`,"ibsen|ten":{`+ten+rest+`,"ibsen|new":{`+ten+
+			`"Heads":{"namnord":{"danish":"snig"}},`+rest+`}`),
+		0o600)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -168,6 +174,11 @@ func TestSavedDanishWords(t *testing.T) {
 	if da.heil() || da.Kjelder[0].Kjelde != "dansk" ||
 		!nb.heil() || nb.Kjelder[0].Kjelde != "naob" {
 		t.Errorf("%+v\n%+v", da, nb)
+	}
+	ten10, _ := m.hent("ibsen|ten")
+	now, _ := m.hent("ibsen|new")
+	if ten10.heil() || ten10.Kjelder[0].Kjelde != "dansk" || !now.heil() {
+		t.Errorf("%+v\n%+v", ten10, now)
 	}
 }
 

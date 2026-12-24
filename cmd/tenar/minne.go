@@ -88,9 +88,12 @@ func chainMayHaveFailed(nykel string, s Ordside) bool {
 }
 
 // norwegianFirst segjer um svaret er fraa fyrr danske bøker fekk det
-// danske ordet fyrst.
+// danske ordet fyrst. Utgaava segjer det ikkje aaleine: heim hadde alt svar
+// av utgaava 10 daa, men utan Heads.
 func norwegianFirst(nykel string, s Ordside) bool {
-	return s.Utg < 10 && strings.HasPrefix(nykel, "ibsen|")
+	slag, ord, _ := strings.Cut(nykel, "|")
+	return slag == "ibsen" && (s.Utg < 10 || len(s.Heads) == 0 &&
+		(len(s.Lemmas) > 0 || nyForm[ord] != ""))
 }
 
 // withoutExamples segjer um svaret er fraa fyrr dømi kom med: daa hadde
@@ -217,7 +220,8 @@ func readStore(path string, every time.Duration) *uppslagsminne {
 		s.Late = s.Late || chainMayHaveFailed(nykel, s) ||
 			s.withoutExamples() || norwegianFirst(nykel, s)
 		// Rekkja paa ordbøkene kann me retta med det same.
-		if slag, _, _ := strings.Cut(nykel, "|"); s.Utg < 10 {
+		if slag, _, _ := strings.Cut(nykel, "|"); s.Utg < 10 ||
+			norwegianFirst(nykel, s) {
 			sortSources(s.Kjelder, kjeldeRekkje[slag])
 		}
 		if s.History != nil { // reglane for endingane kann vera nye
