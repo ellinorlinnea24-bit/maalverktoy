@@ -97,6 +97,7 @@ type Log struct {
 	mu     sync.Mutex
 	dir    string
 	dev    string
+	reader string
 	events []Event // ordered by before
 	have   map[string]int
 	state  *State
@@ -253,6 +254,9 @@ func (l *Log) Add(events ...Event) error {
 		if e.raw, err = json.Marshal(e); err != nil {
 			return err
 		}
+		if len(e.raw) > maxLine {
+			return ErrTooLong
+		}
 	}
 	if err := l.write(events); err != nil {
 		return err
@@ -352,6 +356,15 @@ func (l *Log) Device() (string, error) {
 	return l.device()
 }
 
+// Reader is who the log belongs to: the first name its server had. It
+// stays when the machine changes its name, and Device does not.
+func (l *Log) Reader() (string, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	_, err := l.device()
+	return l.reader, err
+}
+
 // device reads the name from dir/dev.json, or makes one. The name goes
 // with the machine: a folder copied to another machine gets a new one
 // there, so two servers never number the same device's events.
@@ -361,14 +374,21 @@ func (l *Log) device() (string, error) {
 	}
 	host, _ := os.Hostname()
 	var d struct {
-		Dev  string `json:"dev"`
-		Host string `json:"host"`
+		Dev    string `json:"dev"`
+		Host   string `json:"host"`
+		Reader string `json:"reader,omitempty"` // if not dev
 	}
 	path := filepath.Join(l.dir, "dev.json")
 	if data, err := os.ReadFile(path); err == nil {
-		if json.Unmarshal(data, &d) == nil && d.Host == host &&
-			devRE.MatchString(d.Dev) {
-			l.dev = d.Dev
+		ok := json.Unmarshal(data, &d) == nil &&
+			devRE.MatchString(d.Dev)
+		if !ok {
+			d.Reader = ""
+		} else if d.Reader == "" {
+			d.Reader = d.Dev
+		}
+		if ok && d.Host == host {
+			l.dev, l.reader = d.Dev, d.Reader
 			return l.dev, nil
 		}
 	}
@@ -377,6 +397,9 @@ func (l *Log) device() (string, error) {
 		return "", err
 	}
 	d.Dev, d.Host = "s-"+hex.EncodeToString(id), host
+	if d.Reader == "" {
+		d.Reader = d.Dev
+	}
 	data, err := json.Marshal(d)
 	if err == nil {
 		err = os.MkdirAll(l.dir, 0o755)
@@ -387,20 +410,24 @@ func (l *Log) device() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	l.dev = d.Dev
+	l.dev, l.reader = d.Dev, d.Reader
 	return l.dev, nil
 }
 
 var devRE = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,39}$`)
 
-// maxLine is the longest event there is room for.
+// maxLine is the longest event there is room for. A longer one is never
+// written, for the log could not be opened with it.
 const maxLine = 16 << 10
+
+// ErrTooLong means that an event is longer than there is room for.
+var ErrTooLong = errors.New("event too long")
 
 // ParseEvent reads one line and checks what every event must have.
 func ParseEvent(line []byte) (Event, error) {
 	var e Event
 	if len(line) > maxLine {
-		return e, errors.New("event too long")
+		return e, ErrTooLong
 	}
 	// An unknown event may use a name we know for something else. So may
 	// a mark: they were stored before anyone had said what is in them.
@@ -486,6 +513,9 @@ func WriteFirst(dir string, events []Event) error {
 		line, err := json.Marshal(e)
 		if err != nil {
 			return err
+		}
+		if len(line) > maxLine {
+			return fmt.Errorf("%s: %w", e.Card, ErrTooLong)
 		}
 		b.Write(line)
 		b.WriteByte('\n')

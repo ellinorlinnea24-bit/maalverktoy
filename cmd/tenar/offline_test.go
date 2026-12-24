@@ -63,6 +63,8 @@ func TestLookupsAlong(t *testing.T) {
 func TestCardsAlong(t *testing.T) {
 	x := newRig(t)
 	owner := x.in(ownerID, "Eigar", true)
+	x.want(x.do("POST", "/kort", owner, "slag=ord&bok=eiga&ord=Katten"+
+		"&tekst="+strings.Repeat("Katten+", 3000)), 413)
 	x.want(x.do("POST", "/kort", owner,
 		"slag=ord&bok=eiga&ord=Katten&tekst=Katten+s%C3%B8v"), 200)
 	var b struct {

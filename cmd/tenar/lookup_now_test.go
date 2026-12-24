@@ -35,7 +35,7 @@ func slowWiktionary(t *testing.T) (b *Bibliotek, let chan struct{},
 		io.WriteString(w, `{"kjelder":[`+strings.Join(k, ",")+`]}`)
 	}))
 	t.Cleanup(s.Close)
-	return &Bibliotek{ordbok: s.URL, klient: s.Client(),
+	return &Bibliotek{ordbok: s.URL, upphav: s.URL, klient: s.Client(),
 		minne: &uppslagsminne{ord: map[string]Ordside{}}}, let, asked
 }
 
@@ -111,7 +111,7 @@ func TestCardInStages(t *testing.T) {
 		}
 	}))
 	defer s.Close()
-	b := &Bibliotek{ordbok: s.URL, klient: s.Client(),
+	b := &Bibliotek{ordbok: s.URL, upphav: s.URL, klient: s.Client(),
 		minne: &uppslagsminne{ord: map[string]Ordside{}}}
 	ctx := context.Background()
 	a := b.lookUpNow(ctx, "gvelv", "", "ibsen", 0)

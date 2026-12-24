@@ -139,7 +139,7 @@ func (f ordform) line(s Ordside) uppslagsline {
 	for _, k := range s.Kjede {
 		l.Chain = append(l.Chain, uppslagsledd{k.Maal, k.Ord, k.Tyding})
 	}
-	l.Late = !s.heil() || s.History != nil && s.History.Late
+	l.Late = !s.heil() || s.History != nil && !s.History.whole()
 	l.Origins = s.origins()
 	if s.History != nil {
 		l.Endings = s.History.Endings

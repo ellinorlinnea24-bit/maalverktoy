@@ -69,3 +69,18 @@ func TestSvenskSamsvar(t *testing.T) {
 		}
 	}
 }
+
+// Norsk Ordbok set kasus og tal framfyre det norrøne ordet.
+func TestRotordEtterKasus(t *testing.T) {
+	for tekst, want := range map[string]string{
+		"norrønt nom. sg m minn, f mín, n mitt": "minn",
+		"norrønt akk. mik":                      "mik",
+		"norrønt nom. og akk.":                  "",
+		"norrønt nomi":                          "nomi",
+		"norrønt «gvelfr»":                      "gvelfr",
+	} {
+		if _, _, ord := finnRotord(tekst); ord != want {
+			t.Errorf("%q: %q, ventar %q", tekst, ord, want)
+		}
+	}
+}

@@ -120,7 +120,7 @@ func (b *Bibliotek) lookUpDanish(ctx context.Context, side *Ordside,
 		vent.Add(1)
 		go func() {
 			defer vent.Done()
-			k := b.kjede(ctx, l.Lemma, kjedeMaal["ibsen"])
+			k := b.kjede(ctx, l.Lemma, kjedeMaal["ibsen"], late)
 			laas.Lock()
 			kjedor[l.Lemma] = k
 			laas.Unlock()

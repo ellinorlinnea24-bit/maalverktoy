@@ -377,14 +377,17 @@
   // klassedel vel den delen av ei flis som høver til fana som er open:
   // fyrst heile klassa, so berre ordklassa. Bøygningi stend berre under
   // si eigi ordklassa: «meg» er ikkje ei form av «mige» naar fana segjer
-  // pronomen. Eit upphav fær laana den fyrste.
+  // pronomen. Upphavet like eins, men eit utan ordklassa gjeld for alle.
   function klassedel(rot, namn) {
-    var delar = rot.querySelectorAll(".klassedel");
-    if (!delar.length) return null;
-    delar = Array.from(delar);
-    if (namn === "boygning" && u.klassa)
-      return medFormer(delar, u.klassa, "klassa");
-    return likast(delar, u.klassa, "klassa") || delar[0];
+    var delar = Array.from(rot.querySelectorAll(".klassedel"));
+    if (!u.klassa) return delar[0] || null;
+    return namn === "boygning" ? medFormer(delar, u.klassa, "klassa")
+      : medUpphav(delar, u.klassa, "klassa");
+  }
+
+  function medUpphav(liste, klassa, felt) {
+    return likast(liste, klassa, felt) ||
+      liste.find(function (e) { return !e.dataset[felt]; }) || null;
   }
 
   // medFormer er likast for bøygningi. Sume ordbøker kallar «min» eit
@@ -399,8 +402,8 @@
   // malFor er modulen, um han hev noko for ordklassa paa fana.
   function malFor(namn) {
     var mm = u.maler[namn];
-    return mm && (namn !== "boygning" || klassedel(mal(namn), namn))
-      ? mm : null;
+    var delt = namn === "boygning" || namn === "upphav";
+    return mm && (!delt || klassedel(mal(namn), namn)) ? mm : null;
   }
 
   function mal(namn) {
@@ -430,9 +433,7 @@
     innhald.querySelectorAll(".ordet").forEach(function (p) {
       var k = p.dataset.klassa;
       var e = medFormer(u.soga.endingar, k, "endingar");
-      // Eit upphav utan ordklassa gjeld for alle.
-      var s = likast(u.soga.steg, k, "steg") ||
-        u.soga.steg.find(function (t) { return !t.dataset.steg; });
+      var s = medUpphav(u.soga.steg, k, "steg");
       if (e) p.querySelector(".endingar").textContent =
         e.content.textContent;
       if (s) p.querySelector(".steg").replaceChildren(

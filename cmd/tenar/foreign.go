@@ -16,6 +16,7 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"unicode"
 
 	"golang.org/x/net/html"
@@ -78,7 +79,7 @@ func (b *Bibliotek) lookUpForeign(ctx context.Context, word,
 	lang string) Ordside {
 	key := lang + "|" + word
 	old, there := b.minne.hent(key)
-	if there && old.Utg == ordutgaave {
+	if there && old.heil() {
 		return old
 	}
 	page := Ordside{Ord: word, Utg: ordutgaave}
@@ -98,11 +99,12 @@ func (b *Bibliotek) lookUpForeign(ctx context.Context, word,
 		if lemma != word {
 			page.Form = lemma
 		}
-		page.Kjede = b.foreignChain(ctx, lemma, lang)
+		var late atomic.Bool
+		page.Kjede = b.foreignChain(ctx, lemma, lang, &late)
+		page.Late, page.Missing = late.Load(), late.Load()
 		break
 	}
-	b.minne.legg(key, page)
-	return page
+	return b.minne.legg(key, page)
 }
 
 // foreignEntry looks one form up, and the word it is a form of.
@@ -129,13 +131,13 @@ func (b *Bibliotek) foreignEntry(ctx context.Context, form,
 
 // foreignChain is the origin, from the step before the word itself.
 func (b *Bibliotek) foreignChain(ctx context.Context, word,
-	lang string) []Kjedeledd {
+	lang string, late *atomic.Bool) []Kjedeledd {
 	names := foreignChains[lang]
 	if names == nil {
 		return nil
 	}
 	var chain []Kjedeledd
-	for _, l := range b.kjede(ctx, word, names) {
+	for _, l := range b.kjede(ctx, word, names, late) {
 		if l.Ord != "" {
 			chain = append(chain, l)
 		}

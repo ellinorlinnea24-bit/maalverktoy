@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"regexp"
 	"sort"
 	"strings"
 )
@@ -1018,7 +1019,13 @@ func lesRotord(tekst string, frå int) (ord string, slutt int) {
 	if j := strings.IndexAny(rest, " \t"); j >= 0 {
 		frå, rest = frå+j, rest[j:]
 	}
-	kutta := len(rest) - len(strings.TrimLeft(rest, " \t«\"'"))
+	kutta := len(rest) - len(strings.TrimLeft(rest, " \t"))
+	frå, rest = frå+kutta, rest[kutta:]
+	if m := bøygningsmerke.FindString(rest); m != "" {
+		o, z := lesRotord(" "+rest[len(m):], 0)
+		return o, frå + len(m) + z - 1
+	}
+	kutta = len(rest) - len(strings.TrimLeft(rest, " \t«\"'"))
 	frå, rest = frå+kutta, rest[kutta:]
 	if k := strings.IndexAny(rest, " «»,;.:()\t\n"); k >= 0 {
 		rest = rest[:k]
@@ -1028,6 +1035,11 @@ func lesRotord(tekst string, frå int) (ord string, slutt int) {
 	}
 	return rest, frå + len(rest)
 }
+
+// bøygningsmerke er forkortingane Norsk Ordbok set framfyre formene: i
+// «norrøn(t) nom. sg m minn, f mín» er ordet «minn».
+var bøygningsmerke = regexp.MustCompile(
+	`^(?:nom|akk|dat|gen)\.\s*(?:(?:sg|pl|eint|fl|[mfn])\.?\s+)*`)
 
 // stoppord er dei ordi som kann standa rett etter eit maalnamn utan aa
 // vera ordet der. Bokmaalsordboka skriv «fra lavtysk beslektet med glans»

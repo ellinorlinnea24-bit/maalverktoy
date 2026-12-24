@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -116,7 +117,8 @@ func TestLineSaysWhenItIsLate(t *testing.T) {
 		late bool
 	}{
 		{Ordside{Utg: ordutgaave}, false},
-		{Ordside{Utg: ordutgaave, History: &wordHistory{}}, false},
+		{Ordside{Utg: ordutgaave, History: historyOf(Soga{})}, false},
+		{Ordside{Utg: ordutgaave, History: &wordHistory{}}, true},
 		{Ordside{Utg: ordutgaave, Late: true}, true},
 		{Ordside{Utg: ordutgaave, History: &wordHistory{Late: true}},
 			true},
@@ -145,6 +147,64 @@ func TestHistorySlow(t *testing.T) {
 		time.Sleep(20 * time.Millisecond)
 	}
 	t.Error("the origin was not kept")
+}
+
+// A class with a base word of its own is asked for by that word.
+func TestFormsByTheBaseWord(t *testing.T) {
+	var asked sync.Map
+	table := func(class, one, two string) string {
+		return `{"klassa":"` + class + `","kolonnor":[{"maal":"nynorsk"}],` +
+			`"radar":[{"bolk":"bøygning","namn":"nominativ","ruter":` +
+			`[{"tekst":"` + one + `"}]},{"bolk":"bøygning","namn":` +
+			`"akkusativ","ruter":[{"tekst":"` + two + `"}]}]}`
+	}
+	origin := func(class, word string) string {
+		return `{"klassa":"` + class + `","rot":{"maal":"norrønt","ord":"` +
+			word + `"}}`
+	}
+	stories := map[string]string{
+		"mig": `"upphav":[` + origin("pronomen", "mik") + `],"matriser":[` +
+			table("gjerningord", "mige", "meig") + `]`,
+		"meg": `"upphav":[` + origin("pronomen", "ek") + `,` +
+			origin("namnord", "feil") + `],"matriser":[` +
+			table("pronomen", "eg", "meg") + `,` +
+			table("gjerningord", "feil", "feil") + `]`,
+	}
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter,
+		r *http.Request) {
+		word := r.URL.Query().Get("ord")
+		asked.Store(word, true)
+		io.WriteString(w, `{"ord":"`+word+`",`+stories[word]+`}`)
+	}))
+	t.Cleanup(s.Close)
+	b := &Bibliotek{ordbok: s.URL, upphav: s.URL, klient: s.Client(),
+		minne: &uppslagsminne{ord: map[string]Ordside{}}}
+	side := Ordside{Ord: "mig", Kjelder: []Ordkjelda{{Kjelde: "naob",
+		Uppslag: []Uppslag{
+			{Lemma: "meg", Klassa: "pronomen", Tydingar: []string{"x"}},
+			{Lemma: "mig", Klassa: "gjerningord", Tydingar: []string{"y"}},
+		}}}}
+	x, ok := b.sogaOf(t.Context(), side, "ibsen", false)
+	h := historyOf(x)
+	var got []string
+	for _, o := range h.Origins {
+		got = append(got, o.Class+" "+o.Chain[0].Word)
+	}
+	for _, e := range h.Endings {
+		got = append(got, e.Class+" "+strings.Join(e.Forms, " "))
+	}
+	if s := strings.Join(got, "; "); !ok || s != "pronomen mik; "+
+		"gjerningord mige meig; pronomen eg meg" {
+		t.Errorf("%v %q", ok, s)
+	}
+	// When the main answer is about another word than the one in the book,
+	// what it says about this class does not hold, even with nothing better.
+	x = Soga{Upphav: []SogaUpphav{{Klassa: "namnord · hankjøn"}},
+		Boygning: []SogaTabell{{Klassa: "namnord"}, {Klassa: "pronomen"}}}
+	y := x.withClasses([]classStory{{class: "namnord", ok: true}}, true)
+	if len(y.Upphav) != 0 || len(y.Boygning) != 1 || len(x.Boygning) != 2 {
+		t.Errorf("%+v\n%+v", y, x)
+	}
 }
 
 // In the Danish books the lookup knows the origin of each class already.

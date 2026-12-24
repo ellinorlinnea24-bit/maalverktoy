@@ -146,7 +146,7 @@ func TestLookupLate304(t *testing.T) {
 			`["eit kvelv"]}],"late":["naob"]}`)
 	}))
 	defer s.Close()
-	b := &Bibliotek{ordbok: s.URL, klient: s.Client(),
+	b := &Bibliotek{ordbok: s.URL, upphav: s.URL, klient: s.Client(),
 		minne: &uppslagsminne{ord: map[string]Ordside{}}}
 	mux := http.NewServeMux()
 	b.apiruter(mux)

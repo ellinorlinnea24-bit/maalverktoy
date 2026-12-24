@@ -10,6 +10,7 @@ import (
 	"context"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -18,6 +19,18 @@ type wordHistory struct {
 	Endings []lineEnding `json:",omitempty"`
 	// Late: ei ordbok vanta. Det gjeld no, men neste gong spyr me att.
 	Late bool `json:",omitempty"`
+	// Edition er utgaava av reglane her. Eit gamalt svar gjeld til det nye
+	// kjem.
+	Edition int `json:",omitempty"`
+}
+
+// 1: kvar ordklassa er spurd um etter sitt eige grunnord, og «nom.» er
+// ikkje eit norrønt ord.
+const historyEdition = 1
+
+// whole segjer um me kann bruka svaret utan aa spyrja att.
+func (h *wordHistory) whole() bool {
+	return !h.Late && h.Edition == historyEdition
 }
 
 type lineOrigin struct {
@@ -54,7 +67,7 @@ func splitClass(s string) (class, gender string) {
 }
 
 func historyOf(s Soga) *wordHistory {
-	h := &wordHistory{Late: s.Late}
+	h := &wordHistory{Late: s.Late, Edition: historyEdition}
 	for _, u := range s.Upphav {
 		o := lineOrigin{Word: u.Ord}
 		o.Class, o.Gender = splitClass(u.Klassa)
@@ -122,9 +135,20 @@ func (b *Bibliotek) sogaOf(ctx context.Context, side Ordside, dict string,
 	if word == "" {
 		return Soga{}, false
 	}
+	more := make(chan []classStory, 1)
+	go func() {
+		if dict == "non" {
+			more <- nil
+			return
+		}
+		more <- b.otherClasses(ctx, side, word)
+	}()
 	s, ok := b.soga(ctx, word, quotes)
 	if dict == "non" {
 		s = berreNorrønt(s, word)
+	}
+	if other := <-more; ok {
+		s = s.withClasses(other, side.Form != "")
 	}
 	now, there := b.minne.hent(dict + "|" + side.Ord)
 	if ok && there && len(side.Kjelder) > 0 &&
@@ -134,6 +158,83 @@ func (b *Bibliotek) sogaOf(ctx context.Context, side Ordside, dict string,
 	return s, ok
 }
 
+// classStory er soga til grunnordet i ei ordklassa.
+type classStory struct {
+	class string
+	soga  Soga
+	ok    bool
+}
+
+// mostStories er so mange grunnord me spyr um attaat det vanlegaste.
+const mostStories = 2
+
+// otherClasses hentar soga til dei ordklassone som hev eit anna grunnord
+// enn word: «mig» er «meg» som pronomen, og «lever» er baade «leve» og
+// leveri. Soga til word veit ingen ting um deim.
+func (b *Bibliotek) otherClasses(ctx context.Context, side Ordside,
+	word string) []classStory {
+	var ut []classStory
+	at := map[string][]int{} // etter grunnordet
+	for _, p := range side.Plator() {
+		w := strings.ToLower(p.Lemma)
+		if p.Klassa == "" || w == "" || w == word ||
+			at[w] == nil && len(at) == mostStories {
+			continue
+		}
+		at[w] = append(at[w], len(ut))
+		ut = append(ut, classStory{class: p.Klassa})
+	}
+	var wait sync.WaitGroup
+	for w, places := range at {
+		wait.Add(1)
+		go func() {
+			defer wait.Done()
+			s, ok := b.soga(ctx, w, false)
+			for _, i := range places {
+				ut[i].soga, ut[i].ok = s, ok
+			}
+		}()
+	}
+	wait.Wait()
+	return ut
+}
+
+// withClasses byter ut upphavet og bøygningi i dei ordklassone som hev sitt
+// eige grunnord. foreign: s er um eit anna ord enn det som stend i boki, so
+// det han segjer um desse klassone, gjeld ikkje. Elles gjeld upphavet til
+// ordet sjølv fyrst: «mig» er av «mik».
+func (s Soga) withClasses(other []classStory, foreign bool) Soga {
+	s.Upphav, s.Boygning = slices.Clone(s.Upphav), slices.Clone(s.Boygning)
+	for _, o := range other {
+		s.Late = s.Late || !o.ok || o.soga.Late
+		is := func(class string) bool {
+			c, _ := splitClass(class)
+			return c == o.class
+		}
+		origin := func(u SogaUpphav) bool { return is(u.Klassa) }
+		table := func(t SogaTabell) bool { return is(t.Klassa) }
+		if foreign {
+			s.Upphav = slices.DeleteFunc(s.Upphav, origin)
+		}
+		if !slices.ContainsFunc(s.Upphav, origin) {
+			for _, u := range o.soga.Upphav {
+				if origin(u) {
+					s.Upphav = append(s.Upphav, u)
+				}
+			}
+		}
+		if foreign || slices.ContainsFunc(o.soga.Boygning, table) {
+			s.Boygning = slices.DeleteFunc(s.Boygning, table)
+		}
+		for _, t := range o.soga.Boygning {
+			if table(t) {
+				s.Boygning = append(s.Boygning, t)
+			}
+		}
+	}
+	return s
+}
+
 // withHistory legg upphavet og endingane attaat svaret. ok er usant naar
 // noko vantar endaa. Er s fraa fyrste umgangen, kann grunnforma vera feil,
 // og upphavet lyt venta paa den neste.
@@ -141,7 +242,7 @@ func (b *Bibliotek) withHistory(ctx context.Context, s Ordside,
 	book, lang string) (Ordside, bool) {
 	dict := b.bokslag(book, lang)
 	if isForeign(dict) || len(s.Kjelder) == 0 ||
-		s.History != nil && !s.History.Late {
+		s.History != nil && s.History.whole() {
 		return s, true
 	}
 	key := dict + "|" + s.Ord
