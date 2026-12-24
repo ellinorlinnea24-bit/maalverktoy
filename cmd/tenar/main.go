@@ -14,6 +14,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -221,7 +222,8 @@ func main() {
 	}
 	låst := login.lock(b, mux, mal, *kortmappe)
 	err = http.ListenAndServe(*adr, grunn.Handler(grunnSti,
-		logRequests(låst)))
+		logRequests(låst, newAPILog(
+			filepath.Join(*kortmappe, "api.log")))))
 	if err != nil {
 		log.Fatal(err)
 	}

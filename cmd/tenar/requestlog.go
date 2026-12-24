@@ -4,6 +4,7 @@ import (
 	"log"
 	"net/http"
 	"strings"
+	"time"
 )
 
 // logRequests skriv éi line for kvar førespurnad: tidi (ho set log paa),
@@ -12,12 +13,18 @@ import (
 // loggen ei liste yver kva kvar einskild las og slo upp. Førespurnader
 // som ikkje kom fram til nokon veg, fær «-».
 //
-// Stilark og skrifter som gjekk bra, er mange og segjer ingenting.
-func logRequests(h http.Handler) http.Handler {
+// Stilark og skrifter som gjekk bra, er mange og segjer ingenting. Det
+// som gjeng til /api/v1, hev sin eigen logg (apilog.go).
+func logRequests(h http.Handler, api *apiLog) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter,
 		r *http.Request) {
 		s := &statusWriter{ResponseWriter: w, status: http.StatusOK}
+		start := time.Now()
 		h.ServeHTTP(s, r)
+		if strings.HasPrefix(r.URL.Path, apiPrefix) {
+			api.request(r, s.status, start)
+			return
+		}
 		p := r.Pattern // ServeMux set det i r
 		if p == "" {
 			p = "-"

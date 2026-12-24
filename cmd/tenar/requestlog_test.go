@@ -31,7 +31,7 @@ func TestRequestLog(t *testing.T) {
 	log.SetFlags(0)
 	defer log.SetFlags(flags)
 
-	h := grunn.Handler("/bibliotek", logRequests(mux))
+	h := grunn.Handler("/bibliotek", logRequests(mux, nil))
 	for _, u := range []string{"/bibliotek/bok/dagbok/3?ord=løynd",
 		"/bibliotek/ord?ord=løynd", "/bibliotek/statisk/x.css",
 		"/bibliotek/løynd"} {
@@ -50,7 +50,7 @@ func TestRequestLog(t *testing.T) {
 func TestRequestLogLogin(t *testing.T) {
 	x := newRig(t)
 	owner := x.in(ownerID, "Eigar", true)
-	x.h = grunn.Handler(grunnSti, logRequests(x.g))
+	x.h = grunn.Handler(grunnSti, logRequests(x.g, nil))
 	var out bytes.Buffer
 	was, flags := log.Writer(), log.Flags()
 	log.SetOutput(&out)
