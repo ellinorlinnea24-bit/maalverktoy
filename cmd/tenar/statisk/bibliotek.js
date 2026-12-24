@@ -42,6 +42,16 @@
     return r;
   }
 
+  // blad legg eit stykke av papiret i boki i rifta og gjev det attende.
+  // Ei note og eit rollekort ligg paa det, som eit uppslag paa kortet sitt.
+  function blad(html) {
+    var b = document.createElement("div");
+    b.className = "papir rift-leaf";
+    b.innerHTML = html;
+    innhald.appendChild(b);
+    return b;
+  }
+
   function ope() { return !!innhald && Rift.eigar() === "ord"; }
   function latAtt() { if (ope()) Rift.lukk(); }
 
@@ -884,7 +894,7 @@
 
   function trykkNamn(knapp) {
     if (!knapp.dataset.rolle) return;
-    var r = opna({ el: knapp }, VENTAR);
+    var r = opna({ el: knapp }, "");
     if (!r) return;
     var nummer = ++tal;
     // Knappen kann ha lege i kopien under ei eldre rift; rifta gjev
@@ -892,7 +902,7 @@
     merkt = r.el || knapp;
     merkt.classList.add("trykt");
     hent(veg("/rolle/" + encodeURIComponent(BOK) + "/" +
-      encodeURIComponent(knapp.dataset.rolle)), innhald, nummer);
+      encodeURIComponent(knapp.dataset.rolle)), blad(VENTAR), nummer);
   }
 
   // ---- Notar --------------------------------------------------------
@@ -918,7 +928,7 @@
     rundt.selectNode(merke);
     var r = opna({ range: rundt }, "");
     if (!r) return false;
-    innhald.appendChild(p);
+    blad("").appendChild(p);
     // Merket kann ha lege i kopien under ei eldre rift.
     merkt = merke.isConnected ? merke : null;
     (r.range ? Array.from(r.range.commonAncestorContainer
