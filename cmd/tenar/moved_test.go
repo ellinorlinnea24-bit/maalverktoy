@@ -21,7 +21,8 @@ func TestMoved(t *testing.T) {
 		s := w.Body.String()
 		for _, part := range []string{
 			`data-to="https://` + ownSite +
-				`/bibliotek/del/3?a=1&amp;b=%22%3E"`,
+				`/del/3?a=1&amp;b=%22%3E"`,
+			`<meta name="grunn" content="/bibliotek">`,
 			`data-login="/bibliotek/login?to=%2Fdel%2F3%3F`,
 			"/bibliotek/statisk/moving.js"} {
 			if !strings.Contains(s, part) {

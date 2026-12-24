@@ -151,34 +151,36 @@ func main() {
 	verk.Bok = grammatikkbok(&verk)
 	log.Printf("%d delar, %d paragrafar tolka frå %s", len(verk.Delar), len(indeks), *inn)
 
-	mal := template.Must(template.New("").Funcs(template.FuncMap{
-		// Alle lenkjor gjeng gjenom veg, so grunnstigen kjem med.
-		"veg": veg,
-		"rom": sats(indeks),
-		// Teiknet etter eit overskriftsnummer. Malen og registeret maa
-		// hente det frå same staden, elles stod «1. Præſens kort» i
-		// teksten og «1) Præſens kort» i ryggen.
-		"skil": tekst.Skiljeteikn,
-		// Punktum etter overskrifter. Boka set punktum etter kvar
-		// overskrift - «Tredie Afdeling.», «Bøiningsformer.» - og tolkinga
-		// strauk det bort saman med nummeret, av di det same punktumet
-		// skilde nummeret frå tittelen. Vi set det attende ved satsen i
-		// staden for aa lagre det, so teksten i boka er den boka har.
-		"punktum": func(s string) string {
-			s = strings.TrimSpace(s)
-			if s == "" {
-				return s
-			}
-			r := []rune(s)
-			if strings.ContainsRune(".!?:;»", r[len(r)-1]) {
-				return s
-			}
-			return s + "."
-		},
-	}).Funcs(bibliotekFunc).ParseFS(malar, "malar/*.html"))
-
-	mux := http.NewServeMux()
-	mux.Handle("GET /statisk/", http.FileServer(http.FS(statisk)))
+	mal := perBase(func(g base) *template.Template {
+		return template.Must(template.New("").Funcs(template.FuncMap{
+			// Alle lenkjor gjeng gjenom veg, so grunnstigen kjem med.
+			"veg": g.veg,
+			"rom": sats(g, indeks),
+			// Teiknet etter eit overskriftsnummer. Malen og
+			// registeret maa hente det frå same staden, elles stod
+			// «1. Præſens kort» i teksten og «1) Præſens kort» i
+			// ryggen.
+			"skil": tekst.Skiljeteikn,
+			// Punktum etter overskrifter. Boka set punktum etter
+			// kvar overskrift - «Tredie Afdeling.»,
+			// «Bøiningsformer.» - og tolkinga strauk det bort saman
+			// med nummeret, av di det same punktumet skilde
+			// nummeret frå tittelen. Vi set det attende ved satsen
+			// i staden for aa lagre det, so teksten i boka er den
+			// boka har.
+			"punktum": func(s string) string {
+				s = strings.TrimSpace(s)
+				if s == "" {
+					return s
+				}
+				r := []rune(s)
+				if strings.ContainsRune(".!?:;»", r[len(r)-1]) {
+					return s
+				}
+				return s + "."
+			},
+		}).Funcs(bibliotekFunc).ParseFS(malar, "malar/*.html"))
+	})
 
 	// Biblioteket er framsida no; tittelbladet til grammatikken
 	// ligg paa /del/0, som før.
@@ -188,30 +190,40 @@ func main() {
 	if *fyll != "" {
 		go b.fyll(context.Background(), *fyll)
 	}
-	b.ruter(mux, mal)
 
-	mux.HandleFunc("GET /del/{id}", func(w http.ResponseWriter, r *http.Request) {
-		id, err := strconv.Atoi(r.PathValue("id"))
-		if err != nil || id < 0 || id >= len(verk.Delar) {
-			http.NotFound(w, r)
-			return
-		}
-		// htmx ber om berre brotstykket; ein vanleg lenkeklikk eller eit
-		// bokmerke skal framleis gje heile sida.
-		berreDel := r.Header.Get("HX-Request") == "true"
-		vis(w, mal, verk, id, berreDel)
-	})
+	owner := perBase(func(g base) http.Handler {
+		mux := http.NewServeMux()
+		mux.Handle("GET /statisk/", http.FileServer(http.FS(statisk)))
 
-	// Hopp til ein paragraf utan å vite kva bolk han står i.
-	mux.HandleFunc("GET /paragraf/{nr}", func(w http.ResponseWriter, r *http.Request) {
-		nr := r.PathValue("nr")
-		id, finst := verk.Paragraf[nr]
-		if !finst {
-			http.Error(w, "fann ingen § "+nr, http.StatusNotFound)
-			return
-		}
-		http.Redirect(w, r, veg("/del/%d#p%s", id, nr),
-			http.StatusSeeOther)
+		b.ruter(mux, mal(g), g)
+
+		mux.HandleFunc("GET /del/{id}", func(w http.ResponseWriter,
+			r *http.Request) {
+			id, err := strconv.Atoi(r.PathValue("id"))
+			if err != nil || id < 0 || id >= len(verk.Delar) {
+				http.NotFound(w, r)
+				return
+			}
+			// htmx ber om berre brotstykket; ein vanleg lenkeklikk
+			// eller eit bokmerke skal framleis gje heile sida.
+			berreDel := r.Header.Get("HX-Request") == "true"
+			vis(w, mal(g), verk, id, berreDel)
+		})
+
+		// Hopp til ein paragraf utan å vite kva bolk han står i.
+		mux.HandleFunc("GET /paragraf/{nr}", func(w http.ResponseWriter,
+			r *http.Request) {
+			nr := r.PathValue("nr")
+			id, finst := verk.Paragraf[nr]
+			if !finst {
+				http.Error(w, "fann ingen § "+nr,
+					http.StatusNotFound)
+				return
+			}
+			http.Redirect(w, r, g.veg("/del/%d#p%s", id, nr),
+				http.StatusSeeOther)
+		})
+		return mux
 	})
 
 	for _, u := range adresser(*adr) {
@@ -220,7 +232,7 @@ func main() {
 	if grunnSti != "" {
 		log.Printf("alle vegar under %s/", grunnSti)
 	}
-	låst := login.lock(b, mux, mal, *kortmappe)
+	låst := login.lock(b, owner, mal, *kortmappe)
 	err = http.ListenAndServe(*adr, grunn.Handler(grunnSti,
 		logRequests(låst, newAPILog(
 			filepath.Join(*kortmappe, "api.log")))))
@@ -251,7 +263,7 @@ const tilvisMal = `<a class="tilvis" href="%s">%s</a>`
 
 // sats set setningsromma og lenkjer tilvisingane. Han skriv HTML og
 // lyt difor sjølv sleppe teksten gjennom escape.
-func sats(indeks map[string]int) func(string) template.HTML {
+func sats(g base, indeks map[string]int) func(string) template.HTML {
 	return func(s string) template.HTML {
 		s = tekst.Setningsrom(s)
 		treff := reTilvis.FindAllStringIndex(s, -1)
@@ -270,7 +282,7 @@ func sats(indeks map[string]int) func(string) template.HTML {
 				b.WriteString(template.HTMLEscapeString(ord[indre:tt[0]]))
 				nr := ord[tt[0]:tt[1]]
 				if _, finst := indeks[nr]; finst {
-					adr := veg("/paragraf/%s", nr)
+					adr := g.veg("/paragraf/%s", nr)
 					fmt.Fprintf(&b, tilvisMal, adr,
 						template.HTMLEscapeString(nr))
 				} else {

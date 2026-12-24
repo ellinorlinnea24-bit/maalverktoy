@@ -27,15 +27,49 @@ import (
 // «/bibliotek», eller tom.
 var grunnSti string
 
-// veg byggjer ei adressa i tenaren, med grunnstigen framfor. Alle
-// lenkjor, omdirigeringar og adresser i JS gjeng gjenom henne (JS les
-// grunnen fraa <meta name="grunn">).
-func veg(format string, a ...any) string {
+// base is the path the library lies under at one address: grunnSti at
+// the shared one, and maybe nothing at its own (ownaddress.go). Inside,
+// every link starts at the library's own root («/del/3»). It gets its
+// base on the way out: in a page, a redirect or a list for the browser.
+type base string
+
+// veg set grunnstigen framfor ei lenkja i biblioteket. Alle lenkjor i
+// malane gjeng gjenom henne; JS les grunnen fraa <meta name="grunn">.
+// Det som ikkje byrjar med «/» («#shelf-1»), stend som det er.
+func (g base) veg(format string, a ...any) string {
 	sti := format
 	if len(a) > 0 {
 		sti = fmt.Sprintf(format, a...)
 	}
-	return grunn.Veg(grunnSti, sti)
+	if sti != "" && !strings.HasPrefix(sti, "/") {
+		return sti
+	}
+	return grunn.Veg(string(g), sti)
+}
+
+// vegAll is veg for each link in the list, in a new one.
+func (g base) vegAll(links []string) []string {
+	out := make([]string, len(links))
+	for i, l := range links {
+		out[i] = g.veg(l)
+	}
+	return out
+}
+
+// perBase makes what has links in it once for each base asked for.
+func perBase[T any](build func(base) T) func(base) T {
+	var mu sync.Mutex
+	made := map[base]T{}
+	return func(g base) T {
+		mu.Lock()
+		defer mu.Unlock()
+		t, ok := made[g]
+		if !ok {
+			t = build(g)
+			made[g] = t
+		}
+		return t
+	}
 }
 
 // Bibliotek held bøkene og det som høyrer til lesaren.
@@ -208,7 +242,9 @@ type rolleside struct {
 	FyrstAktN int // fraa 1
 }
 
-func (b *Bibliotek) ruter(mux *http.ServeMux, mal *template.Template) {
+// ruter set upp vegane. mal lyt vera laga for same grunnen g.
+func (b *Bibliotek) ruter(mux *http.ServeMux, mal *template.Template,
+	g base) {
 	vis := func(w http.ResponseWriter, namn string, data any) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		if err := mal.ExecuteTemplate(w, namn, data); err != nil {
@@ -289,12 +325,12 @@ func (b *Bibliotek) ruter(mux *http.ServeMux, mal *template.Template) {
 	})
 
 	b.hylleruter(mux, vis)
-	b.articleRoutes(mux, vis)
-	b.epubruter(mux, vis)
+	b.articleRoutes(mux, vis, g)
+	b.epubruter(mux, vis, g)
 	b.sogaruter(mux, vis)
 	b.kortruter(mux, vis)
 	b.apiruter(mux)
-	b.fraakoplaruter(mux, mal)
+	b.fraakoplaruter(mux, mal, g)
 	b.soundRoutes(mux, vis)
-	b.markRoutes(mux)
+	b.markRoutes(mux, g)
 }

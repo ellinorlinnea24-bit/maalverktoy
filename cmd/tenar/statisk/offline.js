@@ -285,6 +285,29 @@ window.Fraakopla = (function () {
     }
   }
 
+  // tidy ryddar etter tidi daa biblioteket laag under /bibliotek paa si
+  // eiga adressa òg: arbeidaren der, og sidone han gøymde. Dei gjeld ikkje
+  // lenger. Utboksen og «vantar» vert liggjande til dei er sende. Er det
+  // ein stig her, høyrer resten av adressa andre til, og me rører ingenting.
+  async function tidy() {
+    if (GRUNN) return;
+    for (const a of await navigator.serviceWorker.getRegistrations()) {
+      const gamal = new URL(a.scope).pathname;
+      if (gamal === "/") continue;
+      await a.unregister();
+      for (const n of await caches.keys()) {
+        if (n !== "sett" && !n.startsWith("fast:") && !n.startsWith(MED)) {
+          continue;
+        }
+        const c = await caches.open(n);
+        for (const k of await c.keys()) {
+          if (new URL(k.url).pathname.startsWith(gamal)) await c.delete(k);
+        }
+        if (!(await c.keys()).length) await caches.delete(n);
+      }
+    }
+  }
+
   // ---- Sida ----------------------------------------------------------
 
   // knappar set upp «Ta med»; same knappen legg boki att.
@@ -366,8 +389,9 @@ window.Fraakopla = (function () {
       // ferdig. Er tenaren nett starta um att, gjeng den fyrste spurnaden
       // gjerne paa eit daudt samband, og nettlesaren prøver ikkje att.
       const kvil = (ms) => new Promise((ok) => setTimeout(ok, ms));
-      navigator.serviceWorker.register(GRUNN + "/sw.js",
-        { scope: GRUNN + "/", updateViaCache: "none" })
+      tidy().catch((e) => console.warn(e))
+        .then(() => navigator.serviceWorker.register(GRUNN + "/sw.js",
+          { scope: GRUNN + "/", updateViaCache: "none" }))
         .then((r) => r.update()
           .catch(() => kvil(1000).then(() => r.update()))
           .catch(() => kvil(3000).then(() => r.update())))

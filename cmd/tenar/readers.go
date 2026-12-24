@@ -30,7 +30,7 @@ type readersPage struct {
 // inviteLink keeps the code behind the #, which browsers never send:
 // it stays out of logs and link previews.
 func inviteLink(site, code string) string {
-	return site + veg("/login") + "#" + code
+	return site + base(grunnSti).veg("/login") + "#" + code
 }
 
 func siteOf(r *http.Request) string {
@@ -56,10 +56,10 @@ func (g *gate) ownerRoutes() {
 				p.Phones = append(p.Phones, s)
 			}
 		}
-		g.show(w, "readers.html", p)
+		g.show(w, r, "readers.html", p)
 	}
 	back := func(w http.ResponseWriter, r *http.Request) {
-		http.Redirect(w, r, veg("/readers"), http.StatusSeeOther)
+		http.Redirect(w, r, g.base(r).veg("/readers"), http.StatusSeeOther)
 	}
 	fail := func(w http.ResponseWriter, err error) {
 		log.Printf("readers: %v", err)

@@ -106,7 +106,7 @@ func (b *Bibliotek) allBooks() []*hyllebok {
 }
 
 func articleBook(e *article.Entry) *hyllebok {
-	link := veg("/articles/%s", e.Id())
+	link := "/articles/" + e.Id()
 	return &hyllebok{Id: e.Id(), Tittel: e.Title(),
 		Forfattar: e.Byline(), Lenkja: link, Ord: e.Words,
 		Farge: ryggfarge(e.Site),
@@ -129,8 +129,8 @@ func pictureLinks(e *article.Entry) []string {
 	var links []string
 	for _, bl := range e.Blocks() {
 		if bl.Picture != nil {
-			links = append(links, veg("/articles/%s/img/%s", e.Id(),
-				bl.Picture.Src))
+			links = append(links, "/articles/"+e.Id()+"/img/"+
+				bl.Picture.Src)
 		}
 	}
 	return links
@@ -202,7 +202,7 @@ func nynorskDay(s string) string {
 }
 
 func (b *Bibliotek) articleRoutes(mux *http.ServeMux,
-	show func(http.ResponseWriter, string, any)) {
+	show func(http.ResponseWriter, string, any), g base) {
 	if b.articles == nil {
 		return
 	}
@@ -235,9 +235,12 @@ func (b *Bibliotek) articleRoutes(mux *http.ServeMux,
 			show(w, "articles.html", l)
 			return
 		}
-		http.Redirect(w, r, veg("/articles"), http.StatusSeeOther)
+		http.Redirect(w, r, g.veg("/articles"), http.StatusSeeOther)
 	}))
-	mux.HandleFunc("POST /articles/{id}", ownPages(b.changeArticle))
+	mux.HandleFunc("POST /articles/{id}", ownPages(func(
+		w http.ResponseWriter, r *http.Request) {
+		b.changeArticle(w, r, g)
+	}))
 	mux.HandleFunc("POST /api/v1/articles",
 		ownPages(b.saveFromOutside))
 	b.articleListAPI(mux)
@@ -257,7 +260,7 @@ func (b *Bibliotek) articlePicture(w http.ResponseWriter,
 
 // changeArticle sets what the form names: status or author.
 func (b *Bibliotek) changeArticle(w http.ResponseWriter,
-	r *http.Request) {
+	r *http.Request, g base) {
 	id := r.PathValue("id")
 	e, ok := b.article(id)
 	if !ok {
@@ -287,9 +290,9 @@ func (b *Bibliotek) changeArticle(w http.ResponseWriter,
 			http.StatusInternalServerError)
 		return
 	}
-	to := veg("/articles?status=%s", e.State.Status)
+	to := g.veg("/articles?status=%s", e.State.Status)
 	if form.Has("author") {
-		to = veg("/articles/%s", id)
+		to = g.veg("/articles/%s", id)
 	}
 	http.Redirect(w, r, to, http.StatusSeeOther)
 }

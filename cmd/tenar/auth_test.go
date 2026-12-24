@@ -69,11 +69,13 @@ func newRig(t *testing.T) rig {
 	grunnSti = "/bibliotek"
 	t.Cleanup(func() { grunnSti = old })
 	text := func(s string) template.HTML { return template.HTML(s) }
-	mal := template.Must(template.New("").Funcs(template.FuncMap{
-		"veg": veg, "rom": text,
-		"skil":    func(any) string { return "" },
-		"punktum": func(s string) string { return s },
-	}).Funcs(bibliotekFunc).ParseFS(malar, "malar/*.html"))
+	mal := perBase(func(g base) *template.Template {
+		return template.Must(template.New("").Funcs(template.FuncMap{
+			"veg": g.veg, "rom": text,
+			"skil":    func(any) string { return "" },
+			"punktum": func(s string) string { return s },
+		}).Funcs(bibliotekFunc).ParseFS(malar, "malar/*.html"))
+	})
 
 	cards := t.TempDir()
 	b := nyttBibliotek(&Verk{Tittel: "Grammatik",
@@ -84,20 +86,23 @@ func newRig(t *testing.T) rig {
 	b.egne = prøvekatalog(t, bk)
 	b.account = accountOwner
 
-	mux := http.NewServeMux()
-	mux.Handle("GET /statisk/", http.FileServer(http.FS(statisk)))
-	b.ruter(mux, mal)
-	ok := func(w http.ResponseWriter, r *http.Request) {
-		io.WriteString(w, "secret")
-	}
-	mux.HandleFunc("GET /del/{id}", ok)
+	owner := perBase(func(g base) http.Handler {
+		mux := http.NewServeMux()
+		mux.Handle("GET /statisk/", http.FileServer(http.FS(statisk)))
+		b.ruter(mux, mal(g), g)
+		mux.HandleFunc("GET /del/{id}", func(w http.ResponseWriter,
+			r *http.Request) {
+			io.WriteString(w, "secret")
+		})
+		return mux
+	})
 
 	gehoer, ended := fakeGehoer(t)
 	a, err := openAccess(filepath.Join(cards, "access"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	g := newGate(a, mal, mux, b.friendRoutes(mal, mux, cards))
+	g := newGate(a, mal, owner, b.friendRoutes(mal, owner, cards))
 	if err := g.useGehoer(gehoer.URL + "/gehoer-lagring"); err != nil {
 		t.Fatal(err)
 	}

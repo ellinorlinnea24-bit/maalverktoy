@@ -49,12 +49,12 @@
       <a class="article-title" href="{{.URL}}" target="_blank"
          rel="noreferrer" lang="{{.Lang}}">{{.Title}}</a>
       {{- else}}
-      <a class="article-title" href="{{.Link}}"
+      <a class="article-title" href="{{veg .Link}}"
          lang="{{.Lang}}">{{.Title}}</a>
       {{- end}}
       <p class="article-meta">{{.Site}} ·
         {{- if .Partial}} <a class="i-tekst"
-          href="{{.Link}}">{{template "extent" .}}</a>
+          href="{{veg .Link}}">{{template "extent" .}}</a>
         {{- else}} {{.Minutes}} min
         {{- with .Left}} · {{.}} att{{end}}{{end}}</p>
       {{template "status" .}}

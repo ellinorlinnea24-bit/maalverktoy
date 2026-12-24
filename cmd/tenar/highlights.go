@@ -39,7 +39,7 @@ type marklist struct {
 	Cards map[string]string `json:"cards"`
 }
 
-func (b *Bibliotek) markRoutes(mux *http.ServeMux) {
+func (b *Bibliotek) markRoutes(mux *http.ServeMux, g base) {
 	mux.HandleFunc("GET /marks/{id}", func(w http.ResponseWriter,
 		r *http.Request) {
 		l := b.marks(r.PathValue("id"))
@@ -47,6 +47,7 @@ func (b *Bibliotek) markRoutes(mux *http.ServeMux) {
 			http.NotFound(w, r)
 			return
 		}
+		l.Parts = g.vegAll(l.Parts)
 		svarJSON(w, l)
 	})
 }

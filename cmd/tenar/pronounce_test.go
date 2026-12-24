@@ -64,7 +64,7 @@ func withPoem(t *testing.T) *Bibliotek {
 func (b *Bibliotek) get(t *testing.T, path string) string {
 	t.Helper()
 	mal := template.Must(template.New("").Funcs(template.FuncMap{
-		"veg": veg, "rom": func(s string) string { return s },
+		"veg": base("").veg, "rom": func(s string) string { return s },
 		"skil":    func(any) string { return "" },
 		"punktum": func(s string) string { return s },
 	}).Funcs(bibliotekFunc).ParseFS(malar, "malar/*.html"))

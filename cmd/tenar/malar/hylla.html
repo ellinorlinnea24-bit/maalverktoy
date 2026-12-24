@@ -14,7 +14,7 @@
   <h1 class="vinstre" id="her">
     {{template "home-here" .Home}}
     {{- with .Shelf}}
-    <a class="knapp del smule" href="{{.Lenkja}}" data-byt
+    <a class="knapp del smule" href="{{veg .Lenkja}}" data-byt
        aria-label="Ta burt {{.Namn}}"><span>{{.Namn}}</span></a>
     {{- end}}
   </h1>
@@ -33,7 +33,7 @@
   <section class="siste" aria-label="Sist lese">
     <div class="ledge">
       {{- range .Siste}}
-      <a href="{{.Attende .Stad}}">
+      <a href="{{veg (.Attende .Stad)}}">
         {{template "cover-small" .}}
         <span class="ledge-text">
           <b>{{.Short}}</b>
@@ -62,14 +62,14 @@
         {{- end}}
         <div class="index-tabs" id="by" role="group" aria-label="Hyllor">
           {{- range .By}}
-          <a href="{{.Lenkja}}" data-byt data-by="{{.Verdi}}"
+          <a href="{{veg .Lenkja}}" data-byt data-by="{{.Verdi}}"
              {{- if .Vald}} aria-current="true"{{end}}>{{.Namn}}</a>
           {{- end}}
         </div>
         <ul class="index-list papir" id="shelf-list">
           {{- $liste := .Val.Liste}}
           {{- range .Index}}
-          <li><a href="{{.Lenkja}}"{{if $liste}} data-byt{{end}}
+          <li><a href="{{veg .Lenkja}}"{{if $liste}} data-byt{{end}}
               {{- if .Vald}} aria-current="true"{{end}}>
               <span>{{.Namn}}</span>
               <span class="tal">{{.Tal}}</span></a></li>
@@ -77,7 +77,7 @@
         </ul>
         <div class="byte" id="visingar" role="group" aria-label="Vising">
           {{- range .Visingar}}
-          <a class="knapp" href="{{.Lenkja}}" data-byt data-vis="{{.Verdi}}"
+          <a class="knapp" href="{{veg .Lenkja}}" data-byt data-vis="{{.Verdi}}"
              {{- if .Vald}} aria-current="true"{{end}}>{{.Namn}}</a>
           {{- end}}
         </div>
@@ -95,7 +95,7 @@
     <div id="samling">
       {{- if not .Tal}}
       <p class="inkje">Ingen bøker.
-        <a class="knapp" href="{{.Val.Alt}}" data-byt>Syn alle</a></p>
+        <a class="knapp" href="{{veg .Val.Alt}}" data-byt>Syn alle</a></p>
       {{- else if .Val.Liste}}{{template "hylleliste" .}}
       {{- else}}{{template "bookcase" .}}{{end}}
     </div>
@@ -120,7 +120,7 @@
       {{- range .Bøker}}
       {{- if .Framme}}{{template "book-cover" .}}{{else}}
       <a class="bokrygg{{if .Vist.Pale}} pale{{end}}{{if .Frak}} frak{{end}}"
-         href="{{.Lenkja}}"
+         href="{{veg .Lenkja}}"
          style="{{.Vist.Binding}}--w:{{.Rygg.Breidd}}px;
          {{- ""}}--grad:{{.Rygg.Grad}}px;--up:{{.Rygg.Up}}px"
          title="{{.Rund}}{{with .Forfattar}} – {{.}}{{end}}{{with .Treff}}
@@ -142,13 +142,13 @@
 {{- $b := .Vist}}
       <a class="book-cover{{if not $b.Front}} cloth
         {{- if $b.Pale}} pale{{end}}{{if $b.Frak}} frak{{end}}{{end}}"
-         href="{{.Lenkja}}" style="
+         href="{{veg .Lenkja}}" style="
          {{- with $b.Front}}--ratio:{{.Ratio}}
          {{- else}}{{$b.Binding}}{{end}}"
          title="{{.Rund}}{{with .Forfattar}} – {{.}}{{end}}{{with .Treff}}
 {{.}}{{end}}">
         {{- with $b.Front}}
-        <img src="{{.Src}}" width="{{.Width}}" height="{{.Height}}"
+        <img src="{{veg .Src}}" width="{{.Width}}" height="{{.Height}}"
              alt="{{$b.Rund}}{{with $b.Forfattar}} – {{.}}{{end}}"
              loading="lazy">
         {{- else}}{{with $b.Cloth}}
@@ -161,7 +161,7 @@
 
 {{define "cover-small"}}
 {{- with .Front}}<span class="book-cover small" aria-hidden="true"
-          style="--ratio:{{.Ratio}}"><img src="{{.Src}}" alt=""></span>
+          style="--ratio:{{.Ratio}}"><img src="{{veg .Src}}" alt=""></span>
 {{- else}}<span class="book-cover small cloth
           {{- if .Pale}} pale{{end}}{{if .Frak}} frak{{end}}"
           style="{{.Binding}}" aria-hidden="true">
@@ -172,7 +172,7 @@
 {{- end}}
 
 {{define "listehovud"}}
-<a href="{{.Lenkja}}" data-byt data-sort="{{.Verdi}}"
+<a href="{{veg .Lenkja}}" data-byt data-sort="{{.Verdi}}"
    {{- if .Vald}} aria-current="true"{{end}}>
   {{- .Namn}}{{if .Vald}}<span class="pil" aria-hidden="true">
   {{- if .Snudd}}↑{{else}}↓{{end}}</span>{{end}}</a>
@@ -191,7 +191,7 @@
   </div>
   <ol>
     {{- range .Bøker}}
-    <li><a class="rad" href="{{.Lenkja}}">
+    <li><a class="rad" href="{{veg .Lenkja}}">
       <span class="tittel"><i class="{{.Vist.Fargeklasse}}"
         {{- with .Vist.Drakt}} style="{{.}}"{{end}}></i><b>{{.Rund}}</b>
         {{- with .Treff}}<small>{{.}}</small>

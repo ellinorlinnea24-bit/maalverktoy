@@ -110,15 +110,15 @@ func (o loginOptions) start(cards string) {
 	}
 }
 
-// lock puts the gate in front of the owner's mux.
-func (o loginOptions) lock(b *Bibliotek, mux http.Handler,
-	mal *template.Template, cards string) http.Handler {
+// lock puts the gate in front of the owner's routes.
+func (o loginOptions) lock(b *Bibliotek, owner func(base) http.Handler,
+	mal func(base) *template.Template, cards string) http.Handler {
 	if !o.locked() {
-		return mux
+		return owner(base(grunnSti))
 	}
 	b.account = accountOwner
-	g := newGate(openAccessOrDie(cards), mal, mux,
-		b.friendRoutes(mal, mux, cards))
+	g := newGate(openAccessOrDie(cards), mal, owner,
+		b.friendRoutes(mal, owner, cards))
 	if err := o.unlock(g); err != nil {
 		log.Fatal(err)
 	}
@@ -156,25 +156,34 @@ type gate struct {
 	client   *http.Client
 	noklar   *noklar     // nil: Gehør's accounts
 	own      *ownAddress // nil: only the shared address
-	mal      *template.Template
-	owner    http.Handler    // all the books
-	pauses   []time.Duration // before asking Gehør again
+	mal      func(base) *template.Template
+	owner    func(base) http.Handler // all the books
+	pauses   []time.Duration         // before asking Gehør again
 	openMux  *http.ServeMux
 	ownMux   *http.ServeMux // the readers page, for the owner
 
 	// friend builds the reader's own library, the first time they come
-	friend  func(account string) http.Handler
+	friend  func(account string) func(base) http.Handler
 	mu      sync.Mutex
-	friends map[string]http.Handler
+	friends map[string]func(base) http.Handler
+}
+
+// base is the path the library lies under where r came in.
+func (g *gate) base(r *http.Request) base {
+	if g.own.here(r) {
+		return g.own.base
+	}
+	return base(grunnSti)
 }
 
 // newGate locks the owner's handler. It needs useNoklar or useGehoer
 // before it can open to anyone.
-func newGate(a *access, mal *template.Template, owner http.Handler,
-	friend func(string) http.Handler) *gate {
+func newGate(a *access, mal func(base) *template.Template,
+	owner func(base) http.Handler,
+	friend func(string) func(base) http.Handler) *gate {
 	a.tidy()
 	return &gate{access: a, mal: mal, owner: owner,
-		friend: friend, friends: map[string]http.Handler{}}
+		friend: friend, friends: map[string]func(base) http.Handler{}}
 }
 
 // useGehoer signs people in with Gehør's accounts. accounts is the
@@ -194,10 +203,9 @@ func (g *gate) useGehoer(accounts string) error {
 	m := g.openRoutes()
 	m.HandleFunc("GET /login", func(w http.ResponseWriter,
 		r *http.Request) {
-		g.show(w, "login.html", map[string]string{
-			"Accounts": u.Path,
-			"To":       veg(localPath(r.URL.Query().Get("to"))),
-		})
+		to := localPath(r.URL.Query().Get("to"))
+		g.show(w, r, "login.html", map[string]string{
+			"Accounts": u.Path, "To": g.base(r).veg(to)})
 	})
 	m.HandleFunc("POST /login", g.login)
 	m.HandleFunc("POST /login/invite", g.checkInvite)
@@ -206,19 +214,21 @@ func (g *gate) useGehoer(accounts string) error {
 	return nil
 }
 
-// openRoutes starts the routes that are open to all.
+// openRoutes starts the routes that are open to all at the shared
+// address.
 func (g *gate) openRoutes() *http.ServeMux {
 	g.openMux = http.NewServeMux()
 	// fonts, CSS, JS: no book text
-	g.openMux.Handle("GET /statisk/", g.owner)
-	g.openMux.Handle("GET /favicon.ico", g.owner)
+	owner := g.owner(base(grunnSti))
+	g.openMux.Handle("GET /statisk/", owner)
+	g.openMux.Handle("GET /favicon.ico", owner)
 	return g.openMux
 }
 
 // logout clears the cookie whatever else happens, also for a session
 // that is gone already; so it is open to all.
 func (g *gate) logout(w http.ResponseWriter, r *http.Request) {
-	setCookie(w, "", -1)
+	setCookie(w, g.base(r), "", -1)
 	if c, err := r.Cookie(cookieName); err == nil {
 		err = g.access.endSession(hashOf(c.Value))
 		if err != nil {
@@ -228,7 +238,7 @@ func (g *gate) logout(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	http.Redirect(w, r, veg("/login"), http.StatusSeeOther)
+	http.Redirect(w, r, g.base(r).veg("/login"), http.StatusSeeOther)
 }
 
 func (g *gate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -259,7 +269,7 @@ func (g *gate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !who.Owner {
-		g.friendHandler(who.Account).ServeHTTP(w, r)
+		g.friendHandler(who.Account)(g.base(r)).ServeHTTP(w, r)
 		return
 	}
 	if h, pattern := g.ownMux.Handler(r); pattern != "" {
@@ -267,7 +277,7 @@ func (g *gate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.ServeHTTP(w, r)
 		return
 	}
-	g.owner.ServeHTTP(w, r)
+	g.owner(g.base(r)).ServeHTTP(w, r)
 }
 
 // bearerOf is the token in the Authorization header, if there is one.
@@ -299,7 +309,7 @@ func (g *gate) whoIs(r *http.Request) (reader, error) {
 	return reader{}, errSignedOut
 }
 
-func (g *gate) friendHandler(account string) http.Handler {
+func (g *gate) friendHandler(account string) func(base) http.Handler {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	h := g.friends[account]
@@ -340,7 +350,7 @@ func (g *gate) refuseTo(w http.ResponseWriter, r *http.Request,
 	err error, to string) {
 	switch {
 	case errors.Is(err, errSignedOut):
-		turnAway(w, r)
+		turnAway(w, r, g.base(r))
 	case errors.Is(err, errNotReader):
 		g.sorryTo(w, r, http.StatusForbidden, "not a reader",
 			"Denne kontoen har ikkje tilgang.", to)
@@ -369,19 +379,19 @@ func (g *gate) sorryTo(w http.ResponseWriter, r *http.Request,
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
-	g.show(w, "sorry.html", map[string]any{"Words": words,
+	g.show(w, r, "sorry.html", map[string]any{"Words": words,
 		"Leave": status == http.StatusForbidden,
 		"To":    to})
 }
 
 // turnAway sends a page to the login and back again; anything else
 // gets a plain 401.
-func turnAway(w http.ResponseWriter, r *http.Request) {
-	to := veg("/login") + "?to=" + url.QueryEscape(r.URL.RequestURI())
+func turnAway(w http.ResponseWriter, r *http.Request, b base) {
+	to := b.veg("/login") + "?to=" + url.QueryEscape(r.URL.RequestURI())
 	switch {
 	case r.Header.Get("HX-Request") == "true":
 		if r.Method != http.MethodGet {
-			to = veg("/login")
+			to = b.veg("/login")
 		}
 		w.Header().Set("HX-Redirect", to)
 		w.WriteHeader(http.StatusUnauthorized)
@@ -403,9 +413,9 @@ func localPath(p string) string {
 	return p
 }
 
-func setCookie(w http.ResponseWriter, token string, age int) {
+func setCookie(w http.ResponseWriter, b base, token string, age int) {
 	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: token,
-		Path: veg("/"), MaxAge: age, HttpOnly: true, Secure: true,
+		Path: b.veg("/"), MaxAge: age, HttpOnly: true, Secure: true,
 		SameSite: http.SameSiteLaxMode})
 }
 
@@ -482,7 +492,7 @@ func (g *gate) login(w http.ResponseWriter, r *http.Request) {
 			http.StatusInternalServerError)
 		return
 	}
-	setCookie(w, token, int(sessionLife/time.Second))
+	setCookie(w, g.base(r), token, int(sessionLife/time.Second))
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -566,10 +576,11 @@ func (g *gate) ask(ctx context.Context, method, path,
 	return g.client.Do(r)
 }
 
-func (g *gate) show(w http.ResponseWriter, name string, data any) {
+func (g *gate) show(w http.ResponseWriter, r *http.Request,
+	name string, data any) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
-	if err := g.mal.ExecuteTemplate(w, name, data); err != nil {
+	if err := g.mal(g.base(r)).ExecuteTemplate(w, name, data); err != nil {
 		log.Printf("mal %s: %v", name, err)
 	}
 }
@@ -614,14 +625,18 @@ func (b *Bibliotek) friendModels() modellar {
 
 // friendRoutes are the pages a friend has: the library's own, and the
 // grammar and the static files from the owner's mux.
-func (b *Bibliotek) friendRoutes(mal *template.Template,
-	owner http.Handler, cards string) func(string) http.Handler {
-	return func(account string) http.Handler {
-		m := http.NewServeMux()
-		b.friendView(filepath.Join(cards, "decks", account)).
-			ruter(m, mal)
-		m.Handle("GET /del/{id}", owner)
-		m.Handle("GET /paragraf/{nr}", owner)
-		return m
+func (b *Bibliotek) friendRoutes(mal func(base) *template.Template,
+	owner func(base) http.Handler,
+	cards string) func(string) func(base) http.Handler {
+	return func(account string) func(base) http.Handler {
+		// one view for all addresses: it holds the friend's cards
+		f := b.friendView(filepath.Join(cards, "decks", account))
+		return perBase(func(g base) http.Handler {
+			m := http.NewServeMux()
+			f.ruter(m, mal(g), g)
+			m.Handle("GET /del/{id}", owner(g))
+			m.Handle("GET /paragraf/{nr}", owner(g))
+			return m
+		})
 	}
 }

@@ -192,7 +192,7 @@ func coversrc(b *epub.Bok) string {
 	if b.Trimmed {
 		return skoreveg(b.Id, "front")
 	}
-	return veg("/bok/%s/img/%s", b.Id, url.PathEscape(b.Cover.Src))
+	return "/bok/" + b.Id + "/img/" + url.PathEscape(b.Cover.Src)
 }
 
 type kapittelside struct {
@@ -213,7 +213,7 @@ type kapittelside struct {
 }
 
 func (b *Bibliotek) epubruter(mux *http.ServeMux,
-	vis func(http.ResponseWriter, string, any)) {
+	vis func(http.ResponseWriter, string, any), g base) {
 	mux.HandleFunc("GET /bok/{id}", func(w http.ResponseWriter,
 		r *http.Request) {
 		o := b.egne.syn(r.PathValue("id"))
@@ -234,7 +234,7 @@ func (b *Bibliotek) epubruter(mux *http.ServeMux,
 		}
 		t := b.topp(o.Hovud.Id, -1)
 		if t.Bok.Cover == "" { // umslaget er fyrste kapitlet
-			http.Redirect(w, r, t.Bok.Delar[0].Lenkja,
+			http.Redirect(w, r, g.veg(t.Bok.Delar[0].Lenkja),
 				http.StatusFound)
 			return
 		}
@@ -284,7 +284,7 @@ func (b *Bibliotek) epubruter(mux *http.ServeMux,
 	})
 	mux.HandleFunc("GET /bok/{id}/img/{name}", b.bilete)
 	b.thumbrute(mux)
-	b.visingrute(mux)
+	b.visingrute(mux, g)
 }
 
 // notarUtanfor er notone del nr i viser til, men som stend i andre

@@ -112,7 +112,7 @@ func TestArticleStatusRefused(t *testing.T) {
 func TestArticleListWithPhoneToken(t *testing.T) {
 	x := newRig(t)
 	b, mux := testReader(t)
-	x.g.owner = mux
+	x.g.owner = func(base) http.Handler { return mux }
 	id := saveKettle(t, mux).Id
 	x.in(ownerID, "Eigar", true)
 	x.in(friendID, "Ven", false)

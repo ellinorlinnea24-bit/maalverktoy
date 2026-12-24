@@ -15,6 +15,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"html"
 	"math/rand"
 	"net/http"
@@ -176,14 +177,13 @@ func (b *Bibliotek) soundPages(book string) (out []string) {
 		p, _ := b.poem(book, chapter)
 		for i, lines := range p.stanzas {
 			if len(lines) > 0 {
-				out = append(out, veg("/sound/stanza?bok=%s&del=%d&i=%d",
+				out = append(out, fmt.Sprintf("/sound/stanza?bok=%s&del=%d&i=%d",
 					url.QueryEscape(book), chapter, i))
 			}
 		}
 	}
 	if out != nil {
-		out = append(out, veg("/sound/key?bok=%s",
-			url.QueryEscape(book)))
+		out = append(out, "/sound/key?bok="+url.QueryEscape(book))
 	}
 	return out
 }

@@ -9,6 +9,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"html/template"
 	"io/fs"
 	"log"
@@ -68,16 +69,16 @@ func (b *Bibliotek) medliste(id string) (*medliste, error) {
 					}
 					sett[p.Src] = true
 					m.Sidor = append(m.Sidor,
-						veg("/bok/%s/img/%s", id,
-							url.PathEscape(p.Src)))
+						"/bok/"+id+"/img/"+
+							url.PathEscape(p.Src))
 				})
 			}
 		}
 	}
 	if s := b.etter[id]; s != nil {
 		for _, r := range s.Roller {
-			m.Sidor = append(m.Sidor, veg("/rolle/%s/%s", id,
-				url.PathEscape(r.Id)))
+			m.Sidor = append(m.Sidor, "/rolle/"+id+"/"+
+				url.PathEscape(r.Id))
 		}
 	}
 	m.Sidor = append(m.Sidor, b.soundPages(id)...)
@@ -85,12 +86,30 @@ func (b *Bibliotek) medliste(id string) (*medliste, error) {
 		m.Hx = m.Sidor
 		m.Omveg = map[string]string{}
 		for nr, del := range b.verk.Paragraf {
-			m.Omveg[veg("/paragraf/%s", nr)] =
-				veg("/del/%d#p%s", del, nr)
+			m.Omveg["/paragraf/"+nr] =
+				fmt.Sprintf("/del/%d#p%s", del, nr)
 		}
 	}
-	m.Sidor = append(m.Sidor, veg("/marks/%s", id))
+	m.Sidor = append(m.Sidor, "/marks/"+id)
 	return m, nil
+}
+
+// under is the list as a browser at g needs it.
+func (m *medliste) under(g base) *medliste {
+	if m == nil {
+		return nil
+	}
+	ut := &medliste{Id: m.Id, Rev: m.Rev, Sidor: g.vegAll(m.Sidor)}
+	if m.Hx != nil {
+		ut.Hx = g.vegAll(m.Hx)
+	}
+	if m.Omveg != nil {
+		ut.Omveg = map[string]string{}
+		for from, to := range m.Omveg {
+			ut.Omveg[g.veg(from)] = g.veg(to)
+		}
+	}
+	return ut
 }
 
 // ordplass stend i staden for ordet i svaret naar uppslaget vantar.
@@ -175,7 +194,7 @@ func (b *Bibliotek) bunke(no time.Time,
 
 // tenestearbeidar er sw.js med lista yver det som skal med fraa
 // /statisk, og eit merke som skifter naar noko der gjer det.
-func tenestearbeidar() ([]byte, error) {
+func tenestearbeidar(g base) ([]byte, error) {
 	kode, err := statisk.ReadFile("statisk/sw.js")
 	if err != nil {
 		return nil, err
@@ -191,7 +210,7 @@ func tenestearbeidar() ([]byte, error) {
 		sum.Write([]byte(sti))
 		sum.Write(raatt)
 		if sti != "statisk/sw.js" {
-			filer = append(filer, veg("/"+sti))
+			filer = append(filer, g.veg("/"+sti))
 		}
 		return err
 	})
@@ -199,7 +218,7 @@ func tenestearbeidar() ([]byte, error) {
 		return nil, err
 	}
 	sort.Strings(filer)
-	oppsett, err := json.Marshal(map[string]any{"grunn": veg(""),
+	oppsett, err := json.Marshal(map[string]any{"grunn": g.veg(""),
 		"utg": hex.EncodeToString(sum.Sum(nil)[:6]), "filer": filer})
 	if err != nil {
 		return nil, err
@@ -209,13 +228,13 @@ func tenestearbeidar() ([]byte, error) {
 }
 
 func (b *Bibliotek) fraakoplaruter(mux *http.ServeMux,
-	mal *template.Template) {
+	mal *template.Template, g base) {
 	set := func(namn string, data any) (string, error) {
 		var ut bytes.Buffer
 		err := mal.ExecuteTemplate(&ut, namn, data)
 		return strings.TrimSpace(ut.String()), err
 	}
-	arbeidar, err := tenestearbeidar()
+	arbeidar, err := tenestearbeidar(g)
 	if err != nil {
 		log.Printf("sw.js: %v", err)
 	}
@@ -241,7 +260,7 @@ func (b *Bibliotek) fraakoplaruter(mux *http.ServeMux,
 	mux.HandleFunc("GET /offline/{id}", func(w http.ResponseWriter,
 		r *http.Request) {
 		m, err := b.medliste(r.PathValue("id"))
-		svar(w, r, m, m != nil, err)
+		svar(w, r, m.under(g), m != nil, err)
 	})
 	mux.HandleFunc("GET /offline/{id}/lookups", func(
 		w http.ResponseWriter, r *http.Request) {

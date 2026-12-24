@@ -60,7 +60,7 @@ func (e *eigaBok) lagThumb(src string) (*thumb, error) {
 // skoreveg er adressa til eit bilete me hev skore til sjølve. Utgaava av
 // tolken er med, so nettlesaren ikkje syner det han gøymde fraa fyrr.
 func skoreveg(id, slag string) string {
-	return veg("/bok/%s/%s?v=%d", id, slag, epub.Versjon)
+	return fmt.Sprintf("/bok/%s/%s?v=%d", id, slag, epub.Versjon)
 }
 
 func (b *Bibliotek) thumbrute(mux *http.ServeMux) {

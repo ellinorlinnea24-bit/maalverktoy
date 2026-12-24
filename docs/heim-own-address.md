@@ -1,14 +1,17 @@
-# The library moves to bibliotek.tail3b07b9.ts.net: heim
+# The library at the root of bibliotek.tail3b07b9.ts.net: heim
 
-About 15 minutes, in four steps, each with its checks and its way back. Until
-step 4 nobody is sent anywhere, and the old address works as today.
+Heim has had the library at both addresses since 24 December, at the new one
+under `/bibliotek`. This takes that away, and has the old address send
+people on.
 
-- **Go back newest step first**: 4, 3, 2, 1. Step 1's way back deletes the
-  file that the library of step 2 needs to start, and step 3's, with step 4
-  still on, sends people round in a ring.
-- Run each command of `library-own.sh` once. A second `framfor` overwrites
-  the copy that `framfor-back` needs.
-- vakt runs every fifth minute. Do steps 2 and 4 in between.
+Order: **1 Nøklar, 2 the library, 3 framfor straight after.** Between 2 and 3
+nobody can sign in at the new address: they get «Prøv att», and nothing is
+lost. The phones and the old address answer all the time, but for the seconds
+the library starts. 4 is the dictionary, and can be done any time before
+framfor puts it at the root.
+
+- **Go back 3 first, then 2.** 1 can stay: it allows both addresses.
+- vakt runs every fifth minute. Do step 2 in between.
 - Never copy `~/tilstand.conf` to heim: heim's copy is newer.
 
 On the Mac, for the checks:
@@ -20,41 +23,29 @@ On the Mac, for the checks:
 
 ## 0. Before
 
-    ssh heim 'O=$(basename ~/.local/share/tenar/access/readers/*.json .json)
-      jq --arg o "$O" ".accounts[\$o].owner" ~/noklar/data/accounts.json
-      ls ~/.local/share/tenar/access/invites | wc -l
-      sha256sum ~/utplassering/maalverktoy/bin/tenar
-      bash ~/noklar/library-own.sh try'
+    ssh heim 'sha256sum ~/utplassering/maalverktoy/bin/tenar
+      sha256sum ~/utplassering/slaaupp/slaaupp-bin'
     code $M/bibliotek/login; code $M/bibliotek/api/v1/library
 
-- `true`: the library's owner is Nøklar's owner. If not, stop.
-- `0` open invites. A link made in the library is dead after step 4.
-- The binary to go back to: `2ca79e48…` on 24 December. If it is another,
-  someone has deployed since: merge what runs there into this branch first.
-- `try` shows what steps 1 and 3 will change, and ends with `ok`.
-- 200 and 401.
+`406d04b0…` and `0060f023…`. If not, someone has deployed since: merge what
+runs there first. 200 and 401.
 
-## 1. Nøklar's settings
+## 1. Nøklar's settings (Nøklar's worker)
 
-    ssh heim 'bash ~/noklar/library-own.sh noklar'      # up
-
-A secret, the address people come back to, and Nøklar starts again.
+The link becomes `$B/`, and both `$B/login/done` and
+`$B/bibliotek/login/done` are allowed. `~/noklar/bibliotek-own.json` is left
+alone: the library that runs now can't start with an address without a path.
 
 **Check**
 
-    ssh heim 'stat -c "%a" ~/noklar/bibliotek-own.json
-      jq -c "del(.secret)" ~/noklar/bibliotek-own.json'
     A=$(printf 'A%.0s' {1..43})
     Q="service=bibliotek&state=x&challenge=$A"
+    code "$M/noklar/authorize?$Q&return=$B/login/done"
     code "$M/noklar/authorize?$Q&return=$B/bibliotek/login/done"
-    code $M/bibliotek/login; code $M/bibliotek/api/v1/library
 
-`600`, and the url, noklar and socket. 303 to `/noklar/login` (400: the
-settings did not take). 200 and 401, as before.
+303 to `/noklar/login`, twice. 400: the settings did not take.
 
-**Back:** `ssh heim 'bash ~/noklar/library-own.sh noklar-back'`
-
-## 2. The library, at both addresses
+## 2. The library
 
 On the Mac, on this branch:
 
@@ -64,108 +55,110 @@ On the Mac, on this branch:
     shasum -a 256 /tmp/tenar-new
     scp /tmp/tenar-new heim:utplassering/maalverktoy/bin/tenar-new
 
-With go1.24.1 the sum is 
-`406d04b0a0fd7c01773bba19a5b79d49062e78f0b118e0b0f55e3c4458520914`.
+With go1.24.1 the sum is
+`3616fde6452dc93ae033fa559c8386ab009781ada84c9aec6d5870570747d9e9`.
 
-On heim, one flag more in vakt, which starts the library:
+On heim, the file and the binary together:
 
-    cp -p ~/vakt.sh ~/vakt.before-own
-    awk '{ print } /LCMD\+=" -accounts / {
-      print "    LCMD+=\" -own-address $HOME/noklar/bibliotek-own.json\""
-      n++ } END { exit n != 1 }' ~/vakt.before-own > ~/vakt.new &&
-      bash -n ~/vakt.new && cat ~/vakt.new > ~/vakt.sh && rm ~/vakt.new
-    diff ~/vakt.before-own ~/vakt.sh      # one line more
-    cd ~/utplassering/maalverktoy/bin
-    sha256sum tenar-new                   # the same sum
-    cp -p tenar tenar.before-own && chmod +x tenar-new &&
+    cd ~/utplassering/maalverktoy/bin && sha256sum tenar-new
+    cp -p tenar tenar.before-root && chmod +x tenar-new
+    own() { (cd ~/noklar && umask 077 &&
+      jq --arg u "$1" --argjson m "$2" '.url = $u | .moved = $m' \
+        bibliotek-own.json > own.new && mv own.new bibliotek-own.json); }
+    own https://bibliotek.tail3b07b9.ts.net true &&
       mv tenar-new tenar && tmux kill-session -t =grammatik; ~/vakt.sh
 
-**Check**
+**Check**, after some seconds:
 
-    ssh heim 'grep login: ~/utplassering/maalverktoy/tenar.logg | tail -2
+    ssh heim 'grep login: ~/utplassering/maalverktoy/tenar.logg | tail -1
+      stat -c %a ~/noklar/bibliotek-own.json
       curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" \
-        -H "Host: bibliotek.tail3b07b9.ts.net" \
-        "http://127.0.0.1:8064/bibliotek/login?to=%2Fkort"'
-    code $M/bibliotek/login; code $M/bibliotek/api/v1/library
-
-`login: at https://bibliotek… through Nøklar`. 303 to `/noklar/authorize`.
-200 and 401, as before (give it some seconds). Then the phone: open Svar and
-let it fetch, and
-
-    ssh heim 'grep phone- ~/.local/share/tenar/api.log | tail -3'
-
-shows it just now, with 200.
-
-**Back**, on heim:
-
-    cat ~/vakt.before-own > ~/vakt.sh
-    cd ~/utplassering/maalverktoy/bin && cp -p tenar.before-own t &&
-      mv t tenar && tmux kill-session -t =grammatik; ~/vakt.sh
-
-## 3. framfor: the new address serves the library
-
-    ssh heim 'bash ~/noklar/library-own.sh framfor'     # up
-
-The old `/bibliotek` stays on 8064, for good. Never `send` it from framfor:
-marks and answers made offline lie in the browser under that address, and
-only a page there can read them.
-
-**Check**
-
-    code $B/                                   # 307 to $B/bibliotek/
-    code $B/bibliotek/kort                     # 303 to login?to=…
-    code "$B/bibliotek/login?to=%2Fkort"       # 303 to authorize
-    code $B/bibliotek/api/v1/library           # 401
-    code $M/bibliotek/login; code $M/bibliotek/api/v1/library  # 200, 401
-
-**The owner gets in.** The user opens the new address, in the browser where
-they are signed in at Nøklar, and sees their books and cards. Then
-
-    ssh heim 'cd ~/.local/share/tenar/access
-      O=$(basename readers/*.json .json)
-      jq -r --arg o "$O" "select(.phone != true and .account == \$o)
-        | .made + \" to \" + .expires" sessions/*.json | sort | tail -2'
-
-shows a session made just now that ends a day later. With more than one
-reader file, put the owner's id in `O` by hand.
-
-**Stop here until the user has seen their books there.**
-
-**Back:** `ssh heim 'bash ~/noklar/library-own.sh framfor-back'`. A mark made
-offline at the new address then waits in that browser until the address is
-the library's again.
-
-## 4. The old address sends people on
-
-    ssh heim 'cd ~/noklar && umask 077 &&
-      jq ".moved = true" bibliotek-own.json > own.new &&
-      mv own.new bibliotek-own.json &&
-      tmux kill-session -t =grammatik; ~/vakt.sh'
-
-**Check**
-
+        -H "Host: bibliotek.tail3b07b9.ts.net" -H "Accept: text/html" \
+        http://127.0.0.1:8064/kort'
+    code $M/bibliotek/kort; code $M/bibliotek/api/v1/library
     curl -s -H 'Accept: text/html' $M/bibliotek/kort | grep -o 'data-to="[^"]*"'
-    code $M/bibliotek/kort                     # 410
-    code $M/bibliotek/api/v1/library           # 401
-    code $B/bibliotek/kort                     # 303
 
-`data-to` is the same page at the new address. The 410 has a small page in
-it that sends what the browser holds and then goes on.
-
-- The user opens an old link, and lands on that page at the new address.
-- Svar fetches, and `api.log` has it with 200, as in step 2.
-
-The user opens the old address once in **every browser they have read
-offline in**. Nothing is lost if they wait: it lies there until they do.
+`login: at https://bibliotek.tail3b07b9.ts.net through Nøklar`, `600`, and
+303 to `/login?to=%2Fkort` with no `/bibliotek`. 410 and 401.
+`data-to="https://bibliotek.tail3b07b9.ts.net/kort"`.
 
 Signed out, `$M/bibliotek/sw.js` still sends to the login (401 to a browser's
 worker), and that is fine. The worker a browser has asks the net first, so it
 lets the 410 page through, and that page takes the worker and its pages away.
 On a net slower than four seconds it may show its old copy that once.
 
-**Back:** the same command with `false`.
+**Back**, on heim, after framfor's (`own` as above):
 
-## What is different there
+    own https://bibliotek.tail3b07b9.ts.net/bibliotek false
+    cd ~/utplassering/maalverktoy/bin && cp -p tenar.before-root t &&
+      mv t tenar && tmux kill-session -t =grammatik; ~/vakt.sh
+
+The file goes back with the binary: the old one stops at an address without
+a path. The new one takes both.
+
+## 3. framfor (Nøklar's worker), straight after
+
+    bibliotek.tail3b07b9.ts.net/ · http://127.0.0.1:8064
+    bibliotek.tail3b07b9.ts.net/bibliotek · https://bibliotek.tail3b07b9.ts.net · send · kapp
+
+The old `/bibliotek` without a host stays on 8064, for good. Never `send` it:
+what was made offline lies in the browser under that address, and only a page
+there can read it.
+
+**Check**
+
+    code $B/kort                               # 303 to $B/login?to=%2Fkort
+    code "$B/login?to=%2Fkort"                 # 303 to authorize
+    code "$B/bibliotek/kort?x=1"               # 307 to $B/kort?x=1
+    code $B/sw.js; code $B/api/v1/library      # 303, 401
+    code $M/bibliotek/kort                     # 410
+    code $M/bibliotek/api/v1/library           # 401
+
+Then the user, in the browser they read in:
+
+- opens `$B/` and sees their books and cards;
+- opens an old link, `$M/bibliotek/…`, and lands on that page at the root.
+
+And the phone: open Svar and let it fetch, then
+
+    ssh heim 'grep phone- ~/.local/share/tenar/api.log | tail -3'
+
+shows it just now, with 200.
+
+The user opens the old address once in **every browser they have read
+offline in**. Nothing is lost if they wait: it lies there until they do.
+Books can be saved for offline reading at the new address from now on.
+
+**Back:** the two lines as they were, then step 2's.
+
+## 4. The dictionary
+
+From `helloellinor/ordbok-root` (3cbc01c), on top of what heim runs (#39). A
+build from this branch would take `/kjede` away. `-grunn /ordbok` stays: the
+library asks there.
+
+    GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath \
+      -buildvcs=false -o /tmp/slaaupp-new ./cmd/slaaupp
+    scp /tmp/slaaupp-new heim:utplassering/slaaupp/slaaupp-new
+
+The sum is
+`caf4d0618a9bace164ff59676fbeb1734d78938919101196c5b0b6f61ae984a4`.
+On heim:
+
+    cd ~/utplassering/slaaupp && sha256sum slaaupp-new &&
+      cp -p slaaupp-bin slaaupp-bin.before-root && chmod +x slaaupp-new &&
+      mv slaaupp-new slaaupp-bin && tmux kill-session -t =slaaupp; ~/vakt.sh
+
+**Check**
+
+    O=https://ordbok.tail3b07b9.ts.net/ordbok
+    curl -s $O/ | grep -c "'strom?ord='"                       # 1
+    curl -s -m 5 "$O/strom?ord=hest" | head -1                 # event: byrja
+    ssh heim 'curl -s "http://127.0.0.1:8091/ordbok/kjede?ord=hus" | head -c 60'
+
+**Back:** the same with `cp -p slaaupp-bin.before-root t && mv t slaaupp-bin`.
+
+## What is different at the new address
 
 - A session lasts a day and is renewed unseen. Taking someone's access
   away at Nøklar works within a day.

@@ -5,6 +5,7 @@ package main
 // øvst, innhaldslista og leseplassen spyr alle her.
 
 import (
+	"fmt"
 	"hash/fnv"
 	"sort"
 	"strconv"
@@ -185,7 +186,7 @@ func grammatikkbok(v *Verk) *hyllebok {
 	bk := &hyllebok{Id: grammatikkId, Tittel: v.Tittel,
 		Forfattar: "Ivar Aasen", Slag: "Grammatikk", Aar: 1864,
 		Samling: samlingSpraak,
-		Maal:    []string{danskNorsk}, Lenkja: veg("/del/0"),
+		Maal:    []string{danskNorsk}, Lenkja: "/del/0",
 		Farge: fargeAasen, Frak: true, DelOrd: "del"}
 	for _, d := range v.Delar {
 		n := 0
@@ -197,7 +198,7 @@ func grammatikkbok(v *Verk) *hyllebok {
 			merk = "§ " + d.Paragr[0] + "–" + d.Paragr[k-1]
 		}
 		bk.Delar = append(bk.Delar, bokdel{Tittel: rundS(d.Tittel),
-			Namn: rundS(d.Tittel), Lenkja: veg("/del/%d", d.Id),
+			Namn: rundS(d.Tittel), Lenkja: fmt.Sprintf("/del/%d", d.Id),
 			Ord: n, Merk: merk})
 	}
 	bk.Ord = bk.ordFyre(len(bk.Delar))
@@ -208,7 +209,7 @@ func stykkebok(s *tei.Stykke) *hyllebok {
 	bk := &hyllebok{Id: s.Id, Tittel: s.Tittel,
 		Forfattar: "Henrik Ibsen", Slag: "Skodespel",
 		Samling: samlingSpel,
-		Maal:    []string{danskNorsk}, Lenkja: veg("/ibsen/%s", s.Id),
+		Maal:    []string{danskNorsk}, Lenkja: "/ibsen/" + s.Id,
 		Farge: ryggfarge(s.Id), DelOrd: "akt"}
 	bk.Aar, _ = strconv.Atoi(s.Aar)
 	for _, r := range s.Roller {
@@ -227,7 +228,7 @@ func stykkebok(s *tei.Stykke) *hyllebok {
 			t = s.Tittel
 		}
 		bk.Delar = append(bk.Delar, bokdel{Tittel: t, Namn: t,
-			Lenkja: veg("/ibsen/%s/%d", s.Id, i+1), Ord: n,
+			Lenkja: fmt.Sprintf("/ibsen/%s/%d", s.Id, i+1), Ord: n,
 			Lengd: tusen(repl) + " repl."})
 	}
 	return bk
@@ -237,7 +238,7 @@ func eigahyllebok(o *oversyn) *hyllebok {
 	e := &o.Hovud
 	bk := &hyllebok{Id: e.Id, Tittel: e.Tittel,
 		Forfattar: namnFram(e.Forfattar), Slag: slagAv(e),
-		Lenkja: veg("/bok/%s", e.Id), Farge: ryggfarge(e.Id),
+		Lenkja: "/bok/" + e.Id, Farge: ryggfarge(e.Id),
 		DelOrd: "kapittel"}
 	bk.Aar, _ = strconv.Atoi(e.Aar)
 	bk.Utgaava = e.Utgjeven
@@ -257,7 +258,7 @@ func eigahyllebok(o *oversyn) *hyllebok {
 	}
 	// Er umslaget alt eit kapittel, er det sida si.
 	if e.Cover != nil && !o.Kapittel[0].Cover {
-		bk.Cover = veg("/bok/%s/cover", e.Id)
+		bk.Cover = "/bok/" + e.Id + "/cover"
 	}
 	if c := e.Cover; c != nil {
 		bk.Front = &front{skoreveg(e.Id, "thumb"), c.Width, c.Height}
@@ -265,7 +266,7 @@ func eigahyllebok(o *oversyn) *hyllebok {
 	}
 	for i, k := range o.Kapittel {
 		d := bokdel{Tittel: k.Tittel, Namn: k.Namn, Bolk: k.Bolk,
-			Lenkja: veg("/bok/%s/%d", e.Id, i+1),
+			Lenkja: fmt.Sprintf("/bok/%s/%d", e.Id, i+1),
 			Ord:    k.Ord, Tal: k.Tal}
 		if k.Side > 0 {
 			d.Merk = "s. " + strconv.Itoa(k.Side)

@@ -70,7 +70,7 @@ func testReader(t *testing.T) (*Bibliotek, *http.ServeMux) {
 	b.loadOwn(t.TempDir())
 	mux := http.NewServeMux()
 	show := func(http.ResponseWriter, string, any) {}
-	b.articleRoutes(mux, show)
+	b.articleRoutes(mux, show, "")
 	b.kortruter(mux, show)
 	b.plassruter(mux)
 	b.apiruter(mux)
@@ -270,7 +270,8 @@ func TestEnglishLookup(t *testing.T) {
 // that; no token, or a friend's, does not.
 func TestSaveWithPhoneToken(t *testing.T) {
 	x := newRig(t)
-	_, x.g.owner = testReader(t)
+	_, mux := testReader(t)
+	x.g.owner = func(base) http.Handler { return mux }
 	x.in(ownerID, "Eigar", true)
 	x.in(friendID, "Ven", false)
 	body, _ := json.Marshal(map[string]string{
@@ -312,7 +313,7 @@ func TestFriendHasNoArticles(t *testing.T) {
 		t.Error("a friend sees the owner's articles")
 	}
 	theirs := http.NewServeMux()
-	f.articleRoutes(theirs, nil)
+	f.articleRoutes(theirs, nil, "")
 	w := post(theirs, "/api/v1/articles", "url="+kettle, "")
 	if w.Code != http.StatusNotFound {
 		t.Errorf("a friend can save: %d", w.Code)

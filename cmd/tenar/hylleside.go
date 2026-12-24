@@ -96,7 +96,7 @@ func (v hylleval) adresse() string {
 	if v.Snu {
 		q.Set("snu", "1")
 	}
-	return veg("/") + "?" + q.Encode()
+	return "/?" + q.Encode()
 }
 
 // Alt er lenkja attende til alle bøkene, i same visingi.

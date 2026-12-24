@@ -44,7 +44,7 @@ var errOldTrip = errors.New("the code was not taken")
 
 // ownAddress is what the file given to -own-address says.
 type ownAddress struct {
-	URL    string `json:"url"`    // https://bibliotek.example/bibliotek
+	URL    string `json:"url"`    // https://bibliotek.example
 	Noklar string `json:"noklar"` // https://matrix.example/noklar
 	Socket string `json:"socket"` // Nøklar's, as for -noklar
 	Secret string `json:"secret"` // from «noklar new-secret»
@@ -53,6 +53,7 @@ type ownAddress struct {
 	Moved bool `json:"moved"`
 
 	host   string
+	base   base
 	noklar *noklar
 	open   *http.ServeMux
 }
@@ -82,14 +83,15 @@ func (o *ownAddress) check() error {
 		}
 	}
 	u, _ := url.Parse(o.URL)
-	if u.Path != grunnSti {
-		return fmt.Errorf("own address: %q does not end in -grunn %q",
-			o.URL, grunnSti)
+	if u.Path != "" && u.Path != grunnSti {
+		return fmt.Errorf("own address: the path of %q is neither "+
+			"empty nor -grunn %q", o.URL, grunnSti)
 	}
 	if o.Socket == "" || o.Secret == "" {
 		return errors.New("own address: socket and secret are needed")
 	}
-	o.host, o.noklar = u.Host, newNoklar(o.Socket)
+	o.host, o.base = u.Host, base(u.Path)
+	o.noklar = newNoklar(o.Socket)
 	return nil
 }
 
@@ -114,17 +116,18 @@ func (g *gate) moving(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(http.StatusGone)
-	g.show(w, "moving.html", map[string]string{
+	g.show(w, r, "moving.html", map[string]string{
 		"To":    g.own.URL + path,
-		"Login": veg("/login") + "?to=" + url.QueryEscape(path)})
+		"Login": g.base(r).veg("/login") + "?to=" + url.QueryEscape(path)})
 }
 
 // useOwnAddress opens the library at o as well. It comes after useNoklar
 // or useGehoer.
 func (g *gate) useOwnAddress(o *ownAddress) {
 	m := http.NewServeMux()
-	m.Handle("GET /statisk/", g.owner)
-	m.Handle("GET /favicon.ico", g.owner)
+	owner := g.owner(o.base)
+	m.Handle("GET /statisk/", owner)
+	m.Handle("GET /favicon.ico", owner)
 	m.HandleFunc("GET /login", o.leave)
 	m.HandleFunc("GET "+donePath, g.arrive)
 	m.HandleFunc("POST /logout", func(w http.ResponseWriter,
@@ -161,7 +164,7 @@ func (g *gate) ownReader(r *http.Request) (reader, error) {
 
 func (g *gate) endOwnSession(w http.ResponseWriter,
 	r *http.Request) bool {
-	setCookie(w, "", -1)
+	setCookie(w, g.own.base, "", -1)
 	c, err := r.Cookie(cookieName)
 	if err != nil {
 		return true
@@ -181,9 +184,10 @@ func (g *gate) endOwnSession(w http.ResponseWriter,
 // once, each makes its own.
 func tripName(state string) string { return tripCookie + "-" + state[:8] }
 
-func setTrip(w http.ResponseWriter, state, value string, age int) {
+func (o *ownAddress) setTrip(w http.ResponseWriter, state,
+	value string, age int) {
 	http.SetCookie(w, &http.Cookie{Name: tripName(state), Value: value,
-		Path: veg("/login"), MaxAge: age, HttpOnly: true,
+		Path: o.base.veg("/login"), MaxAge: age, HttpOnly: true,
 		Secure: true, SameSite: http.SameSiteLaxMode})
 }
 
@@ -195,7 +199,7 @@ func (o *ownAddress) leave(w http.ResponseWriter, r *http.Request) {
 	if len(to) > 2000 { // more than a cookie holds
 		to = "/"
 	}
-	setTrip(w, state, state+"."+verifier+"."+
+	o.setTrip(w, state, state+"."+verifier+"."+
 		base64.RawURLEncoding.EncodeToString([]byte(to)),
 		int(tripLife/time.Second))
 	sum := sha256.Sum256([]byte(verifier))
@@ -236,7 +240,7 @@ func (g *gate) arrive(w http.ResponseWriter, r *http.Request) {
 		g.startOver(w, r, to)
 		return
 	}
-	setTrip(w, state, "", -1)
+	g.own.setTrip(w, state, "", -1)
 	a, err := g.own.trade(r.Context(), q.Get("code"), verifier)
 	if errors.Is(err, errOldTrip) {
 		g.startOver(w, r, to)
@@ -256,8 +260,8 @@ func (g *gate) arrive(w http.ResponseWriter, r *http.Request) {
 		g.refuseTo(w, r, err, to)
 		return
 	}
-	setCookie(w, token, int(ownLife/time.Second))
-	http.Redirect(w, r, veg(to), http.StatusSeeOther)
+	setCookie(w, g.own.base, token, int(ownLife/time.Second))
+	http.Redirect(w, r, g.own.base.veg(to), http.StatusSeeOther)
 }
 
 // startOver is a page and never a redirect: a browser that keeps no

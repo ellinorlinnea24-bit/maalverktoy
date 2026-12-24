@@ -219,7 +219,7 @@ func (g *gate) useNoklar(n *noklar) {
 	m := g.openRoutes()
 	m.HandleFunc("GET /login", func(w http.ResponseWriter,
 		r *http.Request) {
-		to := veg(localPath(r.URL.Query().Get("to")))
+		to := g.base(r).veg(localPath(r.URL.Query().Get("to")))
 		w.Header().Set("Cache-Control", "no-store")
 		http.Redirect(w, r, noklarPath+"/login?to="+
 			url.QueryEscape(to), http.StatusSeeOther)
@@ -231,7 +231,7 @@ func (g *gate) useNoklar(n *noklar) {
 // logoutAtNoklar has the browser send the same form on to Nøklar, which
 // ends the session. A session from before Nøklar ends here.
 func (g *gate) logoutAtNoklar(w http.ResponseWriter, r *http.Request) {
-	setCookie(w, "", -1)
+	setCookie(w, g.base(r), "", -1)
 	if c, err := r.Cookie(cookieName); err == nil {
 		err = g.access.endSession(hashOf(c.Value))
 		if err != nil { // it opens nothing now: no reason to stop

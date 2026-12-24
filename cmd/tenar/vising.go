@@ -88,7 +88,7 @@ func visval3(maal [2]string, no string) []visval {
 
 // POST /bok/{id}/vising med vising=saman|fyrste|andre. Skjemaet verkar
 // utan skript òg: daa kjem lesaren attende til kapitlet.
-func (b *Bibliotek) visingrute(mux *http.ServeMux) {
+func (b *Bibliotek) visingrute(mux *http.ServeMux, g base) {
 	mux.HandleFunc("POST /bok/{id}/vising", func(w http.ResponseWriter,
 		r *http.Request) {
 		id := r.PathValue("id")
@@ -113,7 +113,7 @@ func (b *Bibliotek) visingrute(mux *http.ServeMux) {
 		if nr := r.FormValue("nr"); erTal(nr) {
 			sti += "/" + nr
 		}
-		http.Redirect(w, r, veg(sti), http.StatusSeeOther)
+		http.Redirect(w, r, g.veg(sti), http.StatusSeeOther)
 	})
 }
 
