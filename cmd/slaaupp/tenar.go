@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"sort"
@@ -381,6 +382,9 @@ func køyrTenar(adresse, grunnSti string, tid time.Duration) error {
 	fmt.Printf("slaaupp lyder paa http://%s\n", adresse)
 	go varmZoega()
 	go warmDanish()
+	if folder, err := bufferMappa(); err == nil {
+		later.open(filepath.Join(folder, "wiktionary-later.json"))
+	}
 	return tenar.ListenAndServe()
 }
 
