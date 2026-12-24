@@ -95,8 +95,7 @@ the web does: `1. versjon, 1850`, or `Bokmål, 2013`. It is left out when the
 work has only one edition here. The list is not in the order of the versions;
 the web shows the numbered ones first, by number, and then the others. Each
 edition is still a book of its own, with its own `id`, place, marks and cards.
-From a server that sends no `work`,
-every book is a work of its own.
+From a server that sends no `work`, every book is a work of its own.
 
 `bytes` is about how big the package is. The zip has no pictures.
 
@@ -389,6 +388,7 @@ book takes many hours.
     POST   /api/v1/books/{id}/lookups   look them up   {left, ready}
     DELETE /api/v1/books/{id}/lookups   stop           {left, ready}
     GET    /api/v1/books/{id}/lookups   what has come so far
+    GET    …/lookups?since={cursor}     only what is new since then
 
 `left` is how many words have not been asked about, and `ready` how many
 answers are waiting to be fetched or have been. 404: the reader does not
@@ -406,6 +406,16 @@ in the package. They are kept out of it so that the book does not get a new
 304 means nothing new has come. It is sent with gzip to those who accept
 it. When someone touches one of the words, its line moves to the package,
 so keep the lines from both, and let the package win.
+
+**Only the new lines.** Every `GET`, a 304 too, has a cursor in the header
+`X-Since`. Keep it with the lines, and send it as it is in `since` the next
+time: the answer is then only the lines that are new or changed, and a new
+cursor. Put each line in place of the one with the same `dict` and `form`,
+and store the cursor once the lines are stored. Nothing new is a 200 with an
+empty body. The server may send the whole list anyway, when it doesn't know
+the cursor or the book has changed; it is read in the same way. There is no
+`ETag` with `since`. A cursor is for one book, and holds when the server is
+started again. A server that sends no `X-Since` only has the whole list.
 
 The lines have no origin, and Wiktionary has not been asked, so they are
 all `late`. A word that no

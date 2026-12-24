@@ -57,6 +57,8 @@ type Ordside struct {
 	Chains map[string][]Kjedeledd `json:",omitempty"`
 	// History er upphavet og endingane etter ordklassa (history.go).
 	History *wordHistory `json:",omitempty"`
+	// Stamp er naar svaret kom, i minnet til «Ta med» (since.go).
+	Stamp int64 `json:",omitempty"`
 }
 
 // 3: berre uppslag som er ordet sjølv eller ei form av det.

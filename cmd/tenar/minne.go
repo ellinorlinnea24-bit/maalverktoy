@@ -112,6 +112,9 @@ type uppslagsminne struct {
 	skitt bool
 	merke []ordmerke // etter forma; nil naar noko er nytt
 
+	stamps bool  // set Stamp paa nye svar
+	last   int64 // den siste
+
 	writing sync.Mutex
 }
 
@@ -258,6 +261,9 @@ func (m *uppslagsminne) legg(nykel string, s Ordside) Ordside {
 	}
 	if s.History == nil && old.grunnform() == s.grunnform() {
 		s.History = old.History
+	}
+	if m.stamps {
+		s = m.stamp(old, s)
 	}
 	m.ord[nykel] = s
 	m.skitt = true
