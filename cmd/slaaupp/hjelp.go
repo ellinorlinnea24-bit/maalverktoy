@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"html"
 	"net/url"
@@ -8,6 +9,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"golang.org/x/text/unicode/norm"
 )
 
 // finnOppover leitar etter ein fil med den gjevne stigen inne i skrivc-treet.
@@ -70,6 +73,19 @@ func heimStig(s string) string {
 // jamnt samanliknar tvo ord utan aa bry seg um store og smaa bokstavar.
 // Aasen skriv namnord med stor fyrstebokstav, brukaren gjer det sjeldan.
 func jamnt(a, b string) bool { return strings.EqualFold(a, b) }
+
+// utanAksent tek aksentane av ordet: «òg» vert «og», «fôr» vert «for».
+// Ringen i «å» og prikkane i «ö» høyrer til bokstaven og vert verande.
+func utanAksent(ord string) string {
+	ut := strings.Map(func(r rune) rune {
+		switch r {
+		case '\u0300', '\u0301', '\u0302': // grav, akutt, tak
+			return -1
+		}
+		return r
+	}, norm.NFD.String(ord))
+	return norm.NFC.String(ut)
+}
 
 // skrivemaatar gjev dei skrivemaatarne eit ord kann ha hjaa ei kjelda som
 // ikkje deler skrivemaaten vaar.
@@ -285,9 +301,33 @@ func bufferFil(bolk, ord string) (string, error) {
 	return filepath.Join(under, b.String()+".html"), nil
 }
 
+// vaneFil er bufferFil for eit ord med smaa bokstavar, og elles tom:
+// filnamnet skil ikkje «Per» fraa «per», og det gjer sume av tenarane.
+func vaneFil(bolk, ord string) string {
+	if ord != strings.ToLower(ord) {
+		return ""
+	}
+	stig, err := bufferFil(bolk, ord)
+	if err != nil {
+		return ""
+	}
+	return stig
+}
+
 func osLes(stig string) ([]byte, error) { return os.ReadFile(stig) }
 
 func osSkriv(stig string, innhald []byte) {
 	// Feilar skrivingi, er det berre bufferen som gjeng tapt.
-	_ = os.WriteFile(stig, innhald, 0o644)
+	// Ho vert bytt i eitt tak, so ingen les ei halv fil.
+	f, err := os.CreateTemp(filepath.Dir(stig), ".ny-*")
+	if err != nil {
+		return
+	}
+	_, err = f.Write(innhald)
+	if err = errors.Join(err, f.Chmod(0o644), f.Close()); err == nil {
+		err = os.Rename(f.Name(), stig)
+	}
+	if err != nil {
+		os.Remove(f.Name())
+	}
 }

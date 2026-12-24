@@ -1,0 +1,153 @@
+{{/* Det som stend ikring teksten i kvar bok og artikkel (topp.go). */}}
+
+{{/* Hyrno: vegen heim stend paa same staden paa alle sidone. Umslaget
+     hev ikkje noko blad aa setja namnet paa, so der stend det her. */}}
+{{define "topp"}}
+<nav class="hylletopp apparat" aria-label="Bok og stad">
+  <span class="vinstre">{{template "home" .Home}}
+    {{- if .Kjelde}}{{template "back" listName}}{{end}}</span>
+  {{- if .Cover}}{{template "running" .}}{{end}}
+  <span class="hogre">{{template "kortlenkje" .Forfalne}}</span>
+</nav>
+{{- end}}
+
+{{define "back"}}
+<a class="knapp back" href="{{veg "/articles"}}">‹ {{.}}</a>
+{{- end}}
+
+{{/* Vegen heim: ei liti hylle med dei tri bøkene ein sist las. Er ein
+     heime, lyser han og er ingi lenkje. */}}
+{{define "home"}}
+<a class="knapp home" href="{{veg "/"}}">{{template "home-face" .}}</a>
+{{- end}}
+
+{{define "home-here"}}
+<span class="knapp home" aria-current="page">{{template "home-face" .}}</span>
+{{- end}}
+
+{{define "home-face"}}<span class="mini" aria-hidden="true">
+  {{- range .}}<i class="{{.Fargeklasse}}"
+    {{- with .Drakt}} style="{{.}}"{{end}}></i>
+  {{- else}}<i class="f0"></i><i class="f1"></i><i class="f2"></i>
+  {{- end}}</span><span class="word">Bibliotek</span>
+{{- end}}
+
+{{/* Boki ligg open: permane i hennar eigen farge, og eit merkeband. */}}
+{{define "volume"}}
+<div class="volume bound {{.Bok.Fargeklasse}}"
+     {{- with .Bok.Drakt}} style="{{.}}"{{end}}>
+{{- if .Merkt}}<span class="ribbon" aria-hidden="true"></span>{{end}}
+{{- end}}
+
+{{/* Namnet øvst paa sida. <details>, so lista opnar seg utan skript òg. */}}
+{{define "running"}}
+<details class="spine running" id="spine">
+  <summary>{{with .Namn}}{{.Fyre}}<span
+    class="last">{{.Siste}}</span>{{end}}</summary>
+  {{template "contents" .}}
+</details>
+{{- end}}
+
+{{/* Kor langt ein er komen. plass.js reknar det um medan ein les. */}}
+{{define "share"}}
+<span class="share" id="linja" data-bok="{{.Bok.Id}}" data-del="{{.Del}}"
+      data-before="{{.Fyre}}" data-part="{{.DelOrd}}"
+      data-all="{{.Bok.Ord}}"><span
+      id="prosent">{{.Prosent}} %</span></span>
+{{- end}}
+
+{{/* Vegen til sida fyre og etter. Pilene er teikna av stilarket. */}}
+{{define "before"}}<span class="visuelt-skjult">Førre: </span>{{end}}
+{{define "after"}}<span class="visuelt-skjult">Neste: </span>{{end}}
+
+{{define "contents"}}
+<div class="contents">
+  {{template "utgaavor" .}}
+  {{- with .LastParagraph}}{{template "tools" .}}{{end}}
+  {{template "innhaldsrader" .}}
+  <p class="knapperad">
+    {{- if .Bok.Personar}}
+    <a class="knapp" href="{{.Bok.Lenkja}}#personar">Personane</a>
+    {{- end}}
+    {{- if not .LastParagraph}}
+    <a class="knapp" href="{{.Bok.Lenkja}}">Tittelbladet</a>
+    {{- end}}
+    {{template "tamed" .}}
+  </p>
+</div>
+{{- end}}
+
+{{/* Radene i innhaldslista: under namnet og paa tittelbladet. */}}
+{{define "innhaldsrader"}}
+<ol class="innh{{if .Rutor}} rutor{{else if .Mange}} tett{{end}}">
+  {{- with .Bok.Cover}}
+  <li class="cover-row">
+    <a class="knapp stille" href="{{.}}"
+       {{- if $.Cover}} aria-current="page"{{end}}>
+      <span class="tittel">Omslag</span></a></li>
+  {{- end}}
+  {{- range .Bitar}}
+  {{- if and .Fyrst .Bolk}}
+  <li class="bolknamn">{{partName .Bolk}}</li>
+  {{- end}}
+  <li{{if .Lesen}} class="lesen"{{end}}>
+    <a class="knapp stille" href="{{.Lenkja}}"
+       {{- if .No}} aria-current="page"{{end}}>
+      <span class="tittel">{{.Tittel}}</span>
+      <span class="merk">{{if .Her}}{{$.Prosent}} %{{else}}
+        {{- .Attaat}}{{end}}</span>
+    </a>
+    {{- if and .No $.Headings}}
+    <ul class="headings">
+      {{- range $.Headings}}
+      <li><a class="knapp stille" href="#{{.Ankar}}">{{rund .Tittel}}</a></li>
+      {{- end}}
+    </ul>
+    {{- end}}</li>
+  {{- end}}
+</ol>
+{{end}}
+
+{{/* Versjonane av same stykket, eldste fyrst. */}}
+{{define "utgaavor"}}
+{{- with .Bok.Utgaavor}}
+<p class="byte utgaavor apparat" role="group" aria-label="Versjonar">
+  {{- range .}}
+  <a class="knapp" href="{{.Lenkja}}"
+     {{- if eq .Id $.Bok.Id}} aria-current="true"{{end}}>{{.Utgaava}}</a>
+  {{- end}}</p>
+{{- end}}
+{{end}}
+
+{{define "haldfram"}}
+<p class="haldfram">
+  {{- with .Stad}}<a class="knapp" href="{{$.Bok.Attende .}}">Hald fram:
+  {{$.Bok.Her .}}</a>{{end}}{{template "tamed" .}}</p>
+{{end}}
+
+{{/* «Ta med»: boki vert liggjande i nettlesaren (offline.js). Knappen
+     er løynd der nettlesaren ikkje kann det. */}}
+{{define "tamed"}}
+<button type="button" class="knapp tamed" data-med="{{.Bok.Id}}" hidden>Ta
+  med</button>
+{{- end}}
+
+{{/* Reiskapen i Grammatikken (lesar.js): bokstavane, og feltet som gjeng
+     til ein paragraf. Knappen i feltet syner naar det stend noko der, for
+     taltastaturet paa telefonen hev ingen som sender. */}}
+{{define "tools"}}
+<div class="tools">
+  <p class="byte letters" role="group" aria-label="Skrift">
+    <button type="button" class="knapp" data-letters="fraktur"
+            aria-pressed="true">Fraktur</button>
+    <button type="button" class="knapp" data-letters="antiqua"
+            aria-pressed="false">Antiqua</button></p>
+  <form class="paragraph-form" action="{{veg "/paragraf"}}" role="search">
+    <label for="paragraph">§</label>
+    <input id="paragraph" name="nr" inputmode="numeric" pattern="[0-9]*"
+           data-last="{{.}}" placeholder="1–{{.}}" autocomplete="off"
+           aria-label="Paragraf">
+    <button type="submit" class="knapp" aria-label="Hopp"></button>
+  </form>
+</div>
+{{end}}

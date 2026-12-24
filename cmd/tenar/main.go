@@ -1,9 +1,9 @@
 // tenar er ein lokal lesetenar for verket: heile teksten blir tolka ein
-// gong ved oppstart, og htmx hentar inn ein og ein del utan at sida blir
-// lasta på nytt.
+// gong ved oppstart, og kvar del er ei side.
 package main
 
 import (
+	"context"
 	"embed"
 	"encoding/json"
 	"flag"
@@ -13,10 +13,12 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
 
+	"aasen/internal/grunn"
 	"aasen/internal/tekst"
 )
 
@@ -26,78 +28,43 @@ var malar embed.FS
 //go:embed statisk
 var statisk embed.FS
 
-// Forkorting er ei oppføring frå «Forklaring af nogle Forkortninger».
-type Forkorting struct {
-	Stikkord string
-	Tyding   string
-}
-
-// Bolk er eit av dei tre laga verket ligg i. Boka deler seg sjølv slik:
-// framstykket ber ingen §§, verket ber §§ 1-399 i ei samanhengande
-// rekkje - Indledning med §§ 1-6 og dei to Tillæga med §§ 351-399 er
-// altso med i det - og bakstykket ber ingen att.
-type Bolk struct {
-	Delar []tekst.Del
-}
-
 type Verk struct {
-	Tittel    string
-	Undertitl string
-	Delar     []tekst.Del
-	Bolkar    []Bolk         // dei same delane, lagde i tre
-	Paragraf  map[string]int // §-nummer -> del
-	SisteP    string
-	Stutt     []Forkorting // forkortingane boka forklarar
-}
-
-// bolkar deler delane i framstykke, verk og bakstykke etter om dei ber
-// §§. Tittelbladet høyrer ikkje heime i registeret - ein kjem dit ved
-// aa klikke tittelen øvst paa ryggen - so det blir haldt utanfor.
-func bolkar(delar []tekst.Del) []Bolk {
-	ut := make([]Bolk, 3)
-	sett := false // har vi passert fyrste delen med §§?
-	for _, d := range delar {
-		if d.Id == 0 {
-			continue
-		}
-		i := 0
-		switch {
-		case len(d.Paragr) > 0:
-			i, sett = 1, true
-		case sett:
-			i = 2
-		}
-		ut[i].Delar = append(ut[i].Delar, d)
-	}
-	return ut
-}
-
-type sidedata struct {
-	Verk  Verk
-	Aktiv tekst.Del
-	Oob   bool // registeret blir bytt ut for seg naar htmx hentar ein del
-}
-
-// Førre og Neste gjev delen før og etter den aktive, og nil i endane.
-// Registeret er den eine vegen gjennom verket, men han krev at ein finn
-// fram i lista - og paa telefon ligg han øvst paa sida, so ein maa rulle
-// heile kapitlet attende berre for aa koma til neste. Ei lenkje i foten
-// gjer det ein faktisk vil: lesa vidare.
-func (d sidedata) Førre() *tekst.Del { return d.granne(-1) }
-func (d sidedata) Neste() *tekst.Del { return d.granne(1) }
-
-func (d sidedata) granne(steg int) *tekst.Del {
-	i := d.Aktiv.Id + steg
-	if i < 0 || i >= len(d.Verk.Delar) {
-		return nil
-	}
-	return &d.Verk.Delar[i]
+	Tittel   string
+	Delar    []tekst.Del
+	Paragraf map[string]int // §-nummer -> del
+	SisteP   string
+	Stutt    []Forkorting // forkortingane boka forklarar
 }
 
 func main() {
 	inn := flag.String("inn", "bøker/grammatik-sats.json", "blokker med ſ sett inn")
 	adr := flag.String("adr", ":8064", "adresse å lytte på (:8064 tek imot frå heile nettet ditt)")
+	// Bak framdøra ligg tenaren under ein stig, t.d. /bibliotek; tom
+	// grunn er det same som før. Med -adr 127.0.0.1:8064 naar berre
+	// framdøra (og denne maskina) tenaren.
+	grunnFlagg := flag.String("grunn", "",
+		"stigen tenaren ligg under bak framdøra, t.d. /bibliotek")
+	ibsen := flag.String("ibsen", "bøker/ibsen",
+		"mappa med Ibsen-stykka (go run ./cmd/dracor)")
+	// slaaupp med grunnstigen sin, t.d. http://127.0.0.1:8091/ordbok
+	ordbok := flag.String("ordbok", "http://127.0.0.1:8091",
+		"adressa til slaaupp, med grunnstigen hans")
+	upphav := flag.String("upphav", "",
+		"tenaren med /kjede (upphav); tom: same som -ordbok")
+	// Desse er lesaren sine eigne bøker; mappone er utanfor git.
+	epubMappe := flag.String("epub", "bøker/epub,bøker/vesaas",
+		"mappone med .epub- og .md-bøker, med komma imillom")
+	kortmappe := flag.String("kort", standardKortmappe(),
+		"mappa korta og svarloggen ligg i")
+	fyll := flag.String("fyll", "",
+		"slaa upp alle ordi i denne boki, so ho kann lesast utan nett")
+	login := loginFlags() // the login, auth.go
 	flag.Parse()
+	grunnSti = grunn.Rein(*grunnFlagg)
+	login.start(*kortmappe)
+	if *upphav == "" {
+		*upphav = *ordbok
+	}
 
 	rå, err := os.ReadFile(*inn)
 	if err != nil {
@@ -111,17 +78,17 @@ func main() {
 	delar := tekst.DelOpp(tekst.Klassifiser(blokker))
 	indeks := tekst.ParagrafIndeks(delar)
 	verk := Verk{
-		Tittel:    "Norſk Grammatik",
-		Undertitl: "Ivar Aasen · Chriſtiania 1864",
-		Delar:     delar,
-		Bolkar:    bolkar(delar),
-		Paragraf:  indeks,
-		SisteP:    høgste(indeks),
-		Stutt:     forkortingar(delar),
+		Tittel:   "Norſk Grammatik",
+		Delar:    delar,
+		Paragraf: indeks,
+		SisteP:   høgste(indeks),
+		Stutt:    forkortingar(delar),
 	}
 	log.Printf("%d delar, %d paragrafar tolka frå %s", len(verk.Delar), len(indeks), *inn)
 
 	mal := template.Must(template.New("").Funcs(template.FuncMap{
+		// Alle lenkjor gjeng gjenom veg, so grunnstigen kjem med.
+		"veg": veg,
 		"rom": sats(indeks),
 		// Teiknet etter eit overskriftsnummer. Malen og registeret maa
 		// hente det frå same staden, elles stod «1. Præſens kort» i
@@ -143,46 +110,32 @@ func main() {
 			}
 			return s + "."
 		},
-	}).ParseFS(malar, "malar/*.html"))
+	}).Funcs(bibliotekFunc).ParseFS(malar, "malar/*.html"))
 
 	mux := http.NewServeMux()
-	mux.Handle("GET /statisk/", http.FileServer(http.FS(statisk)))
+	mux.HandleFunc("GET /statisk/", serveAsset)
 
-	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/" {
-			http.NotFound(w, r)
-			return
-		}
-		vis(w, mal, verk, 0, false)
-	})
-
-	mux.HandleFunc("GET /del/{id}", func(w http.ResponseWriter, r *http.Request) {
-		id, err := strconv.Atoi(r.PathValue("id"))
-		if err != nil || id < 0 || id >= len(verk.Delar) {
-			http.NotFound(w, r)
-			return
-		}
-		// htmx ber om berre brotstykket; ein vanleg lenkeklikk eller eit
-		// bokmerke skal framleis gje heile sida.
-		berreDel := r.Header.Get("HX-Request") == "true"
-		vis(w, mal, verk, id, berreDel)
-	})
-
-	// Hopp til ein paragraf utan å vite kva bolk han står i.
-	mux.HandleFunc("GET /paragraf/{nr}", func(w http.ResponseWriter, r *http.Request) {
-		nr := r.PathValue("nr")
-		id, finst := verk.Paragraf[nr]
-		if !finst {
-			http.Error(w, "fann ingen § "+nr, http.StatusNotFound)
-			return
-		}
-		http.Redirect(w, r, fmt.Sprintf("/del/%d#p%s", id, nr), http.StatusSeeOther)
-	})
+	// Biblioteket er framsida no; tittelbladet til grammatikken
+	// ligg paa /del/0, som før.
+	b := nyttBibliotek(&verk, *ibsen, *ordbok, *upphav, *kortmappe)
+	b.finnEpub(*epubMappe, *kortmappe)
+	b.openArticles()
+	if *fyll != "" {
+		go b.fyll(context.Background(), *fyll)
+	}
+	b.ruter(mux, mal)
 
 	for _, u := range adresser(*adr) {
 		log.Printf("les på %s", u)
 	}
-	if err := http.ListenAndServe(*adr, mux); err != nil {
+	if grunnSti != "" {
+		log.Printf("alle vegar under %s/", grunnSti)
+	}
+	låst := login.lock(b, mux, mal, *kortmappe)
+	err = http.ListenAndServe(*adr, grunn.Handler(grunnSti,
+		logRequests(compress(låst), newAPILog(
+			filepath.Join(*kortmappe, "api.log")))))
+	if err != nil {
 		log.Fatal(err)
 	}
 }
@@ -203,6 +156,9 @@ var reTilvis = regexp.MustCompile(`§[\s\p{Zs}]*\d+(?:[\s\p{Zs}]*,[\s\p{Zs}]*\d+
 // dei 21 tilfella med komma i verket gøymde halvparten av tilvisingane
 // sine bak ein tekst som saag klikkbar ut, men ikkje var det.
 var reTal = regexp.MustCompile(`\d+`)
+
+// tilvisMal er lenkja kring eit §-nummer; adressa kjem fraa veg.
+const tilvisMal = `<a class="tilvis" href="%s">%s</a>`
 
 // sats set setningsromma og lenkjer tilvisingane. Han skriv HTML og
 // lyt difor sjølv sleppe teksten gjennom escape.
@@ -225,7 +181,9 @@ func sats(indeks map[string]int) func(string) template.HTML {
 				b.WriteString(template.HTMLEscapeString(ord[indre:tt[0]]))
 				nr := ord[tt[0]:tt[1]]
 				if _, finst := indeks[nr]; finst {
-					fmt.Fprintf(&b, `<a class="tilvis" href="/paragraf/%s">%s</a>`, nr, template.HTMLEscapeString(nr))
+					adr := veg("/paragraf/%s", nr)
+					fmt.Fprintf(&b, tilvisMal, adr,
+						template.HTMLEscapeString(nr))
 				} else {
 					b.WriteString(template.HTMLEscapeString(nr))
 				}
@@ -236,22 +194,6 @@ func sats(indeks map[string]int) func(string) template.HTML {
 		}
 		b.WriteString(template.HTMLEscapeString(s[slutt:]))
 		return template.HTML(b.String())
-	}
-}
-
-func vis(w http.ResponseWriter, mal *template.Template, verk Verk, id int, berreDel bool) {
-	data := sidedata{
-		Verk:  verk,
-		Aktiv: verk.Delar[id],
-		Oob:   berreDel,
-	}
-	namn := "side.html"
-	if berreDel {
-		namn = "del.html"
-	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if err := mal.ExecuteTemplate(w, namn, data); err != nil {
-		log.Printf("mal %s: %v", namn, err)
 	}
 }
 
@@ -334,18 +276,4 @@ func (d sidedata) Vis() []tekst.Blokk {
 		hopp++
 	}
 	return b[hopp:]
-}
-
-// forkortingar plukkar ut lista boka sjølv gjev i «Forklaring af nogle
-// Forkortninger», so ho kan slaaast opp utan aa bla dit.
-func forkortingar(delar []tekst.Del) []Forkorting {
-	var ut []Forkorting
-	for _, d := range delar {
-		for _, b := range d.Blokker {
-			if b.Slag == tekst.Oppslag {
-				ut = append(ut, Forkorting{Stikkord: b.Nummer, Tyding: b.Tekst()})
-			}
-		}
-	}
-	return ut
 }

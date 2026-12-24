@@ -1,0 +1,170 @@
+{{/* The login, the readers page, and the account in the front page's
+     top line. The words «Lesarar» and «Logg inn» are working labels. */}}
+
+{{define "account"}}
+{{- if eq . "owner"}}
+<a class="knapp" href="{{veg "/readers"}}">Lesarar</a>
+{{- else if eq . "friend"}}
+<form method="post" action="{{veg "/logout"}}">
+  <button class="knapp">Logg ut</button></form>
+{{- else}}<span></span>{{end}}
+{{- end}}
+
+{{define "login.html"}}<!doctype html>
+<html lang="nn">
+<head>
+{{template "hovud"}}
+<link rel="stylesheet" href="{{veg "/statisk/login.css"}}">
+<title>Logg inn</title>
+</head>
+<body>
+<main class="ark-flate papir login" data-accounts="{{.Accounts}}"
+      data-to="{{.To}}">
+  <h1 id="title">Bibliotek</h1>
+  <button class="knapp main" id="signin" type="button">Logg inn med
+    passkey</button>
+  <button class="knapp" id="register" type="button" hidden>Lag ny
+    passkey</button>
+  <form id="codeform">
+    <label for="code">Kode frå Gehør</label>
+    <div class="row">
+      <input id="code" autocomplete="off" autocapitalize="none"
+             spellcheck="false" required>
+      <button class="knapp">Logg inn</button>
+    </div>
+  </form>
+  <p id="message" role="status"></p>
+  <a class="knapp" id="onward" href="{{.To}}" hidden>Til biblioteket</a>
+</main>
+<script src="{{veg "/statisk/login.js"}}" defer></script>
+</body>
+</html>
+{{end}}
+
+{{/* When the reader stays shut. data-accounts keeps offline.js away. */}}
+{{define "sorry.html"}}<!doctype html>
+<html lang="nn">
+<head>
+{{template "hovud"}}
+<link rel="stylesheet" href="{{veg "/statisk/login.css"}}">
+<title>Bibliotek</title>
+</head>
+<body>
+<main class="ark-flate papir login" data-accounts>
+  <h1>Bibliotek</h1>
+  <p>{{.Words}}</p>
+  {{- if .Leave}}
+  <form method="post" action="{{veg "/logout"}}">
+    <button class="knapp">Logg ut</button></form>
+  {{- else}}
+  <a class="knapp" href="{{veg .To}}">Prøv att</a>
+  {{- end}}
+</main>
+</body>
+</html>
+{{end}}
+
+{{/* The old address, after the library moved: moving.js. */}}
+{{define "moving.html"}}<!doctype html>
+<html lang="nn">
+<head>
+{{template "hovud"}}
+<link rel="stylesheet" href="{{veg "/statisk/login.css"}}">
+<title>Bibliotek</title>
+</head>
+<body>
+<main class="ark-flate papir login" data-accounts data-to="{{.To}}"
+      data-login="{{.Login}}">
+  <h1>Bibliotek</h1>
+  <p id="message" role="status"></p>
+  <button class="knapp" id="again" type="button" hidden>Prøv att</button>
+  <a class="knapp" id="onward" href="{{.To}}" hidden>Hald fram</a>
+  <noscript><a class="knapp" href="{{.To}}">Hald fram</a></noscript>
+</main>
+<script src="{{veg "/statisk/moving.js"}}" defer></script>
+</body>
+</html>
+{{end}}
+
+{{define "readers.html"}}<!doctype html>
+<html lang="nn">
+<head>
+{{template "hovud"}}
+<link rel="stylesheet" href="{{veg "/statisk/login.css"}}">
+<title>Lesarar</title>
+</head>
+<body>
+<nav class="hylletopp apparat">
+  <span class="vinstre"><a class="knapp" href="{{veg "/"}}">‹
+    Bibliotek</a></span>
+  <p class="her"><b class="namn aaleine">Lesarar</b></p>
+  <form class="hogre" method="post" action="{{veg "/logout"}}">
+    <button class="knapp">Logg ut</button></form>
+</nav>
+<main class="ark-flate papir readers">
+  <section>
+    <h2>Lesarar</h2>
+    <ul>
+      {{- range .Readers}}
+      <li><span>{{.Name}}</span>
+        {{- if not (or .Owner $.Tilgang)}}
+        <form method="post" action="{{veg "/readers/remove"}}">
+          <input type="hidden" name="account" value="{{.Account}}">
+          <button class="knapp">Fjern</button></form>
+        {{- end}}</li>
+      {{- end}}
+    </ul>
+    {{- with .Tilgang}}
+    <a class="knapp" href="{{.}}">Tilgang</a>
+    {{- end}}
+  </section>
+  {{- if not .Tilgang}}
+  <section>
+    <h2>Invitasjonar</h2>
+    {{- with .Link}}
+    <div class="row made">
+      <input readonly value="{{.}}" aria-label="Lenkje">
+      <button class="knapp" type="button" data-copy>Kopier</button>
+    </div>
+    {{- end}}
+    <ul>
+      {{- range .Invites}}
+      <li><span>{{.Name}}</span>
+        <span class="until">til {{.Expires.Format "02.01."}}</span>
+        <form method="post" action="{{veg "/readers/uninvite"}}">
+          <input type="hidden" name="id" value="{{.ID}}">
+          <button class="knapp">Fjern</button></form></li>
+      {{- end}}
+    </ul>
+    <form class="row" method="post" action="{{veg "/readers/invite"}}">
+      <input name="name" placeholder="Namn" aria-label="Namn"
+             maxlength="60" autocomplete="off" required>
+      <button class="knapp">Inviter</button>
+    </form>
+  </section>
+  {{- end}}
+  <section>
+    <h2>Telefonar</h2>
+    {{- with .Token}}
+    <div class="row made">
+      <input readonly value="{{.}}" aria-label="Nykel">
+      <button class="knapp" type="button" data-copy>Kopier</button>
+    </div>
+    {{- end}}
+    <ul>
+      {{- range .Phones}}
+      <li><span>{{.Made.Format "02.01.2006 15:04"}}</span>
+        <form method="post" action="{{veg "/readers/unphone"}}">
+          <input type="hidden" name="id" value="{{.ID}}">
+          <button class="knapp">Fjern</button></form></li>
+      {{- end}}
+    </ul>
+    <form method="post" action="{{veg "/readers/phone"}}">
+      <button class="knapp">Legg til telefon</button>
+    </form>
+  </section>
+</main>
+<script src="{{veg "/statisk/readers.js"}}" defer></script>
+</body>
+</html>
+{{end}}
