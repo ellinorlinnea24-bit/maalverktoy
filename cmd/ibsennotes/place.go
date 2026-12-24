@@ -368,6 +368,9 @@ func place(dir, play, code string) (c count, err error) {
 		if !found {
 			c.firstWord++
 		}
+		if tei.IsLetter([]rune(lemma)[len([]rune(lemma))-1]) {
+			lemma += ":"
+		}
 		runs = append([]tei.Run{{Text: lemma, Bold: true},
 			{Text: " "}}, runs...)
 		notes = append(notes, &tei.Note{At: at,

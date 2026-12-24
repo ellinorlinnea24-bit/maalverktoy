@@ -131,7 +131,11 @@ has one part; those in the archive are left out of the library.
 The kinds of blocks are `heading`, `speech`, `direction`, `para`,
 `verse`, `speaker`, `remark`, `table`, `figure`, `note`, `break` and
 `code`. The runs of a figure are its caption. A `note` has its mark in
-`n`, and stands last in the chapter, or where the book has its notes.
+`n`, and stands last in the chapter, or where the book has its notes. In a
+play the notes explain old words. They are in Bokmål (`lang`), stand last
+in their act and are numbered from 1 in each. An act may have several
+hundred, so show a note when its mark is pressed, never the whole list.
+A play may open with a prologue in `verse` that nobody in it speaks.
 
 A block of `code` is set in a fixed width and never justified, hyphenated
 or wrapped: a long line scrolls sideways. Its spaces and `\n` stand as in
