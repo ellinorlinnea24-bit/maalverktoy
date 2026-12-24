@@ -136,7 +136,39 @@ func sokSvenska(ctx context.Context, ord string) (Svar, error) {
 	return svar, nil
 }
 
-func svenskaHent(ctx context.Context, kode, ord string) ([]svenskaArtikkel, error) {
+func svenskaHent(ctx context.Context, kode, ord string) ([]svenskaArtikkel,
+	error) {
+	stig := vaneFil("svenska-"+kode, ord)
+	raatt, err := osLes(stig)
+	if err != nil || len(raatt) == 0 {
+		raatt, err = svenskaNett(ctx, kode, ord)
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		stig = "" // alt gøymt
+	}
+	var treff svenskaTreff
+	if err := json.Unmarshal(raatt, &treff); err != nil {
+		return nil, fmt.Errorf("tolka svaret: %w", err)
+	}
+	if stig != "" {
+		osSkriv(stig, raatt)
+	}
+
+	var ut []svenskaArtikkel
+	for _, h := range treff.Hits.Hits {
+		// APIet gjev ogso nære treff jamvel med exact_match; me vil berre
+		// hava artiklar som verkeleg stend under dette uppslagsordet.
+		if !jamnt(h.Source.Ortografi, ord) {
+			continue
+		}
+		ut = append(ut, h.Source)
+	}
+	return ut, nil
+}
+
+func svenskaNett(ctx context.Context, kode, ord string) ([]byte, error) {
 	adresse := svenskaEndepunkt + kode + "?" + url.Values{
 		"q":           {ord},
 		"exact_match": {"true"},
@@ -159,25 +191,7 @@ func svenskaHent(ctx context.Context, kode, ord string) ([]svenskaArtikkel, erro
 		return nil, fmt.Errorf("svenska.se svara %s", resp.Status)
 	}
 
-	raatt, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
-	if err != nil {
-		return nil, err
-	}
-	var treff svenskaTreff
-	if err := json.Unmarshal(raatt, &treff); err != nil {
-		return nil, fmt.Errorf("tolka svaret: %w", err)
-	}
-
-	var ut []svenskaArtikkel
-	for _, h := range treff.Hits.Hits {
-		// APIet gjev ogso nære treff jamvel med exact_match; me vil berre
-		// hava artiklar som verkeleg stend under dette uppslagsordet.
-		if !jamnt(h.Source.Ortografi, ord) {
-			continue
-		}
-		ut = append(ut, h.Source)
-	}
-	return ut, nil
+	return io.ReadAll(io.LimitReader(resp.Body, 8<<20))
 }
 
 func svenskaBolk(bok string, a svenskaArtikkel) Bolk {

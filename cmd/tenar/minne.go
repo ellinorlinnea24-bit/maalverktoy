@@ -51,6 +51,18 @@ func misstBokstav(nykel string, s Ordside) bool {
 		strings.ContainsAny(nykel, "òóôÒÓÔ")
 }
 
+// liftEdition: utgaava 6 er berre ny for dei danske bøkene, og 7 berre for
+// ord i Grammatikken som ingi norsk ordbok forklaarar.
+func liftEdition(nykel string, s Ordside) int {
+	slag, _, _ := strings.Cut(nykel, "|")
+	switch {
+	case s.Utg < 5, s.Utg == 5 && slag == "ibsen",
+		slag == "aasen" && !explainedNorwegian(s.Kjelder):
+		return s.Utg
+	}
+	return ordutgaave
+}
+
 type uppslagsminne struct {
 	sync.Mutex
 	sti   string
@@ -118,10 +130,7 @@ func lesMinne(mappe string) *uppslagsminne {
 			delete(m.ord, nykel)
 			continue
 		}
-		// Utgaava 6 er berre ny for dei danske bøkene.
-		if s.Utg == 5 && !strings.HasPrefix(nykel, "ibsen|") {
-			s.Utg = 6
-		}
+		s.Utg = liftEdition(nykel, s)
 		m.ord[nykel] = utanMistenkte(s)
 	}
 	go m.skrivJamt()

@@ -15,6 +15,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 	"unicode"
 )
 
@@ -34,6 +35,9 @@ type Ordside struct {
 	// Late: ei ordbok rakk ikkje aa svara, eller sa 429 eller 5xx. Svaret
 	// gjeld no, men neste gong spyr me att.
 	Late bool `json:",omitempty"`
+	// Pending er umgangen dette kom fraa, naar det kjem ein til
+	// (lookup_now.go).
+	Pending int `json:"-"`
 	// Rekkja er ordklassone paa staden lesaren trykte, den likaste
 	// fyrst (word_class.go).
 	Rekkja []string `json:"-"`
@@ -48,7 +52,9 @@ type Ordside struct {
 // 4: smaaordi hev ordklassa.
 // 5: alle ordklassor er med, og «òg» er ikkje bokstaven G.
 // 6: danske bøker slær upp det danske ordet og det norske for det same.
-const ordutgaave = 6
+// 7: eit ord i Grammatikken som ingi norsk ordbok forklaarar, vert slege
+// upp som dansk.
+const ordutgaave = 7
 
 // heil segjer um me kann bruka svaret utan aa spyrja att.
 func (s Ordside) heil() bool { return s.Utg == ordutgaave && !s.Late }
@@ -199,12 +205,21 @@ func (b *Bibliotek) slaaUpp(ctx context.Context,
 	if isForeign(slag) {
 		return b.lookUpForeign(ctx, ord, slag)
 	}
+	return b.lookUp(ctx, ord, slag, wholeStage)
+}
+
+// lookUp er slaaUpp for dei norske og danske bøkene. Fyre wholeStage spyr
+// han berre um fyrste bylgja: seinare bylgjor er gissing, og daa skal alle
+// ha svara fyrst. Er svaret tomt, lyt heile til.
+func (b *Bibliotek) lookUp(ctx context.Context, ord, slag string,
+	st stage) Ordside {
+	quick := st != wholeStage
+	side := Ordside{Ord: ord, Utg: ordutgaave}
 	nykel := slag + "|" + ord
 	gamal, finst := b.minne.hent(nykel)
 	if finst && gamal.heil() {
 		return gamal
 	}
-	side.Utg = ordutgaave
 	var late atomic.Bool
 	ny := nyForm[strings.ToLower(ord)]
 	bylgjor := kandidatar(ord)
@@ -216,11 +231,14 @@ func (b *Bibliotek) slaaUpp(ctx context.Context,
 			// feil ord no: «Catilina» er ikkje «lina».
 			bylgjor = bylgjor[:1]
 		}
-		if b.lookUpDanish(ctx, &side, lemmas, &late) {
-			side.Late = late.Load()
-			b.minne.legg(nykel, side)
+		if b.lookUpDanish(ctx, &side, lemmas, st, &late) {
+			side.Late = late.Load() || st == firstStage
+			b.keep(nykel, side, st)
 			return side
 		}
+	}
+	if quick {
+		bylgjor = bylgjor[:1]
 	}
 	var vent sync.WaitGroup
 	vent.Add(1)
@@ -234,13 +252,12 @@ func (b *Bibliotek) slaaUpp(ctx context.Context,
 		go func() {
 			defer vent.Done()
 			// Svarar ingen her, stend me att med den gamle forma.
-			nye, _ = b.tydingar(ctx, ny, tydingKjelder,
-				&late)
+			nye, _ = b.tydingar(ctx, ny, st.sources, &late)
 		}()
 	}
-	form, k, err := b.fyrsteTreff(ctx, bylgjor, &late)
+	form, k, err := b.fyrsteTreff(ctx, bylgjor, st.sources, &late)
 	vent.Wait()
-	side.Late = late.Load()
+	side.Late = late.Load() || quick
 	if len(k) == 0 && len(nye) > 0 {
 		form, err = ny, nil
 	}
@@ -252,6 +269,21 @@ func (b *Bibliotek) slaaUpp(ctx context.Context,
 		side.Feil = "Ordboki svarar ikkje."
 		return side
 	}
+	if quick && len(k) == 0 {
+		return side
+	}
+	if slag == "aasen" && !explainedNorwegian(k) {
+		// Aasen skriv sjølv paa dansk: «Omſtændighed» stend ikkje i
+		// ei norsk ordbok fyrr me veit kva det heiter der.
+		lemmas, _ := b.danishLemmas(ctx, ord)
+		da := Ordside{Ord: side.Ord, Utg: side.Utg}
+		if b.lookUpDanish(ctx, &da, lemmas, st, &late) &&
+			explained(da.Kjelder, "") {
+			da.Late = late.Load() || st == firstStage
+			b.keep(nykel, da, st)
+			return da
+		}
+	}
 	side.Kjelder = ordna(k, kjeldeRekkje[slag])
 	if form != ord {
 		side.Form = form
@@ -259,8 +291,16 @@ func (b *Bibliotek) slaaUpp(ctx context.Context,
 			side.Kjede = b.kjede(ctx, form, kjedeMaal[slag])
 		}
 	}
-	b.minne.legg(nykel, side)
+	b.keep(nykel, side, st)
 	return side
+}
+
+// keep hugsar ikkje det fyrste umgangen fann: NAOB kann gjeva ei anna
+// grunnform um eit bil.
+func (b *Bibliotek) keep(nykel string, s Ordside, st stage) {
+	if st != firstStage {
+		b.minne.legg(nykel, s)
+	}
 }
 
 // slaaSaman legg svari um tvo former av same ordet i hop, dei i a fyrst.
@@ -321,7 +361,8 @@ func (b *Bibliotek) slaaUppNorrønt(ctx context.Context,
 // bylgja samstundes, og den fyrste i rekkja som gav noko, vinn. Fyrst
 // naar ei heil bylgja kom tom att, gjeng me vidare til den neste.
 func (b *Bibliotek) fyrsteTreff(ctx context.Context,
-	bylgjor [][]string, late *atomic.Bool) (string, []Ordkjelda, error) {
+	bylgjor [][]string, kjelder string,
+	late *atomic.Bool) (string, []Ordkjelda, error) {
 	var sist error
 	for _, former := range bylgjor {
 		svar := make([][]Ordkjelda, len(former))
@@ -331,8 +372,8 @@ func (b *Bibliotek) fyrsteTreff(ctx context.Context,
 			vent.Add(1)
 			go func(i int, f string) {
 				defer vent.Done()
-				svar[i], feil[i] = b.tydingar(ctx, f,
-					tydingKjelder, late)
+				svar[i], feil[i] = b.tydingar(ctx, f, kjelder,
+					late)
 			}(i, f)
 		}
 		vent.Wait()
@@ -378,9 +419,12 @@ func (b *Bibliotek) tydingar(ctx context.Context, ord, kjelder string,
 		Kjelder []Ordkjelda `json:"kjelder"`
 		Late    []string    `json:"late"`
 	}
+	frist := int64(tydingFrist)
+	if d, ok := ctx.Deadline(); ok { // med tid til aa senda svaret
+		frist = min(frist, time.Until(d).Milliseconds()-100)
+	}
 	adr := b.ordbok + "/tyding?ord=" + url.QueryEscape(ord) +
-		"&kjelder=" + kjelder +
-		"&frist=" + fmt.Sprint(tydingFrist)
+		"&kjelder=" + kjelder + "&frist=" + fmt.Sprint(max(frist, 100))
 	if err := b.hentJSON(ctx, adr, &svar); err != nil {
 		return nil, err
 	}

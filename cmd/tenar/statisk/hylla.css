@@ -4,7 +4,7 @@
    ===================================================================== */
 
 /* Ljoset ligg yver heile romet og stend i ro medan sida rullar: ein
-   varm glød uppe paa midten, og skugge i hyrno. Registeret stend framum
+   varm glød uppe paa midten, og skugge nedst. Registeret stend framum
    skuggen, so det er like lett aa lesa heilt ned. */
 .hylle-sida:has(> .bib)::before, .hylle-sida:has(> .bib)::after {
   content: ""; position: fixed; inset: 0; pointer-events: none;
@@ -15,9 +15,9 @@
     rgb(255 206 128 / var(--glow)), transparent);
 }
 .hylle-sida:has(> .bib)::after {
-  z-index: 9; background: radial-gradient(75% 85% at 50% 24%,
-    transparent 42%, rgb(20 8 0 / calc(var(--dim) * 0.55)) 78%,
-    rgb(14 5 0 / var(--dim)));
+  z-index: 9; background: linear-gradient(transparent 60%,
+    rgb(20 8 0 / calc(var(--dim) * 0.55)) 90%,
+    rgb(14 5 0 / var(--dim)) 109%);
 }
 .bib { position: relative; }
 .bib::before {

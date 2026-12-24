@@ -6,8 +6,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="grunn" content="{{veg ""}}">
 <script src="{{veg "/statisk/drakt.js"}}"></script>
-<link rel="preload" href="{{veg "/statisk/garamond.woff2"}}" as="font"
-      type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{veg "/statisk/stil.css"}}">
 <link rel="stylesheet" href="{{veg "/statisk/bibliotek.css"}}">
 <link rel="stylesheet" href="{{veg "/statisk/pronounce.css"}}">
@@ -18,8 +16,11 @@
 {{/* Lesing utan nett, og eit ikon paa telefonen. */}}
 {{define "fraakopla"}}
 <link rel="manifest" href="{{veg "/statisk/manifest.webmanifest"}}">
-<link rel="icon" type="image/png" href="{{veg "/statisk/icon-192.png"}}">
-<link rel="apple-touch-icon" href="{{veg "/statisk/icon-192.png"}}">
+<link rel="icon" sizes="32x32" href="{{veg "/statisk/favicon.ico"}}">
+<link rel="icon" type="image/svg+xml" sizes="any"
+      href="{{veg "/statisk/favicon.svg"}}">
+<link rel="apple-touch-icon"
+      href="{{veg "/statisk/apple-touch-icon.png"}}">
 <script src="{{veg "/statisk/offline.js"}}" defer></script>
 {{end}}
 

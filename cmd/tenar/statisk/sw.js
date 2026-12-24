@@ -61,7 +61,36 @@ function gamaltSkript(req, url) {
 }
 
 // offline.js segjer fraa naar noko i minnet er bytt eller rudt burt.
-addEventListener("message", () => { uppslag.clear(); nedeTil = 0; });
+addEventListener("message", () => {
+  uppslag.clear();
+  ahead.clear();
+  nedeTil = 0;
+});
+
+// ahead er sidone peikaren er paa veg til (offline.js). Kvar vert nytta
+// éin gong, og berre medan ho er fersk.
+const ahead = new Map();
+const FRESH = 30000; // ms
+
+function fetchAhead(req, url) {
+  const n = nykel(req), page = fetch(req.url, { credentials: "include" });
+  ahead.set(n, { page, time: Date.now() });
+  while (ahead.size > 6) ahead.delete(ahead.keys().next().value);
+  // Vevlesaren skal ikkje ha sida, berre vita at ho er komi.
+  return page.then(() => new Response(null, { status: 204 }), () => {
+    ahead.delete(n);
+    return new Response(null, { status: 204 });
+  });
+}
+
+async function takeAhead(req) {
+  const n = nykel(req), a = ahead.get(n);
+  if (req.mode !== "navigate" || !a) return null;
+  ahead.delete(n);
+  if (Date.now() - a.time > FRESH) return null;
+  const r = await a.page.catch(() => null);
+  return r && r.ok && !r.redirected ? r : null;
+}
 
 let nedeTil = 0;
 const uppslag = new Map(); // boki -> uppslagi hennar
@@ -122,7 +151,8 @@ addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || url.origin !== location.origin ||
     !url.pathname.startsWith(GRUNN + "/") || !LESESIDOR.test(stig(url)) ||
     e.request.headers.get("X-Med")) return;
-  e.respondWith(svar(e, url));
+  e.respondWith(e.request.headers.get("X-Ahead")
+    ? fetchAhead(e.request, url) : svar(e, url));
 });
 
 async function svar(e, url) {
@@ -135,7 +165,7 @@ async function svar(e, url) {
   const eige = await minnet(req, url);
   if (eige && Date.now() < nedeTil) return eige;
   try {
-    const nett = fetch(req);
+    const nett = takeAhead(req).then((r) => r || fetch(req));
     nett.catch(() => {}); // han kann koma til kort etter fristen
     // Eit nett som heng, segjer aldri ifraa sjølv.
     const kort = eige || Date.now() < nedeTil ||

@@ -1125,15 +1125,22 @@
 
   // load hentar merki, og legg paa det som ikkje er sendt enno. Kom det
   // ei endring medan svaret var paa veg, er det for gamalt.
-  async function load() {
+  let lastText = ""; // det siste svaret, som tekst
+  async function load(again) {
     const before = edits;
-    let got = null;
+    let got = null, text = "";
     try {
       const r = await fetch(base + "/marks/" + encodeURIComponent(BOOK));
-      if (r.ok && !r.redirected) got = await r.json();
+      if (r.ok && !r.redirected) {
+        text = await r.text();
+        got = JSON.parse(text);
+      }
     } catch (e) { /* utan nett: berre det som ligg i utboksen */ }
+    // Er det ikkje noko nytt, eller skriv lesaren, stend sida i ro.
+    if (again && (!got || text === lastText || writing)) return;
     loaded = true;
     if (before !== edits) return;
+    lastText = text;
     if (got) parts = got.parts;
     ledger.load(got, Fraakopla.ventande());
     if (picked && !find(picked)) hide();
@@ -1174,6 +1181,15 @@
   document.addEventListener("htmx:afterSettle", start);
   document.addEventListener("htmx:historyRestore", start);
   addEventListener("pageshow", (e) => { if (e.persisted) load(); });
+  // Merki fraa telefonen kjem naar sida vert synleg att, og elles kvart
+  // minutt.
+  const poll = () => {
+    if (document.visibilityState === "visible" && navigator.onLine) {
+      load(true);
+    }
+  };
+  document.addEventListener("visibilitychange", poll);
+  setInterval(poll, 60000);
   let width = innerWidth, resized = 0;
   addEventListener("resize", () => {
     if (innerWidth === width) return; // berre tastaturet paa telefonen

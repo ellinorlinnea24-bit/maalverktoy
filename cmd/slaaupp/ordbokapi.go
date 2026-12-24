@@ -155,6 +155,11 @@ func sokOrdbokapi(ctx context.Context, ord string) (Svar, error) {
 	utan := utanAksent(ord)
 	aksent := utan != norm.NFC.String(ord)
 	erOrdet := func(form string) bool { return likeOrd(form, ord) }
+	// Skifter spurningi, lyt bolken faa nytt namn.
+	stig := vaneFil("ordbokapi-1", ord)
+	raatt, err := osLes(stig)
+	hev := err == nil && len(raatt) > 0
+	status, stoda := http.StatusOK, ""
 	kropp, err := json.Marshal(map[string]any{
 		"query": ordbokapiSpurning,
 		"variables": map[string]any{
@@ -168,21 +173,23 @@ func sokOrdbokapi(ctx context.Context, ord string) (Svar, error) {
 		return Svar{}, err
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, ordbokapiEndepunkt, bytes.NewReader(kropp))
-	if err != nil {
-		return Svar{}, err
-	}
-	req.Header.Set("Content-Type", "application/json")
+	if !hev {
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost,
+			ordbokapiEndepunkt, bytes.NewReader(kropp))
+		if err != nil {
+			return Svar{}, err
+		}
+		req.Header.Set("Content-Type", "application/json")
 
-	resp, err := ordbokapiKlient.Do(req)
-	if err != nil {
-		return Svar{}, fmt.Errorf("nettfeil: %w", err)
-	}
-	defer resp.Body.Close()
-
-	raatt, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return Svar{}, err
+		resp, err := ordbokapiKlient.Do(req)
+		if err != nil {
+			return Svar{}, fmt.Errorf("nettfeil: %w", err)
+		}
+		defer resp.Body.Close()
+		status, stoda = resp.StatusCode, resp.Status
+		if raatt, err = io.ReadAll(resp.Body); err != nil {
+			return Svar{}, err
+		}
 	}
 	// GraphQL legg gjerne den ekte grunnen i kroppen jamvel naar statusen
 	// er 400, so me tolka fyrst og klaga yver statusen etterpaa.
@@ -191,11 +198,15 @@ func sokOrdbokapi(ctx context.Context, ord string) (Svar, error) {
 	if len(tolka.Errors) > 0 {
 		return Svar{}, fmt.Errorf("ordbokapi.org: %s", tolka.Errors[0].Message)
 	}
-	if resp.StatusCode != http.StatusOK {
-		return Svar{}, fmt.Errorf("ordbokapi.org svara %s: %s", resp.Status, avkort(string(raatt), 200))
+	if status != http.StatusOK {
+		return Svar{}, fmt.Errorf("ordbokapi.org svara %s: %s",
+			stoda, avkort(string(raatt), 200))
 	}
 	if tolkefeil != nil {
 		return Svar{}, fmt.Errorf("tolka svaret: %w", tolkefeil)
+	}
+	if !hev && stig != "" {
+		osSkriv(stig, raatt)
 	}
 	var artiklar []ordbokapiArtikel
 	if tolka.Data.Word != nil {

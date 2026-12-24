@@ -124,6 +124,19 @@ func vegar(tid time.Duration) (*http.ServeMux, error) {
 		})
 	}
 
+	for namn, slag := range map[string]string{
+		"favicon.ico":          "image/x-icon",
+		"favicon.svg":          "image/svg+xml",
+		"apple-touch-icon.png": "image/png",
+	} {
+		mux.HandleFunc("GET /"+namn, func(w http.ResponseWriter,
+			r *http.Request) {
+			w.Header().Set("Content-Type", slag)
+			w.Header().Set("Cache-Control", "public, max-age=86400")
+			http.ServeFileFS(w, r, filer, namn)
+		})
+	}
+
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		if err := mal.ExecuteTemplate(w, "sida.html", nil); err != nil {
@@ -366,6 +379,7 @@ func køyrTenar(adresse, grunnSti string, tid time.Duration) error {
 	log.Println("aasen:", aasenMelding())
 	fmt.Printf("slaaupp lyder paa http://%s\n", adresse)
 	go varmZoega()
+	go warmDanish()
 	return tenar.ListenAndServe()
 }
 

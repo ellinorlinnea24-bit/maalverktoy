@@ -81,7 +81,7 @@ func sameLemma(a, b string) bool {
 // lookUpDanish fyller sida med uppslagi for lemmas. Han segjer nei naar
 // ingi av ordbøkene hev noko av deim.
 func (b *Bibliotek) lookUpDanish(ctx context.Context, side *Ordside,
-	lemmas []danishLemma, late *atomic.Bool) bool {
+	lemmas []danishLemma, st stage, late *atomic.Bool) bool {
 	var vent sync.WaitGroup
 	var laas sync.Mutex
 	svar := map[string][]Ordkjelda{} // etter ordet
@@ -111,7 +111,7 @@ func (b *Bibliotek) lookUpDanish(ctx context.Context, side *Ordside,
 	for _, l := range lemmas {
 		ask(l.Lemma, "dansk")
 		for _, n := range l.Norwegian {
-			ask(n, norwegianSources)
+			ask(n, st.norwegian)
 		}
 		if started["kjede|"+l.Lemma] {
 			continue
@@ -194,6 +194,12 @@ func explained(k []Ordkjelda, source string) bool {
 		return (source == "" || k.Kjelde == source) &&
 			slices.ContainsFunc(k.Uppslag, has)
 	})
+}
+
+// explainedNorwegian segjer um ei norsk ordbok hev ei tyding.
+func explainedNorwegian(k []Ordkjelda) bool {
+	return slices.ContainsFunc(strings.Split(norwegianSources, ","),
+		func(s string) bool { return explained(k, s) })
 }
 
 // onlyLemma er dei uppslagi som er ordet sjølv i rett ordklassa. Dei som

@@ -78,3 +78,86 @@ func TestLookupWithoutDictionary(t *testing.T) {
 		t.Error(r.StatusCode)
 	}
 }
+
+// Merket er av svaret aaleine: same svaret gjev 304 utan kropp, òg naar
+// ei ordbok vantar, og eit nytt svar gjev 200 og eit nytt merke.
+func TestLookupETag(t *testing.T) {
+	b := danishBooks(t, true)
+	mux := http.NewServeMux()
+	b.apiruter(mux)
+	ask := func(word, tag string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("POST", "/api/v1/lookup",
+			strings.NewReader(`{"book":"peer","form":"`+word+`"}`))
+		r.Header.Set("If-None-Match", tag)
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, r)
+		return w
+	}
+	w := ask("Snig", "")
+	tag := w.Header().Get("ETag")
+	if w.Code != 200 || len(tag) < 10 {
+		t.Fatal(w.Code, tag)
+	}
+	ask("gvelv", "") // eit anna ord skal ikkje røra merket
+	for _, sent := range []string{tag, "W/" + tag} {
+		w = ask("Snig", sent)
+		if w.Code != 304 || w.Body.Len() > 0 ||
+			w.Header().Get("ETag") != tag {
+			t.Errorf("%s: %d %q", sent, w.Code, w.Body)
+		}
+	}
+	s, _ := b.minne.hent("ibsen|snig")
+	s.Kjelder = append(s.Kjelder, Ordkjelda{Kjelde: "aasen",
+		Linor: []string{"noko nytt"}})
+	b.minne.legg("ibsen|snig", s)
+	w = ask("Snig", tag)
+	if w.Code != 200 || w.Header().Get("ETag") == tag ||
+		!strings.Contains(w.Body.String(), "noko nytt") {
+		t.Errorf("nytt svar: %d %s", w.Code, w.Body)
+	}
+}
+
+// X-Late er med paa 304 òg.
+func TestLookupLate304(t *testing.T) {
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter,
+		r *http.Request) {
+		if r.URL.Path != "/tyding" {
+			http.NotFound(w, r)
+			return
+		}
+		io.WriteString(w, `{"kjelder":[{"kjelde":"aasen","linor":`+
+			`["eit kvelv"]}],"late":["naob"]}`)
+	}))
+	defer s.Close()
+	b := &Bibliotek{ordbok: s.URL, klient: s.Client(),
+		minne: &uppslagsminne{ord: map[string]Ordside{}}}
+	mux := http.NewServeMux()
+	b.apiruter(mux)
+	tag := ""
+	for _, want := range []int{200, 304} {
+		r := httptest.NewRequest("POST", "/api/v1/lookup",
+			strings.NewReader(`{"lang":"nn","form":"gvelv"}`))
+		r.Header.Set("If-None-Match", tag)
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, r)
+		tag = w.Header().Get("ETag")
+		if w.Code != want || w.Header().Get("X-Late") != "1" {
+			t.Errorf("%d, X-Late %q", w.Code,
+				w.Header().Get("X-Late"))
+		}
+	}
+}
+
+// Grammatikken er skriven paa dansk. Eit ord dei norske ordbøkene ikkje
+// forklaarar, gjeng um det danske grunnordet, og lang ſ er s.
+func TestGrammarWordFromPhone(t *testing.T) {
+	b := danishBooks(t, true)
+	_, l := askWord(t, b, `{"book":"grammatik","form":"Gvankeſnigen"}`)
+	if l.Dict != "aasen" || l.Form != "gvankesnigen" || l.Hit != "snik" {
+		t.Errorf("%+v", l)
+	}
+	_, l = askWord(t, b, `{"book":"grammatik","form":"gvelv"}`)
+	if l.Miss || l.Hit != "" || l.Entries[0].Lemma != "gvelv" {
+		t.Errorf("eit norsk ord: %+v", l)
+	}
+}

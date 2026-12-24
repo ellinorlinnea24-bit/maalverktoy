@@ -50,6 +50,41 @@ window.Fraakopla = (function () {
     return send();
   }
 
+  // fetchAhead hentar sida attum ei lenkja medan peikaren kviler paa henne,
+  // og neste kapitlet naar lenkja dit kjem til synes. sw.js held paa ho.
+  function fetchAhead() {
+    const AHEAD = "a.turn, a[rel=next], a[rel=prev], a.bokrygg, .ledge a";
+    const asked = new Map();
+    let rest = 0;
+    const ask = (a) => {
+      const sw = navigator.serviceWorker.controller;
+      const url = new URL(a.href, location.href), n = url.pathname;
+      if (!sw || url.origin !== location.origin || !navigator.onLine ||
+        Date.now() - (asked.get(n) || 0) < 20000) return;
+      asked.set(n, Date.now());
+      url.hash = "";
+      fetch(url.href, { headers: { "X-Ahead": "1" } }).catch(() => {});
+    };
+    const on = (e) => e.target.closest && e.target.closest(AHEAD);
+    document.addEventListener("pointerover", (e) => {
+      const a = on(e);
+      clearTimeout(rest);
+      if (a) rest = setTimeout(ask, 60, a);
+    });
+    document.addEventListener("pointerdown", (e) => {
+      const a = on(e);
+      if (a && !e.button) ask(a);
+    });
+    document.addEventListener("focusin", (e) => {
+      if (on(e)) ask(on(e));
+    });
+    const seen = new IntersectionObserver((all) => all.forEach((x) => {
+      if (x.isIntersecting) ask(x.target);
+    }));
+    document.querySelectorAll("a[rel=next]").forEach((a) =>
+      seen.observe(a));
+  }
+
   // ventande er det som ikkje er sendt enno, eldste fyrst.
   function ventande() { return les().ut || []; }
 
@@ -401,6 +436,7 @@ window.Fraakopla = (function () {
         knappar();
       });
     }
+    if (kanMinnast) fetchAhead();
     addEventListener("online", start);
     // Ei fane som hev lege lenge, kann vera utlogga.
     document.addEventListener("visibilitychange", () => {
