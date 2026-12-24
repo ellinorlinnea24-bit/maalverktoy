@@ -158,6 +158,11 @@ it that sends what the browser holds and then goes on.
 The user opens the old address once in **every browser they have read
 offline in**. Nothing is lost if they wait: it lies there until they do.
 
+Signed out, `$M/bibliotek/sw.js` still sends to the login (401 to a browser's
+worker), and that is fine. The worker a browser has asks the net first, so it
+lets the 410 page through, and that page takes the worker and its pages away.
+On a net slower than four seconds it may show its old copy that once.
+
 **Back:** the same command with `false`.
 
 ## What is different there

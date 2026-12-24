@@ -2,6 +2,7 @@ package main
 
 import (
 	"net/http"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -30,6 +31,19 @@ func TestMoved(t *testing.T) {
 		if strings.Contains(s, "secret") {
 			t.Error("the page itself is in it")
 		}
+	}
+	// Signed out, the browser can't fetch a new sw.js and keeps the old
+	// one. That one asks the net first, so it lets this page through,
+	// and the page takes it away. All the page loads must then be open.
+	x.want(x.do("GET", "/sw.js", "", ""), 401)
+	moving := x.do("GET", "/del/3", "", "", asPage...).Body.String()
+	loads := regexp.MustCompile(`(?:src|href)="/bibliotek(/[^"]+)"`).
+		FindAllStringSubmatch(moving, -1)
+	for _, l := range loads {
+		x.want(x.do("GET", l[1], "", ""), 200)
+	}
+	if !strings.Contains(moving, "/statisk/offline.js") || len(loads) < 4 {
+		t.Errorf("the page loads %v", loads)
 	}
 	// what moving.js and an open page need
 	x.want(x.do("GET", "/login", "", "", asPage...), 200)
