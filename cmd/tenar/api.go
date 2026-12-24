@@ -124,7 +124,14 @@ func (b *Bibliotek) apiruter(mux *http.ServeMux) {
 			vartIkkjeLagra(w, err)
 			return
 		}
-		svarJSON(w, map[string]any{"dev": dev,
+		// dev er berre namnet paa tenaren, og kann skifta. lesar er
+		// den same, og segjer kven loggen høyrer til.
+		reader, err := b.kort.Reader()
+		if err != nil {
+			vartIkkjeLagra(w, err)
+			return
+		}
+		svarJSON(w, map[string]any{"dev": dev, "lesar": reader,
 			"events": b.kort.Since(have)})
 	})
 

@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -345,5 +347,50 @@ func TestPlacesMeet(t *testing.T) {
 	}
 	if p, n := last(); p != "a2" || n != 3 {
 		t.Errorf("%s, %d events", p, n)
+	}
+}
+
+// Fær maskina eit nytt namn, fær tenaren ein ny dev. Lesaren er den same,
+// og telefonen skal ikkje leggja burt loggen sin.
+func TestLogKeepsTheReader(t *testing.T) {
+	x := newRig(t)
+	owner := x.in(ownerID, "Eigar", true)
+	friend := x.in(friendID, "Ven", false)
+	read := func(path, who string) (v struct{ Dev, Lesar string }) {
+		w := x.do("GET", path, who, "")
+		if err := json.Unmarshal(w.Body.Bytes(), &v); err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+	before := read("/api/v1/log", owner)
+	if before.Dev == "" || before.Lesar == "" ||
+		before.Lesar != read("/cards/deck", owner).Lesar {
+		t.Errorf("%+v", before)
+	}
+	if f := read("/api/v1/log", friend); f.Lesar == "" ||
+		f.Lesar == before.Lesar {
+		t.Errorf("the friend is the owner: %+v", f)
+	}
+
+	// As if the server had started on a machine with another name.
+	path := filepath.Join(x.cards, "dev.json")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var d map[string]string
+	if err := json.Unmarshal(data, &d); err != nil {
+		t.Fatal(err)
+	}
+	d["host"] = "-"
+	data, _ = json.Marshal(d)
+	if err := os.WriteFile(path, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	x.b.kort.Log = drill.OpenLog(x.cards)
+	after := read("/api/v1/log", owner)
+	if after.Dev == before.Dev || after.Lesar != before.Lesar {
+		t.Errorf("before %+v, after %+v", before, after)
 	}
 }
