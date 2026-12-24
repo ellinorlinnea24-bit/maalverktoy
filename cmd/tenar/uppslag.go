@@ -57,7 +57,9 @@ type Ordside struct {
 // 6: danske bøker slær upp det danske ordet og det norske for det same.
 // 7: eit ord i Grammatikken som ingi norsk ordbok forklaarar, vert slege
 // upp som dansk.
-const ordutgaave = 7
+// 8: ei tyding under den nye stavemaaten vinn yver eit tomt treff paa den
+// gamle: «saaledes» fær det som stend under «således».
+const ordutgaave = 8
 
 // heil segjer um me kann bruka svaret utan aa spyrja att.
 func (s Ordside) heil() bool { return s.Utg == ordutgaave && !s.Late }
@@ -368,8 +370,11 @@ func (b *Bibliotek) slaaUppNorrønt(ctx context.Context,
 }
 
 // fyrsteTreff spør um formene bylgja for bylgja: alle formene i ei
-// bylgja samstundes, og den fyrste i rekkja som gav noko, vinn. Fyrst
-// naar ei heil bylgja kom tom att, gjeng me vidare til den neste.
+// bylgja samstundes, og den fyrste i rekkja som gav ei tyding, vinn. Den
+// danske ordlista hev «saaledes» som berre eit namn, og tydingi stend
+// under «således». Hev ingi av deim ei tyding, vinn den fyrste som gav
+// noko. Fyrst naar ei heil bylgja kom tom att, gjeng me vidare til den
+// neste: der er formene gissing.
 func (b *Bibliotek) fyrsteTreff(ctx context.Context,
 	bylgjor [][]string, kjelder string,
 	late *atomic.Bool) (string, []Ordkjelda, error) {
@@ -387,16 +392,22 @@ func (b *Bibliotek) fyrsteTreff(ctx context.Context,
 			}(i, f)
 		}
 		vent.Wait()
-		heilt := true
+		heilt, best := true, -1
 		for i := range former {
 			if feil[i] != nil {
 				sist = feil[i]
 				continue
 			}
 			heilt = false
-			if len(svar[i]) > 0 {
+			if explained(svar[i], "") {
 				return former[i], svar[i], nil
 			}
+			if best < 0 && len(svar[i]) > 0 {
+				best = i
+			}
+		}
+		if best >= 0 {
+			return former[best], svar[best], nil
 		}
 		if heilt {
 			return "", nil, sist // ordboki svarar ikkje i det heile
