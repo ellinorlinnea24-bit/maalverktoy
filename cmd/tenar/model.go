@@ -194,6 +194,9 @@ func (m modellar) leggGrammatikk(v *Verk, mappe string) {
 	}
 }
 
+const grammarEdition = "Omarbeidet Udgave af " +
+	"„Det norſke Folkeſprogs Grammatik“"
+
 // grammarTitle er tittelbladet, med dei same linone som i del.html.
 func grammarTitle() (ut []*bok.Blokk) {
 	for _, l := range []struct {
@@ -202,7 +205,9 @@ func grammarTitle() (ut []*bok.Blokk) {
 	}{
 		{bok.RoleAuthor, "Ivar Aaſen"},
 		{bok.RoleTitle, "Norſk\nGrammatik"},
-		{bok.RoleAbout, "Chriſtiania\n1864"},
+		{bok.RoleAbout, grammarEdition},
+		{bok.RoleAbout, "Chriſtiania\n" +
+			"P. T. Mallings Forlagsboghandel\n1864"},
 		{bok.RolePublisher, "Elektroniſk utgåve · " +
 			"Det Norſke Samlaget · Oslo 1997"},
 	} {

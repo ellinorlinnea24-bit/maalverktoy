@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"aasen/internal/bok"
 )
 
 // Teksten her er oppdikta.
@@ -88,6 +90,32 @@ func TestMd(t *testing.T) {
 	}
 	if n := strings.Count(string(b.Kapittel[2].Sats()), " vers"); n != 3 {
 		t.Errorf("%d verseliner, venta 3", n)
+	}
+}
+
+// «I» er eit tal berre naar det stend punktum eller lineskifte etter.
+func TestPartNumber(t *testing.T) {
+	for _, v := range []struct {
+		bitar []bok.Bit
+		vil   string
+	}{
+		{[]bok.Bit{{T: "I fjøsen"}}, "I fjøsen"},
+		{[]bok.Bit{{T: "I "}, {T: "fjøsen", Kursiv: true}},
+			"I <em>fjøsen</em>"},
+		{[]bok.Bit{{T: "I.fjøsen"}}, "I.fjøsen"},
+		{[]bok.Bit{{T: "3 kyr"}}, "3 kyr"},
+		{[]bok.Bit{{T: "I"}}, `<span class="part-number">I</span>`},
+		{[]bok.Bit{{T: "IV."}}, `<span class="part-number">IV.</span>`},
+		{[]bok.Bit{{T: "I. I fjøsen"}},
+			`<span class="part-number named">I. </span>I fjøsen`},
+		{[]bok.Bit{{T: "I\nI fjøsen"}},
+			"<span class=\"part-number named\">I\n</span>I fjøsen"},
+		{[]bok.Bit{{T: "2"}, {T: "\nLoftet"}},
+			"<span class=\"part-number named\">2\n</span>Loftet"},
+	} {
+		var s strings.Builder
+		teiknBitar(&s, partNumber(&s, v.bitar))
+		jamt(t, "bolken", s.String(), v.vil)
 	}
 }
 

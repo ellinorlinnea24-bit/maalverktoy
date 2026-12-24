@@ -259,10 +259,13 @@
   position: absolute; bottom: 10px; color: inherit; font-size: 0.7rem;
   line-height: 1;
 }
-/* Merkebandet heng ut or dei bøkene ein er i gang med. */
+/* Merkebandet heng ut or dei bøkene ein er i gang med. Det kjem fram
+   millom bladi, so det byrjar nett der boki endar. */
 .merkeband {
-  position: absolute; bottom: -15px; left: 50%; width: 9px; height: 25px;
-  margin-left: -4px; background: #A9402C; z-index: 1;
+  --hang: 18px;
+  position: absolute; top: 100%; left: calc(50% - 4.5px); width: 9px;
+  height: var(--hang); z-index: 1;
+  background: linear-gradient(rgb(0 0 0 / 0.45), transparent 5px), #A9402C;
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
 }
 
@@ -415,10 +418,9 @@
   .ryggjer {
     flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
     overscroll-behavior-x: contain;
+    /* Hylla er skori i kanten; her er rom til banda, uppaa bordet. */
+    padding-bottom: 18px; margin-bottom: -18px;
   }
-  /* Bandet held seg inne i boki, for hylla er skori i kanten. */
-  .book-cover .merkeband { bottom: 0; }
-  .bokrygg .merkeband { bottom: auto; top: 0; height: 16px; }
   .hylle-sida:has(> .bib)::before, .hylle-sida:has(> .bib)::after {
     opacity: 0.55;
   }

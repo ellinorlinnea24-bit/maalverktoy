@@ -85,23 +85,31 @@ func teiknBlokk(s *strings.Builder, b *bok.Blokk) {
 	s.WriteString("</" + tag + ">\n")
 }
 
-var rePartNumber = regexp.MustCompile(`^(?:[IVXLC]+|\d+)\.?(?:\s+|$)`)
+// Eit tal hev punktum etter seg eller stend paa si eiga line. «I» i
+// «I skogen» er eit ord.
+var rePartNumber = regexp.MustCompile(
+	`^(?:[IVXLC]+|\d+)(?:\.(?:\s+|$)|[^\S\n]*(?:\n\s*|$))`)
 
 // partNumber skriv talet paa bolken for seg, so det kann standa yver
 // namnet som i prenten, og gjev det som er att. Teksten er den same.
 func partNumber(s *strings.Builder, bitar []bok.Bit) []bok.Bit {
-	if len(bitar) == 0 {
-		return bitar
+	var heile strings.Builder
+	for _, b := range bitar {
+		heile.WriteString(b.T)
 	}
-	nr := rePartNumber.FindString(bitar[0].T)
+	nr := rePartNumber.FindString(heile.String())
 	if nr == "" {
 		return bitar
 	}
-	bitar = slices.Clone(bitar)
-	bitar[0].T = bitar[0].T[len(nr):]
 	klasse := "part-number"
-	if len(bitar) > 1 || bitar[0].T != "" {
+	if len(nr) < heile.Len() {
 		klasse += " named"
+	}
+	bitar = slices.Clone(bitar)
+	for i, n := 0, len(nr); n > 0; i++ {
+		k := min(n, len(bitar[i].T))
+		bitar[i].T = bitar[i].T[k:]
+		n -= k
 	}
 	s.WriteString("<span")
 	attributt(s, "class", klasse)

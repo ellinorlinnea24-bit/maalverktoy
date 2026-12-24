@@ -491,10 +491,12 @@ summary .spine-name:not(:has(~ .spine-part)) .last::after {
   background-size: 10px 100%, 0 0;
 }
 .bound .riftperm.under::after { inset-block: 0 5px; }
+/* Bandet kjem ut or falsen og ligg paa sida, fraa kanten av arket. */
 .ribbon {
-  position: absolute; z-index: 3; top: -6px;
+  position: absolute; z-index: 3; top: var(--top);
   right: calc(var(--right) + var(--pad) * 0.6); width: 15px; height: 56px;
-  background: linear-gradient(90deg, #8E2E1E, #BE4A33 50%, #8E2E1E);
+  background: linear-gradient(rgb(0 0 0 / 0.4), transparent 6px),
+    linear-gradient(90deg, #8E2E1E, #BE4A33 50%, #8E2E1E);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
   filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.3)); pointer-events: none;
 }

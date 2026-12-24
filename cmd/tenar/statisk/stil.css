@@ -666,6 +666,7 @@ body, .rift {
 .tittelark p, .tittelark h1, .tittelark-fot p { margin: 0; text-align: center; text-indent: 0; hyphens: manual; }
 .tittelark .forfattar { font-size: 1.35rem; letter-spacing: 0.06em; color: var(--blekk-mjuk); }
 .tittelark .verktittel { font-size: clamp(2.4rem, 8vw, 4.2rem); line-height: 1.06; }
+.tittelark .edition { max-width: 24em; text-wrap: balance; }
 .tittelark .utgjeving { font-size: 1.3rem; color: color-mix(in srgb, var(--blekk-mjuk) 60%, transparent); }
 .tittelark .stad { font-size: 1.2rem; line-height: 1.5; color: var(--blekk-mjuk); }
 .tittelark-fot { text-align: center; padding-bottom: 3rem; margin-bottom: 2rem; border-bottom: 1px solid var(--linje); }
