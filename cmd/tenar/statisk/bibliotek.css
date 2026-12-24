@@ -691,17 +691,34 @@ p.anvisning { padding-left: 2em; }
 .ark-flate > [id], .ark-flate > .tekst, .strofepar {
   scroll-margin-top: var(--landing);
 }
+/* Ein bolk stend paa sitt eige blad, som i prenten, og bladet ligg uppaa
+   det kapitlet byrjar paa. Kapitlet hev talet paa skraa og bolken beint,
+   so ein ser kva som er kva. */
 .bokbolk {
-  margin: 0 0 var(--halv); text-align: center; font-style: italic;
-  color: var(--blekk-mjuk);
+  position: relative; box-sizing: border-box; text-align: center;
+  min-height: min(38vh, 20rem); margin: 0 0 var(--dobbel);
+  padding-top: min(8vh, 4rem); font-size: 1.5em; line-height: 1.3;
+  font-feature-settings: "liga" 1, "lnum" 1; text-wrap: balance;
+}
+.part-number { display: block; font-size: 1.35em; }
+.part-number.named::after {
+  content: ""; display: block; width: min(9rem, 60%);
+  margin: 0.55em auto 0.6em; border-top: 1px solid currentColor;
+}
+.bokbolk::after {
+  content: ""; position: absolute; bottom: 0; height: 30px;
+  inset-inline: calc(-1 * var(--pad)); pointer-events: none;
+  border-top: 1px solid rgb(var(--skugge) / 0.55);
+  background: linear-gradient(rgb(var(--skugge) / 0.42),
+    rgb(var(--skugge) / 0.14) 30%, transparent);
 }
 /* Prenta sidetal: i margen ved lina sida byrjar i. Talet er teikna av
    stilarket og kjem aldri med naar ein kopierar eller slær upp. */
 .bokark .tekst:has(> .sidetal) { position: relative; }
 .sidetal::before {
-  content: attr(data-side); position: absolute; left: -3rem;
-  margin-top: 0.55em; font: 400 0.72rem/1 var(--antiqua);
-  font-variant-numeric: oldstyle-nums;
+  content: "s. " attr(data-side); position: absolute; left: -3.6rem;
+  margin-top: 0.5em; font: 400 0.8rem/1 var(--antiqua);
+  font-feature-settings: "lnum" 1; white-space: nowrap;
   color: var(--blekk-mjuk); text-indent: 0;
 }
 .bokark .tekst { margin: 0; }
@@ -732,6 +749,9 @@ p.anvisning { padding-left: 2em; }
   text-align: center; font-weight: 500; letter-spacing: 0.02em;
   margin: var(--dobbel) 0 var(--heil); text-wrap: balance;
 }
+/* I Garamond er den gamle eittalen lik ein liten I. */
+.bokark :is(h2, h3).tekst { font-feature-settings: "liga" 1, "lnum" 1; }
+.bokark :is(h2, h3).number { font-style: italic; }
 .bokark h2.tekst + h3.tekst { margin-top: calc(var(--kvart) - var(--heil)); }
 .bokark h2.tekst { font-size: 1.4em; line-height: 1.25; }
 .bokark h3.tekst { font-size: 1.1em; }
@@ -930,7 +950,7 @@ p.anvisning { padding-left: 2em; }
 }
 .strofepar .nr {
   grid-area: 1 / 1; color: var(--blekk-mjuk);
-  font-variant-numeric: oldstyle-nums;
+  font-feature-settings: "lnum" 1;
 }
 .strofepar .side { grid-row: 1; }
 .strofepar .side:nth-of-type(1) { grid-column: 2; }
@@ -1127,7 +1147,7 @@ p.anvisning { padding-left: 2em; }
 .eske b { font-size: 1.15rem; font-weight: 600; }
 .eske .tid {
   margin-left: auto; font-size: 0.82rem; color: var(--blekk-mjuk);
-  white-space: nowrap; font-variant-numeric: oldstyle-nums;
+  white-space: nowrap;
 }
 .eske .glose {
   font-size: 0.92rem; font-style: italic; color: var(--blekk-mjuk);
@@ -1149,7 +1169,6 @@ p.anvisning { padding-left: 2em; }
   font-family: var(--antiqua); font-size: 0.95rem;
   padding: 0.3rem 0.85rem; border-radius: 999px;
 }
-.modulrad .tal { font-variant-numeric: oldstyle-nums; }
 .modulrad [aria-pressed="false"] .tal { color: var(--blekk-mjuk); }
 .modulrad .modular { display: contents; }
 .modulrad .skil { flex: 1; }
@@ -1209,6 +1228,8 @@ p.anvisning { padding-left: 2em; }
   font-family: var(--antiqua); font-size: 0.98rem; line-height: 1.4;
   color: var(--blekk); text-align: left;
 }
+/* Tali i ordbøkene skal ikkje likna ein I, so som i yverskriftene. */
+.riftinnhald, .flis { font-feature-settings: "liga" 1, "lnum" 1; }
 .flis.papir { background: url("fibre.png") var(--card); }
 .flis p { margin: 0; }
 .flis h4 {
@@ -1294,7 +1315,6 @@ p.anvisning { padding-left: 2em; }
 .sitata blockquote::after { content: "»"; right: 0; top: -0.45rem; }
 .sitata figcaption {
   margin-top: 0.5rem; font-size: 0.88rem; color: var(--blekk-mjuk);
-  font-variant-numeric: oldstyle-nums;
 }
 .prikkar {
   position: relative; display: flex; justify-content: space-between;

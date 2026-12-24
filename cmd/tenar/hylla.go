@@ -44,7 +44,7 @@ type hyllebok struct {
 // bokdel er ei akt, eit kapittel eller ein del.
 type bokdel struct {
 	Tittel string
-	Namn   string // tittelen naar han stend aaleine: «I · 4»
+	Namn   string // tittelen naar han stend aaleine: «Kapittel 4»
 	Bolk   string // bolken i boki delen høyrer til
 	Lenkja string
 	Ord    int

@@ -160,11 +160,12 @@ func (m *mdsetjar) sider(ut []bok.Bit, s string,
 	return append(ut, bok.Bit{T: s[slutt:], Kursiv: kursiv})
 }
 
-// Namn er kapitteltittelen slik han kann standa aaleine: «I · 4» naar
-// boki berre hev tal paa kapitli.
+// Namn er kapitteltittelen slik han kann standa aaleine: «Kapittel 4»
+// naar boki berre hev tal paa kapitli. Eit nake tal kunde vera kva som
+// helst.
 func (k Kapittel) Namn() string {
-	if k.Bolk != "" && k.BerreTal() {
-		return k.Bolk + " · " + strings.TrimSuffix(k.Tittel, ".")
+	if k.BerreTal() {
+		return "Kapittel " + strings.TrimSuffix(k.Tittel, ".")
 	}
 	return k.Tittel
 }

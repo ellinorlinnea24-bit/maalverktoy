@@ -220,7 +220,7 @@ func (b *Bibliotek) spursmaal(c Kort, r *rand.Rand) Spursmaal {
 	} else if bk := b.egne.syn(c.Bok); bk != nil {
 		sp.Stad = bk.Hovud.Tittel
 		if c.Del >= 0 && c.Del < len(bk.Kapittel) {
-			sp.Stad += " · " + bk.Kapittel[c.Del].Tittel
+			sp.Stad += " · " + bk.Kapittel[c.Del].Namn
 		}
 	} else {
 		sp.Stad = b.verk.Tittel

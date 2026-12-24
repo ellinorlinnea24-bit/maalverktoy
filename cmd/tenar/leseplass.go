@@ -125,7 +125,8 @@ func (bk *hyllebok) Prosent(s *lesestad) int {
 }
 
 // Her er namnet paa staden, med nummeret slik boki sjølv tel: «Tredje
-// akt», «Håvamål, strofe 76», «§ 10 · Lydlære», «I · 4, side 24».
+// akt», «Håvamål, strofe 76», «§ 10 · Lydlære», «Kapittel 4,
+// side 24».
 func (bk *hyllebok) Her(s *lesestad) string {
 	if s == nil || s.Del >= len(bk.Delar) {
 		return ""

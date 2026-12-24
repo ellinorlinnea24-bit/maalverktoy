@@ -34,7 +34,7 @@ Ei mus kom.
 
 [s. 11] Ho gjekk att.
 
-# II
+# II. Loftet
 
 ## 3
 
@@ -59,7 +59,7 @@ func TestMd(t *testing.T) {
 	for i, v := range []struct {
 		namn string
 		side int
-	}{{"I · 1", 9}, {"I · 2", 10}, {"II · 3", 12}} {
+	}{{"Kapittel 1", 9}, {"Kapittel 2", 10}, {"Kapittel 3", 12}} {
 		k := b.Kapittel[i]
 		if k.Namn() != v.namn || k.Side != v.side {
 			t.Errorf("kapittel %d: %q side %d, venta %q side %d",
@@ -70,12 +70,18 @@ func TestMd(t *testing.T) {
 		}
 	}
 	ein := string(b.Kapittel[0].Sats())
-	for _, v := range []string{`<p class="bokbolk">I</p>`,
+	for _, v := range []string{
+		`<p class="bokbolk"><span class="part-number">I</span></p>`,
+		`<h2 class="tekst number">1</h2>`,
 		`id="side10" data-side="10"></span>og kaldt`,
 		"<em>venta</em>", `<hr class="skil">`} {
 		if !strings.Contains(ein, v) {
 			t.Errorf("vantar %q i %s", v, ein)
 		}
+	}
+	if tri := string(b.Kapittel[2].Sats()); !strings.Contains(tri,
+		`<span class="part-number named">II. </span>Loftet</p>`) {
+		t.Errorf("talet paa bolken stend ikkje for seg: %s", tri)
 	}
 	if strings.Contains(string(b.Kapittel[1].Sats()), "bokbolk") {
 		t.Error("bolktittelen kom att i kapittel 2")

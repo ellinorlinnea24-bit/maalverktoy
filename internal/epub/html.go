@@ -7,6 +7,8 @@ package epub
 import (
 	"html/template"
 	"net/url"
+	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -48,6 +50,9 @@ func teiknBlokk(s *strings.Builder, b *bok.Blokk) {
 			klasse = "bokbolk"
 		case 2, 3:
 			tag = "h" + strconv.Itoa(b.Nivaa)
+			if reBerreTal.MatchString(b.Tekst()) {
+				klasse += " number"
+			}
 		}
 	case bok.Talar:
 		klasse += " kven"
@@ -72,8 +77,36 @@ func teiknBlokk(s *strings.Builder, b *bok.Blokk) {
 		attributt(s, "data-n", b.Nr)
 	}
 	s.WriteString(">")
-	teiknBitar(s, b.Bitar)
+	bitar := b.Bitar
+	if klasse == "bokbolk" {
+		bitar = partNumber(s, bitar)
+	}
+	teiknBitar(s, bitar)
 	s.WriteString("</" + tag + ">\n")
+}
+
+var rePartNumber = regexp.MustCompile(`^(?:[IVXLC]+|\d+)\.?(?:\s+|$)`)
+
+// partNumber skriv talet paa bolken for seg, so det kann standa yver
+// namnet som i prenten, og gjev det som er att. Teksten er den same.
+func partNumber(s *strings.Builder, bitar []bok.Bit) []bok.Bit {
+	if len(bitar) == 0 {
+		return bitar
+	}
+	nr := rePartNumber.FindString(bitar[0].T)
+	if nr == "" {
+		return bitar
+	}
+	bitar = slices.Clone(bitar)
+	bitar[0].T = bitar[0].T[len(nr):]
+	klasse := "part-number"
+	if len(bitar) > 1 || bitar[0].T != "" {
+		klasse += " named"
+	}
+	s.WriteString("<span")
+	attributt(s, "class", klasse)
+	s.WriteString(">" + nr + "</span>")
+	return bitar
 }
 
 // ramma er klassone til ei blokk som stend inn-rykt eller i ei boks.
