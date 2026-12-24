@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"html"
 	"net/url"
@@ -300,9 +301,33 @@ func bufferFil(bolk, ord string) (string, error) {
 	return filepath.Join(under, b.String()+".html"), nil
 }
 
+// vaneFil er bufferFil for eit ord med smaa bokstavar, og elles tom:
+// filnamnet skil ikkje «Per» fraa «per», og det gjer sume av tenarane.
+func vaneFil(bolk, ord string) string {
+	if ord != strings.ToLower(ord) {
+		return ""
+	}
+	stig, err := bufferFil(bolk, ord)
+	if err != nil {
+		return ""
+	}
+	return stig
+}
+
 func osLes(stig string) ([]byte, error) { return os.ReadFile(stig) }
 
 func osSkriv(stig string, innhald []byte) {
 	// Feilar skrivingi, er det berre bufferen som gjeng tapt.
-	_ = os.WriteFile(stig, innhald, 0o644)
+	// Ho vert bytt i eitt tak, so ingen les ei halv fil.
+	f, err := os.CreateTemp(filepath.Dir(stig), ".ny-*")
+	if err != nil {
+		return
+	}
+	_, err = f.Write(innhald)
+	if err = errors.Join(err, f.Chmod(0o644), f.Close()); err == nil {
+		err = os.Rename(f.Name(), stig)
+	}
+	if err != nil {
+		os.Remove(f.Name())
+	}
 }

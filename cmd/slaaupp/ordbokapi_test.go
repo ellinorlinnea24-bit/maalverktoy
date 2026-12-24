@@ -22,6 +22,7 @@ func TestUtanAksent(t *testing.T) {
 // ordbokapiProve er ein tenar som kastar ò, ó og ô, som den rette.
 func ordbokapiProve(t *testing.T, artiklar map[string]string) {
 	t.Helper()
+	eigenBuffer(t)
 	kast := strings.NewReplacer("ò", "", "ó", "", "ô", "")
 	tenar := httptest.NewServer(http.HandlerFunc(
 		func(w http.ResponseWriter, r *http.Request) {
@@ -94,5 +95,21 @@ func TestOrdMedAksent(t *testing.T) {
 		if d.ord == "gvòg" && len(s.Grunnformer) > 0 {
 			t.Errorf("«gvog» er eit anna ord: %v", s.Grunnformer)
 		}
+	}
+}
+
+// Same ordet andre gongen kjem fraa disken, òg etter ein omstart.
+func TestOrdbokapiPaaDisk(t *testing.T) {
+	ordbokapiProve(t, map[string]string{
+		"gvelv": artikkel("1", "Substantiv", "tak", "gvelv")})
+	for range 2 {
+		s, err := sokOrdbokapi(context.Background(), "gvelv")
+		if err != nil || len(s.Uppslag) != 1 {
+			t.Fatalf("%+v %v", s, err)
+		}
+		ordbokapiEndepunkt = "http://127.0.0.1:9"
+	}
+	if _, err := sokOrdbokapi(context.Background(), "ukjend"); err == nil {
+		t.Error("ein feil vart til eit svar")
 	}
 }
