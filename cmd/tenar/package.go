@@ -248,6 +248,10 @@ func (b *Bibliotek) bokpost(id string) (*bokpost, error) {
 	}
 	if bk := b.anyBook(id); bk != nil {
 		p.Collection, p.Genre = bk.Samling, bk.Slag
+		p.Work = bk.work
+		if len(bk.Utgaavor) > 0 { // elles er det berre aaret i fili
+			p.Edition = bk.Utgaava
+		}
 	}
 	summen, n := b.minne.summen(h.Former)
 	p.Bytes = h.Byte + n

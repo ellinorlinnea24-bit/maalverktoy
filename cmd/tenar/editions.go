@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"sort"
 	"strconv"
+	"strings"
 )
 
 var reVersjon = regexp.MustCompile(`^(.*), (\d+)\. versjon$`)
@@ -41,6 +42,7 @@ func (h *hylle) samla() {
 			n = nytt
 		}
 		n = leiteform(bk.Forfattar) + "|" + n
+		bk.work = workId(n)
 		if bolk[n] == nil {
 			rekkja = append(rekkja, n)
 		}
@@ -49,6 +51,12 @@ func (h *hylle) samla() {
 	for _, n := range rekkja {
 		h.verk = append(h.verk, verkAv(bolk[n]))
 	}
+}
+
+// workId er merket telefonen fær. Det kjem av forfattaren og tittelen, og
+// ikkje av dei andre utgaavone, so det held seg naar det kjem ei ny.
+func workId(key string) string {
+	return strings.NewReplacer(" ", "-", "|", ".").Replace(key)
 }
 
 // verkAv er ryggen for ei gruppa versjonar. Hovudversjonen er den siste

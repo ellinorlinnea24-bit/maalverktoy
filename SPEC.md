@@ -74,7 +74,8 @@ goes away once Nøklar has taken over.
 ## Books
 
     GET /api/v1/library        [{id, kind, title, author, lang, year,
-                                 collection, genre, rev, bytes}]
+                                 collection, genre, work, edition,
+                                 rev, bytes}]
     GET /api/v1/books/{id}.zip ETag = rev
         book.json              the book, with parts:[{id, title, kind}]
         parts/a1.json          {id, title, kind, blocks:[…]}
@@ -86,6 +87,16 @@ read, and `genre` is what the book calls itself: `Roman`. The genre is often
 missing, and an article has neither. The books come in the order of the
 shelves, so show the collections in the order they first turn up, and don't
 keep a list of them. Two editions of the same work have the same collection.
+
+`work` is the same for every edition of a work, and is there for every book
+but an article. It is only for comparing: don't read anything out of it, and
+don't show it. `edition` is what to call this edition beside the others, as
+the web does: `1. versjon, 1850`, or `Bokmål, 2013`. It is left out when the
+work has only one edition here. The list is not in the order of the versions;
+the web shows the numbered ones first, by number, and then the others. Each
+edition is still a book of its own, with its own `id`, place, marks and cards.
+From a server that sends no `work`,
+every book is a work of its own.
 
 `bytes` is about how big the package is. The zip has no pictures.
 

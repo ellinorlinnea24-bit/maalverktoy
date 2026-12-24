@@ -14,6 +14,8 @@ import (
 	"time"
 
 	"aasen/internal/drill"
+	"aasen/internal/epub"
+	"aasen/internal/tei"
 )
 
 func (x rig) phone(account string) []string {
@@ -392,5 +394,57 @@ func TestLogKeepsTheReader(t *testing.T) {
 	after := read("/api/v1/log", owner)
 	if after.Dev == before.Dev || after.Lesar != before.Lesar {
 		t.Errorf("before %+v, after %+v", before, after)
+	}
+}
+
+// Utgaavone av same verket hev same work, og edition er det same namnet
+// som paa vevsida. Gamle felt stend som fyrr.
+func TestLibraryEditions(t *testing.T) {
+	x := newRig(t)
+	x.in(ownerID, "Eigar", true)
+	for _, s := range [][3]string{
+		{"spel-paa", "Spelet paa Tunet, 1. versjon", "1850"},
+		{"spel-pa", "Spelet på Tunet, 2. versjon", "1875"},
+		{"anna", "Eit anna spel", "1860"}} {
+		p := &tei.Stykke{Id: s[0], Tittel: s[1], Aar: s[2],
+			Akter: []tei.Akt{{Tittel: "FØRSTE AKT"}}}
+		x.b.stykke = append(x.b.stykke, p)
+		x.b.modell.leggStykke(p, t.TempDir())
+	}
+	x.b.egne = prøvekatalog(t,
+		&epub.Bok{Id: "ny", Tittel: "Spelet på Tunet",
+			Forfattar: "Ibsen, Henrik", Maal: "nb", Utgjeven: "2013",
+			Kapittel: []epub.Kapittel{{Tittel: "Ein", Tekst: "x"}}},
+		&epub.Bok{Id: "eiga", Tittel: "Oppdikta bok", Utgjeven: "2001",
+			Kapittel: []epub.Kapittel{{Tittel: "Ein", Tekst: "x"}}})
+	w := x.do("GET", "/api/v1/library", "", "", x.phone(ownerID)...)
+	var list []map[string]any
+	if err := json.Unmarshal(w.Body.Bytes(), &list); err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	works := map[any]int{}
+	for _, p := range list {
+		id := p["id"].(string)
+		if p["work"] == nil || p["title"] == "" || p["rev"] == "" {
+			t.Errorf("%v", p)
+		}
+		works[p["work"]]++
+		got[id] = fmt.Sprint(p["work"], " ", p["edition"])
+	}
+	const work = "henrik-ibsen.spelet-pa-tunet "
+	for id, want := range map[string]string{
+		"spel-paa": work + "1. versjon, 1850",
+		"spel-pa":  work + "2. versjon, 1875",
+		"ny":       work + "Bokmål, 2013",
+		"anna":     "henrik-ibsen.eit-anna-spel <nil>",
+	} {
+		if got[id] != want {
+			t.Errorf("%s: %q, want %q", id, got[id], want)
+		}
+	}
+	// The year in the file is no name when there is one edition.
+	if !strings.HasSuffix(got["eiga"], " <nil>") || len(works) != 4 {
+		t.Errorf("%v, %v", got, works)
 	}
 }

@@ -33,6 +33,10 @@ type bokpost struct {
 	// Hylla boki stend paa, og det ho kallar seg sjølv («Roman»).
 	Collection string `json:"collection,omitempty"`
 	Genre      string `json:"genre,omitempty"`
+	// Verket, det same for alle utgaavone, og namnet paa denne utgaava
+	// naar verket hev fleire (editions.go).
+	Work    string `json:"work,omitempty"`
+	Edition string `json:"edition,omitempty"`
 
 	Rev   string `json:"rev"`
 	Bytes int    `json:"bytes"` // um lag
