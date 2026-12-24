@@ -40,6 +40,7 @@ var (
 	listLine   = regexp.MustCompile(`^[A-Z]?\s?\d+\s[^:]{2,30}:`)
 	// «-Men»: no printed line starts with a hyphen, so it is a dash.
 	gluedDash  = regexp.MustCompile(`^[-–—](\p{L})`)
+	speech     = regexp.MustCompile(`^[-–—] [\p{Lu}«]`)
 	spacedDash = regexp.MustCompile(` -([ ,.:;!?)»])`)
 	signature  = regexp.MustCompile(`^\d+\.\s`) // "3. Sol-huset"
 	stamps     = regexp.MustCompile(
@@ -209,7 +210,8 @@ func assemble(pages map[string][]row, order []string,
 					r.x-margin < 0.02:
 				flush()
 				b.WriteString("* * *\n\n")
-			case r.x-margin > 0.02: // indent: a new paragraph
+			case r.x-margin > 0.02, // indent: a new paragraph
+				body && newSpeech(para, r.text):
 				flush()
 			}
 			para = append(para, pageMark+r.text)
@@ -480,7 +482,36 @@ func measure(rows []row) (margin, lineH float64) {
 	}
 	sort.Float64s(xs)
 	sort.Float64s(hs)
-	return xs[len(xs)/5], hs[len(hs)/2]
+	return leftOf(rows, xs[len(xs)/5], len(xs)), hs[len(hs)/2]
+}
+
+// leftOf looks for a truer margin a step to the left of x. On a page of
+// short speeches most long lines are indented, and the indent passes for
+// the margin; the lines that run on then stand left of it. One such line
+// may be a slip of the OCR, unless the page has hardly any long lines.
+func leftOf(rows []row, x float64, long int) float64 {
+	var left []float64
+	for _, r := range rows {
+		if d := x - r.x; d > 0.02 && d < 0.05 &&
+			!digitsOnly.MatchString(r.text) {
+			left = append(left, r.x)
+		}
+	}
+	if len(left) == 0 || len(left) == 1 && long > 4 {
+		return x
+	}
+	sort.Float64s(left)
+	return left[len(left)/2]
+}
+
+// newSpeech: a line of speech the printer forgot to indent. The line
+// before is short and ends with a stop, so its paragraph is over.
+func newSpeech(para []string, text string) bool {
+	if len(para) == 0 || !speech.MatchString(text) {
+		return false
+	}
+	last := para[len(para)-1]
+	return utf8.RuneCountInString(last) < 25 && reStop.MatchString(last)
 }
 
 // joiner closes words split over a line break. It knows which words

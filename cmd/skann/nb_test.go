@@ -400,3 +400,23 @@ func TestGluedDash(t *testing.T) {
 		}
 	}
 }
+
+// A page of short speeches: more long lines are indented than not.
+func TestSpeechesKeepTheirLines(t *testing.T) {
+	long := "- Det var no eit langt svar på eit stutt spørsmål, sa ho"
+	at := func(x, top float64, s string) row {
+		return row{x, top, top + 0.02, 0.02, s}
+	}
+	rows := []row{at(0.30, 0.05, "1"), at(0.13, 0.10, long), at(0.10, 0.13, "og sette seg."),
+		at(0.13, 0.16, "- Ja."), at(0.13, 0.19, long),
+		at(0.10, 0.22, "att."), at(0.13, 0.25, long),
+		at(0.13, 0.28, "- Nei."), at(0.10, 0.31, "- Jau?")}
+	got := assemble(map[string][]row{"a": rows}, []string{"a"}, nil,
+		&joiner{}, layout{0.1, 1.2})
+	said := "–" + long[1:]
+	want := strings.Join([]string{"## 1", said + " og sette seg.",
+		"– Ja.", said + " att.", said, "– Nei.", "– Jau?"}, "\n\n")
+	if strings.TrimSpace(got) != want {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+}
