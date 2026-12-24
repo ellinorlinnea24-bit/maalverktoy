@@ -49,8 +49,8 @@ const (
 
 // loginOptions are the login's flags; main.go calls start and lock.
 type loginOptions struct {
-	accounts, inviteOwner, noklar *string
-	open                          *bool
+	accounts, inviteOwner, noklar, own *string
+	open                               *bool
 }
 
 func loginFlags() loginOptions {
@@ -66,6 +66,10 @@ func loginFlags() loginOptions {
 			"sign in through Nøklar, at this check socket, "+
 				"e.g. ~/noklar/data/check.sock; "+
 				"-accounts is then not used"),
+		own: flag.String("own-address", "",
+			"a file (JSON, chmod 600) with an address of the "+
+				"library's own, beside the one it has: "+
+				"url, noklar, socket, secret"),
 		open: flag.Bool("open", false,
 			"allow -grunn without a login: anyone can read"),
 	}
@@ -115,26 +119,43 @@ func (o loginOptions) lock(b *Bibliotek, mux http.Handler,
 	b.account = accountOwner
 	g := newGate(openAccessOrDie(cards), mal, mux,
 		b.friendRoutes(mal, mux, cards))
+	if err := o.unlock(g); err != nil {
+		log.Fatal(err)
+	}
+	if *o.own != "" {
+		own, err := readOwnAddress(*o.own)
+		if err != nil {
+			log.Fatal(err)
+		}
+		g.useOwnAddress(own)
+		log.Printf("login: at %s through Nøklar", own.URL)
+	}
+	return g
+}
+
+// unlock says who opens the gate.
+func (o loginOptions) unlock(g *gate) error {
 	if *o.noklar != "" {
 		g.useNoklar(newNoklar(*o.noklar))
 		log.Printf("login: Nøklar, at %s", *o.noklar)
 		if *o.accounts != "" {
 			log.Print("login: -accounts is not used")
 		}
-		return g
+		return nil
 	}
 	if err := g.useGehoer(*o.accounts); err != nil {
-		log.Fatal(err)
+		return err
 	}
 	log.Printf("login: accounts at %s", *o.accounts)
-	return g
+	return nil
 }
 
 type gate struct {
 	access   *access
 	accounts string // Gehør's account service, seen from here
 	client   *http.Client
-	noklar   *noklar // nil: Gehør's accounts
+	noklar   *noklar     // nil: Gehør's accounts
+	own      *ownAddress // nil: only the shared address
 	mal      *template.Template
 	owner    http.Handler    // all the books
 	pauses   []time.Duration // before asking Gehør again
@@ -217,7 +238,11 @@ func (g *gate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "wrong origin", http.StatusForbidden)
 		return
 	}
-	if h, pattern := g.openMux.Handler(r); pattern != "" {
+	open := g.openMux
+	if g.own.here(r) {
+		open = g.own.open
+	}
+	if h, pattern := open.Handler(r); pattern != "" {
 		r.Pattern = pattern // for logRequests
 		h.ServeHTTP(w, r)
 		return
@@ -254,6 +279,9 @@ func (g *gate) whoIs(r *http.Request) (reader, error) {
 			return reader{}, errSignedOut
 		}
 		return g.readerOfPhone(r.Context(), token)
+	}
+	if g.own.here(r) {
+		return g.ownReader(r)
 	}
 	if g.noklar != nil {
 		return g.readerOfBrowser(r)
@@ -299,30 +327,36 @@ func wantsPage(r *http.Request) bool {
 // is signed out; trouble here or at Nøklar signs nobody out.
 func (g *gate) refuse(w http.ResponseWriter, r *http.Request,
 	err error) {
+	g.refuseTo(w, r, err, r.URL.RequestURI())
+}
+
+// refuseTo is refuse, with another page to try again.
+func (g *gate) refuseTo(w http.ResponseWriter, r *http.Request,
+	err error, to string) {
 	switch {
 	case errors.Is(err, errSignedOut):
 		turnAway(w, r)
 	case errors.Is(err, errNotReader):
-		g.sorry(w, r, http.StatusForbidden, "not a reader",
-			"Denne kontoen har ikkje tilgang.")
+		g.sorryTo(w, r, http.StatusForbidden, "not a reader",
+			"Denne kontoen har ikkje tilgang.", to)
 	case errors.Is(err, errNoklar):
 		if r.Context().Err() == nil { // else they hung up
 			log.Printf("sign-in: %v", err)
 		}
-		g.sorry(w, r, http.StatusBadGateway,
+		g.sorryTo(w, r, http.StatusBadGateway,
 			"the sign-in does not answer",
-			"Innlogginga svarar ikkje no. Prøv att om litt.")
+			"Innlogginga svarar ikkje no. Prøv att om litt.", to)
 	default:
 		log.Printf("sign-in: %v", err)
-		g.sorry(w, r, http.StatusInternalServerError,
+		g.sorryTo(w, r, http.StatusInternalServerError,
 			"could not read who you are",
-			"Noko gjekk gale på tenaren. Prøv att om litt.")
+			"Noko gjekk gale på tenaren. Prøv att om litt.", to)
 	}
 }
 
-// sorry says it on a page to a person, and in plain text to a program.
-func (g *gate) sorry(w http.ResponseWriter, r *http.Request,
-	status int, plain, words string) {
+// sorryTo says it on a page to a person, and in plain text to a program.
+func (g *gate) sorryTo(w http.ResponseWriter, r *http.Request,
+	status int, plain, words, to string) {
 	if !wantsPage(r) {
 		http.Error(w, plain, status)
 		return
@@ -332,7 +366,7 @@ func (g *gate) sorry(w http.ResponseWriter, r *http.Request,
 	w.WriteHeader(status)
 	g.show(w, "sorry.html", map[string]any{"Words": words,
 		"Leave": status == http.StatusForbidden,
-		"To":    r.URL.RequestURI()})
+		"To":    to})
 }
 
 // turnAway sends a page to the login and back again; anything else

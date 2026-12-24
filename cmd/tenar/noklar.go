@@ -132,14 +132,20 @@ func (n *noklar) ask(ctx context.Context,
 	default:
 		return who, fmt.Errorf("%w: %s", errNoklar, res.Status)
 	}
-	err = json.NewDecoder(io.LimitReader(res.Body, 64<<10)).Decode(&who)
-	if err == nil && !accountRE.MatchString(who.Account) {
+	err = who.read(io.LimitReader(res.Body, 64<<10))
+	return who, err
+}
+
+// read takes in an answer from Nøklar that said yes.
+func (a *noklarAccount) read(from io.Reader) error {
+	err := json.NewDecoder(from).Decode(a)
+	if err == nil && !accountRE.MatchString(a.Account) {
 		err = errors.New("no account in it")
 	}
 	if err != nil {
-		return who, fmt.Errorf("%w: %w", errNoklar, err)
+		return fmt.Errorf("%w: %w", errNoklar, err)
 	}
-	return who, nil
+	return nil
 }
 
 // readerOfPhone is the reader a phone's token belongs to.
@@ -187,6 +193,11 @@ func (g *gate) readerAtNoklar(ctx context.Context,
 	if err != nil {
 		return reader{}, err
 	}
+	return g.readerFrom(a)
+}
+
+// readerFrom is the reader an account from Nøklar is.
+func (g *gate) readerFrom(a noklarAccount) (reader, error) {
 	// someone who joined two accounts may be known by the old one
 	for _, id := range append([]string{a.Account}, a.Former...) {
 		who, err := g.access.loadReader(id)

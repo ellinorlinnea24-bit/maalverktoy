@@ -42,10 +42,13 @@ func siteOf(r *http.Request) string {
 
 func (g *gate) ownerRoutes() {
 	m := http.NewServeMux()
-	page := func(w http.ResponseWriter, link, token string) {
+	page := func(w http.ResponseWriter, r *http.Request,
+		link, token string) {
 		p := readersPage{Readers: g.access.readers(),
 			Invites: g.access.invites(), Link: link, Token: token}
-		if g.noklar != nil {
+		if g.own.here(r) {
+			p.Tilgang = g.own.Noklar + "/access"
+		} else if g.noklar != nil {
 			p.Tilgang = noklarPath + "/access"
 		}
 		for _, s := range g.access.sessions() {
@@ -65,7 +68,7 @@ func (g *gate) ownerRoutes() {
 	}
 	m.HandleFunc("GET /readers", func(w http.ResponseWriter,
 		r *http.Request) {
-		page(w, "", "")
+		page(w, r, "", "")
 	})
 	m.HandleFunc("POST /readers/phone", func(w http.ResponseWriter,
 		r *http.Request) {
@@ -80,7 +83,7 @@ func (g *gate) ownerRoutes() {
 			fail(w, err)
 			return
 		}
-		page(w, "", token)
+		page(w, r, "", token)
 	})
 	m.HandleFunc("POST /readers/unphone", func(w http.ResponseWriter,
 		r *http.Request) {
@@ -109,7 +112,7 @@ func (g *gate) ownerRoutes() {
 			fail(w, err)
 			return
 		}
-		page(w, inviteLink(siteOf(r), code), "")
+		page(w, r, inviteLink(siteOf(r), code), "")
 	})
 	m.HandleFunc("POST /readers/uninvite", func(w http.ResponseWriter,
 		r *http.Request) {

@@ -280,7 +280,7 @@ func (a *access) redeem(code, account string) (reader, error) {
 func (a *access) newSession(s session) (string, error) {
 	token := newToken()
 	s.Made = a.now()
-	if !s.Phone {
+	if !s.Phone && s.Expires.IsZero() {
 		s.Expires = s.Made.Add(sessionLife)
 	}
 	path := a.file("sessions", hashOf(token))
