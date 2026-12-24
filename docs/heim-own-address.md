@@ -1,40 +1,57 @@
-# The library at the root of bibliotek.tail3b07b9.ts.net: heim
+# heim: one stop for the library, and the dictionary
 
-Heim has had the library at both addresses since 24 December, at the new one
-under `/bibliotek`. This takes that away, and has the old address send
-people on.
+What goes up, all built from one commit:
 
-Order: **1 Nøklar, 2 the library, 3 framfor straight after.** Between 2 and 3
-nobody can sign in at the new address: they get «Prøv att», and nothing is
-lost. The phones and the old address answer all the time, but for the seconds
-the library starts. 4 is the dictionary, and can be done any time before
-framfor puts it at the root.
+- **The library at the root** of bibliotek.tail3b07b9.ts.net, and the old
+  address sends people on (`"moved": true`).
+- **#38**: «Del 1, kapittel 1» in one heading, the lookup drawer's fixes,
+  fonts and scripts fetched once, and an `api.log` with only time, route and
+  status.
+- **Scan errors put right** in six books and the grammar. The books are read
+  once, for this and for #38 together.
+- **The dictionary** (#39, #42): `/kjede` no longer falls on an empty
+  template, and the page can be at the root of an address.
+
+Order: **1 Nøklar, 2 the library, 3 framfor straight after, 4 wait for the
+books, 5 the dictionary.** Between 2 and 3 nobody can sign in at the new
+address: they get «Prøv att», and nothing is lost.
 
 - **Go back 3 first, then 2.** 1 can stay: it allows both addresses.
-- vakt runs every fifth minute. Do step 2 in between.
+- The stops are done by `heim-root.sh` (in docs/). It checks every file
+  before and after, keeps what it replaces in `~/rollback`, stays out of
+  vakt's way, and goes back by itself if the new program does not start.
 - Never copy `~/tilstand.conf` to heim: heim's copy is newer.
 
-On the Mac, for the checks:
+## 0. Before
 
+The bundle, with the programs, the files and the lists of sums, is
+`.context/stop-root/` in honiara. On the Mac:
+
+    rsync -a .context/stop-root/ heim:stop-root/
+    ssh heim 'chmod -R go= ~/stop-root; bash ~/stop-root/heim-root.sh try'
     M=https://matrix.tail3b07b9.ts.net
     B=https://bibliotek.tail3b07b9.ts.net
     code() { curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' \
       -H 'Accept: text/html' "$@"; }
-
-## 0. Before
-
-    ssh heim 'sha256sum ~/utplassering/maalverktoy/bin/tenar
-      sha256sum ~/utplassering/slaaupp/slaaupp-bin'
     code $M/bibliotek/login; code $M/bibliotek/api/v1/library
 
-`406d04b0…` and `0060f023…`. If not, someone has deployed since: merge what
-runs there first. 200 and 401.
+`ok`, 200 and 401. `try` changes nothing. If it names a file, someone has
+been there since: stop, and find out who. The programs' sums:
+
+    tenar        2eb40a8748ae501fc91c831605965bbd344748055dbda63eb8e66040c1948408
+    slaaupp-bin  fe3e94e4b2960c52b1d0bbf1af8f6675c67be4f5de86b6724753a6a68663eb5d
+
+To build them again, with go1.24.1:
+
+    GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath \
+      -buildvcs=false -o tenar ./cmd/tenar     # and ./cmd/slaaupp
 
 ## 1. Nøklar's settings (Nøklar's worker)
 
 The link becomes `$B/`, and both `$B/login/done` and
 `$B/bibliotek/login/done` are allowed. `~/noklar/bibliotek-own.json` is left
 alone: the library that runs now can't start with an address without a path.
+Step 2 changes it.
 
 **Check**
 
@@ -47,54 +64,23 @@ alone: the library that runs now can't start with an address without a path.
 
 ## 2. The library
 
-On the Mac, on this branch:
+    ssh heim 'bash ~/stop-root/heim-root.sh library'
 
-    go vet ./... && go test ./...
-    GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath \
-      -buildvcs=false -o /tmp/tenar-new ./cmd/tenar
-    shasum -a 256 /tmp/tenar-new
-    scp /tmp/tenar-new heim:utplassering/maalverktoy/bin/tenar-new
+It can wait a minute for vakt, then stops the library for some seconds, and
+ends with `up: framfor now`. **Go on to 3 at once.** Do not start the library
+again before step 4 is done.
 
-With go1.24.1 the sum is
-`3616fde6452dc93ae033fa559c8386ab009781ada84c9aec6d5870570747d9e9`.
+**Check**
 
-On heim, the file and the binary together:
+    code $M/bibliotek/kort; code $M/bibliotek/api/v1/library    # 410, 401
+    curl -s -H 'Accept: text/html' $M/bibliotek/kort |
+      grep -o 'data-to="[^"]*"'      # …bibliotek.tail3b07b9.ts.net/kort
 
-    cd ~/utplassering/maalverktoy/bin && sha256sum tenar-new
-    cp -p tenar tenar.before-root && chmod +x tenar-new
-    own() { (cd ~/noklar && umask 077 &&
-      jq --arg u "$1" --argjson m "$2" '.url = $u | .moved = $m' \
-        bibliotek-own.json > own.new && mv own.new bibliotek-own.json); }
-    own https://bibliotek.tail3b07b9.ts.net true &&
-      mv tenar-new tenar && tmux kill-session -t =grammatik; ~/vakt.sh
-
-**Check**, after some seconds:
-
-    ssh heim 'grep login: ~/utplassering/maalverktoy/tenar.logg | tail -1
-      stat -c %a ~/noklar/bibliotek-own.json
-      curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" \
-        -H "Host: bibliotek.tail3b07b9.ts.net" -H "Accept: text/html" \
-        http://127.0.0.1:8064/kort'
-    code $M/bibliotek/kort; code $M/bibliotek/api/v1/library
-    curl -s -H 'Accept: text/html' $M/bibliotek/kort | grep -o 'data-to="[^"]*"'
-
-`login: at https://bibliotek.tail3b07b9.ts.net through Nøklar`, `600`, and
-303 to `/login?to=%2Fkort` with no `/bibliotek`. 410 and 401.
-`data-to="https://bibliotek.tail3b07b9.ts.net/kort"`.
-
-Signed out, `$M/bibliotek/sw.js` still sends to the login (401 to a browser's
-worker), and that is fine. The worker a browser has asks the net first, so it
-lets the 410 page through, and that page takes the worker and its pages away.
-On a net slower than four seconds it may show its old copy that once.
-
-**Back**, on heim, after framfor's (`own` as above):
-
-    own https://bibliotek.tail3b07b9.ts.net/bibliotek false
-    cd ~/utplassering/maalverktoy/bin && cp -p tenar.before-root t &&
-      mv t tenar && tmux kill-session -t =grammatik; ~/vakt.sh
-
-The file goes back with the binary: the old one stops at an address without
-a path. The new one takes both.
+**Back**, after framfor's: `ssh heim 'bash ~/stop-root/heim-root.sh
+library-back'`. The program, the books, the grammar, their ids and the
+address file as they were. Newer marks, cards and reading places stay. The
+catalogue comes back too, so the books need not be read again. To try once
+more, move `~/rollback/reader-before.root` out of the way first.
 
 ## 3. framfor (Nøklar's worker), straight after
 
@@ -110,56 +96,66 @@ there can read it.
     code $B/kort                               # 303 to $B/login?to=%2Fkort
     code "$B/login?to=%2Fkort"                 # 303 to authorize
     code "$B/bibliotek/kort?x=1"               # 307 to $B/kort?x=1
-    code $B/sw.js; code $B/api/v1/library      # 303, 401
+    code $B/api/v1/library                     # 401
     code $M/bibliotek/kort                     # 410
     code $M/bibliotek/api/v1/library           # 401
+
+**Back:** the two lines as they were, then step 2's.
+
+## 4. The books are read
+
+    ssh heim 'bash ~/stop-root/heim-root.sh books
+      cd ~/.local/share/tenar; grep -c "\"file\":\"12.2 " catalog.json
+      grep -c "\"file\":\"11.2 " catalog.json; tail -2 api.log'
+
+`101 bøker nye i katalogen, … s`, after about 40 seconds. At least 1, then
+0. The new lines in `api.log` look like
+`2026-12-24T08:10:03+01:00 /api/v1/library 200`.
 
 Then the user, in the browser they read in:
 
 - opens `$B/` and sees their books and cards;
-- opens an old link, `$M/bibliotek/…`, and lands on that page at the root.
+- opens an old link, `$M/bibliotek/…`, and lands on that page at the root;
+- sees that the marks in the books that were put right sit on their words.
 
-And the phone: open Svar and let it fetch, then
-
-    ssh heim 'grep phone- ~/.local/share/tenar/api.log | tail -3'
-
-shows it just now, with 200.
+And the phone: open Svar and let it fetch, and look at `tail -2 api.log`
+again. The six books come anew to it, and the grammar.
 
 The user opens the old address once in **every browser they have read
 offline in**. Nothing is lost if they wait: it lies there until they do.
 Books can be saved for offline reading at the new address from now on.
 
-**Back:** the two lines as they were, then step 2's.
+Signed out, `$M/bibliotek/sw.js` still sends to the login (401 to a browser's
+worker), and that is fine. The worker a browser has asks the net first, so it
+lets the 410 page through, and that page takes the worker and its pages away.
+On a net slower than four seconds it may show its old copy that once.
 
-## 4. The dictionary
+**Only with a yes from the user:** delete `~/.local/share/tenar/api.log`, and
+`api.log.1` if it is there. The old lines hold book ids and a mark of each
+login. The script does not touch them.
 
-From `helloellinor/ordbok-root` (6c13639), on top of what heim runs (#39)
-and its fix for `/kjede` (5edb7d3). A build from this branch would take
-`/kjede` away. `-grunn /ordbok` stays: the
-library asks there.
+## 5. The dictionary
 
-    GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath \
-      -buildvcs=false -o /tmp/slaaupp-new ./cmd/slaaupp
-    scp /tmp/slaaupp-new heim:utplassering/slaaupp/slaaupp-new
+Any time after 0, and before framfor puts it at the root of its address.
+`-grunn /ordbok` stays: the library asks there.
 
-The sum is
-`fe3e94e4b2960c52b1d0bbf1af8f6675c67be4f5de86b6724753a6a68663eb5d`.
-On heim:
-
-    cd ~/utplassering/slaaupp && sha256sum slaaupp-new &&
-      cp -p slaaupp-bin slaaupp-bin.before-root && chmod +x slaaupp-new &&
-      mv slaaupp-new slaaupp-bin && tmux kill-session -t =slaaupp; ~/vakt.sh
+    ssh heim 'bash ~/stop-root/heim-root.sh dictionary'
 
 **Check**
 
     O=https://ordbok.tail3b07b9.ts.net/ordbok
-    curl -s $O/ | grep -c "'strom?ord='"                       # 1
-    curl -s -m 5 "$O/strom?ord=hest" | head -1                 # event: byrja
-    ssh heim 'curl -s "http://127.0.0.1:8091/ordbok/kjede?ord=hus" | head -c 60'
+    curl -s $O/ | grep -c "'strom?ord='"             # 1
+    curl -s -m 5 "$O/strom?ord=hest" | head -1       # event: byrja
+    curl -s "$O/kjede?ord=hus" | head -c 60          # {"ord":"hus",…
 
-**Back:** the same with `cp -p slaaupp-bin.before-root t && mv t slaaupp-bin`.
+**Back:** `ssh heim 'bash ~/stop-root/heim-root.sh dictionary-back'`
 
-## What is different at the new address
+## Afterwards
+
+`~/stop-root` holds books. Delete it when the user is content; what was
+replaced is still in `~/rollback`.
+
+What is different at the new address:
 
 - A session lasts a day and is renewed unseen. Taking someone's access
   away at Nøklar works within a day.
