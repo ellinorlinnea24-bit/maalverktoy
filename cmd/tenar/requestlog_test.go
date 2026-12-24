@@ -44,3 +44,26 @@ func TestRequestLog(t *testing.T) {
 		t.Errorf("fekk\n%s\nvil ha\n%s", out.String(), want)
 	}
 }
+
+// Bak innloggingi skal vegane òg ha namn: sida ein loggar inn paa, og
+// dei som berre eigaren hev.
+func TestRequestLogLogin(t *testing.T) {
+	x := newRig(t)
+	owner := x.in(ownerID, "Eigar", true)
+	x.h = grunn.Handler(grunnSti, logRequests(x.g))
+	var out bytes.Buffer
+	was, flags := log.Writer(), log.Flags()
+	log.SetOutput(&out)
+	log.SetFlags(0)
+	defer log.SetOutput(was)
+	defer log.SetFlags(flags)
+	x.do("GET", "/login?to=/bok/eiga", "", "")
+	x.do("GET", "/readers", owner, "")
+	x.do("GET", "/bok/eiga/1", owner, "")
+	x.do("GET", "/bok/eiga/1", "", "", "Accept", "text/html")
+	want := "GET /login 200\nGET /readers 200\n" +
+		"GET /bok/{id}/{nr} 200\n- 303\n"
+	if out.String() != want {
+		t.Errorf("fekk\n%s\nvil ha\n%s", out.String(), want)
+	}
+}

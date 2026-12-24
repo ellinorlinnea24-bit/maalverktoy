@@ -199,6 +199,7 @@ func (g *gate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if h, pattern := g.openMux.Handler(r); pattern != "" {
+		r.Pattern = pattern // for logRequests
 		h.ServeHTTP(w, r)
 		return
 	}
@@ -226,6 +227,7 @@ func (g *gate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if h, pattern := g.ownMux.Handler(r); pattern != "" {
+		r.Pattern = pattern
 		h.ServeHTTP(w, r)
 		return
 	}
