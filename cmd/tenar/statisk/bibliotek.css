@@ -719,6 +719,13 @@ p.anvisning { padding-left: 2em; }
 @media (max-width: 600px) {
   .bokark p.tekst:lang(nn) { -webkit-locale: "nb"; }
 }
+/* Der tenaren hev merkt kvar ordi kan delast (internal/hyphen), gjeld
+   berre det. Merket er tomt, og streken er teikna her, so han kjem aldri
+   med naar ein kopierar eller slær upp. Ei bok som vart teki med fyrr
+   dette, hev ingen merke, og laaner som fyrr. */
+.bokark p.tekst:has(.hyphen) { hyphens: manual; -webkit-hyphens: manual; }
+.hyphen { font-style: inherit; }
+.hyphen::before { content: "\AD"; }
 /* Norrønt hev ingen reglar nokon stad, og skal ikkje laana. */
 .bokark p.tekst:lang(non) { hyphens: manual; -webkit-hyphens: manual; }
 .bokark p.tekst + p.tekst:not(.vers, .rights, [class*="title-"]) {
@@ -728,6 +735,9 @@ p.anvisning { padding-left: 2em; }
    skal ikkje strekkjast ut til kanten naar dei bryt seg. */
 .bokark > p.tekst:nth-child(-n+2):has(> .kap:first-child) {
   text-align: left; hyphens: manual; -webkit-hyphens: manual;
+}
+.bokark > p.tekst:nth-child(-n+2):has(> .kap:first-child) .hyphen::before {
+  content: none;
 }
 .bokark h2.tekst, .bokark h3.tekst {
   text-align: center; font-weight: 500; letter-spacing: 0.02em;

@@ -34,6 +34,7 @@ func init() {
 	bibliotekFunc["listName"] = func() string { return listName }
 	bibliotekFunc["day"] = nynorskDay
 	bibliotekFunc["runs"] = epub.Runs
+	bibliotekFunc["prose"] = epub.Prose
 }
 
 func (b *Bibliotek) openArticles() {

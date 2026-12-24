@@ -69,7 +69,7 @@ func TestMd(t *testing.T) {
 			t.Errorf("sidemerke i teksten: %q", k.Tekst)
 		}
 	}
-	ein := string(b.Kapittel[0].Sats())
+	ein := string(b.Kapittel[0].Sats(""))
 	for _, v := range []string{
 		`<h2 class="tekst">I</h2>`, `<h2 class="tekst number">1</h2>`,
 		`id="side10" data-side="10"></span>og kaldt`,
@@ -80,13 +80,13 @@ func TestMd(t *testing.T) {
 	}
 	bb := b.Kapittel[0].Blokker
 	bb[0].Id, bb[1].Id, bb[1].Label = "a1.b1", "a1.b2", "Del 1,\nkapittel 1"
-	if s := string(b.Kapittel[0].Sats()); !strings.HasPrefix(s,
+	if s := string(b.Kapittel[0].Sats("")); !strings.HasPrefix(s,
 		`<span id="a1.b1"></span>`+"\n"+`<h2 class="tekst" id="a1.b2">`+
 			`<span class="heading-label">Del 1,<br>kapittel 1</span>`+
 			`<span class="visuelt-skjult" aria-hidden="true">1</span>`) {
 		t.Errorf("éi yverskrift: %s", s)
 	}
-	if n := strings.Count(string(b.Kapittel[2].Sats()), " vers"); n != 3 {
+	if n := strings.Count(string(b.Kapittel[2].Sats("")), " vers"); n != 3 {
 		t.Errorf("%d verseliner, venta 3", n)
 	}
 }

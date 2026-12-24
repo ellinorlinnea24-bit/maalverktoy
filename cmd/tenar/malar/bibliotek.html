@@ -360,10 +360,10 @@
 {{- if .Val}}
 {{- range $i, $b := .K.Bitar}}
 {{- if eq $i $.FyrstePar}}{{template "visval" $}}{{end}}
-{{- with .Par}}{{template "strofepar" .}}{{else}}{{.Sats}}{{end}}
+{{- with .Par}}{{template "strofepar" .}}{{else}}{{.Sats $.Maal}}{{end}}
 {{- end}}
 {{- else}}
-{{.K.Sats}}
+{{.K.Sats .Maal}}
 {{- end}}
 </main>
 <nav class="folio apparat" aria-label="Kapittel">

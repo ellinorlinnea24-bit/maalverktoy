@@ -127,7 +127,7 @@
   <p class="article-along" lang="nn">{{template "tamed" .Top}}</p>
   {{template "partial" .}}
 </header>
-{{- $book := .Id}}
+{{- $book := .Id}}{{$lang := .Lang}}
 {{- range .Blocks}}
 {{- $id := .Id}}
 {{- if eq .Slag "heading"}}
@@ -152,7 +152,8 @@
 <hr class="skil" id="{{.Id}}">
 {{- else}}
 <p class="tekst{{if .Inn}} inn{{end}}{{if .Nr}} article-item{{end}}"
-   {{- with .Nr}} data-n="{{.}}"{{end}} id="{{.Id}}">{{runs .Bitar}}</p>
+   {{- with .Nr}} data-n="{{.}}"{{end}} id="{{.Id}}">
+  {{- prose . $lang}}</p>
 {{- end}}
 {{- end}}
 {{template "partial" .}}

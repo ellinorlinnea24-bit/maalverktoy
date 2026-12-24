@@ -266,7 +266,8 @@ func (b *Bibliotek) epubruter(mux *http.ServeMux,
 			Forfattar: namnFram(bk.Forfattar),
 			K:         bk.Kapittel[n-1], Nr: n}
 		side.Maal = kapittelmaal(&side.K, bk.Modell.Maal)
-		side.Notar = epub.Sats(notarUtanfor(bk.Modell, n-1))
+		side.Notar = epub.Sats(notarUtanfor(bk.Modell, n-1),
+			side.Maal)
 		if side.K.Bitar != nil {
 			side.Vising = b.vising.hent(bk.Id)
 			side.Val = visval3(side.K.Maal, side.Vising)
