@@ -268,6 +268,8 @@
   background: linear-gradient(rgb(0 0 0 / 0.45), transparent 5px), #A9402C;
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
 }
+/* Boki hallar, men bandet heng beint ned fraa kanten hennar. */
+.leaning .merkeband { transform: skewX(-7deg); transform-origin: 0 0; }
 
 /* Framsida ut (front.go). Høgdi er --hh, og alt paa klædet er rekna av
    henne, so umslaget er det same i alle storleikar. */

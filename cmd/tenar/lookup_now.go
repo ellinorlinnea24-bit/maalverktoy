@@ -20,14 +20,16 @@ import (
 type stage struct {
 	sources   string
 	norwegian string // av deim, i lookUpDanish
+	ahead     bool   // lesaren ventar ikkje: ikkje spyr um upphavet
 }
 
 var (
-	firstStage = stage{"dansk,ordbokapi,ordbank,aasen",
-		"ordbokapi,ordbank,aasen"}
-	quickStage = stage{"dansk,naob,ordbokapi,svenska,ordbank,aasen," +
-		"maallekken", norwegianSources}
-	wholeStage = stage{tydingKjelder, norwegianSources}
+	firstStage = stage{sources: "dansk,ordbokapi,ordbank,aasen",
+		norwegian: "ordbokapi,ordbank,aasen"}
+	quickStage = stage{sources: "dansk,naob,ordbokapi,svenska," +
+		"ordbank,aasen,maallekken", norwegian: norwegianSources}
+	wholeStage = stage{sources: tydingKjelder,
+		norwegian: norwegianSources}
 )
 
 const (
@@ -113,6 +115,13 @@ func (b *Bibliotek) lookUpNow(ctx context.Context,
 		b.whole.wait(ctx, key)
 	}
 	s, ok := b.minne.hent(key)
+	if !ok || s.Utg != ordutgaave {
+		if x, there := b.ahead.has(key); there && x.answers() {
+			// No er ordet slege upp, og skal gjelda i alle bøkene.
+			b.minne.legg(key, x)
+			s, ok = x, true
+		}
+	}
 	if !ok || s.Utg != ordutgaave {
 		// Lesaren kann gaa sin veg; svaret gjeng i minnet likevel.
 		free := context.WithoutCancel(ctx)

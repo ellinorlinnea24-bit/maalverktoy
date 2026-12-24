@@ -138,7 +138,9 @@ func (b *Bibliotek) meduppslag(id string,
 	for _, f := range b.former(boki) {
 		s, ok := b.minne.hent(f.nykel())
 		if !ok {
-			continue
+			if s, ok = b.ahead.has(f.nykel()); !ok || !s.answers() {
+				continue
+			}
 		}
 		s.Rekkja = vanlegRekkja(f.slag, f.form)
 		if m.Ord[f.nykel()], err = set("ord.html", s); err != nil {
@@ -266,6 +268,18 @@ func (b *Bibliotek) fraakoplaruter(mux *http.ServeMux,
 		w http.ResponseWriter, r *http.Request) {
 		m, err := b.meduppslag(r.PathValue("id"), set)
 		svar(w, r, m, m != nil, err)
+	})
+	// Nettlesaren segjer at boki er med. Han spyr att kvar gong ein opnar
+	// henne, so køen toler at tenaren vert starta um att.
+	mux.HandleFunc("POST /offline/{id}/lookups", func(
+		w http.ResponseWriter, r *http.Request) {
+		s := b.takeAhead(r.PathValue("id"))
+		svar(w, r, s, s != nil, nil)
+	})
+	mux.HandleFunc("DELETE /offline/{id}/lookups", func(
+		w http.ResponseWriter, r *http.Request) {
+		b.leaveAhead(r.PathValue("id"))
+		w.WriteHeader(http.StatusNoContent)
 	})
 	mux.HandleFunc("GET /cards/deck", func(w http.ResponseWriter,
 		r *http.Request) {
