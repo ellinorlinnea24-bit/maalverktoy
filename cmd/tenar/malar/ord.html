@@ -121,7 +121,7 @@
     <caption>{{.Ord}}</caption>
     <thead><tr><th></th><th>eint.</th><th>bunde</th><th>fleirt.</th>
       <th>bunde</th></tr></thead><tbody>
-    {{- range .Radar}}
+    {{- range .Short}}
     <tr><th>{{.Vis}}</th>{{range .Ruter}}<td>{{join . " · "}}</td>{{end}}</tr>
     {{- end}}
   </tbody></table>

@@ -319,7 +319,10 @@ from the youngest step to the oldest, as `chain` does; `word` beside it is
 the word today, `time` when the language was spoken, and `weak` a step that
 only Wiktionary has. `text` is the short way dictionaries write it, `-en,
 -ar, -ane`, and `forms` the whole words, the base form first, in the
-language `lang`.
+language `lang`. A final `-e` gives way to the ending: `kvinne` has `-a, -er,
+-ene`. A form is whole in `text` only when the stem changes, as in `-a,
+bøker, bøkene`, and `–` is a form like the base. Pronouns are always whole.
+Show `text`, not `forms`, beside the word.
 
 `late` is there when a dictionary did not answer, or was not asked. What the
 line says is good, but there may be more: ask for the word again when

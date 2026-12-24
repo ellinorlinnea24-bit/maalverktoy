@@ -130,7 +130,8 @@ type SogaTabell struct {
 	Klassa  string    `json:"klassa"`
 	Spaltor []string  `json:"spaltor"` // «nynorsk», «bokmål»
 	Radar   []SogaRad `json:"radar"`
-	Former  []string  `json:"former"` // fyrste spalta som hev ord
+	Former  []string  `json:"former"` // spalta som høver med ordet
+	Lang    string    `json:"-"`      // maalet i Former
 	// Sideformer: dei andre formene i kvar spalta, under tabellen, so
 	// kvar rute held seg til eitt ord.
 	Sideformer []SogaLina `json:"sideformer,omitempty"`
@@ -413,6 +414,7 @@ func byggSoga(svar sogaSvar) Soga {
 	for _, m := range svar.Matriser {
 		if t := boygning(m); len(t.Radar) > 0 && !t.ubøygd() {
 			t.Kasus = kasus[m.Klassa]
+			t.Former, t.Lang = t.lead(svar.Ord)
 			s.Boygning = append(s.Boygning, t)
 		}
 	}
@@ -528,7 +530,8 @@ func (t SogaTabell) ubøygd() bool {
 // only er tabellen med berre den eine spalta.
 func (t SogaTabell) only(lang string) SogaTabell {
 	at := slices.Index(t.Spaltor, lang)
-	ut := SogaTabell{Klassa: t.Klassa, Spaltor: []string{lang}}
+	ut := SogaTabell{Klassa: t.Klassa, Spaltor: []string{lang},
+		Lang: lang}
 	if at < 0 {
 		return ut
 	}
@@ -554,7 +557,8 @@ func (t SogaTabell) with(b SogaTabell) SogaTabell {
 	old := slices.Index(b.Spaltor, lang) // den same spalta ein gong til
 	drop := func(n int) bool { return n == old }
 	ut := SogaTabell{Klassa: b.Klassa, Former: t.Former, Kasus: b.Kasus,
-		Spaltor: []string{lang}, Sideformer: slices.Clone(t.Sideformer)}
+		Lang: lang, Spaltor: []string{lang},
+		Sideformer: slices.Clone(t.Sideformer)}
 	for i, n := range b.Spaltor {
 		if !drop(i) {
 			ut.Spaltor = append(ut.Spaltor, n)
@@ -650,21 +654,7 @@ func boygning(m sogaMatrise) SogaTabell {
 		}
 		t.Radar = append(t.Radar, rad)
 	}
-	// Den fyrste spalta kann vera tom: ordboki hev ikkje alltid
-	// landsmaalsformene. Attmed eit kjenneord stend gradbøygjingi.
-	grad := t.Radar
-	if strings.HasPrefix(t.Klassa, "kjenneord") {
-		grad = slices.DeleteFunc(slices.Clone(grad),
-			func(r SogaRad) bool {
-				return r.Namn != "positiv" &&
-					r.Namn != "komparativ" && r.Namn != "superlativ"
-			})
-	}
-	for i := range t.Spaltor {
-		if t.Former = fyrsteFormer(grad, i); len(t.Former) > 0 {
-			break
-		}
-	}
+	t.Former, t.Lang = t.lead("")
 	for i, namn := range t.Spaltor {
 		// Dei formene som alt stend i tabellen, skal ikkje koma att.
 		synt := map[string]bool{}
