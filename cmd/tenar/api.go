@@ -156,7 +156,8 @@ func (b *Bibliotek) lookUpWord(w http.ResponseWriter, r *http.Request) {
 			http.StatusBadGateway)
 		return
 	}
-	if s.Late {
+	s, whole := b.withHistory(r.Context(), s, f.slag)
+	if s.Late || !whole {
 		w.Header().Set("X-Late", "1")
 	}
 	body, err := json.Marshal(f.line(s))

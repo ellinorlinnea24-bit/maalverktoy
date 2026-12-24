@@ -98,6 +98,8 @@ type uppslagsline struct {
 	Miss    bool           `json:"miss,omitempty"`
 	Entries []uppslagspost `json:"entries,omitempty"`
 	Chain   []uppslagsledd `json:"chain,omitempty"`
+	Origins []lineOrigin   `json:"origins,omitempty"`
+	Endings []lineEnding   `json:"endings,omitempty"`
 }
 
 type uppslagspost struct {
@@ -106,6 +108,7 @@ type uppslagspost struct {
 	Klassa string   `json:"class,omitempty"`
 	Kjoen  string   `json:"gender,omitempty"`
 	Senses []string `json:"senses,omitempty"`
+	Count  int      `json:"count,omitempty"` // tydingar i alt
 	Origin []string `json:"origin,omitempty"`
 	Lines  []string `json:"lines,omitempty"`
 }
@@ -128,11 +131,15 @@ func (f ordform) line(s Ordside) uppslagsline {
 			l.Entries = append(l.Entries, uppslagspost{
 				Src: k.Kjelde, Lemma: u.Lemma, Klassa: u.Klassa,
 				Kjoen: u.Kjoen, Senses: u.Tydingar,
-				Origin: u.Upphav})
+				Count: u.Tal, Origin: u.Upphav})
 		}
 	}
 	for _, k := range s.Kjede {
 		l.Chain = append(l.Chain, uppslagsledd{k.Maal, k.Ord, k.Tyding})
+	}
+	l.Origins = s.origins()
+	if s.History != nil {
+		l.Endings = s.History.Endings
 	}
 	return l
 }

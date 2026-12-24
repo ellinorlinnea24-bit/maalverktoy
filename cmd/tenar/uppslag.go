@@ -49,6 +49,8 @@ type Ordside struct {
 	Lemmas []string `json:",omitempty"`
 	// Chains er upphavet til kvar ordklassa, naar me veit det.
 	Chains map[string][]Kjedeledd `json:",omitempty"`
+	// History er upphavet og endingane etter ordklassa (history.go).
+	History *wordHistory `json:",omitempty"`
 }
 
 // 3: berre uppslag som er ordet sjølv eller ei form av det.

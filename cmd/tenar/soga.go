@@ -528,21 +528,8 @@ func (b *Bibliotek) sogaruter(mux *http.ServeMux,
 		q := r.URL.Query()
 		side := b.lookUpNow(r.Context(), q.Get("ord"), q.Get("bok"),
 			q.Get("maal"), 1) // grunnforma lyt vera den rette
-		if isForeign(b.bokslag(q.Get("bok"), q.Get("maal"))) {
-			return foreignSoga(side), side.Feil == ""
-		}
-		ord := side.Ord
-		if side.Form != "" {
-			ord = side.Form
-		}
-		if ord == "" {
-			return Soga{}, false
-		}
-		s, ok := b.soga(r.Context(), strings.ToLower(ord), quotes)
-		if b.bokslag(q.Get("bok"), q.Get("maal")) == "non" {
-			s = berreNorrønt(s, strings.ToLower(ord))
-		}
-		return s, ok
+		return b.sogaOf(r.Context(), side,
+			b.bokslag(q.Get("bok"), q.Get("maal")), quotes)
 	}
 	mux.HandleFunc("GET /soga", func(w http.ResponseWriter,
 		r *http.Request) {

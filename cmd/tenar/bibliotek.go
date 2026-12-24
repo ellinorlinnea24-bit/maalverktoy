@@ -55,10 +55,12 @@ type Bibliotek struct {
 	quick  flights // lookup_now.go
 	whole  flights
 	first  flights
-	ahead  *aheadWords // ordi i bøkene ein tek med (ahead.go)
-	vising *visingar   // korleis kvar tvimaalt bok vert synt
-	plass  *leseplassar
-	pakkar *pakkar // bokpakkone til /api/v1 (package.go)
+	// history er upphavet til telefonen (history.go).
+	history flights
+	ahead   *aheadWords // ordi i bøkene ein tek med (ahead.go)
+	vising  *visingar   // korleis kvar tvimaalt bok vert synt
+	plass   *leseplassar
+	pakkar  *pakkar // bokpakkone til /api/v1 (package.go)
 	hyllebygg
 	klient *http.Client
 	// sogaminne held upphav, bøygning og sitat medan tenaren gjeng.

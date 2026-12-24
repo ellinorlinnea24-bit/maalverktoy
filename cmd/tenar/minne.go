@@ -12,6 +12,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -161,10 +162,34 @@ func (m *uppslagsminne) legg(nykel string, s Ordside) {
 	}
 	m.Lock()
 	defer m.Unlock()
-	if old, ok := m.ord[nykel]; ok && s.Late && !old.Late {
+	old, ok := m.ord[nykel]
+	if ok && s.Late && !old.Late {
 		return
 	}
+	if s.History == nil && old.grunnform() == s.grunnform() {
+		s.History = old.History
+	}
 	m.ord[nykel] = s
+	m.skitt = true
+	m.merke = nil
+}
+
+// addHistory legg upphavet og endingane attaat eit ord som alt stend her.
+// Vantar ei ordbok, tek det ikkje plassen til noko som veit meir.
+func (m *uppslagsminne) addHistory(key string, h *wordHistory) {
+	m.Lock()
+	defer m.Unlock()
+	s, ok := m.ord[key]
+	if !ok || reflect.DeepEqual(s.History, h) {
+		return
+	}
+	if old := s.History; old != nil && h.Late && (!old.Late ||
+		len(h.Origins)+len(h.Endings) <
+			len(old.Origins)+len(old.Endings)) {
+		return
+	}
+	s.History = h
+	m.ord[key] = s
 	m.skitt = true
 	m.merke = nil
 }

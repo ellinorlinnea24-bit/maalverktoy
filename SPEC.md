@@ -268,8 +268,12 @@ the whole copyright page.
 ### Lookups
 
     {"dict":"ibsen", "form":"iaften", "hit":"aften",
-     "entries":[{src, lemma, class, gender, senses[], origin[], lines[]}],
-     "chain":[{lang, word, sense}]}
+     "entries":[{src, lemma, class, gender, senses[], count, origin[],
+                 lines[]}],
+     "chain":[{lang, word, sense}],
+     "origins":[{class, gender, word,
+                 "chain":[{lang, word, sense, time, weak}]}],
+     "endings":[{class, gender, lang, text, forms[]}]}
     {"dict":"ibsen", "form":"xyz", "miss":true}
 
 `form` is the word as it stands, with ſ as s, and a capital first letter
@@ -277,14 +281,31 @@ made small when the rest is small. A word with no line has not been
 looked up. `dict` is `non` for blocks in Old Norse, and the language
 itself (`en`) for articles that are neither Norwegian nor Danish.
 
+`senses` has at most three; `count` is how many the dictionary has in that
+entry, for «NAOB · 1 av 4». Without it, count `senses`.
+
+`origins` is the origin of each word class, and `endings` how it is
+inflected. `class` is as in `entries`; `gender` is there when the class is
+split by it, and then an entry with the same gender fits best. A chain goes
+from the youngest step to the oldest, as `chain` does; `word` beside it is
+the word today, `time` when the language was spoken, and `weak` a step that
+only Wiktionary has. `text` is the short way dictionaries write it, `-en,
+-ar, -ane`, and `forms` the whole words, the base form first, in the
+language `lang`.
+
+Both are left out when they are not known: for a word looked up before they
+were kept, or taken along but never touched. Asking for the word fills them
+in. Show `chain` when there are no `origins`.
+
 A word that has not been looked up, a reader can ask for:
 
     POST /api/v1/lookup  {book, lang, form}   the line, as above
 
 `lang` is the block's, or empty. The answer is remembered, and is in the
-next package. `X-Late: 1`: a dictionary did not answer in time, so ask
-again another day. 502: none of them answered. The word is sent in the
-body, so that it does not end up in a request log.
+next package. `X-Late: 1`: a dictionary did not answer in time, or the
+origin is still on its way, so ask again another day. 502: none of them
+answered. The word is sent in the body, so that it does not end up in a
+request log.
 
 Each 200 has an `ETag` made from that one answer. Send it back as
 `If-None-Match` with the same body, and an unchanged answer is a 304 with
