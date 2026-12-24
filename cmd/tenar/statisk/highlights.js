@@ -202,9 +202,13 @@
 
   // wordEdge flyttar ein stad inne i eit ord ut til enden av ordet, so
   // eit teikn i sida aldri kløyver ordet for uppslaget.
+  // Eit delingsmerke (.hyphen) stend inne i ordet.
   function wordEdge(r, i, step) {
+    const next = step > 0 ? "nextSibling" : "previousSibling";
+    const joined = (a, b) => a === b ||
+      a[next]?.className === "hyphen" && a[next][next] === b;
     const same = (k) => r.at[k] && r.at[k - step] &&
-      r.at[k].node === r.at[k - step].node && LETTER.test(r.text[k]);
+      joined(r.at[k - step].node, r.at[k].node) && LETTER.test(r.text[k]);
     while (same(i + step)) i += step;
     return i;
   }

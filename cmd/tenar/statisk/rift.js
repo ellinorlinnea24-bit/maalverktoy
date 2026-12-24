@@ -156,9 +156,12 @@
   function botn(el) {
     return function () { return el.getBoundingClientRect().bottom; };
   }
+  // underLina er snittet under ordet. Er det delt, stend det siste av det
+  // paa lina under, og rifta opnar seg der.
   function underLina(range) {
     return function () {
-      var r = range.getBoundingClientRect();
+      var alle = range.getClientRects();
+      var r = alle[alle.length - 1] || range.getBoundingClientRect();
       var L = linjeblokk(range.startContainer);
       return L ? snittUnder(r, L) : r.bottom;
     };

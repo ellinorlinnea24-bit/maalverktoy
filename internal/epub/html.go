@@ -11,16 +11,20 @@ import (
 	"strings"
 
 	"aasen/internal/bok"
+	"aasen/internal/hyphen"
 )
 
 // Adressone er sette etter sida kapitlet stend paa, /bok/<id>/<nr>: eit
 // bilete er «img/<namn>», og ei note i eit anna kapittel er
 // «<nr>#<blokk>». So treng satsen ikkje vita kvar tenaren ligg.
 
-// Sats er blokkene, ferdig sette.
-func Sats(bb []*bok.Blokk) template.HTML { return teikn(bb) }
+// Sats er blokkene, ferdig sette, paa ei sida paa maalet lang. Ordi i
+// avsnitti er merkte der dei kan delast, naar me hev reglar for maalet.
+func Sats(bb []*bok.Blokk, lang string) template.HTML {
+	return teikn(bb, lang)
+}
 
-func teikn(bb []*bok.Blokk) template.HTML {
+func teikn(bb []*bok.Blokk, lang string) template.HTML {
 	var s strings.Builder
 	for i, b := range bb {
 		if b.Slag == bok.Yverskrift && b.Nivaa == 1 && i+1 < len(bb) &&
@@ -31,12 +35,24 @@ func teikn(bb []*bok.Blokk) template.HTML {
 			s.WriteString("></span>\n")
 			continue
 		}
-		teiknBlokk(&s, b)
+		teiknBlokk(&s, b, rulesFor(b, lang))
 	}
 	return template.HTML(s.String())
 }
 
-func teiknBlokk(s *strings.Builder, b *bok.Blokk) {
+// rulesFor is how to split the words of a block, or nil: only prose is
+// split, and only when the block and the page are in the same language.
+// The stylesheet turns the browser's own rules off by the page's.
+func rulesFor(b *bok.Blokk, lang string) *hyphen.Rules {
+	prose := b.Slag == bok.Avsnitt || b.Slag == bok.Note
+	if !prose || b.Role != "" || b.Label != "" ||
+		b.Maal != "" && b.Maal != lang {
+		return nil
+	}
+	return hyphen.For(lang)
+}
+
+func teiknBlokk(s *strings.Builder, b *bok.Blokk, r *hyphen.Rules) {
 	tag, klasse := "p", "tekst"
 	switch b.Slag {
 	case bok.Skil:
@@ -91,7 +107,7 @@ func teiknBlokk(s *strings.Builder, b *bok.Blokk) {
 		teiknBitar(s, b.Bitar)
 		s.WriteString("</span>")
 	} else {
-		teiknBitar(s, b.Bitar)
+		setRuns(s, b.Bitar, r)
 	}
 	s.WriteString("</" + tag + ">\n")
 }
@@ -201,7 +217,45 @@ func teiknNotemerke(s *strings.Builder, n *bok.NoteRef) {
 }
 
 func teiknBitar(s *strings.Builder, bitar []bok.Bit) {
-	for _, b := range bitar {
+	setRuns(s, bitar, nil)
+}
+
+// aHyphen is a place to split a word. It is empty, and the stylesheet
+// draws the hyphen, so the text, what is copied, and the places of marks
+// and cards are the same with it and without.
+const aHyphen = `<i class="hyphen"></i>`
+
+// breaksIn is where to split the words in each run, as offsets in its
+// text. A word can go on from one run to the next.
+func breaksIn(runs []bok.Bit, r *hyphen.Rules) [][]int {
+	at := make([][]int, len(runs))
+	if r == nil {
+		return at
+	}
+	var text strings.Builder
+	start := make([]int, len(runs)+1)
+	for i, b := range runs {
+		start[i] = text.Len()
+		if b.Picture != nil || b.Code || b.Heva || b.Senka {
+			text.WriteString("\ufffc") // no letters to split
+		} else {
+			text.WriteString(b.T)
+		}
+	}
+	start[len(runs)] = text.Len()
+	i := 0
+	for _, q := range r.Breaks(text.String()) {
+		for q >= start[i+1] {
+			i++
+		}
+		at[i] = append(at[i], q-start[i])
+	}
+	return at
+}
+
+func setRuns(s *strings.Builder, runs []bok.Bit, r *hyphen.Rules) {
+	breaks := breaksIn(runs, r)
+	for i, b := range runs {
 		if b.Picture != nil {
 			teiknBilete(s, b.Picture, "i-lina")
 			continue
@@ -242,10 +296,20 @@ func teiknBitar(s *strings.Builder, bitar []bok.Bit) {
 				slutt = m.latt + slutt
 			}
 		}
-		s.WriteString(strings.ReplaceAll(
-			template.HTMLEscapeString(b.T), "\n", "<br>"))
+		from := 0
+		for _, q := range breaks[i] {
+			setText(s, b.T[from:q])
+			s.WriteString(aHyphen)
+			from = q
+		}
+		setText(s, b.T[from:])
 		s.WriteString(slutt)
 	}
+}
+
+func setText(s *strings.Builder, t string) {
+	s.WriteString(strings.ReplaceAll(
+		template.HTMLEscapeString(t), "\n", "<br>"))
 }
 
 // Runs is the HTML of the runs in one block.
@@ -255,11 +319,23 @@ func Runs(runs []bok.Bit) template.HTML {
 	return template.HTML(s.String())
 }
 
-// Sats er blokkene i kapitlet, ferdig sette.
-func (k Kapittel) Sats() template.HTML { return teikn(k.Blokker) }
+// Prose is the runs of b, on a page in lang, with the places to split the
+// words.
+func Prose(b *bok.Blokk, lang string) template.HTML {
+	var s strings.Builder
+	setRuns(&s, b.Bitar, rulesFor(b, lang))
+	return template.HTML(s.String())
+}
+
+// Sats er blokkene i kapitlet, ferdig sette paa ei sida paa maalet lang.
+func (k Kapittel) Sats(lang string) template.HTML {
+	return teikn(k.Blokker, lang)
+}
 
 // Sats er den vanlege satsen i biten, naar han ikkje er eit par.
-func (b Bit) Sats() template.HTML { return teikn(b.Blokker) }
+func (b Bit) Sats(lang string) template.HTML {
+	return teikn(b.Blokker, lang)
+}
 
-// Liner er strofa, line for line.
-func (s Strofe) Liner() template.HTML { return teikn(s.liner) }
+// Liner er strofa, line for line. Vers vert aldri delt.
+func (s Strofe) Liner() template.HTML { return teikn(s.liner, "") }

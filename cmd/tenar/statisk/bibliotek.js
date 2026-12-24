@@ -114,10 +114,28 @@
     return null;
   }
 
+  // beside er teksten paa hi sida av eit delingsmerke (.hyphen), der
+  // same ordet gjeng vidare. way er "previousSibling" eller "nextSibling".
+  function beside(node, way) {
+    var mark = node[way], next = mark && mark[way];
+    return next && mark.className === "hyphen" && next.nodeType === 3
+      ? next : null;
+  }
+
   function ordVed(x, y) {
-    var c = caret(x, y);
+    // Delestreken er ikkje tekst, so der svarar Safari med byrjingi av
+    // sida. Ordet er det streken stend etter.
+    var strek = document.elementFromPoint(x, y);
+    strek = strek && strek.className === "hyphen" && strek.previousSibling;
+    var c = strek ? { node: strek, off: strek.length } : caret(x, y);
     if (!c || !c.node || c.node.nodeType !== 3) return null;
-    var t = c.node.data, a = c.off, b = c.off;
+    var nodes = [c.node], n = c.node, a = c.off;
+    while ((n = beside(n, "previousSibling"))) {
+      nodes.unshift(n);
+      a += n.length;
+    }
+    for (n = c.node; (n = beside(n, "nextSibling"));) nodes.push(n);
+    var t = nodes.map(function (e) { return e.data; }).join(""), b = a;
     var bindestrek = function (i) {
       return (t[i] === "-" || t[i] === "’" || t[i] === "'") &&
         BOKSTAV.test(t[i - 1] || "") && BOKSTAV.test(t[i + 1] || "");
@@ -126,13 +144,18 @@
     while (b < t.length && (BOKSTAV.test(t[b]) || bindestrek(b))) b++;
     if (a === b) return null;
     var range = document.createRange();
-    range.setStart(c.node, a);
-    range.setEnd(c.node, b);
+    var at = 0;
+    nodes.forEach(function (e) {
+      var end = at + e.length;
+      if (a >= at && a < end) range.setStart(e, a - at);
+      if (b > at && b <= end) range.setEnd(e, b - at);
+      at = end;
+    });
     // Caret-API-et gjev næraste ord sjølv i margen; fingeren skal
     // vera paa ordet.
     var rr = range.getBoundingClientRect();
-    if (x < rr.left - 4 || x > rr.right + 4 ||
-        y < rr.top - 4 || y > rr.bottom + 4) return null;
+    if (!strek && (x < rr.left - 4 || x > rr.right + 4 ||
+        y < rr.top - 4 || y > rr.bottom + 4)) return null;
     return { ord: t.slice(a, b), range: range };
   }
 

@@ -120,7 +120,7 @@ func TestSjølvlukka(t *testing.T) {
 			`</body></html>`)
 		jamt(t, hovud, slagi(k),
 			"para: Kua rauta.\npara: Ho var svolten.")
-		if s := string(k.Sats()); strings.Contains(s, "<em>") {
+		if s := string(k.Sats("")); strings.Contains(s, "<em>") {
 			t.Errorf("den tome <i/> lak ut: %s", s)
 		}
 	}
@@ -135,7 +135,7 @@ func TestTabellar(t *testing.T) {
 		`<tr><td></td><td> </td></tr></table><p>Etter.</p></body>`)
 	jamt(t, "tabell", slagi(k), "para: Fyre.\n"+
 		"table: MjølkKu Liter Dagros (grå) 9 8 7 6\npara: Etter.")
-	sats := string(k.Sats())
+	sats := string(k.Sats(""))
 	for _, s := range []string{`<caption class="tekst">Mjølk</caption>`,
 		`<th class="tekst" colspan="2">Liter</th>`,
 		`<td class="tekst" rowspan="2">Dagros<br>(grå)</td>`} {
@@ -185,7 +185,7 @@ func TestBilete(t *testing.T) {
 	jamt(t, "bilete", slagi(b.Kapittel[0]), "para: Teiknet er is.\n"+
 		"figure: Fig. 1 Dagros\npara: Fyre etter.\nfigure\nfigure\n"+
 		"figure")
-	sats := string(b.Kapittel[0].Sats())
+	sats := string(b.Kapittel[0].Sats(""))
 	for _, s := range []string{
 		`<img class="i-lina" src="img/i.png" width="12" height="20" ` +
 			`alt="ᛁ" loading="lazy">`,
@@ -227,7 +227,7 @@ func TestGøymdeBilete(t *testing.T) {
 			".anna { display: block }"},
 		[2]string{"a.png", strek(20, 20)},
 		[2]string{"b.png", strek(20, 20)})
-	sats := string(b.Kapittel[0].Sats())
+	sats := string(b.Kapittel[0].Sats(""))
 	if n := strings.Count(sats, "a.png"); n != 2 {
 		t.Errorf("a.png stend %d gonger, venta 2:\n%s", n, sats)
 	}
@@ -292,7 +292,7 @@ func TestNotar(t *testing.T) {
 	jamt(t, "tilvisingar", tilvisingar(b),
 		"1 a1.b4 Dagros. Ho var grå.\n2 a2.b2 1864 var aaret.\n"+
 			"* a1.b5 Ein fjording.")
-	if s := string(b.Kapittel[0].Sats()); !strings.Contains(s,
+	if s := string(b.Kapittel[0].Sats("")); !strings.Contains(s,
 		`Hunden<a class="notemerke" role="doc-noteref" `+
 			`href="2#a2.b2" data-note="a2.b2" data-n="2" `+
 			`aria-label="Note 2"></a> gøydde.`) {

@@ -58,8 +58,8 @@ func TestPar(t *testing.T) {
 	if s := strings.Join(nr, " "); s != "1 2 3 4 5 6" {
 		t.Errorf("rekkja: %s", s)
 	}
-	if !strings.Contains(string(k.Bitar[0].Sats()), "<h2") {
-		t.Errorf("tittelen: %q", k.Bitar[0].Sats())
+	if !strings.Contains(string(k.Bitar[0].Sats("")), "<h2") {
+		t.Errorf("tittelen: %q", k.Bitar[0].Sats(""))
 	}
 }
 
