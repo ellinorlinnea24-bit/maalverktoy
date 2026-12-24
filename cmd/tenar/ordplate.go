@@ -79,6 +79,9 @@ func (s Ordside) Plator() []Ordplate {
 	if len(pl) == 0 {
 		pl = []Ordplate{s.utanKlassa()}
 	}
+	if len(s.Lemmas) > 0 { // danish.go
+		s.Kjede = s.Chains[pl[0].Klassa]
+	}
 	if len(s.Kjede) > 0 && s.Kjede[0].Ord != "" {
 		pl[0].Steg = s.kjedesteg(pl[0].Lemma)
 	}
@@ -114,6 +117,12 @@ func (s Ordside) alleKlassor() []Ordplate {
 	}
 	for _, r := range ut {
 		mest := 0
+		for i, l := range s.Lemmas { // dei tel fyre alle hine
+			if r.lemma[l] > 0 {
+				r.lemma[l] += (len(s.Lemmas) - i) *
+					(len(s.Kjelder) + 1)
+			}
+		}
 		for _, k := range s.Kjelder { // fyrste kjelda vinn um likt
 			for _, u := range k.Uppslag {
 				n := r.lemma[u.Lemma]

@@ -118,6 +118,10 @@ func lesMinne(mappe string) *uppslagsminne {
 			delete(m.ord, nykel)
 			continue
 		}
+		// Utgaava 6 er berre ny for dei danske bøkene.
+		if s.Utg == 5 && !strings.HasPrefix(nykel, "ibsen|") {
+			s.Utg = 6
+		}
 		m.ord[nykel] = utanMistenkte(s)
 	}
 	go m.skrivJamt()

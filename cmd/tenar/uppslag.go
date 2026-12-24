@@ -37,30 +37,39 @@ type Ordside struct {
 	// Rekkja er ordklassone paa staden lesaren trykte, den likaste
 	// fyrst (word_class.go).
 	Rekkja []string `json:"-"`
+	// Lemmas er grunnordi i ei dansk bok, det vanlegaste fyrst: det
+	// norske ordet, og so det danske (danish.go).
+	Lemmas []string `json:",omitempty"`
+	// Chains er upphavet til kvar ordklassa, naar me veit det.
+	Chains map[string][]Kjedeledd `json:",omitempty"`
 }
 
 // 3: berre uppslag som er ordet sjølv eller ei form av det.
 // 4: smaaordi hev ordklassa.
 // 5: alle ordklassor er med, og «òg» er ikkje bokstaven G.
-const ordutgaave = 5
+// 6: danske bøker slær upp det danske ordet og det norske for det same.
+const ordutgaave = 6
 
 // heil segjer um me kann bruka svaret utan aa spyrja att.
 func (s Ordside) heil() bool { return s.Utg == ordutgaave && !s.Late }
 
 // Ordkjelda er det éi ordbok sa, slik /tyding gjev det.
 type Ordkjelda struct {
-	Kjelde  string `json:"kjelde"`
-	Tittel  string `json:"tittel"`
-	Lenkja  string `json:"lenkja"`
-	Uppslag []struct {
-		Lemma    string   `json:"lemma"`
-		Klassa   string   `json:"klassa"`
-		Kjoen    string   `json:"kjoen"`
-		Tydingar []string `json:"tydingar"`
-		Upphav   []string `json:"upphav"`
-		Tal      int      `json:"tal"` // tydingar i alt, fyre kutt
-	} `json:"uppslag"`
-	Linor []string `json:"linor"`
+	Kjelde  string    `json:"kjelde"`
+	Tittel  string    `json:"tittel"`
+	Lenkja  string    `json:"lenkja"`
+	Uppslag []Uppslag `json:"uppslag"`
+	Linor   []string  `json:"linor"`
+}
+
+// Uppslag er eitt uppslagsord hjaa ei ordbok.
+type Uppslag struct {
+	Lemma    string   `json:"lemma"`
+	Klassa   string   `json:"klassa"`
+	Kjoen    string   `json:"kjoen"`
+	Tydingar []string `json:"tydingar"`
+	Upphav   []string `json:"upphav"`
+	Tal      int      `json:"tal"` // tydingar i alt, fyre kutt
 }
 
 // Kjedeledd er eitt steg i upphavet: maal og ord.
@@ -83,10 +92,11 @@ func stuttTyding(t string) string {
 	return ut
 }
 
-// Rekkjefylgja paa kjeldone. Ibsen skreiv dansk-norsk: ODS og DDO,
-// NAOB og Bokmålsordboka fyrst. Aasen: hans eigi Ordbog fyrst.
+// Rekkjefylgja paa kjeldone. Ibsen skreiv dansk-norsk: NAOB hev det
+// maalet og siterer honom, og DanNet kuttar tydingane sine av. Aasen: hans
+// eigi Ordbog fyrst.
 var kjeldeRekkje = map[string][]string{
-	"ibsen": {"dansk", "naob", "ordbokapi", "wiktionary", "ordbank",
+	"ibsen": {"naob", "ordbokapi", "dansk", "wiktionary", "ordbank",
 		"svenska", "aasen"},
 	"aasen": {"aasen", "ordbank", "ordbokapi", "naob", "maallekken",
 		"wiktionary", "dansk"},
@@ -195,6 +205,23 @@ func (b *Bibliotek) slaaUpp(ctx context.Context,
 		return gamal
 	}
 	side.Utg = ordutgaave
+	var late atomic.Bool
+	ny := nyForm[strings.ToLower(ord)]
+	bylgjor := kandidatar(ord)
+	if slag == "ibsen" && (ny == "" ||
+		slices.Contains(danishVerbs, strings.ToLower(ord))) {
+		lemmas, ok := b.danishLemmas(ctx, ord)
+		if ok {
+			// Endingane og sisteleden er prøvde. Dei gjev berre
+			// feil ord no: «Catilina» er ikkje «lina».
+			bylgjor = bylgjor[:1]
+		}
+		if b.lookUpDanish(ctx, &side, lemmas, &late) {
+			side.Late = late.Load()
+			b.minne.legg(nykel, side)
+			return side
+		}
+	}
 	var vent sync.WaitGroup
 	vent.Add(1)
 	go func() {
@@ -202,8 +229,6 @@ func (b *Bibliotek) slaaUpp(ctx context.Context,
 		side.Kjede = b.kjede(ctx, ord, kjedeMaal[slag])
 	}()
 	var nye []Ordkjelda
-	var late atomic.Bool
-	ny := nyForm[strings.ToLower(ord)]
 	if ny != "" && tavlemaal[slag] == "da" {
 		vent.Add(1)
 		go func() {
@@ -213,7 +238,7 @@ func (b *Bibliotek) slaaUpp(ctx context.Context,
 				&late)
 		}()
 	}
-	form, k, err := b.fyrsteTreff(ctx, kandidatar(ord), &late)
+	form, k, err := b.fyrsteTreff(ctx, bylgjor, &late)
 	vent.Wait()
 	side.Late = late.Load()
 	if len(k) == 0 && len(nye) > 0 {

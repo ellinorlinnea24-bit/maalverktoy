@@ -59,6 +59,22 @@ func TestPlator(t *testing.T) {
 	}
 }
 
+// Grunnordet i ei dansk bok vinn, kor mange ordbøker som enn hev eit anna.
+func TestPlatorLemmas(t *testing.T) {
+	s := Ordside{Ord: "gvave", Lemmas: []string{"gva", "gvave"}}
+	err := json.Unmarshal([]byte(`[{"kjelde":"naob","uppslag":[
+		{"lemma":"gvave","klassa":"gjerningord","tydingar":["slaa"]},
+		{"lemma":"gva","klassa":"gjerningord","tydingar":["eiga"]}]},
+		{"kjelde":"dansk","uppslag":[{"lemma":"gvave",
+		 "klassa":"gjerningord","tydingar":["slaa"]}]}]`), &s.Kjelder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p := s.Plator()[0]; p.Lemma != "gva" || p.Tyding != "eiga" {
+		t.Errorf("%+v", p)
+	}
+}
+
 func TestSpreidde(t *testing.T) {
 	var alle []Sitat
 	for i := 0; i < 50; i++ {

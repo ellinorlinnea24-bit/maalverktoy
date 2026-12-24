@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"aasen/internal/article"
@@ -57,6 +58,8 @@ type Bibliotek struct {
 	klient *http.Client
 	// sogaminne held upphav, bøygning og sitat medan tenaren gjeng.
 	sogaminne sogaMinne
+	// capitals: skriv boki namnord med stor bokstav? (danish.go)
+	capitals sync.Map
 	// account: accountOwner, accountFriend, or "" without login
 	account string
 

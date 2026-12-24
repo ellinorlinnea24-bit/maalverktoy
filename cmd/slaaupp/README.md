@@ -427,6 +427,13 @@ strukturerte uppslag (`tydingsvar.go`).
 `late` i svaret er kjeldone som ikkje rakk det, eller som sa 429 eller 5xx.
 Er ho der, løner det seg aa spyrja att seinare.
 
+### `/danish`: fraa dansk til norsk grunnord
+
+`GET /danish?word=blev` gjev dei danske grunnordi eit prenta ord kann høyra
+til, kvart med ordklassa og dei norske ordi det svarar til, det likaste
+fyrst. Gamal skrivemaate gjeng. Alt er lokalt. Ordboki til Aasen rangerer
+dei norske ordi; vantar ho, er rekkja veikare (`danish.go`).
+
 ### `/quotes`: sitati som kjem etterpaa
 
 Wikiquote er tregast og gjev berre sitat. Sida (`/strom`) kjem difor i tvo

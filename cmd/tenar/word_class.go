@@ -44,7 +44,11 @@ func (b *Bibliotek) klasserekkja(ord string, s ordstad,
 		for _, p := range side.alleKlassor() {
 			tilbod = append(tilbod, p.Klassa)
 		}
-		return t.Les(setning, i, tilbod)
+		r := t.Les(setning, i, tilbod)
+		if slag == "ibsen" {
+			r = b.danishOrder(r, tilbod, setning, i, s.Bok)
+		}
+		return r
 	}
 	return t.Vanleg(rettOrd(ord))
 }
