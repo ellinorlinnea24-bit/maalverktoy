@@ -13,6 +13,8 @@ import (
 	"sync"
 )
 
+var islexKlient = nettklient()
+
 // ISLEX er den islensk-nordiske ordboki aat Árni Magnússon-instituttet.
 //
 // Ho er den einaste kjelda me hava som segjer kva *same ordet* heiter i alle
@@ -28,7 +30,7 @@ import (
 //
 // Det andre er det interessante for landsmaal: skriv du «tilfang», fær du
 // vita at islendingen segjer «orðaforði» og færøyingen «orðafeingi».
-const islexAPI = "https://islex.arnastofnun.is/django/api/flettur_v4/"
+var islexAPI = "https://islex.arnastofnun.is/django/api/flettur_v4/"
 
 // islexMaksTreff avgrensar kor mange islenske uppslag me leggja fram. Eit
 // vanlegt ord som «hand» stend i hundradvis av dei.
@@ -551,7 +553,7 @@ func islexHent(ctx context.Context, ord string, tvers bool) ([]islexFletta, erro
 	req.Header.Set("User-Agent", nettNamn)
 	req.Header.Set("Accept", "application/json")
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := islexKlient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("nettfeil: %w", err)
 	}
