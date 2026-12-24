@@ -87,6 +87,12 @@ func chainMayHaveFailed(nykel string, s Ordside) bool {
 		(kjedeMaal[slag] != nil || foreignChains[slag] != nil)
 }
 
+// norwegianFirst segjer um svaret er fraa fyrr danske bøker fekk det
+// danske ordet fyrst.
+func norwegianFirst(nykel string, s Ordside) bool {
+	return s.Utg < 10 && strings.HasPrefix(nykel, "ibsen|")
+}
+
 // withoutExamples segjer um svaret er fraa fyrr dømi kom med: daa hadde
 // ingi tyding namnet paa ordboki si. Framande ord hev berre Wiktionary,
 // og han hev ingi døme her.
@@ -206,7 +212,11 @@ func readStore(path string, every time.Duration) *uppslagsminne {
 		// Lesaren ser det gamle svaret med ein gong, og upphavet og
 		// dømi vert henta attum naar nokon trykkjer paa ordet.
 		s.Late = s.Late || chainMayHaveFailed(nykel, s) ||
-			s.withoutExamples()
+			s.withoutExamples() || norwegianFirst(nykel, s)
+		// Rekkja paa ordbøkene kann me retta med det same.
+		if slag, _, _ := strings.Cut(nykel, "|"); s.Utg < 10 {
+			sortSources(s.Kjelder, kjeldeRekkje[slag])
+		}
 		s.Utg = liftEdition(nykel, s)
 		m.ord[nykel] = utanMistenkte(s)
 	}

@@ -504,7 +504,7 @@
     });
     if (namn === "uttale") u.uttaleflis = f;
     if (namn === "ordbok") silOrdbok(f);
-    if (namn === "boygning" && val) visMaal(f, sistMaal());
+    if (namn === "boygning" && val) visMaal(f, sistMaal(f));
     if (namn === "sitat") steps(f);
     return f;
   }
@@ -527,8 +527,15 @@
     });
   }
 
-  function sistMaal() {
-    try { return localStorage.getItem(MAALLAGER) || ""; }
+  // maallager: valet gjeld for bøker med same maalet fremst, so «nynorsk»
+  // valt i ei norsk bok ikkje gøymer dansken i ei dansk.
+  function maallager(f) {
+    var p = f.querySelector("[data-maal]");
+    return MAALLAGER + (p && p.dataset.maal === "dansk" ? ":dansk" : "");
+  }
+
+  function sistMaal(f) {
+    try { return localStorage.getItem(maallager(f)) || ""; }
     catch (e) { return ""; }
   }
 
@@ -752,8 +759,10 @@
     else if (b.dataset.fane) byteFane(+b.dataset.fane);
     else if (b.classList.contains("fleire")) vekslFaner(b);
     else if (b.dataset.maalval) {
-      try { localStorage.setItem(MAALLAGER, b.dataset.maalval); }
-      catch (feil) {}
+      try {
+        localStorage.setItem(maallager(b.closest(".flis")),
+          b.dataset.maalval);
+      } catch (feil) {}
       visMaal(b.closest(".flis"), b.dataset.maalval);
     } else if (b.dataset.kort) {
       lagKort(b, Object.assign({}, u.data, { slag: b.dataset.kort }),

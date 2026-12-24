@@ -47,8 +47,12 @@ type Ordside struct {
 	// fyrst (word_class.go).
 	Rekkja []string `json:"-"`
 	// Lemmas er grunnordi i ei dansk bok, det vanlegaste fyrst: det
-	// norske ordet, og so det danske (danish.go).
+	// danske ordet, og so det norske (danish.go).
 	Lemmas []string `json:",omitempty"`
+	// Heads er grunnordet i kvar ordklassa der. Norwegian er det norske
+	// for det fyrste: det er det Upphavet og sitati er um.
+	Heads     map[string]danishHead `json:",omitempty"`
+	Norwegian string                `json:",omitempty"`
 	// Chains er upphavet til kvar ordklassa, naar me veit det.
 	Chains map[string][]Kjedeledd `json:",omitempty"`
 	// History er upphavet og endingane etter ordklassa (history.go).
@@ -65,7 +69,8 @@ type Ordside struct {
 // gamle: «saaledes» fær det som stend under «således».
 // 9: tydingi hjaa Wiktionary er med òg naar upphavet er det.
 // 10: eit upphav som ikkje kom, er ikkje det same som inkje upphav, og
-// kvar tyding er med, med dømi sine og namnet paa ordboki.
+// kvar tyding er med, med dømi sine og namnet paa ordboki. Danske bøker
+// hev det danske ordet og dei danske ordbøkene fyrst.
 const ordutgaave = 10
 
 // heil segjer um me kann bruka svaret utan aa spyrja att.
@@ -165,14 +170,14 @@ func stuttTyding(t string) string {
 	return ut
 }
 
-// Rekkjefylgja paa kjeldone. Ibsen skreiv dansk-norsk: NAOB hev det
-// maalet og siterer honom, og DanNet kuttar tydingane sine av. Aasen: hans
-// eigi Ordbog fyrst.
+// Rekkjefylgja paa kjeldone: maalet boki er skrivi paa, fyrst. «ibsen» er
+// alle utgaavor paa dansk. Der er dei norske til hjelp, og dei hine sist.
+// Aasen skreiv dansk um norsk: hans eigi Ordbog fyrst, og so dei danske.
 var kjeldeRekkje = map[string][]string{
-	"ibsen": {"naob", "ordbokapi", "dansk", "wiktionary", "ordbank",
-		"svenska", "aasen"},
-	"aasen": {"aasen", "ordbank", "ordbokapi", "naob", "maallekken",
-		"wiktionary", "dansk"},
+	"ibsen": {"dansk", "naob", "ordbokapi", "ordbank", "wiktionary",
+		"aasen", "maallekken", "svenska"},
+	"aasen": {"aasen", "dansk", "ordbank", "ordbokapi", "naob",
+		"maallekken", "wiktionary"},
 	"nn": {"ordbokapi", "ordbank", "aasen", "naob", "maallekken",
 		"wiktionary", "dansk"},
 	"nb": {"naob", "ordbokapi", "ordbank", "dansk", "wiktionary",
@@ -291,9 +296,9 @@ func (b *Bibliotek) lookUp(ctx context.Context, ord, slag string,
 	var late atomic.Bool
 	ny := nyForm[strings.ToLower(ord)]
 	bylgjor := kandidatar(ord)
-	if slag == "ibsen" && (ny == "" ||
-		slices.Contains(danishVerbs, strings.ToLower(ord))) {
+	if slag == "ibsen" {
 		lemmas, ok := b.danishLemmas(ctx, ord)
+		lemmas = withNewForm(lemmas, ord, ny)
 		if ok {
 			// Endingane og sisteleden er prøvde. Dei gjev berre
 			// feil ord no: «Catilina» er ikkje «lina».
@@ -538,6 +543,19 @@ func (b *Bibliotek) tydingar(ctx context.Context, ord, kjelder string,
 // ordna set kjeldone i rekkjefylgja for boki. Alle tydingane er med;
 // lappen vel sjølv kva han syner (Shown).
 func ordna(k []Ordkjelda, rekkje []string) []Ordkjelda {
+	sortSources(k, rekkje)
+	for i := range k {
+		u := distinct(k[i].Uppslag, true)
+		for j := range u {
+			u[j].Tal = len(u[j].Tydingar)
+		}
+		k[i].Uppslag = u
+		k[i].Linor = reineLinor(k[i].Linor)
+	}
+	return k
+}
+
+func sortSources(k []Ordkjelda, rekkje []string) {
 	plass := map[string]int{}
 	for i, n := range rekkje {
 		plass[n] = i + 1
@@ -551,15 +569,6 @@ func ordna(k []Ordkjelda, rekkje []string) []Ordkjelda {
 	sort.SliceStable(k, func(i, j int) bool {
 		return rang(k[i].Kjelde) < rang(k[j].Kjelde)
 	})
-	for i := range k {
-		u := distinct(k[i].Uppslag, true)
-		for j := range u {
-			u[j].Tal = len(u[j].Tydingar)
-		}
-		k[i].Uppslag = u
-		k[i].Linor = reineLinor(k[i].Linor)
-	}
-	return k
 }
 
 // reineLinor tek burt liner som er meinte for terminalen: adresser og

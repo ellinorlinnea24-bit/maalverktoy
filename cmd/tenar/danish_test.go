@@ -6,11 +6,14 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
 	"aasen/internal/bok"
+	"aasen/internal/epub"
 )
 
 // danishBooks er ei ordbok der «snig» er ein kvist paa norsk og fals paa
@@ -73,21 +76,98 @@ func danishBooks(t *testing.T, danish bool) *Bibliotek {
 		minne: &uppslagsminne{ord: map[string]Ordside{}}}
 }
 
-// Det norske ordet for det danske vinn yver det norske som ser likt ut,
-// og av tvo like ord det med same upphavet.
+// Det danske ordet og den danske tydingi stend fyrst. Til hjelp kjem det
+// norske ordet for det same, og ikkje det norske som ser likt ut.
 func TestDanishWord(t *testing.T) {
 	for _, word := range []string{"Snig", "gvankesnigen"} {
 		s := danishBooks(t, true).slaaUpp(context.Background(), word,
 			"", "ibsen")
 		pl := s.Plator()
-		if p := pl[0]; len(pl) != 1 || p.Lemma != "snik" ||
-			p.Tyding != "fals" || p.Kjelda != "NAOB" ||
+		if p := pl[0]; len(pl) != 1 || p.Lemma != "snig" ||
+			p.Tyding != "falskhed" || p.Kjelda != "Danske ordbøker" ||
 			len(p.Steg) != 2 || p.Steg[0].Ord != "sník" {
 			t.Errorf("%s: %+v", word, pl)
 		}
-		if s.Form != "snik" {
-			t.Errorf("%s: forma er %q", word, s.Form)
+		if s.grunnform() != "snig" || s.Norwegian != "snik" {
+			t.Errorf("%s: %q, %q", word, s.Form, s.Norwegian)
 		}
+		if k := s.Kjelder; len(k) != 2 || k[0].Kjelde != "dansk" ||
+			k[1].Uppslag[0].Lemma != "snik" {
+			t.Errorf("%s: %+v", word, k)
+		}
+		// Utan ei dansk tyding forklaarar den norske det danske ordet.
+		s.Kjelder = s.Kjelder[1:]
+		if p := s.Plator()[0]; p.Lemma != "snig" || p.Tyding != "fals" {
+			t.Errorf("%s: %+v", word, p)
+		}
+	}
+}
+
+// Den danske bøygningi er fremst, og dei norske stend attum.
+func TestDanishFormsFirst(t *testing.T) {
+	row := func(name string, cells ...[]string) SogaRad {
+		return SogaRad{Namn: name, Ruter: cells}
+	}
+	norsk := Soga{Upphav: []SogaUpphav{{Klassa: "namnord", Ord: "snik"}},
+		Boygning: []SogaTabell{{Klassa: "namnord · hankjøn",
+			Spaltor: []string{"nynorsk", "dansk"},
+			Former:  []string{"snik", "snikar"},
+			Radar: []SogaRad{row("eintal", []string{"snik"}, nil),
+				row("fleirtal", []string{"snikar"}, nil)}}}}
+	dansk := Soga{Boygning: []SogaTabell{{Klassa: "namnord",
+		Spaltor: []string{"bokmål", "dansk"}, Radar: []SogaRad{
+			row("eintal", []string{"feil"}, []string{"snig"}),
+			row("eigeform", nil, []string{"snigs"})}}}}
+	s := norsk.withDanish(map[string]classStory{
+		"namnord": {class: "snig", soga: dansk, ok: true}})
+	b := s.Boygning[0]
+	got := strings.Join(b.Spaltor, " ") + "; " + strings.Join(b.Former, " ")
+	for _, r := range b.Radar {
+		got += fmt.Sprint("; ", r.Namn, r.Ruter)
+	}
+	if got != "dansk nynorsk; snig snigs; eintal[[snig] [snik]]; "+
+		"eigeform[[snigs] []]; fleirtal[[] [snikar]]" {
+		t.Error(got)
+	}
+	if s.Upphav[0].Ord != "snig" || norsk.Upphav[0].Ord != "snik" ||
+		norsk.Boygning[0].Spaltor[0] != "nynorsk" {
+		t.Errorf("%+v", s.Upphav)
+	}
+}
+
+// Maalet høyrer til utgaava: det same verket kann vera dansk i ei og
+// norsk i ei onnor, og kvar fær sine ordbøker.
+func TestLanguageIsPerEdition(t *testing.T) {
+	danish := "Jeg gik ud af Hvælvet, og de saa ikke paa Loket af Træ. "
+	modern := "Jeg gikk ut av hvelvet, og de så ikke på lokket av tre. "
+	var got []string
+	for _, text := range []string{danish, modern} {
+		b := &epub.Bok{Tittel: "Gvelven", Forfattar: "Gvo", Maal: "no",
+			Kapittel: []epub.Kapittel{{Tekst: text}}}
+		dict := bokmaalslag(maalAv(b))
+		got = append(got, maalAv(b), kjeldeRekkje[dict][0])
+	}
+	if s := strings.Join(got, " "); s != "da dansk nb naob" {
+		t.Error(s)
+	}
+}
+
+// Eit svar fraa fyrr vert lagt i rett rekkja med det same, og spurt um att.
+func TestSavedDanishWords(t *testing.T) {
+	dir := t.TempDir()
+	const k = `"Utg":9,"Kjelder":[{"kjelde":"naob"},{"kjelde":"dansk"}],` +
+		`"Kjede":[{"Maal":"norrønt","Ord":"x"}]}`
+	err := os.WriteFile(filepath.Join(dir, "uppslag.json"),
+		[]byte(`{"ibsen|snig":{`+k+`,"nb|snig":{`+k+`}`), 0o600)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := lesMinne(dir)
+	da, _ := m.hent("ibsen|snig")
+	nb, _ := m.hent("nb|snig")
+	if da.heil() || da.Kjelder[0].Kjelde != "dansk" ||
+		!nb.heil() || nb.Kjelder[0].Kjelde != "naob" {
+		t.Errorf("%+v\n%+v", da, nb)
 	}
 }
 

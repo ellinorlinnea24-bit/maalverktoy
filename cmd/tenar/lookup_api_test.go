@@ -52,7 +52,8 @@ func TestLookupFromPhone(t *testing.T) {
 	b := danishBooks(t, true)
 	r, l := askWhole(t, b, `{"book":"peer","lang":"","form":"Snig"}`)
 	if r.StatusCode != 200 || l.Dict != "ibsen" || l.Form != "snig" ||
-		l.Hit != "snik" || l.Miss || len(l.Entries) == 0 {
+		l.Hit != "" || len(l.Entries) != 2 ||
+		l.Entries[0].Src != "dansk" || l.Entries[1].Lemma != "snik" {
 		t.Errorf("%d %+v", r.StatusCode, l)
 	}
 	if _, ok := b.minne.hent("ibsen|snig"); !ok {
@@ -170,7 +171,7 @@ func TestLookupLate304(t *testing.T) {
 func TestGrammarWordFromPhone(t *testing.T) {
 	b := danishBooks(t, true)
 	_, l := askWord(t, b, `{"book":"grammatik","form":"Gvankeſnigen"}`)
-	if l.Dict != "aasen" || l.Form != "gvankesnigen" || l.Hit != "snik" {
+	if l.Dict != "aasen" || l.Form != "gvankesnigen" || l.Hit != "snig" {
 		t.Errorf("%+v", l)
 	}
 	_, l = askWord(t, b, `{"book":"grammatik","form":"gvelv"}`)

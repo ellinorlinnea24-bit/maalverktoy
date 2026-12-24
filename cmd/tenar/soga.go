@@ -264,17 +264,16 @@ func smallWord(class string) bool {
 	return class == "pronomen" || class == "determinativ"
 }
 
-// forBook lèt smaaordi i danske og bokmaalsbøker fylgja bokmaalet: baade
-// formene og upphavet. svar er i minnet, so det vert ikkje rørt.
+// forBook set bokmaalsformene fyrst i danske og bokmaalsbøker, og lèt
+// upphavet til smaaordi fylgja bokmaalet. svar er i minnet, so det vert
+// ikkje rørt.
 func (svar sogaSvar) forBook(dict string) sogaSvar {
 	if dict != "ibsen" && dict != "nb" {
 		return svar
 	}
 	svar.Matriser = slices.Clone(svar.Matriser)
 	for i, m := range svar.Matriser {
-		if smallWord(m.Klassa) {
-			svar.Matriser[i] = m.bokmaalFirst()
-		}
+		svar.Matriser[i] = m.bokmaalFirst()
 	}
 	all := svar.Upphav
 	svar.Upphav = slices.Clone(all)
@@ -317,11 +316,17 @@ func (svar sogaSvar) forBook(dict string) sogaSvar {
 }
 
 // bokmaalEntriesFirst gjer det same med uppslagi: Bokmålsordboka svarar
-// fyrst for smaaordi. Dei hine uppslagi stend der dei stod.
+// fyrst i kvar ordklassa. Klassone stend der dei stod.
 func bokmaalEntriesFirst(k []Ordkjelda) []Ordkjelda {
 	for i := range k {
 		u := slices.Clone(k[i].Uppslag)
-		for _, class := range []string{"pronomen", "determinativ"} {
+		done := map[string]bool{}
+		for _, e := range k[i].Uppslag {
+			class := e.Klassa
+			if done[class] {
+				continue
+			}
+			done[class] = true
 			var at []int
 			var first, rest []Uppslag
 			for j, x := range u {
@@ -518,6 +523,83 @@ func (t SogaTabell) ubøygd() bool {
 		}
 	}
 	return true
+}
+
+// only er tabellen med berre den eine spalta.
+func (t SogaTabell) only(lang string) SogaTabell {
+	at := slices.Index(t.Spaltor, lang)
+	ut := SogaTabell{Klassa: t.Klassa, Spaltor: []string{lang}}
+	if at < 0 {
+		return ut
+	}
+	for _, r := range t.Radar {
+		if at < len(r.Ruter) && len(r.Ruter[at]) > 0 {
+			r.Ruter = r.Ruter[at : at+1 : at+1]
+			ut.Radar = append(ut.Radar, r)
+		}
+	}
+	ut.Former = fyrsteFormer(ut.Radar, 0)
+	for _, l := range t.Sideformer {
+		if l.Kjelda == lang {
+			ut.Sideformer = append(ut.Sideformer, l)
+		}
+	}
+	return ut
+}
+
+// with legg spaltone i b attum dei i t, rad for rad etter namnet. t er
+// fremst, so formene er hennar.
+func (t SogaTabell) with(b SogaTabell) SogaTabell {
+	lang := t.Spaltor[0]
+	old := slices.Index(b.Spaltor, lang) // den same spalta ein gong til
+	drop := func(n int) bool { return n == old }
+	ut := SogaTabell{Klassa: b.Klassa, Former: t.Former, Kasus: b.Kasus,
+		Spaltor: []string{lang}, Sideformer: slices.Clone(t.Sideformer)}
+	for i, n := range b.Spaltor {
+		if !drop(i) {
+			ut.Spaltor = append(ut.Spaltor, n)
+		}
+	}
+	for _, l := range b.Sideformer {
+		if l.Kjelda != lang {
+			ut.Sideformer = append(ut.Sideformer, l)
+		}
+	}
+	add := func(r SogaRad, own []string, rest [][]string) {
+		r.Ruter = [][]string{own}
+		for i := range b.Spaltor {
+			switch {
+			case drop(i):
+			case i < len(rest):
+				r.Ruter = append(r.Ruter, rest[i])
+			default:
+				r.Ruter = append(r.Ruter, nil)
+			}
+		}
+		ut.Radar = append(ut.Radar, r)
+	}
+	row := func(rr []SogaRad, name string) *SogaRad {
+		i := slices.IndexFunc(rr, func(r SogaRad) bool {
+			return r.Namn == name
+		})
+		if i < 0 {
+			return nil
+		}
+		return &rr[i]
+	}
+	for _, r := range t.Radar {
+		var rest [][]string
+		if x := row(b.Radar, r.Namn); x != nil {
+			rest = x.Ruter
+		}
+		add(r, r.Ruter[0], rest)
+	}
+	for _, r := range b.Radar {
+		if row(t.Radar, r.Namn) == nil {
+			add(r, nil, r.Ruter)
+		}
+	}
+	return ut
 }
 
 // boygning tek bøygningsradene or ei matrise og legg dei upp for ein
