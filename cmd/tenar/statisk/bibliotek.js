@@ -135,6 +135,12 @@
     return { ord: t.slice(a, b), range: range };
   }
 
+  // wordAt er ordet under musa, for menyen i highlights.js.
+  window.wordAt = function (e) {
+    var funne = tekstflate(e.target) && ordVed(e.clientX, e.clientY);
+    return funne ? funne.range : null;
+  };
+
   // ordstad er staden til ordet: blokki, og kor mange gonger same forma
   // kjem fyrr i henne. Teksten sjølv vert aldri send.
   var ORD = /[\p{L}ſ]+(?:[-'’][\p{L}ſ]+)*/gu; // som reOrd i kort.go
@@ -857,7 +863,8 @@
   // Uppslaget byrjar alt naar fingeren eller musa gjeng ned, so svaret
   // er paa veg fyrr klikket er ferdig.
   document.addEventListener("pointerdown", function (e) {
-    if (e.button !== 0 || e.target.closest(".rift, a, button")) return;
+    if (e.button !== 0 || e.ctrlKey ||
+        e.target.closest(".rift, a, button")) return;
     var flate = tekstflate(e.target);
     if (!flate) return;
     var funne = ordVed(e.clientX, e.clientY);

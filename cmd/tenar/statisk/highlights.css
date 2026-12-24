@@ -46,6 +46,8 @@
 .pencil-2 { text-decoration: underline wavy 0.07em var(--pencil-2); }
 .pencil-3 { text-decoration: underline dotted 0.14em var(--pencil-3); }
 .pencil-4 { text-decoration: underline double 0.07em var(--pencil-4); }
+/* Eit stykke av streken, paa knappen. */
+.stroke { display: inline-block; line-height: 1; translate: 0 -0.52em; }
 /* Paa ein vald knapp er fargen botn, og streken fylgjer skrifti. */
 [aria-pressed="true"] > :is(.pencil-1, .pencil-2, .pencil-3, .pencil-4) {
   text-decoration-color: currentColor;
@@ -98,16 +100,41 @@
 /* -- Knappane attmed det valde -------------------------------------- */
 .mark-pill {
   position: absolute; z-index: 20; width: max-content;
-  max-width: calc(100vw - 16px); border-radius: 999px;
+  max-width: calc(100vw - 16px); display: flex; border-radius: 26px;
   background: var(--papir);
   box-shadow: 0 6px 20px rgb(var(--skugge) / var(--skuggestyrke));
 }
 .mark-pill .knapp {
-  min-width: 46px; min-height: 46px; padding: 0 0.7rem;
-  font-size: 1.25rem; line-height: 1.35; user-select: none;
-  -webkit-user-select: none;
+  flex: 1 1 auto; min-width: 46px; min-height: 46px; padding: 0 0.8rem;
+  font-size: 1.15rem; line-height: 1.35; white-space: nowrap;
+  user-select: none; -webkit-user-select: none;
 }
-.mark-pill.writing { border-radius: 23px; }
+.mark-pill:not(.menu, .writing) { gap: 8px; padding: 5px; }
+/* Tasten er ei liti hjelp attmed ordet. */
+.mark-pill kbd, .mark-tabs kbd {
+  margin-left: 0.45rem; font: 400 0.8rem/1 var(--antiqua);
+  color: inherit; opacity: 0.68;
+}
+[aria-pressed="true"] > kbd { opacity: 1; }
+@media (pointer: coarse) {
+  .mark-pill kbd, .mark-tabs kbd { display: none; }
+}
+/* Menyen: strekane i ei rad, og so eitt ord per rad. */
+.mark-pill.menu {
+  flex-direction: column; gap: 6px; padding: 8px; border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--linje),
+    0 10px 28px rgb(var(--skugge) / var(--skuggestyrke));
+}
+.menu .byte + .byte { flex-direction: column; }
+.menu .byte + .byte .knapp {
+  display: flex; align-items: center; justify-content: space-between;
+  min-height: 42px; margin: 0; border-radius: 8px;
+}
+.menu .byte + .byte .knapp + .knapp { margin-top: 4px; }
+.mark-pill.writing { display: block; border-radius: 23px; }
+@media (max-width: 599px) {
+  .mark-pill:not(.menu, .writing) { flex-direction: column; }
+}
 .mark-pill textarea {
   display: block; width: min(22rem, 100vw - 16px); min-height: 46px;
   max-height: 50vh; padding: 0.6rem 1.1rem; resize: none;

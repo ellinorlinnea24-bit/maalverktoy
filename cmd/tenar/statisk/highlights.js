@@ -1,5 +1,6 @@
 // Merki: vel nokre ord og trykk 1–4, so vert dei streka under. N gjev ei
 // note i margen, K eit kort, X tek merket burt, Z angrar, Escape slepper.
+// Høgreklikk paa eit ord eller paa det valde syner det same som ein meny.
 //
 // Tastane verkar berre naar ord er valde, naar eit merke er teke, eller
 // rett etter at det vart gjort. Kvar ting ein gjer, er ei hending i
@@ -346,6 +347,7 @@
     groups.forEach((ranges, k) => {
       CSS.highlights.set("pencil-" + k, new Highlight(...ranges));
     });
+    if (menu && held) taken.push(held.live);
     CSS.highlights.set("picked", new Highlight(...taken));
   }
 
@@ -375,11 +377,13 @@
 
   function chosen() {
     const s = getSelection();
-    if (!sheet || !s.rangeCount || s.isCollapsed) return null;
-    const live = s.getRangeAt(0);
-    if (!live.intersectsNode(sheet) || live.toString().length > LONGEST) {
-      return null;
-    }
+    return s.rangeCount && !s.isCollapsed ? spot(s.getRangeAt(0)) : null;
+  }
+
+  // spot er staden live dekkjer, i blokker og teikn.
+  function spot(live) {
+    if (!sheet || !live.intersectsNode(sheet) ||
+      live.toString().length > LONGEST) return null;
     const inRift = (n) => (n.nodeType === 1 ? n : n.parentElement)
       .closest(".rift");
     if (inRift(live.startContainer) || inRift(live.endContainer)) return null;
@@ -552,6 +556,7 @@
 
   function hide() {
     pill.hidden = true;
+    menu = false;
     held = null;
     picked = "";
   }
@@ -565,7 +570,7 @@
 
   // act gjer det tasten segjer, og svarar um han galdt noko.
   function act(key) {
-    const c = chosen() || held;
+    const c = menu ? held : chosen() || held;
     const on = c ? marks.find((m) => sameSpot(m, c)) : find(picked || fresh);
     if (key === "Escape") {
       if (!c && pill.hidden) { fresh = ""; return false; }
@@ -586,8 +591,8 @@
       if (c) {
         const r = c.live.getBoundingClientRect();
         near = { x: r.left + r.width / 2 + scrollX, y: r.top + scrollY };
-        getSelection().removeAllRanges();
       }
+      if (c || menu) getSelection().removeAllRanges();
       hide();
       fresh = m ? m.id : "";
     };
@@ -634,29 +639,36 @@
   // ---- Knappane -------------------------------------------------------
 
   const pill = document.createElement("div");
-  pill.className = "mark-pill byte apparat";
+  pill.className = "mark-pill apparat";
   pill.lang = "nn";
   pill.setAttribute("role", "toolbar");
   pill.setAttribute("aria-label", WORDS.mark);
   pill.hidden = true;
   document.body.append(pill);
   let under = false; // knappane stend under det dei gjeld
+  let menu = false;  // dei er opna med høgreklikk
 
+  const hint = (key) => '<kbd aria-hidden="true">' + key + "</kbd>";
   function button(key, label, html, on) {
     return '<button type="button" class="knapp" data-key="' + key +
       '" aria-label="' + label + '"' +
       (on === undefined ? "" : ' aria-pressed="' + on + '"') + ">" + html +
-      "</button>";
+      hint(key.toUpperCase()) + "</button>";
   }
-  const swatch = (k) => '<span class="pencil-' + k + '">' + k + "</span>";
+  // swatch er eit stykke av streken sjølv.
+  const swatch = (k) => '<span class="stroke pencil-' + k +
+    '">' + "\u00a0".repeat(6) + "</span>";
 
   function buttons(m) {
+    const word = (key, name, on) => button(key, name, name, on);
     pill.classList.remove("writing");
-    pill.innerHTML = KINDS.map((k) => button(k, WORDS.mark + " " + k,
-      swatch(k), !!m && m.n === k)).join("") +
-      button("n", WORDS.note, "N") +
-      button("k", WORDS.card, "K", !!m && m.card) +
-      (m ? button("x", WORDS.remove, "X") : "");
+    pill.classList.toggle("menu", menu);
+    pill.innerHTML = '<span class="byte">' + KINDS.map((k) =>
+      button(String(k), WORDS.mark + " " + k, swatch(k), !!m && m.n === k))
+      .join("") + '</span><span class="byte">' + word("n", WORDS.note) +
+      word("k", WORDS.card, !!m && m.card) +
+      (m || menu && held && touching(held).length
+        ? word("x", WORDS.remove) : "") + "</span>";
   }
 
   // anchor er det knappane stend attmed: det valde, eller den lina av
@@ -690,7 +702,7 @@
     const r = anchor();
     if (!r) { pill.hidden = true; return; }
     under = !!held && coarse.matches ||
-      r.top - pill.offsetHeight - 12 < barBottom();
+      r.top - pill.offsetHeight - 12 < (menu ? 0 : barBottom());
     follow();
   }
 
@@ -735,6 +747,7 @@
     if (!m) return;
     picked = fresh = id;
     paint();
+    pill.classList.remove("menu");
     pill.classList.add("writing");
     pill.innerHTML = '<textarea rows="1" aria-label="' + WORDS.note +
       '"></textarea>';
@@ -821,7 +834,61 @@
   let hit = "";
   document.addEventListener("click", (e) => {
     hit = pill.contains(e.target) ? "" : markAt(e);
+    // Trykket som let menyen att, gjer inkje anna, og ikkje heller
+    // Ctrl-klikket som opna honom.
+    if (!shut && !(menu && e.ctrlKey) || pill.contains(e.target)) return;
+    e.stopPropagation();
+    e.preventDefault();
   }, true);
+
+  // ---- Høgreklikk -----------------------------------------------------
+  // Menyen opnar seg naar knappen gjeng ned. StopTheMadness i Safari tek
+  // «contextmenu» fraa sida og syner menyen til nettlesaren; daa stend
+  // vaar yver ordet, og hin gjeng ned fraa musa. Med Shift fær ein berre
+  // menyen til nettlesaren.
+
+  // within segjer um musa er paa det som er valt.
+  const within = (c, e) => Array.from(c.live.getClientRects()).some((r) =>
+    e.clientX >= r.left - 2 && e.clientX <= r.right + 2 &&
+    e.clientY >= r.top - 3 && e.clientY <= r.bottom + 3);
+
+  function openMenu(e) {
+    if (writing || e.shiftKey || e.target.closest(
+      ".rift, .fliser, input, textarea, .hylletopp, a")) return false;
+    const now = chosen(), sel = now && within(now, e) ? now : null;
+    const id = sel ? "" : markAt(e);
+    const word = !sel && !id && window.wordAt && wordAt(e);
+    const c = sel || word && spot(word);
+    if (!c && !id) return false;
+    hide();
+    near = { x: e.pageX, y: e.pageY };
+    menu = true;
+    held = c || null;
+    picked = fresh = id;
+    paint();
+    buttons(id ? find(id) : marks.find((m) => sameSpot(m, c)));
+    show();
+    return true;
+  }
+
+  let press = null; // det siste trykket: slaget, og um menyen kom
+  let shut = false; // trykket let menyen att
+  document.addEventListener("pointerdown", (e) => {
+    press = { touch: e.pointerType === "touch", opened: false };
+    shut = menu && !pill.contains(e.target);
+    if (shut) letGo();
+    if (pill.contains(e.target) || press.touch) return;
+    if (e.button === 2 || e.button === 0 && e.ctrlKey) {
+      press.opened = openMenu(e);
+    }
+  });
+  document.addEventListener("contextmenu", (e) => {
+    if (press && press.touch) return; // systemet hev sin eigen
+    if (pill.contains(e.target) || press && press.opened || openMenu(e)) {
+      e.preventDefault();
+    }
+    press = null;
+  });
 
   document.addEventListener("click", (e) => {
     if (!e.target.isConnected && !hit) return;
@@ -846,7 +913,7 @@
 
   function seen() {
     const c = chosen();
-    if (!c || writing) return;
+    if (!c || writing || menu) return;
     hide();
     fresh = "";
     held = c;
@@ -855,7 +922,8 @@
     show();
   }
   document.addEventListener("pointerup", (e) => {
-    if (!pill.contains(e.target)) setTimeout(seen, 0);
+    // Menyen til nettlesaren vel ordet under seg; det er ikkje vaart.
+    if (!e.button && !pill.contains(e.target)) setTimeout(seen, 0);
   });
   let still = 0;
   document.addEventListener("selectionchange", () => {
@@ -936,8 +1004,8 @@
       "</span>" + (on && kinds.length > 1 ? '<span class="byte">' +
       kinds.map((k) => '<button type="button" class="knapp" data-only="' +
         k + '" aria-label="' + WORDS.mark + " " + k + '" aria-pressed="' +
-        (only === k) + '">' + swatch(k) + "</button>").join("") + "</span>"
-        : "");
+        (only === k) + '">' + swatch(k) + hint(k) + "</button>").join("") +
+      "</span>" : "");
     rows.replaceChildren(...sorted().filter((m) => !only || m.n === only)
       .map(rowOf));
   }
