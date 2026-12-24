@@ -106,7 +106,7 @@ has one part; those in the archive are left out of the library.
 | `lang` | book | `da` `nn` `nb` `non`, or an EPUB's own: `en`, `sv` |
 | `lang` | block | the same, where it differs from the book's |
 | `lang` | article | any language: `en`, `sv` |
-| `hyph` | book | the hyphenation pattern: `da`, `nn`, `nb` |
+| `hyph` | book | the hyphenation pattern: `da`, `nn`, `nb`; see Hyphenation |
 | `cast` | play | `{id, name, desc, speeches, words}` |
 | `kind` | part | `cover`, `title`, `copyright`; see below |
 | `id` | block | `a3.b17`; see below |
@@ -413,3 +413,38 @@ What is done offline goes to `POST /api/v1/log` like everything else.
 
 `vectors/headings.json`: headings and names in capitals, and how they are
 spelled.
+
+`vectors/hyphenation.json`: where Nynorsk words can be split, with
+examples. A new word goes in `words`; `go test ./internal/hyphen` reads
+the file.
+
+## Hyphenation
+
+`vectors/hyphenation.json` is the rules for `nn`. The patterns are TeX's
+for Norwegian; keep `notice` with them. Only `para` and `note` blocks in
+the language of the book are split. The runs of a block are read as one
+text, so a word can go on from one run to the next, and a break is a place
+in that text. It is never written into the text.
+
+A word is letters only. Leave it whole if
+
+- it has fewer than `shortest` letters, a letter that is not in
+  `letters`, or a capital after the first letter;
+- the character beside it is a digit, a combining mark, a soft hyphen or
+  one of `/ \ @ _`;
+- the character beside it is `.` or `:` with a letter or a digit behind.
+
+The parts of `Nord-Noreg` are two words. Then, in lower case:
+
+1. A word in `exceptions` is split at its hyphens and nowhere else.
+2. Any other word is split by `patterns`: put `.` at both ends, lay every
+   pattern that fits over it, and keep the highest digit in each place.
+   An odd digit is a break.
+3. Drop the breaks on both sides of a piece with one letter, or with none
+   of `vowels`.
+4. Find the longest entry in `words` that the word starts with. Add its
+   hyphens, and drop the breaks from step 3 that are one letter away.
+5. Keep a break with at least `before` letters ahead of it and `after`
+   letters behind it. In the last word of a block, `last` letters.
+
+In `examples`, `|` is a break.
