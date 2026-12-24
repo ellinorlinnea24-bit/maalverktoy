@@ -34,7 +34,7 @@ func TestWithoutNetwork(t *testing.T) {
 
 	w = x.do("GET", "/sw.js", friend, "")
 	if s := w.Body.String(); !strings.Contains(s,
-		`"/bibliotek/statisk/stil.css"`) ||
+		`"/bibliotek/statisk/stil.css?v=`) ||
 		!strings.HasPrefix(s, `var OPPSETT = {`) ||
 		w.Header().Get("Cache-Control") != "no-cache" {
 		t.Errorf("%.200s", s)

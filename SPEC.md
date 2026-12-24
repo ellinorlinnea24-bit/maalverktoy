@@ -112,6 +112,7 @@ has one part; those in the archive are left out of the library.
 | `id` | block | `a3.b17`; see below |
 | `kind` | block | one of the kinds below |
 | `level` | heading | 1 is the highest; 4 in a poem is the stanza number |
+| `label` | heading | what to show in place of the runs; see below |
 | `n` | block | the number as printed: `§ 112`, `a)`, `•`; a speech's place |
 | `who`, `speaker` | speech | ids from `cast`; the name, in ordinary letters |
 | `pair` | block | the stanza this belongs to in a bilingual poem |
@@ -161,6 +162,10 @@ every part of a book (`Prepared for …`) is kept only the first time.
 A chapter the book only gives a number, has the title «Kapittel 4»; the
 heading itself is still `4`. A heading with `level: 1` is the number or
 name of a part of the book, and stood on a leaf of its own in the print.
+A heading with a `label` is shown as the label, in place of its runs:
+«Del 1, kapittel 1», «Kapittel 4». `\n` in it is a line break. The label
+names the part too, so a heading with `level: 1` right before it is not
+shown. Runs, levels and offsets are as in the book.
 
 Text is NFC, with white space collapsed as a browser does it, but not in
 `code`. `\n` in a

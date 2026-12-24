@@ -54,7 +54,8 @@
   // ---- Teksten i ei blokk -------------------------------------------
 
   const TABLE = ".tabell, .oppsett";
-  const NOT_TEXT = ".tal, .talar, .nr, .stikkord, .mark-sign, .note-dot";
+  const NOT_TEXT = ".tal, .talar, .nr, .stikkord, .mark-sign, " +
+    ".note-dot, .heading-label";
 
   // nameOf er id-en til blokki e er, eller "".
   function nameOf(e) {
@@ -767,9 +768,10 @@
 
   // write lèt lesaren skriva paa lappen: i spalta, i rifta, eller attmed
   // rada i lista naar ordet er burte or boki.
-  function write(id) {
+  function write(id, fromNote) {
     const m = find(id);
     if (!m) return;
+    hide();
     picked = fresh = id;
     writing = { id };
     draw();
@@ -783,7 +785,11 @@
     }
     const t = writing.t = column.write(s, m.note, WORDS.note);
     t.focus({ preventScroll: true });
-    column.tie(id);
+    // Eit trykk paa kanten av lappen er ikkje eit trykk utanfor.
+    s.addEventListener("mousedown", (e) => {
+      if (e.target !== t) e.preventDefault();
+    });
+    if (column.tied() !== id) column.tie(id, fromNote);
     t.addEventListener("blur", () => finish(true));
     t.addEventListener("keydown", (e) => {
       e.stopPropagation();
@@ -844,7 +850,7 @@
 
   // under fingeren: det stuttaste merket som er teikna der.
   function markAt(e) {
-    const note = e.target.closest(".notes .note-slip, .note-dot");
+    const note = e.target.closest(".note-slip, .note-dot");
     if (note) return note.dataset.mark;
     if (!sheet || !sheet.contains(e.target) ||
       e.target.closest("a, button, .rift")) return "";
@@ -857,7 +863,7 @@
     return hits.length ? hits[0].id : "";
   }
 
-  function pick(id, fromNote) {
+  function pick(id) {
     const m = find(id);
     if (!m) return;
     held = null;
@@ -865,7 +871,19 @@
     paint();
     buttons(m);
     show();
-    column.tie(id, fromNote);
+    if (m.note && !column.open()) inRift(m);
+    column.tie(id);
+  }
+
+  // look syner noti til knappen i margen. Menyen høyrer til ordet.
+  function look(id) {
+    const m = find(id);
+    if (!m) return;
+    hide();
+    picked = fresh = id;
+    paint();
+    inRift(m);
+    column.tie(id, true);
   }
 
   // Kvar trykket var, lyt finnast fyrr bibliotek.js opnar rifta.
@@ -936,9 +954,11 @@
     if (kind) { filter(+kind.dataset.only); return; }
     const tab = e.target.closest("[data-tab]");
     if (tab && tab.matches("button")) { turn(tab.dataset.tab); return; }
-    if (writing && writing.t.contains(e.target)) return;
-    const onNote = !!e.target.closest(".note-slip, .note-dot");
-    if (e.target.closest(".rift, .fliser") || !onNote && chosen()) return;
+    const slip = e.target.closest(".note-slip");
+    if (writing && slip && slip.contains(writing.t)) return;
+    const onNote = !!slip || !!e.target.closest(".note-dot");
+    if (!slip && e.target.closest(".rift, .fliser") ||
+      !onNote && chosen()) return;
     if (!hit) {
       if (!pill.hidden || fresh || column.tied()) letGo();
       return;
@@ -951,9 +971,10 @@
       return;
     }
     near = onNote ? null : { x: e.pageX, y: e.pageY };
-    if (onNote) reveal(hit);
-    pick(hit, onNote);
-    if (find(hit).note && !column.open()) inRift(find(hit));
+    if (slip && !slip.closest(".rift")) reveal(hit);
+    if (slip) write(hit, true);
+    else if (onNote) look(hit);
+    else pick(hit);
   });
 
   function seen() {

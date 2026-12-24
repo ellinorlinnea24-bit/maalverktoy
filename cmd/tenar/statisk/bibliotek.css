@@ -491,10 +491,12 @@ summary .spine-name:not(:has(~ .spine-part)) .last::after {
   background-size: 10px 100%, 0 0;
 }
 .bound .riftperm.under::after { inset-block: 0 5px; }
+/* Bandet kjem ut or falsen og ligg paa sida, fraa kanten av arket. */
 .ribbon {
-  position: absolute; z-index: 3; top: -6px;
+  position: absolute; z-index: 3; top: var(--top);
   right: calc(var(--right) + var(--pad) * 0.6); width: 15px; height: 56px;
-  background: linear-gradient(90deg, #8E2E1E, #BE4A33 50%, #8E2E1E);
+  background: linear-gradient(rgb(0 0 0 / 0.4), transparent 6px),
+    linear-gradient(90deg, #8E2E1E, #BE4A33 50%, #8E2E1E);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
   filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.3)); pointer-events: none;
 }
@@ -691,27 +693,6 @@ p.anvisning { padding-left: 2em; }
 .ark-flate > [id], .ark-flate > .tekst, .strofepar {
   scroll-margin-top: var(--landing);
 }
-/* Ein bolk stend paa sitt eige blad, som i prenten, og bladet ligg uppaa
-   det kapitlet byrjar paa. Kapitlet hev talet paa skraa og bolken beint,
-   so ein ser kva som er kva. */
-.bokbolk {
-  position: relative; box-sizing: border-box; text-align: center;
-  min-height: min(38vh, 20rem); margin: 0 0 var(--dobbel);
-  padding-top: min(8vh, 4rem); font-size: 1.5em; line-height: 1.3;
-  font-feature-settings: "liga" 1, "lnum" 1; text-wrap: balance;
-}
-.part-number { display: block; font-size: 1.35em; }
-.part-number.named::after {
-  content: ""; display: block; width: min(9rem, 60%);
-  margin: 0.55em auto 0.6em; border-top: 1px solid currentColor;
-}
-.bokbolk::after {
-  content: ""; position: absolute; bottom: 0; height: 30px;
-  inset-inline: calc(-1 * var(--pad)); pointer-events: none;
-  border-top: 1px solid rgb(var(--skugge) / 0.55);
-  background: linear-gradient(rgb(var(--skugge) / 0.42),
-    rgb(var(--skugge) / 0.14) 30%, transparent);
-}
 /* Prenta sidetal: i margen ved lina sida byrjar i. Talet er teikna av
    stilarket og kjem aldri med naar ein kopierar eller slær upp. */
 .bokark .tekst:has(> .sidetal) { position: relative; }
@@ -781,7 +762,9 @@ p.anvisning { padding-left: 2em; }
 .kap:is(.title-author *, .title-main *, .title-about *, .title-publisher *) {
   font-variant: normal; letter-spacing: 0;
 }
-.bokark > .tekst:first-child, .bokark .bokbolk + .tekst { margin-top: 0; }
+.bokark > .tekst:first-child, .bokark > span:first-child + .tekst {
+  margin-top: 0;
+}
 /* Vers: kvar line for seg, venstrestilt, med hengande innrykk um lina
    bryt seg. Ny strofe fær luft over. */
 .bokark p.vers {

@@ -135,7 +135,7 @@
   {{- end}}
   {{- range .Bitar}}
   {{- if and .Fyrst .Bolk}}
-  <li class="bolknamn">{{.Bolk}}</li>
+  <li class="bolknamn">{{partName .Bolk}}</li>
   {{- end}}
   <li{{if .Lesen}} class="lesen"{{end}}>
     <a class="knapp stille" href="{{veg .Lenkja}}"

@@ -24,7 +24,7 @@
 
 /* -- 1  SKRIFTER --------------------------------------------------- */
 /* Vekt og stil maa staa paa kvar face. Utan tilvisinga les nettlesaren
-   metadata i fila, og cook.ttf melder seg som Bold - vekt 700 - so han
+   metadata i fila, og cook.woff2 melder seg som Bold - vekt 700 - so han
    vart emboldert oppaa eit snitt som alt var feitt. Grenze ber ein ekte
    vektakse frå 100 til 900, og med tilvisinga fell den falske feiten
    bort til fordel for den verkelege.
@@ -34,27 +34,41 @@
 /* Adressene er relative til stilarket, so skriftene finst same om
    tenaren ligg under ein grunnstig (/bibliotek/statisk/…) eller ikkje. */
 @font-face {
-  font-family: "Maguntia"; src: url("fraktur.ttf") format("truetype");
+  font-family: "Maguntia"; src: url("fraktur.woff2") format("woff2");
   font-weight: 400; font-style: normal; font-display: swap;
 }
 @font-face {
-  font-family: "Cook"; src: url("cook.ttf") format("truetype");
+  font-family: "Cook"; src: url("cook.woff2") format("woff2");
   font-weight: 400; font-style: normal; font-display: swap;
 }
 @font-face {
-  font-family: "Grenze"; src: url("grenze.ttf") format("truetype");
+  font-family: "Grenze"; src: url("grenze.woff2") format("woff2");
   font-weight: 100 900; font-style: normal; font-display: swap;
 }
 /* Antiqua - skriftarten frakturen kjempa mot, og som til slutt vann.
    Vektaksen gaar frå 400 til 800 i fila; 100 900 lova meir enn ho har. */
 @font-face {
-  font-family: "Garamond"; src: url("garamond.ttf") format("truetype");
+  font-family: "Garamond"; src: url("garamond.woff2") format("woff2");
   font-weight: 400 800; font-style: normal; font-display: swap;
 }
 @font-face {
   font-family: "Garamond";
-  src: url("garamond-kursiv.ttf") format("truetype");
+  src: url("garamond-more.woff2") format("woff2");
+  font-weight: 400 800; font-style: normal; font-display: swap;
+  unicode-range: U+0370-169F, U+1700-1DFF, U+1F00-1FFF, U+20D0-20FF,
+    U+2300-24FF, U+27C0-A71F, U+A800-DFFF, U+F900-FAFF, U+FB07-FFFF, U+10000-10FFFF;
+}
+@font-face {
+  font-family: "Garamond";
+  src: url("garamond-kursiv.woff2") format("woff2");
   font-weight: 400 800; font-style: italic; font-display: swap;
+}
+@font-face {
+  font-family: "Garamond";
+  src: url("garamond-kursiv-more.woff2") format("woff2");
+  font-weight: 400 800; font-style: italic; font-display: swap;
+  unicode-range: U+0370-169F, U+1700-1DFF, U+1F00-1FFF, U+20D0-20FF,
+    U+2300-24FF, U+27C0-A71F, U+A800-DFFF, U+F900-FAFF, U+FB07-FFFF, U+10000-10FFFF;
 }
 
 /* -- 2  FARGAR OG MAAL --------------------------------------------- */
@@ -666,6 +680,7 @@ body, .rift {
 .tittelark p, .tittelark h1, .tittelark-fot p { margin: 0; text-align: center; text-indent: 0; hyphens: manual; }
 .tittelark .forfattar { font-size: 1.35rem; letter-spacing: 0.06em; color: var(--blekk-mjuk); }
 .tittelark .verktittel { font-size: clamp(2.4rem, 8vw, 4.2rem); line-height: 1.06; }
+.tittelark .edition { max-width: 24em; text-wrap: balance; }
 .tittelark .utgjeving { font-size: 1.3rem; color: color-mix(in srgb, var(--blekk-mjuk) 60%, transparent); }
 .tittelark .stad { font-size: 1.2rem; line-height: 1.5; color: var(--blekk-mjuk); }
 .tittelark-fot { text-align: center; padding-bottom: 3rem; margin-bottom: 2rem; border-bottom: 1px solid var(--linje); }

@@ -188,8 +188,11 @@ button.note-slip { transition: translate 0.2s, box-shadow 0.2s; }
   transition: stroke-dashoffset 0.55s cubic-bezier(0.45, 0, 0.2, 1);
 }
 .note-strip.there path { stroke-dashoffset: 0; }
+.note-strip.up { z-index: 2; }
+.rift .note-slip.tied { translate: none; }
 .note-strip .rim { stroke: var(--stick-edge); stroke-width: 6.5; }
 .note-strip .body { stroke: var(--strip); stroke-width: 5; }
+.note-strip .thread { stroke: var(--stick-edge); stroke-width: 1.5; }
 
 /* I rifta ligg lappen paa teppet, og krossen stend attmed. */
 .rift .note-slip { width: auto; margin-right: 3.4rem; max-width: 30rem; }

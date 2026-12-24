@@ -67,7 +67,7 @@ func TestGrammarTitlePage(t *testing.T) {
 	m.leggGrammatikk(v, "")
 	d := m[grammatikkId].Delar[0]
 	want := []bok.Role{bok.RoleAuthor, bok.RoleTitle, bok.RoleAbout,
-		bok.RolePublisher}
+		bok.RoleAbout, bok.RolePublisher}
 	if d.Slag != bok.TitlePart || len(d.Blokker) != len(want) {
 		t.Fatalf("%+v", d)
 	}
@@ -75,6 +75,11 @@ func TestGrammarTitlePage(t *testing.T) {
 		if bl.Role != want[i] || bl.Id == "" {
 			t.Errorf("%d: %+v", i, bl)
 		}
+	}
+	if s := d.Blokker[3].Tekst(); d.Blokker[2].Tekst() !=
+		grammarEdition || s != "Chriſtiania\n"+
+		"P. T. Mallings Forlagsboghandel\n1864" {
+		t.Errorf("%q", s)
 	}
 	if id := v.Delar[1].Blokker[0].Id; id != "a2.b1" {
 		t.Errorf("id %q", id)

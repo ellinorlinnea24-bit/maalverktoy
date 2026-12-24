@@ -14,6 +14,7 @@ function noteColumn(wordAt, light) {
   const EDGE = 20;     // px millom boki og vindauget paa hi sida
   const TITLE = 60;    // teikn av teksten som stend øvst paa lappen
   const UNDER = 14;    // px av remsa som ligg under lappen
+  const UNDERLINE = 48; // px av ordet remsa kann ganga under
   const SVG = "http://www.w3.org/2000/svg";
   const root = document.documentElement;
   const still = matchMedia("(prefers-reduced-motion: reduce)");
@@ -28,6 +29,10 @@ function noteColumn(wordAt, light) {
   let strip = null, tied = "", around = "";
   const slips = () => Array.from(panel.children);
   const slipOf = (id) => slips().find((s) => s.dataset.mark === id);
+  // inGap er lappen naar han ligg i rifta, under lina til ordet.
+  const inGap = (id) => Array.from(document.querySelectorAll(
+    ".rift.open .note-slip")).find((s) => s.dataset.mark === id);
+  const anySlip = (id) => slipOf(id) || inGap(id);
 
   // ---- Lappen -------------------------------------------------------
 
@@ -119,7 +124,7 @@ function noteColumn(wordAt, light) {
     if (s) settle(at, glide);
     else root.classList.remove("with-notes");
     if (!at) {
-      release(true);
+      if (tied && !inGap(tied)) release(true);
       panel.replaceChildren();
       rail.remove();
       return;
@@ -144,7 +149,7 @@ function noteColumn(wordAt, light) {
       }
     });
     old.forEach((e) => e.remove());
-    if (tied && !slipOf(tied)) release();
+    if (tied && !anySlip(tied)) release();
     follow();
   }
 
@@ -185,48 +190,65 @@ function noteColumn(wordAt, light) {
 
   // ---- Remsa --------------------------------------------------------
 
-  // path gjeng fraa under lappen, ned eller upp i margen, og endar der
-  // lina byrjar. Ordet i henne er lyst upp. Alt er rekna fraa hyrna av
-  // arket.
+  // path er remsa fraa under lappen, ned eller upp i margen, og ein tunn
+  // traad millom linone fram under ordet, so det ikkje ser ut som heile
+  // lina er streka. Ligg lappen i rifta, gjeng remsa beint upp til ordet.
+  // Alt er rekna fraa hyrna av arket.
   function path() {
-    const s = slipOf(tied), w = wordAt(tied);
-    if (!s || !w) return "";
+    const s = anySlip(tied), w = wordAt(tied);
+    if (!s || !w) return null;
     const o = sheet.getBoundingClientRect(), r = s.getBoundingClientRect();
+    if (!slipOf(tied)) return [upTo(w, r, o), ""];
     const v = seen();
     const x = r.right - o.left - UNDER;
     const y = Math.max(v.top + 4, Math.min(v.bottom - 4, r.top + 27)) - o.top;
     const line = w.bottom - o.top - 1;
     const end = w.edge - o.left - 6;
-    const n = (k) => Math.round(k * 10) / 10;
-    return "M" + n(x) + " " + n(y) + "C" + n(x + 58) + " " + n(y) + " " +
+    const word = Math.min(w.right, w.left + UNDERLINE) - o.left;
+    return ["M" + n(x) + " " + n(y) + "C" + n(x + 58) + " " + n(y) + " " +
       n(Math.min(-8, x + 30)) + " " + n(line) + " " + n(end) + " " +
-      n(line);
+      n(line), "M" + n(end) + " " + n(line) + "H" + n(word)];
+  }
+
+  const n = (k) => Math.round(k * 10) / 10;
+  function upTo(w, r, o) {
+    const to = (w.left + Math.min(w.right, w.left + 2 * UNDERLINE)) / 2;
+    const from = Math.max(r.left + 18, Math.min(r.right - 18, to));
+    const y = r.top - o.top, end = w.bottom - o.top - 1;
+    const mid = n((y + end) / 2);
+    return "M" + n(from - o.left) + " " + n(y) + "C" + n(from - o.left) +
+      " " + mid + " " + n(to - o.left) + " " + mid + " " +
+      n(to - o.left) + " " + n(end);
   }
 
   function lay() {
     if (!strip) return;
+    if (!anySlip(tied)) { release(true); return; } // rifta er att
     const w = wordAt(tied);
     if (w && (w.bottom < -innerHeight || w.top > 2 * innerHeight)) {
       release(); // lesaren er faren vidare
       return;
     }
     const d = path();
-    if (d) Array.from(strip.children).forEach((p) => p.setAttribute("d", d));
+    if (d) {
+      Array.from(strip.children).forEach((p) =>
+        p.setAttribute("d", d[+p.matches(".thread")]));
+    }
   }
 
   // tie legg remsa fraa den enden ein trykte paa.
   function tie(id, fromNote) {
-    const s = slipOf(id);
+    const s = anySlip(id);
     if (!s) { release(); return; }
     if (tied === id && !fromNote) return;
     release(tied === id);
     tied = id;
     s.classList.add("tied");
     strip = document.createElementNS(SVG, "svg");
-    strip.setAttribute("class", "note-strip");
+    strip.setAttribute("class", "note-strip" + (slipOf(id) ? "" : " up"));
     strip.setAttribute("aria-hidden", "true");
     strip.style.setProperty("--from", fromNote ? 1 : -1);
-    ["rim", "body"].forEach((c) => {
+    ["thread", "rim", "body"].forEach((c) => {
       const p = document.createElementNS(SVG, "path");
       p.setAttribute("class", c);
       p.setAttribute("pathLength", 1);
@@ -237,12 +259,12 @@ function noteColumn(wordAt, light) {
     strip.getBoundingClientRect(); // so rørsla byrjar i den rette enden
     strip.classList.add("there");
     light("");
-    bring(s);
+    if (slipOf(id)) bring(s);
   }
 
   // release dreg remsa attende same vegen.
   function release(now) {
-    const s = tied && slipOf(tied), gone = strip;
+    const s = tied && anySlip(tied), gone = strip;
     tied = "";
     strip = null;
     if (s) s.classList.remove("tied");

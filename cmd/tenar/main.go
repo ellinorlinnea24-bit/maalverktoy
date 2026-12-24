@@ -193,7 +193,7 @@ func main() {
 
 	owner := perBase(func(g base) http.Handler {
 		mux := http.NewServeMux()
-		mux.Handle("GET /statisk/", http.FileServer(http.FS(statisk)))
+		mux.HandleFunc("GET /statisk/", serveAsset)
 
 		b.ruter(mux, mal(g), g)
 
@@ -234,7 +234,7 @@ func main() {
 	}
 	låst := login.lock(b, owner, mal, *kortmappe)
 	err = http.ListenAndServe(*adr, grunn.Handler(grunnSti,
-		logRequests(låst, newAPILog(
+		logRequests(compress(låst), newAPILog(
 			filepath.Join(*kortmappe, "api.log")))))
 	if err != nil {
 		log.Fatal(err)

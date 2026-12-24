@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"aasen/internal/article"
+	"aasen/internal/bok"
 	"aasen/internal/drill"
 	"aasen/internal/grunn"
 	"aasen/internal/tei"
@@ -44,7 +45,7 @@ func (g base) veg(format string, a ...any) string {
 	if sti != "" && !strings.HasPrefix(sti, "/") {
 		return sti
 	}
-	return grunn.Veg(string(g), sti)
+	return grunn.Veg(string(g), versioned(sti))
 }
 
 // vegAll is veg for each link in the list, in a new one.
@@ -192,6 +193,7 @@ var bibliotekFunc = template.FuncMap{
 		}
 		return s.Akter[n-1].Tittel
 	},
+	"partName": bok.PartName,
 	// kapitteltittel gjev tittelen paa kapittel nr n (fraa 1).
 	"kapitteltittel": func(b *lesiBok, n int) string {
 		if n < 1 || n > len(b.Kapittel) {

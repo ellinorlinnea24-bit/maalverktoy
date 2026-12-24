@@ -88,7 +88,7 @@ func newRig(t *testing.T) rig {
 
 	owner := perBase(func(g base) http.Handler {
 		mux := http.NewServeMux()
-		mux.Handle("GET /statisk/", http.FileServer(http.FS(statisk)))
+		mux.HandleFunc("GET /statisk/", serveAsset)
 		b.ruter(mux, mal(g), g)
 		mux.HandleFunc("GET /del/{id}", func(w http.ResponseWriter,
 			r *http.Request) {

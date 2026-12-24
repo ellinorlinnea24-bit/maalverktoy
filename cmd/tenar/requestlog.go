@@ -22,7 +22,7 @@ func logRequests(h http.Handler, api *apiLog) http.Handler {
 		start := time.Now()
 		h.ServeHTTP(s, r)
 		if strings.HasPrefix(r.URL.Path, apiPrefix) {
-			api.request(r, s.status, start)
+			api.request(r.Pattern, s.status, start)
 			return
 		}
 		p := r.Pattern // ServeMux set det i r
