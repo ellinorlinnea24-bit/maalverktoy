@@ -27,6 +27,13 @@ const (
 	// er ikkje kjenneord, og stod dei som det, sa tabellen at «ofte»
 	// boeygjer seg etter kjoen og tal. Det gjer han ikkje.
 	klasseBiord
+	// Smaaordi bøygjer seg ikkje i nokon tabell, men dei hev tydingar
+	// som alle andre. Namni er arbeidsnamn; dei norske kjem sidan.
+	klassePronomen
+	klassePreposisjon
+	klasseBindeord
+	klasseDeterminativ
+	klasseInterjeksjon
 )
 
 func (k ordklassa) namn() string {
@@ -39,6 +46,16 @@ func (k ordklassa) namn() string {
 		return "kjenneord"
 	case klasseBiord:
 		return "biord"
+	case klassePronomen:
+		return "pronomen"
+	case klassePreposisjon:
+		return "preposisjon"
+	case klasseBindeord:
+		return "bindeord"
+	case klasseDeterminativ:
+		return "determinativ"
+	case klasseInterjeksjon:
+		return "interjeksjon"
 	default:
 		return ""
 	}
@@ -208,7 +225,7 @@ var slotRekkja = map[ordklassa][]slot{
 		konjPret1Eint, konjPret2Eint, konjPret3Eint,
 		konjPret1Fleir, konjPret2Fleir, konjPret3Fleir,
 	},
-	klasseKjenneord:   {positiv, komparativ, superlativ},
+	klasseKjenneord: {positiv, komparativ, superlativ},
 	// Same radene, av di gradboeygjingi *er* den same. Skilnaden ligg i
 	// kva klassa heiter og i at biordet ikkje hev noko meir.
 	klasseBiord: {positiv, komparativ, superlativ},
