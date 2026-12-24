@@ -64,7 +64,8 @@ type Ordside struct {
 // 8: ei tyding under den nye stavemaaten vinn yver eit tomt treff paa den
 // gamle: «saaledes» fær det som stend under «således».
 // 9: tydingi hjaa Wiktionary er med òg naar upphavet er det.
-const ordutgaave = 9
+// 10: eit upphav som ikkje kom, er ikkje det same som inkje upphav.
+const ordutgaave = 10
 
 // heil segjer um me kann bruka svaret utan aa spyrja att.
 func (s Ordside) heil() bool { return s.Utg == ordutgaave && !s.Late }
