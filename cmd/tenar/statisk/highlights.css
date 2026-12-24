@@ -1,0 +1,188 @@
+/* Merki (highlights.js): fire blyantstrekar, kvar med si form og sin
+   farge, so formi skil deim aat òg utan fargen. */
+
+:root {
+  --pencil-1: #94660A; --pencil-2: #B23A2E;
+  --pencil-3: #3F7A35; --pencil-4: #2E5FA3;
+}
+/* Same tri listone som i stil.css, i same rekkja. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --pencil-1: #E3B94F; --pencil-2: #F0897C;
+    --pencil-3: #93C983; --pencil-4: #8FB6EE;
+  }
+}
+:root[data-theme="dark"] {
+  --pencil-1: #E3B94F; --pencil-2: #F0897C;
+  --pencil-3: #93C983; --pencil-4: #8FB6EE;
+}
+:root:is([data-theme="light"], [data-theme="ivory"]) {
+  --pencil-1: #94660A; --pencil-2: #B23A2E;
+  --pencil-3: #3F7A35; --pencil-4: #2E5FA3;
+}
+
+/* -- Strekane: i teksten, og paa knappane og i lista --------------- */
+::highlight(pencil-1) {
+  text-decoration: underline solid 0.1em var(--pencil-1);
+  text-underline-offset: 0.2em;
+}
+::highlight(pencil-2) {
+  text-decoration: underline wavy 0.07em var(--pencil-2);
+  text-underline-offset: 0.2em;
+}
+::highlight(pencil-3) {
+  text-decoration: underline dotted 0.14em var(--pencil-3);
+  text-underline-offset: 0.2em;
+}
+::highlight(pencil-4) {
+  text-decoration: underline double 0.07em var(--pencil-4);
+  text-underline-offset: 0.2em;
+}
+::highlight(picked) { background-color: var(--indigo-svak); }
+.pencil-1, .pencil-2, .pencil-3, .pencil-4 {
+  text-underline-offset: 0.2em; text-decoration-skip-ink: none;
+}
+.pencil-1 { text-decoration: underline solid 0.1em var(--pencil-1); }
+.pencil-2 { text-decoration: underline wavy 0.07em var(--pencil-2); }
+.pencil-3 { text-decoration: underline dotted 0.14em var(--pencil-3); }
+.pencil-4 { text-decoration: underline double 0.07em var(--pencil-4); }
+/* Eit stykke av streken, paa knappen. */
+.stroke { display: inline-block; line-height: 1; translate: 0 -0.52em; }
+/* Paa ein vald knapp er fargen botn, og streken fylgjer skrifti. */
+[aria-pressed="true"] > :is(.pencil-1, .pencil-2, .pencil-3, .pencil-4) {
+  text-decoration-color: currentColor;
+}
+
+/* -- I teksten ------------------------------------------------------ */
+/* Teikni tek ingen plass i lina, so ho bryt likt med og utan. Dei stend
+   i lufti yver bokstavane, etter det siste ordet. */
+.mark-sign { position: relative; }
+.mark-sign::before, .mark-sign::after {
+  position: absolute; bottom: calc(100% - 0.3em); left: 0.06em;
+  text-indent: 0;
+}
+.mark-sign.card::before, .card-sign {
+  content: ""; width: 0.42em; height: 0.54em;
+  border: 1.5px solid var(--indigo); border-radius: 2px;
+  background: var(--papir);
+}
+.mark-sign.noted::after {
+  content: ""; width: 0.36em; height: 0.36em; margin-bottom: 0.08em;
+  border-radius: 50%; background: var(--indigo);
+}
+.mark-sign.card.noted::after { left: 0.6em; }
+.card-sign {
+  display: inline-block; width: 0.62em; height: 0.8em;
+  margin-left: 0.4em; vertical-align: -0.04em;
+}
+
+/* Noti i margen. Ho hev ingen «top», so ho stend ved lina ordet stend i
+   og fylgjer henne naar rifta opnar seg. Teksten er teikna av
+   stilarket, som sidetali, og kjem aldri med i eit uppslag. */
+.has-note { position: relative; }
+.margin-note {
+  position: absolute; cursor: pointer; text-indent: 0; text-align: left;
+  font: italic 400 1rem/1.25 var(--antiqua); letter-spacing: 0;
+  color: var(--blekk-mjuk);
+}
+.margin-note::before {
+  content: attr(data-note); display: block; padding-top: 0.35em;
+  white-space: pre-line; overflow-wrap: anywhere; hyphens: auto;
+}
+
+/* I rifta, naar margen er for smal. */
+.rift .mark-text {
+  margin: 0 0 1rem; font-size: 1.2rem; font-style: italic;
+  line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere;
+}
+.rift .mark-text:last-child { margin-bottom: 0; }
+
+/* -- Knappane attmed det valde -------------------------------------- */
+.mark-pill {
+  position: absolute; z-index: 20; width: max-content;
+  max-width: calc(100vw - 16px); display: flex; border-radius: 26px;
+  background: var(--papir);
+  box-shadow: 0 6px 20px rgb(var(--skugge) / var(--skuggestyrke));
+}
+.mark-pill .knapp {
+  flex: 1 1 auto; min-width: 46px; min-height: 46px; padding: 0 0.8rem;
+  font-size: 1.15rem; line-height: 1.35; white-space: nowrap;
+  user-select: none; -webkit-user-select: none;
+}
+.mark-pill:not(.menu, .writing) { gap: 8px; padding: 5px; }
+/* Tasten er ei liti hjelp attmed ordet. */
+.mark-pill kbd, .mark-tabs kbd {
+  margin-left: 0.45rem; font: 400 0.85rem/1 var(--antiqua);
+  color: var(--blekk-mjuk);
+}
+[aria-pressed="true"] > kbd { color: inherit; }
+@media (pointer: coarse) {
+  .mark-pill kbd, .mark-tabs kbd { display: none; }
+}
+/* Menyen: strekane i ei rad, og so eitt ord per rad. */
+.mark-pill.menu {
+  flex-direction: column; gap: 6px; padding: 8px; border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--linje),
+    0 10px 28px rgb(var(--skugge) / var(--skuggestyrke));
+}
+.menu .byte + .byte { flex-direction: column; }
+.menu .byte + .byte .knapp {
+  display: flex; align-items: center; justify-content: space-between;
+  min-height: 42px; margin: 0; border-radius: 8px;
+}
+.menu .byte + .byte .knapp + .knapp { margin-top: 4px; }
+.mark-pill.writing { display: block; border-radius: 23px; }
+@media (max-width: 599px) {
+  .mark-pill:not(.menu, .writing) { flex-direction: column; }
+}
+.mark-pill textarea {
+  display: block; width: min(22rem, 100vw - 16px); min-height: 46px;
+  max-height: 50vh; padding: 0.6rem 1.1rem; resize: none;
+  font: italic 400 1.2rem/1.35 var(--antiqua); color: var(--blekk);
+  background: none; border: 1px solid var(--knappekant);
+  border-radius: inherit;
+}
+.mark-pill textarea:focus-visible {
+  outline: 2px solid var(--indigo); outline-offset: 1px;
+}
+
+/* -- Lista ---------------------------------------------------------- */
+.mark-tabs {
+  display: flex; flex-wrap: wrap; justify-content: space-between;
+  gap: 0.5rem; margin: 0 0 0.8rem;
+}
+.mark-tabs .knapp {
+  min-width: 44px; min-height: 44px; font-size: 1.1rem; line-height: 1.4;
+}
+.contents:not([data-tab="marks"]) > .mark-rows,
+.contents[data-tab="marks"] > :not(.mark-tabs, .mark-rows) {
+  display: none;
+}
+.mark-rows { list-style: none; margin: 0; padding: 0; }
+.mark-rows li + li { border-top: 1px solid var(--linje); }
+.mark-rows .knapp {
+  display: block; padding: 10px 16px; font-size: 1.2rem; line-height: 1.5;
+  text-align: left; white-space: pre-line; overflow-wrap: anywhere;
+}
+.mark-rows .knapp:focus-visible { outline-offset: -2px; }
+.mark-rows .loose .quoted { color: var(--blekk-mjuk); }
+.row-note {
+  display: block; font-style: italic; color: var(--blekk-mjuk);
+}
+
+/* -- Kortet av eit stykke ------------------------------------------- */
+.passagecard .sitat { white-space: pre-line; }
+.passagecard .hol { min-width: 8em; }
+.passagecard .hol:is(.turned, .rett, .feil) {
+  display: inline; min-width: 0; height: auto; padding: 0 0.15em;
+  vertical-align: baseline;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+.passagecard .card-note {
+  margin: 0 0 1.2rem; font-size: 1.15rem; font-style: italic;
+  white-space: pre-line;
+}
+/* «Ikkje enno» gjer ikkje den andre knappen grøn. */
+.passagecard .val:has(.feil) .svarval.rett {
+  --eigen: var(--stjerne); color: inherit;
+}
