@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"strings"
 	"testing"
+	"unicode/utf16"
 
 	"aasen/internal/bok"
 	"aasen/internal/drill"
@@ -201,5 +202,77 @@ func TestPassageQuestion(t *testing.T) {
 	sp := x.b.spursmaal(c, rand.New(rand.NewSource(1)))
 	if !sp.Passage || sp.Etter != " b" {
 		t.Errorf("%+v", sp)
+	}
+}
+
+// corrected er ordi merket stend paa naar a i boki er vorte til b; tomt
+// naar det ikkje stend nokon stad. Dømi er dei same som paa telefonen.
+func corrected(t *testing.T, was, words, a, b string) string {
+	t.Helper()
+	now := strings.Replace(was, a, b, 1)
+	if now == was {
+		t.Fatalf("%q is not in the text", a)
+	}
+	unit := func(s string) int { return len(utf16.Encode([]rune(s))) }
+	before, _, _ := strings.Cut(was, words)
+	f := finder{&bok.Bok{Delar: []bok.Del{{Id: "a1",
+		Blokker: []*bok.Blokk{para("a1.b1", now)}}}},
+		map[int][]column{}}
+	m := mark{Block: "a1.b1", From: unit(before), Last: "a1.b1",
+		To: unit(before + words), Text: words}
+	if f.place(&m); m.Loose {
+		return ""
+	}
+	if m.Text != words {
+		t.Errorf("the words in the log became %q", m.Text)
+	}
+	return string(utf16.Decode(
+		utf16.Encode([]rune(now))[m.From:m.To]))
+}
+
+func TestMarkStaysWhenTheBookIsCorrected(t *testing.T) {
+	const text = "Han gjekk ned til vatnet, og der stod bror hans " +
+		"og venta på båten."
+	const twice = "Bror min gjekk heim den kvelden, og bror min song."
+	const mark = "der stod bror hans"
+	for _, c := range []struct{ was, words, a, b, want string }{
+		// something before it
+		{text, mark, "gjekk", "gjeekk", mark},
+		{text, mark, "gjekk", "gjek", mark},
+		{text, mark, "ned", "ned,", mark},
+		{text, mark, "vatnet, ", "vatnet ", mark},
+		{text, mark, "gjekk", "gjekk 😀", mark},
+		{text, "til vatnet,", "gjekk", "gjeekk", "til vatnet,"},
+		{text, "til vatnet,", "gjekk", "gjek", "til vatnet,"},
+		// the words themselves
+		{text, mark, "bror", "brør", "der stod brør hans"},
+		{text, mark, "stod", "stood", "der stood bror hans"},
+		{text, mark, "bror", "bor", "der stod bor hans"},
+		{text, mark, "hans", "han", "der stod bror han"},
+		{text, mark, "der", "dær", "dær stod bror hans"},
+		{text, mark, "stod", "stod,", "der stod, bror hans"},
+		{text, mark, "der stod", "derstod", "derstod bror hans"},
+		{text, "til vatnet,", "vatnet", "vatnit", "til vatnit,"},
+		{text, "båten.", "båten", "båtin", "båtin."},
+		// two letters in five are too many
+		{text, "båten.", "båten", "baaten", ""},
+		// one word
+		{text, "vatnet", "vatnet", "vatnit", "vatnit"},
+		{text, "venta", "venta", "vente", "vente"},
+		{text, "bror", "bror", "ror", "ror"},
+		{text, "på", "på", "pa", "pa"},
+		{text, "på", "på", "paa", "paa"},
+		// the same words farther down
+		{twice, "Bror min", "Bror", "Brór", "Brór min"},
+		{twice, "Bror min", "Bror min gjekk", "Eg fylgde", "bror min"},
+		// other words
+		{text, mark, mark, "ingen kom den dagen", ""},
+		{text, mark, mark + " ", "", ""},
+	} {
+		got := corrected(t, c.was, c.words, c.a, c.b)
+		if got != c.want {
+			t.Errorf("%q, %q to %q: %q, want %q", c.words, c.a, c.b,
+				got, c.want)
+		}
 	}
 }

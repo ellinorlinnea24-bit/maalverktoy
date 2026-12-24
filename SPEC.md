@@ -349,6 +349,22 @@ and digits only, capitals as small letters and ſ as s, and takes the place
 nearest the offsets. If the block is gone, it looks through the whole book.
 A mark whose words are gone is kept, and shown in the list only.
 
+A letter in the words themselves may be what was corrected. Let `n` be how
+many letters the mark has, `some` = 1 + n/10 rounded down, and `near` =
+`some` + the smaller of n and 20. If the block is there, but the exact words
+are not within `near` letters of the old place:
+
+- The mark goes on the words there most like them, where at most `some`
+  letters are changed, missing or added. Of equals, whole words come first,
+  then the nearest. The mark always covers whole words then.
+- When one letter is more than a third of the mark, it must begin exactly
+  where it did.
+- If the exact words are farther off in the part, the likeness must begin
+  within `some` letters of the old place. Otherwise the mark goes to them.
+
+Signs at the ends of `text`, such as a comma or a quotation mark, are in the
+mark if the book has them there too. The log is never changed.
+
 ## Cards
 
 - `word:<book>:<form>`, the form in lower case: which word is missing.
