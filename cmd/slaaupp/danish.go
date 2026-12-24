@@ -384,9 +384,8 @@ func odsLemmas(ctx context.Context, guess map[string]int) ([]danishLemma,
 	var ut []danishLemma
 	for _, i := range rows {
 		f := t.row(i)
-		s := strings.ToLower(f[0])
 		c := danishClass(f[2])
-		l := danishLemma{Lemma: strings.ReplaceAll(s, "aa", "å"),
+		l := danishLemma{Lemma: newDanish(f[0]),
 			Class: c.namn(), class: c}
 		if c != klasseUkjend && !slices.ContainsFunc(ut, l.same) {
 			ut = append(ut, l)

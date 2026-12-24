@@ -106,15 +106,18 @@ gong og lagde i buffermappa. Ingi av deim krev nettlesar:
 | `dannet-csv` (DSL/KU) | **definisjonar, bruksdøme og jamgode ord** | CC-BY-SA-4.0 |
 | `ods-lemma` (DSL) | uppslagsord i Ordbog over det danske Sprog | DSL Åben Licens |
 
-DanNet er bygt paa Den Danske Ordbog, so definisjonarne der *er* DDO sine.
+**Sjølve artiklane** i DDO og ODS kjem fraa `ws.dsl.dk`, tenesta attum
+ordboksappen til DSL. Sidone paa ordnet.dk ligg attum ei botsperra.
+Artikkelen vert henta fyrste gongen nokon slær upp ordet, og ligg sidan i
+`ordnet-ddo/` og `ordnet-ods/` i buffermappa. Ein som ikkje finst, vert
+hugsa han òg. Det gjeng høgst ein i sekundet i snitt. Dei som ikkje rakk
+fram, og ordi lesaren spyr um paa fyrehand (`X-Prefetch`), stend i ein kø,
+med dei trykte fyrst. `articles=0` til `/tyding` hentar ingen ting; det er
+for heile bøker (`ordnet.go`).
 
-**Ein lyte du bør vita um:** DSL kortar av dei DDO-avleidde definisjonarne i
-den frie utgjevingi — 37 297 av 60 578 glosor endar paa `…` etter kring
-femti teikn. Bruksdømi er heile, og det er ofte dei som segja mest. Fell
-definisjonen av midt i, stend lenkja til den fulle artikkelen rett yver.
-
-Bruk den gamle DanNet 2.2 paa clarin.dk um du kjem yver henne — ho er endaa
-strengare avkorta.
+DanNet hev dei same tydingane som DDO, men 37 297 av 60 578 er avkorta med
+`…`. Dei vert aldri synte. Er artikkelen ikkje komen, stend DanNet der berre
+naar alle tydingane til ordet er heile.
 
 ODS — Ordbog over det danske Sprog — er den historiske, og det er det maalet
 Aasen sjølv skreiv tydingarne sine paa. Difor er han ofte den beste

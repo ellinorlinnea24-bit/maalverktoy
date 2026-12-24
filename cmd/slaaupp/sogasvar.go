@@ -50,6 +50,7 @@ func sogaVeg(tid time.Duration) http.HandlerFunc {
 		ctx, stogg := context.WithTimeout(r.Context(),
 			fristAv(q.Get("frist"), tid))
 		defer stogg()
+		ctx = articlesParam(ctx, q)
 
 		jamfor := strings.TrimSpace(q.Get("jamfor"))
 		knippen, _ := finnKnippe(ord, jamfor)

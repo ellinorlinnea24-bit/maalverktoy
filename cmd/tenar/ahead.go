@@ -342,7 +342,8 @@ func (b *Bibliotek) lookUpAhead(f ordform, again bool) Ordside {
 		b.ahead.renewed(key)
 		return s
 	}
-	ctx, stop := context.WithTimeout(context.Background(), lookupLimit)
+	ctx, stop := context.WithTimeout(
+		forWholeBook(context.Background()), lookupLimit)
 	defer stop()
 	var s Ordside
 	if f.slag == "non" {

@@ -60,6 +60,14 @@ func (k Ordkjelda) Namn() string {
 	return k.Tittel
 }
 
+// nameOf er namnet paa boki uppslaget stend i. Dei danske er tvo.
+func (k Ordkjelda) nameOf(u Uppslag) string {
+	if k.Kjelde == "dansk" && u.Ordbok != "" {
+		return u.Ordbok
+	}
+	return k.Namn()
+}
+
 // Plator gjev ei plata per ordklassa, i den rekkja klassone hev paa
 // staden, og elles den ordbøkene for boki hev. Grunnforma er den dei
 // fleste ordbøkene er samde um: ei ordbok kann ha funne noko som berre
@@ -161,7 +169,7 @@ func (s Ordside) alleKlassor() []Ordplate {
 					m := u.Meanings()[0]
 					r.p.Tyding = strings.TrimSpace(m.Text)
 					r.p.Examples = m.Examples
-					r.p.Kjelda, r.p.Tal = k.Namn(), u.Tal
+					r.p.Kjelda, r.p.Tal = k.nameOf(u), u.Tal
 				}
 			}
 		}

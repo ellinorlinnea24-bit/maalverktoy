@@ -117,7 +117,7 @@ func flexikonUppslag(ctx context.Context, lemma []string) ([]Uppslag, error) {
 		if !kjend {
 			continue
 		}
-		u := nyttUppslag("dansk", "Den Danske Ordbog", f[0], klassa,
+		u := nyttUppslag("dansk", nameDDO, f[0], klassa,
 			rangDansk)
 		// Upphavet stend berre paa ordnet.dk. Hev nokon lagra
 		// sida der, tek me han med; elles ikkje.

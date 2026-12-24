@@ -315,7 +315,9 @@ use `lemma` as before. In other editions the `lemma` is already right.
 
 `dictionary` is the dictionary's own name. `src` says who answered, and
 `ordbokapi` answers for three: Nynorskordboka, Bokmålsordboka and Norsk
-Ordbok. It is left out for `wiktionary` in languages other than Norwegian.
+Ordbok, and `dansk` for two: Den Danske Ordbog first, and then Ordbog over
+det danske Sprog (1918–56), which explains older Danish in its own spelling.
+It is left out for `wiktionary` in languages other than Norwegian.
 
 `senses` has every meaning in the entry, and `count` is how many there
 are, for «NAOB · 1 av 4». `examples` shows the word in use: `examples[i]`
@@ -323,6 +325,12 @@ is a list for `senses[i]`, `[]` when that meaning has none. The field is
 left out when no meaning in the entry has any. A word looked up before the
 examples came has at most three `senses` and no `dictionary`. It is `late`,
 so asking for it again when someone touches it brings the rest.
+
+No meaning is ever cut. The Danish ones come from the whole article, fetched
+the first time someone touches the word and kept for good. Until then the
+Danish entry may have no `senses`, and the line is `late`. An article in
+Ordbog over det danske Sprog can have hundreds of meanings; `senses` has at
+most the 30 first, without its quotations.
 
 When no entry from a source has `senses`, the meaning is in the `lines` of
 another entry with the same `src`, if it is known: Wiktionary has the origin
@@ -425,7 +433,8 @@ the cursor or the book has changed; it is read in the same way. There is no
 started again. A server that sends no `X-Since` only has the whole list.
 
 The lines have no origin, and Wiktionary has not been asked, so they are
-all `late`. A word that no
+all `late`. Danish articles are not fetched for a whole book either: only
+those already fetched for a touched word are used. A word that no
 dictionary knew has no line here, and can still be asked for with
 `POST /api/v1/lookup`.
 
