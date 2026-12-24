@@ -1,0 +1,145 @@
+{{/* Stonga øvst, den same i kvar bok og artikkel (topp.go). Ryggen vert
+     bytt ut for seg naar htmx hentar ein ny del i Grammatikken. */}}
+
+{{define "topp"}}
+<nav class="hylletopp bokstong apparat{{if .Reiskap}} topp{{end}}"
+     aria-label="Bok og stad">
+  <div class="bar-row">
+    <span class="vinstre">
+      {{- if .Kjelde}}{{template "back" listName}}
+      {{- else}}{{template "home" .Home}}{{end}}</span>
+    {{template "spine" .}}
+    <span class="hogre">{{template "kortlenkje" .Forfalne}}</span>
+  </div>
+  {{- with .Reiskap}}{{template "reiskap" .}}{{end}}
+</nav>
+{{end}}
+
+{{/* Paa smal skjerm stend pili eller hylla aaleine; namnet er der for
+     skjermlesaren. */}}
+{{define "back"}}
+<a class="knapp back" href="{{veg "/articles"}}">‹
+  <span class="word">{{.}}</span></a>
+{{- end}}
+
+{{/* Vegen heim: ei liti hylle med dei tri bøkene ein sist las. */}}
+{{define "home"}}
+<a class="knapp back home" href="{{veg "/"}}"><span class="mini"
+  aria-hidden="true">
+  {{- range .}}<i class="{{.Fargeklasse}}"
+    {{- with .Drakt}} style="{{.}}"{{end}}></i>
+  {{- else}}<i class="f0"></i><i class="f1"></i><i class="f2"></i>
+  {{- end}}</span><span class="word">Bibliotek</span></a>
+{{- end}}
+
+{{/* <details>, so lista opnar seg utan skript òg. */}}
+{{define "spine"}}
+{{- if .Innhald}}
+<details class="spine {{.Bok.Fargeklasse}}" id="spine"
+         {{- with .Bok.Drakt}} style="{{.}}"{{end}}
+         {{- if .Oob}} hx-swap-oob="true"{{end}}>
+  <summary class="spine-face">{{template "spine-face" .}}</summary>
+  <div class="contents">
+    {{template "utgaavor" .}}
+    {{template "innhaldsrader" .}}
+    <p class="knapperad">
+      {{- if .Bok.Personar}}
+      <a class="knapp" href="{{.Bok.Lenkja}}#personar">Personane</a>
+      {{- end}}
+      <a class="knapp" href="{{.Bok.Lenkja}}">Tittelbladet</a>
+      {{template "tamed" .}}
+    </p>
+  </div>
+</details>
+{{- else}}
+<div class="spine {{.Bok.Fargeklasse}}" id="spine"
+     {{- with .Bok.Drakt}} style="{{.}}"{{end}}>
+  <div class="spine-face">{{template "spine-face" .}}</div>
+</div>
+{{- end}}
+{{end}}
+
+{{define "spine-face"}}
+<span class="spine-text">
+  <span class="spine-name">{{with .Namn}}{{.Fyre}}<span
+    class="last">{{.Siste}}</span>{{end}}</span>
+  {{- with .Delnamn}}{{if .Siste}}
+  <span class="spine-part"
+    {{- with $.Lang}} lang="{{.}}"{{end}}>{{.Fyre}}<span
+    class="last">{{.Siste}}</span></span>{{end}}{{end}}
+  {{- if .Syner}}
+  <span class="spine-share" id="prosent">{{.Prosent}} %</span>{{end}}
+</span>
+<span class="rail" id="linja" data-bok="{{.Bok.Id}}" data-del="{{.Del}}"
+      data-before="{{.Fyre}}" data-part="{{.DelOrd}}" data-all="{{.Bok.Ord}}"
+      aria-hidden="true"><i style="width:{{.Prosent}}%"></i>
+  {{- range .Hakk}}<u style="left:{{printf "%.2f" .}}%"></u>{{end}}</span>
+{{- end}}
+
+{{/* Radene i innhaldslista: under ryggen og paa tittelbladet. */}}
+{{define "innhaldsrader"}}
+<ol class="innh{{if .Rutor}} rutor{{else if .Mange}} tett{{end}}">
+  {{- with .Bok.Cover}}
+  <li class="cover-row">
+    <a class="knapp stille" href="{{.}}"
+       {{- if $.Cover}} aria-current="page"{{end}}>
+      <span class="tittel">Omslag</span></a></li>
+  {{- end}}
+  {{- range .Bitar}}
+  {{- if and .Fyrst .Bolk}}
+  <li class="bolknamn">{{.Bolk}}</li>
+  {{- end}}
+  <li{{if .Lesen}} class="lesen"{{end}}>
+    <a class="knapp stille" href="{{.Lenkja}}"
+       {{- if .No}} aria-current="page"{{end}}>
+      <span class="tittel">{{.Tittel}}</span>
+      <span class="merk">{{if .Her}}{{$.Prosent}} %{{else}}
+        {{- .Attaat}}{{end}}</span>
+    </a></li>
+  {{- end}}
+</ol>
+{{end}}
+
+{{/* Versjonane av same stykket, eldste fyrst. */}}
+{{define "utgaavor"}}
+{{- with .Bok.Utgaavor}}
+<p class="byte utgaavor apparat" role="group" aria-label="Versjonar">
+  {{- range .}}
+  <a class="knapp" href="{{.Lenkja}}"
+     {{- if eq .Id $.Bok.Id}} aria-current="true"{{end}}>{{.Utgaava}}</a>
+  {{- end}}</p>
+{{- end}}
+{{end}}
+
+{{define "haldfram"}}
+<p class="haldfram">
+  {{- with .Stad}}<a class="knapp" href="{{$.Bok.Attende .}}">Hald fram:
+  {{$.Bok.Her .}}</a>{{end}}{{template "tamed" .}}</p>
+{{end}}
+
+{{/* «Ta med»: boki vert liggjande i nettlesaren (offline.js). Knappen
+     er løynd der nettlesaren ikkje kann det. */}}
+{{define "tamed"}}
+<button type="button" class="knapp tamed" data-med="{{.Bok.Id}}" hidden>Ta
+  med</button>
+{{- end}}
+
+{{/* Reiskapen i Grammatikken: paragrafhoppet og lukene. */}}
+{{define "reiskap"}}
+<div class="styring">
+  <form class="hoppform" action="{{veg "/paragraf/0"}}"
+        id="paragrafform" role="search">
+    <label for="paragrafnr" class="visuelt-skjult">Hopp til paragraf</label>
+    <input id="paragrafnr" name="nr" type="number" min="1" max="{{.}}"
+           inputmode="numeric" placeholder="§ 1–{{.}}" autocomplete="off">
+    <button type="submit">Hopp</button>
+  </form>
+  <button id="opnastilling" type="button" aria-expanded="false"
+          aria-controls="stilling">Vis</button>
+  <button id="opnastutt" type="button" aria-expanded="false"
+          aria-controls="stutt">Forkortingar</button>
+  <button id="opnaom" type="button" aria-expanded="false"
+          aria-controls="om">Om</button>
+  <span id="lastar" class="lastar" aria-hidden="true">hentar …</span>
+</div>
+{{end}}
