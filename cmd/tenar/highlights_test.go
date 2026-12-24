@@ -1,0 +1,203 @@
+package main
+
+import (
+	"encoding/json"
+	"math/rand"
+	"os/exec"
+	"strings"
+	"testing"
+
+	"aasen/internal/bok"
+	"aasen/internal/drill"
+)
+
+func para(id, text string) *bok.Blokk {
+	return &bok.Blokk{Id: id, Slag: bok.Avsnitt,
+		Bitar: []bok.Bit{{T: text}}}
+}
+
+func TestMarksFindTheWords(t *testing.T) {
+	line := func(id, lang, text string) *bok.Blokk {
+		b := para(id, text)
+		b.Slag, b.Par, b.Maal = bok.Vers, "1", lang
+		return b
+	}
+	b := &bok.Bok{Id: "x", Delar: []bok.Del{
+		{Id: "a1", Blokker: []*bok.Blokk{
+			para("a1.b1", "Katten søv. Hunden søv, og katten søv."),
+			para("a1.b2", "«Ja», ſagde han 😀 stilt."),
+			para("a1.b3", "So gjekk dei.")}},
+		{Id: "a2", Blokker: []*bok.Blokk{
+			line("a2.b1", "non", "ein tveir"),
+			line("a2.b2", "non", "trir"),
+			line("a2.b3", "nn", "ein two"),
+			line("a2.b4", "nn", "tri")}},
+	}}
+	f := finder{b, map[int][]column{}}
+	type at struct {
+		block string
+		from  int
+		last  string
+		to    int
+	}
+	for name, c := range map[string]struct {
+		text      string
+		was, want at
+	}{
+		"as it stood": {"søv,", at{"a1.b1", 19, "a1.b1", 23},
+			at{"a1.b1", 19, "a1.b1", 23}},
+		"the nearest": {"søv", at{"a1.b1", 30, "a1.b1", 33},
+			at{"a1.b1", 34, "a1.b1", 37}},
+		"other signs": {"Ja sagde", at{"a1.b2", 0, "a1.b2", 8},
+			at{"a1.b2", 1, "a1.b2", 11}},
+		"once in capitals": {"SO GJEKK", at{"a1.b3", 0, "a1.b3", 8},
+			at{"a1.b3", 0, "a1.b3", 8}},
+		"after a wide sign": {"stilt", at{"a1.b2", 0, "a1.b2", 5},
+			at{"a1.b2", 19, "a1.b2", 24}},
+		"over two": {"stilt.\nSo gjekk", at{"a1.b2", 19, "a1.b3", 8},
+			at{"a1.b2", 19, "a1.b3", 8}},
+		"block gone": {"tveir", at{"a1.b99", 0, "a1.b99", 5},
+			at{"a2.b1", 4, "a2.b1", 9}},
+		"past the other language": {"two\ntri",
+			at{"a2.b3", 4, "a2.b4", 3}, at{"a2.b3", 4, "a2.b4", 3}},
+		"in both languages": {"ein", at{"a2.b3", 0, "a2.b3", 3},
+			at{"a2.b3", 0, "a2.b3", 3}},
+		"the first language": {"tveir\ntrir",
+			at{"a2.b1", 4, "a2.b2", 4}, at{"a2.b1", 4, "a2.b2", 4}},
+	} {
+		m := mark{Block: c.was.block, From: c.was.from,
+			Last: c.was.last, To: c.was.to, Text: c.text}
+		f.place(&m)
+		got := at{m.Block, m.From, m.Last, m.To}
+		if m.Loose || got != c.want {
+			t.Errorf("%s: %+v, want %+v, loose %v", name, got,
+				c.want, m.Loose)
+		}
+	}
+	for _, text := range []string{"geiti", "—", ""} {
+		m := mark{Block: "a1.b1", Last: "a1.b1", To: 5, Text: text}
+		if f.place(&m); !m.Loose || m.Block != "a1.b1" {
+			t.Errorf("%q: %+v", text, m)
+		}
+	}
+	empty := finder{&bok.Bok{}, map[int][]column{}}
+	m := mark{Block: "a1.b1", Text: "Katten"}
+	if empty.place(&m); !m.Loose {
+		t.Errorf("no book: %+v", m)
+	}
+}
+
+func TestCutOut(t *testing.T) {
+	for _, c := range []struct {
+		text, form    string
+		from          int
+		before, after string
+	}{
+		{"søv og søv", "søv", 7, "søv og ", ""},
+		{"😀 ja, ja", "ja", 7, "😀 ja, ", ""},
+		{"søv og", "og", 90, "søv ", ""},
+		{"søv", "og", 0, "", ""},
+	} {
+		b, a := cutOut(c.text, c.form, c.from)
+		if b != c.before || a != c.after {
+			t.Errorf("%+v: %q %q", c, b, a)
+		}
+	}
+}
+
+func TestMarksOnThePage(t *testing.T) {
+	x := newRig(t)
+	owner := x.in(ownerID, "Eigar", true)
+	friend := x.in(friendID, "Kari", false)
+	const set = `"type":"mark.set","book":"grammatik","part":"a1",` +
+		`"block":"a1.b1","from":0,"to":4,"text":"borte no","n":2,`
+	x.want(x.do("POST", "/api/v1/log", owner, events(
+		line("w-1a", 1, set+`"mark":"m-1"`),
+		line("w-1a", 2, `"type":"note.set","mark":"m-1",`+
+			`"text":"ei note"`),
+		line("w-1a", 3, `"type":"card.add",`+
+			`"card":"passage:grammatik:m-1","kind":"passage",`+
+			`"book":"grammatik","mark":"m-1",`+
+			`"form":"borte no","text":"Dei er borte no.","n":7,`+
+			`"answer":"yes"`),
+		line("w-1a", 4, strings.Replace(set, "borte no", "Hest", 1)+
+			`"mark":"m-2"`),
+		line("w-1a", 5, newCard))), 200)
+
+	var l marklist
+	w := x.do("GET", "/marks/grammatik", owner, "")
+	if err := json.Unmarshal(w.Body.Bytes(), &l); err != nil {
+		t.Fatal(err)
+	}
+	if len(l.Marks) != 2 || len(l.Parts) == 0 {
+		t.Fatalf("%+v", l)
+	}
+	// both are loose: there is no text in this grammar
+	if m := l.Marks[0]; m.Id != "m-1" || !m.Card || !m.Loose || m.N != 2 ||
+		m.Note != "ei note" || m.Last != "a1.b1" {
+		t.Errorf("%+v", m)
+	}
+	if m := l.Marks[1]; m.Id != "m-2" || !m.Card {
+		t.Errorf("the word has a card already: %+v", m)
+	}
+	// the word card is older than the mark, and the page is told so
+	made, ok := l.Cards["word:grammatik:hest"]
+	if len(l.Cards) != 1 || !ok || made != "" {
+		t.Errorf("cards %v", l.Cards)
+	}
+
+	w = x.do("GET", "/marks/grammatik", friend, "")
+	if strings.Contains(w.Body.String(), "m-1") {
+		t.Error("the friend sees the owner's marks")
+	}
+	x.want(x.do("GET", "/marks/eiga", friend, ""), 404)
+	x.want(x.do("GET", "/marks/grammatik", "", ""), 401)
+
+	x.want(x.do("POST", "/api/v1/log", owner, events(line("w-1a", 6,
+		`"type":"card.add","card":"passage:grammatik:m-9",`+
+			`"kind":"passage","book":"grammatik","mark":"m-1",`+
+			`"form":"a","text":"a b","answer":"yes"`))), 400)
+}
+
+// The page's own bookkeeping: K and Z never take a card the reader did
+// not see.
+func TestMarkBook(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("no node to run marks.js in")
+	}
+	out, err := exec.Command(node, "testdata/marks_test.mjs").
+		CombinedOutput()
+	if err != nil {
+		t.Errorf("%v\n%s", err, out)
+	}
+}
+
+func TestPassageQuestion(t *testing.T) {
+	x := newRig(t)
+	owner := x.in(ownerID, "Eigar", true)
+	x.want(x.do("POST", "/api/v1/log", owner, events(
+		line("w-1a", 1, `"type":"mark.set","mark":"m-1","book":"eiga",`+
+			`"block":"a1.b1","to":10,"text":"Katten søv"`),
+		line("w-1a", 2, `"type":"note.set","mark":"m-1",`+
+			`"text":"han <trøytte>"`),
+		line("w-1a", 3, `"type":"card.add","card":"passage:eiga:m-1",`+
+			`"kind":"passage","book":"eiga","mark":"m-1",`+
+			`"form":"Katten søv","text":"Ho ser. Katten søv no.",`+
+			`"n":8,"answer":"yes"`))), 200)
+	s := x.do("GET", "/kort/neste", owner, "").Body.String()
+	for _, want := range []string{`data-id="passage:eiga:m-1"`,
+		`>Ho ser. <span class="hol" data-ord="Katten søv"></span> no.<`,
+		"han &lt;trøytte&gt;", `data-val="yes"`, `data-val="no"`,
+		"data-untimed"} {
+		if !strings.Contains(s, want) {
+			t.Errorf("no %s in %s", want, s)
+		}
+	}
+	c := Kort{Slag: drill.Passage, Bok: "finst-ikkje", Ord: "a",
+		Tekst: "a b"}
+	sp := x.b.spursmaal(c, rand.New(rand.NewSource(1)))
+	if !sp.Passage || sp.Etter != " b" {
+		t.Errorf("%+v", sp)
+	}
+}

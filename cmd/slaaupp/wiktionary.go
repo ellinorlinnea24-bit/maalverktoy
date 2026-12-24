@@ -12,6 +12,8 @@ import (
 	"strings"
 )
 
+var wiktionaryKlient = nettklient()
+
 // wiktionaryEndepunkt er REST-endepunktet som gjev ferdig utgreidde
 // tydingar for eit uppslagsord — mykje reinare enn å tolka wikitekst.
 const wiktionaryEndepunkt = "https://en.wiktionary.org/api/rest_v1/page/definition/"
@@ -149,7 +151,8 @@ func sokWiktionary(ctx context.Context, ord string) (Svar, error) {
 			// i den svenske kolonna, ikkje i ei eigi Wiktionary-kolonna.
 			if m, vil := wiktionaryUpphavsmaal[maal]; vil && upphav[maal] != "" &&
 				!upphavLagt[maal] && !fleireUpphav[maal] {
-				if klassa := wiktionaryKlassa(a.PartOfSpeech); klassa != klasseUkjend {
+				klassa := lesKlassa(a.PartOfSpeech)
+				if klassa != klasseUkjend {
 					u := nyttUppslag(m.maal, "Wiktionary", ord, klassa, m.rang)
 					u.leggUpphav(upphav[maal])
 					svar.Uppslag = append(svar.Uppslag, *u)
@@ -181,21 +184,6 @@ func sokWiktionary(ctx context.Context, ord string) (Svar, error) {
 	return svar, nil
 }
 
-func wiktionaryKlassa(s string) ordklassa {
-	switch strings.ToLower(s) {
-	case "noun":
-		return klasseNamnord
-	case "verb":
-		return klasseGjerningord
-	case "adjective":
-		return klasseKjenneord
-	case "adverb":
-		return klasseBiord
-	default:
-		return klasseUkjend
-	}
-}
-
 // wiktionaryTydingar hentar tydingane frå REST-endepunktet, or
 // buffermappa naar dei ligg der. Tom bolk tyder «ordet finst ikkje».
 func wiktionaryTydingar(ctx context.Context, ord string) ([]byte, error) {
@@ -214,7 +202,7 @@ func wiktionaryTydingar(ctx context.Context, ord string) ([]byte, error) {
 	req.Header.Set("User-Agent", nettNamn)
 	req.Header.Set("Accept", "application/json")
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := wiktionaryKlient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("nettfeil: %w", err)
 	}
@@ -295,7 +283,7 @@ func wiktionaryUppslag(maal, ord string, a wiktionaryArtikkel) *Uppslag {
 	if !vil {
 		return nil
 	}
-	klassa := wiktionaryKlassa(a.PartOfSpeech)
+	klassa := lesKlassa(a.PartOfSpeech)
 	if klassa == klasseUkjend {
 		return nil
 	}
@@ -417,7 +405,7 @@ func wiktionaryParse(ctx context.Context, ord string) (*wiktionarySida, error) {
 	}
 	req.Header.Set("User-Agent", nettNamn)
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := wiktionaryKlient.Do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -498,7 +486,8 @@ func wiktionaryEtymologi(sida *wiktionarySida) (map[string]string, map[string]bo
 // wikiMaalnamn er dei sprakkodane som dukka upp i nordisk etymologi.
 var wikiMaalnamn = map[string]string{
 	"non": "norrønt", "gmq-osw": "gamalsvensk", "gmq-oda": "gamaldansk",
-	"gml": "lågtysk", "goh": "gamalhøgtysk", "osx": "gamalsaksisk",
+	"gmq-mno": "mellomnorsk",
+	"gml":     "lågtysk", "goh": "gamalhøgtysk", "osx": "gamalsaksisk",
 	"ang": "gamalengelsk", "gem-pro": "urgermansk", "gmw-pro": "urvestgermansk",
 	"ine-pro": "urindoeuropeisk", "la": "latin", "grc": "gresk", "fr": "fransk",
 	"de": "tysk", "nl": "nederlandsk", "en": "engelsk", "is": "islandsk",
@@ -680,7 +669,9 @@ func wiktionaryTabellar(bolk string) []wikTabellbit {
 			// kvar yverskrift, ville me kasta nettopp dei tabellarne me
 			// er ute etter: paa «hús» stend paradigmet under
 			// «Declension_3», og bøygningi vart burte.
-			if k := wiktionaryKlassa(wikNummerhale.ReplaceAllString(bolk[p[2]:p[3]], "")); k != klasseUkjend {
+			namn := bolk[p[2]:p[3]]
+			namn = wikNummerhale.ReplaceAllString(namn, "")
+			if k := lesKlassa(namn); k != klasseUkjend {
 				no = k
 			}
 			continue

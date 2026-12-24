@@ -10,6 +10,8 @@ import (
 	"strings"
 )
 
+var sprotinKlient = nettklient()
+
 // Sprotin er den føroyske ordbokstenesta, og til no var føroysk berre
 // ein jamning ISLEX gav oss — eit ord utan bøygning, utan tyding og utan
 // døme. Sprotin gjev heile artikkelen.
@@ -79,7 +81,7 @@ func sokSprotin(ctx context.Context, ord string) (Svar, error) {
 	}
 	req.Header.Set("User-Agent", nettNamn)
 	req.Header.Set("Accept", "application/json")
-	res, err := http.DefaultClient.Do(req)
+	res, err := sprotinKlient.Do(req)
 	if err != nil {
 		return svar, err
 	}
