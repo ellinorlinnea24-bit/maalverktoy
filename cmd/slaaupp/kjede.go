@@ -154,7 +154,7 @@ func lesKjede(bolk string) Kjede {
 			case i == 0 && leddMal[namn]:
 				// {{prefix|de|ver|haften|t2=…}}
 				kode := felt(pos, 0)
-				delar := pos[1:]
+				delar := pos[min(1, len(pos)):] // {{af}} hev ingen
 				for j, d := range delar {
 					if d == "" {
 						continue
