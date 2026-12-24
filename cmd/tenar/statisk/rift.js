@@ -44,7 +44,7 @@
   }
 
   function arkAv(el) {
-    return el && el.closest ? el.closest("#innhald .bolk, .ark-flate") : null;
+    return el && el.closest ? el.closest(".ark-flate") : null;
   }
 
   // eininga er barnet av arket som held el: det som vert klipt.
@@ -163,6 +163,12 @@
       var alle = range.getClientRects();
       var r = alle[alle.length - 1] || range.getBoundingClientRect();
       var L = linjeblokk(range.startContainer);
+      // Radene i ei tavla hev luft imillom seg, so linone kann ikkje
+      // teljast; der gjeng snittet under heile rada.
+      if (L && L.matches("table")) {
+        return range.startContainer.parentElement.closest("tr")
+          .getBoundingClientRect().bottom;
+      }
       return L ? snittUnder(r, L) : r.bottom;
     };
   }
@@ -307,7 +313,7 @@
       y = botn(el);
     }
     var ark = arkAv(el) ||
-      document.querySelector("#innhald .bolk, .ark-flate");
+      document.querySelector(".ark-flate");
     if (!ark) return null;
     if (anker.punkt) {
       var p = punktAnker(ark);
@@ -460,14 +466,6 @@
   });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && no) lukk();
-  });
-  // htmx byter ut arket; rifta maa vera att fyrst, og ikkje koma med i
-  // historia.
-  ["htmx:beforeSwap", "htmx:beforeHistorySave"].forEach(function (n) {
-    document.addEventListener(n, function () { lukk(true); fullfør(); });
-  });
-  document.addEventListener("htmx:historyRestore", function () {
-    no = null; gaar = null; ryddGamle();
   });
   ryddGamle();
 

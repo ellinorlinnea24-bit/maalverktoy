@@ -94,23 +94,19 @@ function noteColumn(wordAt, light) {
 
   // settle flytter boki til høgre for spalta, eller attende.
   function settle(at, glide) {
-    const all = book === sheet
-      ? document.querySelectorAll("#innhald .bolk, .delnav") : [book];
-    const from = Array.from(all, (e) => e.getBoundingClientRect().left);
+    const from = book.getBoundingClientRect().left;
     root.classList.toggle("with-notes", at > 0);
     if (at) {
       root.style.setProperty("--notes-at", at + "px");
       root.style.setProperty("--notes-wide", WIDE + "px");
     }
     if (!glide || still.matches) return;
-    Array.from(all).forEach((e, i) => {
-      const d = from[i] - e.getBoundingClientRect().left;
-      if (d) {
-        e.animate([{ transform: "translateX(" + d + "px)" },
-          { transform: "none" }],
-        { duration: 260, easing: "cubic-bezier(0.32, 0, 0.24, 1)" });
-      }
-    });
+    const d = from - book.getBoundingClientRect().left;
+    if (d) {
+      book.animate([{ transform: "translateX(" + d + "px)" },
+        { transform: "none" }],
+      { duration: 260, easing: "cubic-bezier(0.32, 0, 0.24, 1)" });
+    }
   }
 
   // show legg lappane i spalta. list er merki i den rekkja dei stend i

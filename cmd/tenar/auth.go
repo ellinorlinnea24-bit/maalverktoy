@@ -118,7 +118,7 @@ func (o loginOptions) lock(b *Bibliotek, mux http.Handler,
 	}
 	b.account = accountOwner
 	g := newGate(openAccessOrDie(cards), mal, mux,
-		b.friendRoutes(mal, mux, cards))
+		b.friendRoutes(mal, cards))
 	if err := o.unlock(g); err != nil {
 		log.Fatal(err)
 	}
@@ -612,16 +612,13 @@ func (b *Bibliotek) friendModels() modellar {
 	return m
 }
 
-// friendRoutes are the pages a friend has: the library's own, and the
-// grammar and the static files from the owner's mux.
+// friendRoutes are the pages a friend has, with the friend's own things.
 func (b *Bibliotek) friendRoutes(mal *template.Template,
-	owner http.Handler, cards string) func(string) http.Handler {
+	cards string) func(string) http.Handler {
 	return func(account string) http.Handler {
 		m := http.NewServeMux()
 		b.friendView(filepath.Join(cards, "decks", account)).
 			ruter(m, mal)
-		m.Handle("GET /del/{id}", owner)
-		m.Handle("GET /paragraf/{nr}", owner)
 		return m
 	}
 }

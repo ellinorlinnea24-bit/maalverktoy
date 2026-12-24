@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"net/url"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -28,11 +29,12 @@ type medliste struct {
 	Id    string   `json:"id"`
 	Rev   string   `json:"rev"`
 	Sidor []string `json:"sidor"`
-	// Hx er sidone htmx hentar som brotstykke (Grammatikken).
-	Hx []string `json:"hx,omitempty"`
 	// Omveg er adressor som berre sender vidare: /paragraf/12.
 	Omveg map[string]string `json:"omveg,omitempty"`
 }
+
+// grammarLayout skifter naar sidone i Grammatikken fær eit nytt snid.
+const grammarLayout = "-2"
 
 func (b *Bibliotek) medliste(id string) (*medliste, error) {
 	p, err := b.bokpost(id)
@@ -82,11 +84,14 @@ func (b *Bibliotek) medliste(id string) (*medliste, error) {
 	}
 	m.Sidor = append(m.Sidor, b.soundPages(id)...)
 	if id == grammatikkId {
-		m.Hx = m.Sidor
+		// Sidone fekk eit nytt snid; den som hev boki med, tek henne att.
+		m.Rev += grammarLayout
 		m.Omveg = map[string]string{}
-		for nr, del := range b.verk.Paragraf {
+		last, _ := strconv.Atoi(b.verk.SisteP)
+		for n := 1; n <= last; n++ {
+			nr := strconv.Itoa(n)
 			m.Omveg[veg("/paragraf/%s", nr)] =
-				veg("/del/%d#p%s", del, nr)
+				b.verk.paragraphLink(nr)
 		}
 	}
 	m.Sidor = append(m.Sidor, veg("/marks/%s", id))

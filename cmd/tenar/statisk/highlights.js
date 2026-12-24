@@ -437,9 +437,8 @@
   function reveal(id) {
     const r = wordAt(id);
     if (!r) return;
-    const top = barBottom() + 60;
-    if (r.top >= top && r.bottom <= innerHeight - 60) return;
-    const d = r.top - barBottom() - innerHeight / 3;
+    if (r.top >= 60 && r.bottom <= innerHeight - 60) return;
+    const d = r.top - innerHeight / 3;
     const soft = Math.abs(d) < 1.5 * innerHeight &&
       !matchMedia("(prefers-reduced-motion: reduce)").matches;
     document.dispatchEvent(new Event("jump"));
@@ -717,12 +716,6 @@
     return best;
   }
 
-  // barBottom er kvar stonga i Grammatikken endar.
-  const barBottom = () => {
-    const bar = document.querySelector(".bokstong");
-    return bar ? Math.max(0, bar.getBoundingClientRect().bottom) : 0;
-  };
-
   // show syner knappane. Paa ein fingerskjerm hev systemet sin eigen
   // meny yver det valde, so der stend dei under.
   function show() {
@@ -730,7 +723,7 @@
     const r = anchor();
     if (!r) { pill.hidden = true; return; }
     under = !!held && coarse.matches ||
-      r.top - pill.offsetHeight - 12 < (menu ? 0 : barBottom());
+      r.top - pill.offsetHeight - 12 < 0;
     follow();
   }
 
@@ -1120,7 +1113,7 @@
     const r = drawn.get(id)[0].range.getClientRects()[0];
     if (!r) return; // det andre maalet er framme
     document.dispatchEvent(new Event("jump"));
-    scrollBy(0, r.top - barBottom() - innerHeight / 4);
+    scrollBy(0, r.top - innerHeight / 4);
     near = null;
     pick(id);
   }
@@ -1159,7 +1152,7 @@
 
   function start() {
     column.clean();
-    sheet = document.querySelector("#innhald .bolk, .stykkeark[data-del]");
+    sheet = document.querySelector(".bolk, .stykkeark[data-del]");
     part = sheet ? +sheet.dataset.del : 0;
     draw();
   }
@@ -1179,11 +1172,6 @@
     paint();
     column.lay();
   });
-  document.addEventListener("htmx:beforeSwap", letGo);
-  document.addEventListener("htmx:beforeHistorySave", () =>
-    column.release(true));
-  document.addEventListener("htmx:afterSettle", start);
-  document.addEventListener("htmx:historyRestore", start);
   addEventListener("pageshow", (e) => { if (e.persisted) load(); });
   // Merki fraa telefonen kjem naar sida vert synleg att, og elles kvart
   // minutt.
@@ -1202,13 +1190,11 @@
     resized = setTimeout(draw, 150);
   });
   // lesar.js byter ſ og s i tekstnodane han fann, so dei lyt vera heile.
-  const looks = document.getElementById("stilling");
-  if (looks) {
-    looks.addEventListener("click", () => {
-      clearSigns();
-      setTimeout(draw, 0);
-    }, true);
-  }
+  document.addEventListener("letters", () => {
+    letGo();
+    clearSigns();
+    setTimeout(draw, 0);
+  });
 
   start();
   load().then(async () => {

@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"html/template"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -77,7 +76,9 @@ func newRig(t *testing.T) rig {
 
 	cards := t.TempDir()
 	b := nyttBibliotek(&Verk{Tittel: "Grammatik",
-		Delar: []tekst.Del{{}, {Id: 1}}}, t.TempDir(), "", "", cards)
+		Delar: []tekst.Del{{Tittel: "secret"}, {Id: 1}, {Id: 2},
+			{Id: 3}}},
+		t.TempDir(), "", "", cards)
 	bk := &epub.Bok{Id: "eiga", Tittel: "Oppdikta bok",
 		Kapittel: []epub.Kapittel{
 			{Tittel: "Ein", Tekst: "Katten søv"}}}
@@ -87,17 +88,13 @@ func newRig(t *testing.T) rig {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /statisk/", serveAsset)
 	b.ruter(mux, mal)
-	ok := func(w http.ResponseWriter, r *http.Request) {
-		io.WriteString(w, "secret")
-	}
-	mux.HandleFunc("GET /del/{id}", ok)
 
 	gehoer, ended := fakeGehoer(t)
 	a, err := openAccess(filepath.Join(cards, "access"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	g := newGate(a, mal, mux, b.friendRoutes(mal, mux, cards))
+	g := newGate(a, mal, mux, b.friendRoutes(mal, cards))
 	if err := g.useGehoer(gehoer.URL + "/gehoer-lagring"); err != nil {
 		t.Fatal(err)
 	}

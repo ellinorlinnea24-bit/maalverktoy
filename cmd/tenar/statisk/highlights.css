@@ -165,15 +165,8 @@ button.note-slip { transition: translate 0.2s, box-shadow 0.2s; }
 /* Boki vik til høgre for spalta. Medan flisene ligg paa hi sida, fær
    spalta berre det ho treng. */
 .with-notes.med-fliser { --notes-at: var(--notes-wide) !important; }
-.with-notes .volume, .with-notes #innhald .bolk,
-.with-notes #innhald .delnav {
+.with-notes .volume {
   margin-left: var(--notes-at); margin-right: auto;
-}
-.with-notes #innhald .bolk { position: relative; isolation: isolate; }
-#innhald > .notes { top: calc(var(--toppline) + 12px); }
-#innhald > .notes > .note-panel {
-  right: auto; left: calc(var(--notes-at) - var(--notes-wide));
-  max-height: calc(100vh - var(--toppline) - 24px);
 }
 
 /* Remsa ligg paa arket, under skrifti. */
