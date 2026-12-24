@@ -302,6 +302,10 @@ line says is good, but there may be more: ask for the word again when
 someone touches it. A `miss` that is `late` is not certain. It means the
 same as `X-Late`, except when only the origin is on its way.
 
+An origin without a `class` is for the word whatever its class. Otherwise a
+class that has entries and no origin has an unknown one: show none, and
+never that of another class. `endings` work the same way.
+
 `origins` and `endings` are left out when they are not known: for a word
 looked up before they were kept, or taken along but never touched. Asking
 for the word fills them in. Show `chain` when there are no `origins`.

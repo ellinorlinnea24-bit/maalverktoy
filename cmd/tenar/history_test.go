@@ -165,3 +165,17 @@ func TestOriginsOfADanishWord(t *testing.T) {
 		t.Errorf("%s", raatt)
 	}
 }
+
+// Soga er um det vanlegaste ordet. Dei andre klassone held sitt upphav.
+func TestOriginsOfTheOtherClasses(t *testing.T) {
+	s := Ordside{History: &wordHistory{Origins: []lineOrigin{
+		{Class: "gjerningord", Word: "å gvelve"}}},
+		Chains: map[string][]Kjedeledd{
+			"gjerningord": {{"norrønt", "gvelfa", ""}},
+			"namnord":     {{"norrønt", "gvelfr", ""}}}}
+	o := s.origins()
+	if len(o) != 2 || o[0].Word != "å gvelve" || o[1].Class != "namnord" ||
+		o[1].Chain[0].Word != "gvelfr" || len(s.History.Origins) != 1 {
+		t.Errorf("%+v", o)
+	}
+}

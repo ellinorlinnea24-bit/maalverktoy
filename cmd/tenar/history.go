@@ -83,13 +83,19 @@ func historyOf(s Soga) *wordHistory {
 }
 
 // origins er upphavet til kvar ordklassa. I dei danske bøkene kjenner
-// uppslaget det alt.
+// uppslaget det alt, òg for dei andre ordi med same forma: soga er berre
+// um det vanlegaste, so «lever» fekk verbet «leve» og ikkje leveri.
 func (s Ordside) origins() []lineOrigin {
-	if s.History != nil && len(s.History.Origins) > 0 {
-		return s.History.Origins
+	var known, ut []lineOrigin
+	if s.History != nil {
+		known = s.History.Origins
 	}
-	var ut []lineOrigin
 	for class, chain := range s.Chains {
+		if slices.ContainsFunc(known, func(o lineOrigin) bool {
+			return o.Class == class
+		}) {
+			continue
+		}
 		o := lineOrigin{Class: class}
 		for _, k := range chain {
 			o.Chain = append(o.Chain, lineOldWord{
@@ -103,7 +109,7 @@ func (s Ordside) origins() []lineOrigin {
 	slices.SortFunc(ut, func(a, b lineOrigin) int {
 		return strings.Compare(a.Class, b.Class)
 	})
-	return ut
+	return append(slices.Clone(known), ut...)
 }
 
 // sogaOf er soga til eit uppslag, som flisene syner henne.
