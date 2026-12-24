@@ -257,7 +257,11 @@ func (b *Bibliotek) ruter(mux *http.ServeMux, mal *template.Template,
 		}
 	}
 
-	iconRoutes(mux, http.HandlerFunc(serveIcon))
+	// Inkje ikon enno; eit tomt svar held konsollen fri for 404.
+	mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter,
+		r *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	})
 
 	mux.HandleFunc("GET /ibsen/{id}", func(w http.ResponseWriter,
 		r *http.Request) {
