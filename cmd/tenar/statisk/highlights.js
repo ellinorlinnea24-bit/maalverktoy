@@ -365,6 +365,7 @@
   }
 
   function draw() {
+    if (waiting && !find(waiting)) rest();
     clearSigns();
     slips();
     signs();
@@ -593,9 +594,11 @@
 
   // act gjer det tasten segjer, og svarar um han galdt noko.
   function act(key) {
+    const waited = rest();
     const c = menu ? held : chosen() || held;
     const on = c ? marks().find((m) => sameSpot(m, c)) : find(picked || fresh);
     if (key === "Escape") {
+      if (waited && !c) return true;
       if (!c && pill.hidden && !column.tied()) { fresh = ""; return false; }
       getSelection().removeAllRanges();
       letGo();
@@ -625,6 +628,7 @@
       const m = on || make(c, n), events = ledger.draw(on, m, n);
       done(find(m.id));
       send(events);
+      if (!on && press && press.touch && isWord(m)) wait(m);
       return true;
     }
     if (key === "n" || key === "k") {
@@ -658,6 +662,62 @@
       e.stopImmediatePropagation(); // rifta under vert ståande
     }
   }, true);
+
+  // ---- Lange merke med fingeren ---------------------------------------
+  // Eit langt utval er tungt aa draga med ein finger. So naar ein strekar
+  // eitt ord, ventar blyanten nedst paa sida, og det neste ordet ein
+  // trykkjer paa, er enden paa merket. Imillom kann ein rulla. Eit trykk
+  // paa blyanten let merket vera som det er.
+
+  let waiting = ""; // merket blyanten ventar paa enden av
+  const pencil = document.createElement("button");
+  pencil.type = "button";
+  pencil.hidden = true;
+  document.body.append(pencil);
+
+  function wait(m) {
+    waiting = m.id;
+    pencil.className = "knapp waiting-pencil n" + m.n;
+    pencil.setAttribute("aria-label", WORDS.mark + " " + m.n);
+    pencil.innerHTML = swatch(m.n);
+    pencil.hidden = false;
+  }
+
+  // rest legg blyanten burt, og segjer um han venta.
+  function rest() {
+    const was = !!waiting;
+    waiting = "";
+    pencil.hidden = true;
+    return was;
+  }
+  pencil.addEventListener("click", rest);
+  addEventListener("pagehide", rest);
+
+  // reach strekar fram eller attende til ordet word. Er det for langt
+  // burte eller paa den andre sida av ei tvimaalt bok, ventar blyanten.
+  function reach(word) {
+    const m = find(waiting);
+    const own = m && (drawn.get(m.id) || []).find((b) => !b.copy);
+    if (!own) { rest(); return; }
+    const to = window.Rift ? Rift.original(word) : word;
+    const end = blocks().find((e) => to.intersectsNode(e));
+    if (!end || sideOf(end) !== sideOf(own.el)) return;
+    const range = own.range.cloneRange();
+    if (to.compareBoundaryPoints(Range.START_TO_START, range) < 0) {
+      range.setStart(to.startContainer, to.startOffset);
+    }
+    if (to.compareBoundaryPoints(Range.END_TO_END, range) > 0) {
+      range.setEnd(to.endContainer, to.endOffset);
+    }
+    const c = spot(range);
+    if (!c) return;
+    rest();
+    if (sameSpot(m, c)) return;
+    // Eit nytt merke, for kortet til ordet høyrer ikkje til det lange.
+    const long = { ...make(c, m.n), note: m.note };
+    fresh = long.id;
+    send(ledger.change([[m, null], [null, long]]));
+  }
 
   // ---- Knappane -------------------------------------------------------
 
@@ -886,6 +946,15 @@
   // Kvar trykket var, lyt finnast fyrr bibliotek.js opnar rifta.
   let hit = "";
   document.addEventListener("click", (e) => {
+    const word = waiting && sheet && sheet.contains(e.target) &&
+      !e.target.closest("a, button, .rift, .note-slip, .fliser") &&
+      window.wordAt && window.wordAt(e);
+    if (word) {
+      e.stopPropagation();
+      e.preventDefault();
+      reach(word);
+      return;
+    }
     hit = pill.contains(e.target) ? "" : markAt(e);
     // Trykket som let menyen att, gjer inkje anna, og ikkje heller
     // Ctrl-klikket som opna honom.
