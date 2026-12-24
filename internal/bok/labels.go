@@ -111,11 +111,15 @@ func headingLabel(part, chapter string, first bool) (string, *Opening) {
 		return label + ": " + title + "\n" + chapter,
 			&Opening{Over: label, Title: title, Section: chapter}
 	}
-	o := &Opening{Over: withName(label, title), Title: chapter}
-	if n > 0 {
-		chapter = withName("k"+number, name)
+	if n == 0 {
+		return label + ", " + chapter,
+			&Opening{Over: label, Title: chapter}
 	}
-	return label + ", " + chapter, o
+	o := &Opening{Over: label, Title: chapter}
+	if name != "" {
+		o = &Opening{Over: label + ", k" + number, Title: name}
+	}
+	return label + ", " + withName("k"+number, name), o
 }
 
 // isPartHeading segjer um s er namnet paa ein bolk og next eit kapittel.
