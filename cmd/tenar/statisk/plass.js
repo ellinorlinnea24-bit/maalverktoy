@@ -5,7 +5,9 @@
 // fylgjer med, og daa tel alt nedanfor henne.
 //
 // Medan ein rullar, vert berre eitt maal lese (arket) og eitt sett
-// (lengdi paa lina). Staden vert funnen fyrst naar ein stoggar.
+// (lengdi paa lina). Staden vert funnen fyrst naar ein stoggar, og berre
+// naar lesaren sjølv hev rulla: ei side som berre er opna, segjer ikkje at
+// ein las der, og skal ikkje gjelda framum det telefonen saag sidan.
 (function () {
   "use strict";
 
@@ -13,8 +15,8 @@
   var GRUNN = grunnMerke ? grunnMerke.content : "";
 
   var KVIL = 900;    // ms etter siste rulling fyrr staden vert lagra
-  var FYRST = 4000;  // ms paa sida fyrr ein hev byrja aa lesa henne
   var bok, del, fyre, ord, alt, sist, timar;
+  var rulla = 0;     // naar lesaren sist rulla delen; 0 er aldri
 
   function linja() { return document.getElementById("linja"); }
   function arket() {
@@ -32,6 +34,8 @@
   function les() {
     var l = linja();
     clearTimeout(timar);
+    rulla = 0;
+    jumping = Date.now() + 600; // htmx rullar til toppen
     bok = null;
     if (!l || !arket() || +l.dataset.del < 0) return;
     bok = l.dataset.bok;
@@ -41,7 +45,6 @@
     alt = +l.dataset.all || 1;
     sist = "";
     teikn();
-    timar = setTimeout(lagra, FYRST);
   }
 
   // brok er kor mykje av arket som er lese: 0 naar toppen syner, 1 naar
@@ -120,33 +123,43 @@
   // gøymd, lyt nettlesaren taka seg av sendingi sjølv.
   function lagra(gøymd) {
     clearTimeout(timar);
-    if (!bok || riftOpen()) return;
+    if (!bok || !rulla || riftOpen()) return;
     var s = staden(), t = s.toString();
     if (t === sist) return;
     sist = t;
+    // Klokka aat tenaren gjeld, so han fær kor lenge det er sidan.
+    var ago = Math.max(0, Date.now() - rulla);
+    s.set("ago", ago);
     if (!navigator.onLine) {
-      seinare(s);
+      seinare(s, ago);
     } else if (gøymd === true && navigator.sendBeacon) {
       navigator.sendBeacon(GRUNN + "/leseplass", s);
     } else {
       fetch(GRUNN + "/leseplass", { method: "POST", body: s })
-        .catch(function () { seinare(s); });
+        .catch(function () { seinare(s, ago); });
     }
   }
 
   // seinare legg staden i utboksen; tenaren fær honom naar nettet er
   // attende (offline.js).
-  function seinare(s) {
+  function seinare(s, ago) {
     Fraakopla.hending({ type: "place", book: bok, part: "a" + (del + 1),
-      block: s.get("blokk"), frac: +s.get("brok"), n: +s.get("nr") });
+      block: s.get("blokk"), frac: +s.get("brok"), n: +s.get("nr") }, ago);
   }
 
-  var ventar = false, rulla = false;
+  // eigi segjer um det er lesaren som rullar, og ikkje eit skript.
+  function eigi() {
+    return touched && Date.now() >= jumping && !riftMoves();
+  }
+
+  var ventar = false;
   addEventListener("scroll", function () {
     if (!bok) return;
-    rulla = true;
-    clearTimeout(timar);
-    timar = setTimeout(lagra, KVIL);
+    if (eigi() && !riftOpen()) {
+      rulla = Date.now();
+      clearTimeout(timar);
+      timar = setTimeout(lagra, KVIL);
+    }
     if (ventar) return;
     ventar = true;
     requestAnimationFrame(function () { ventar = false; teikn(); });
@@ -170,7 +183,7 @@
     var end = document.documentElement.scrollHeight - innerHeight;
     // Safari let sida sprette utyver endane; det er ikkje rulling.
     var y = Math.max(0, Math.min(end, scrollY));
-    if (!touched || Date.now() < jumping || riftMoves()) {
+    if (!eigi()) {
       from = at = y;
       return;
     }
@@ -236,7 +249,10 @@
     var e = m ? arket() && blokkene()[+m[1]]
       : /^a\d+\.b\d+$/.test(h) &&
         document.querySelector('[id="' + h + '"],[data-b="' + h + '"]');
-    if (e) e.scrollIntoView({ block: "start" });
+    if (e) {
+      jumping = Date.now() + 600;
+      e.scrollIntoView({ block: "start" });
+    }
     return !!e;
   }
   if (attende() && document.fonts) {

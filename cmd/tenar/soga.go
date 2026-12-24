@@ -126,7 +126,7 @@ type SogaTabell struct {
 	Klassa  string    `json:"klassa"`
 	Spaltor []string  `json:"spaltor"` // «nynorsk», «bokmål»
 	Radar   []SogaRad `json:"radar"`
-	Former  []string  `json:"former"` // fyrste spalta, fyrste forma
+	Former  []string  `json:"former"` // fyrste spalta som hev ord
 	// Sideformer: dei andre formene i kvar spalta, under tabellen, so
 	// kvar rute held seg til eitt ord.
 	Sideformer []SogaLina `json:"sideformer,omitempty"`
@@ -365,6 +365,16 @@ func kasusAv(r sogaRot) *Kasus {
 	return k
 }
 
+// fyrsteFormer er den fyrste forma i kvar rad av spalta i.
+func fyrsteFormer(radar []SogaRad, i int) (ut []string) {
+	for _, r := range radar {
+		if i < len(r.Ruter) && len(r.Ruter[i]) > 0 {
+			ut = append(ut, r.Ruter[i][0])
+		}
+	}
+	return ut
+}
+
 // boygning tek bøygningsradene or ei matrise og legg dei upp for ein
 // liten tabell: «eintal ubunde» vert «eintal», «eintal bunde» vert
 // «bunde» dregi inn, og ein ny bolk (fleirtal) fær strek over seg.
@@ -412,8 +422,12 @@ func boygning(m sogaMatrise) SogaTabell {
 			fyrr = ord[0]
 		}
 		t.Radar = append(t.Radar, rad)
-		if len(rad.Ruter) > 0 && len(rad.Ruter[0]) > 0 {
-			t.Former = append(t.Former, rad.Ruter[0][0])
+	}
+	// Den fyrste spalta kann vera tom: ordboki hev ikkje alltid
+	// landsmaalsformene.
+	for i := range t.Spaltor {
+		if t.Former = fyrsteFormer(t.Radar, i); len(t.Former) > 0 {
+			break
 		}
 	}
 	for i, namn := range t.Spaltor {

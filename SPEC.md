@@ -92,20 +92,28 @@ has one part; those in the archive are left out of the library.
 | `n` | block | the number as printed: `§ 112`, `a)`, `•`; a speech's place |
 | `who`, `speaker` | speech | ids from `cast`; the name, in ordinary letters |
 | `pair` | block | the stanza this belongs to in a bilingual poem |
-| `start` | block | the first line of a stanza, or the first block of a box |
+| `start` | block | the first line of a stanza, of a box, of code |
 | `box` | block | stands in a box beside the text |
 | `quote` | block | indented |
 | `runs` | block | `{t, dir, em, b, sc, sup, sub, href}`, or a mark: |
 | `page` | run | `84`: a printed page begins here |
 | `picture` | run | a small picture in the line, as in a figure |
+| `code` | run | a word of code in the line |
 | `note` | run | `{part, block, mark}`: a note mark, and its note |
 | `rows` | table | rows of cells, `{span, down, head, runs}` |
 | `picture` | figure | `{src, alt, width, height}`; may be missing |
 
 The kinds of blocks are `heading`, `speech`, `direction`, `para`,
-`verse`, `speaker`, `remark`, `table`, `figure`, `note` and `break`. The
-runs of a figure are its caption. A `note` has its mark in `n`, and
-stands last in the chapter, or where the book has its notes.
+`verse`, `speaker`, `remark`, `table`, `figure`, `note`, `break` and
+`code`. The runs of a figure are its caption. A `note` has its mark in
+`n`, and stands last in the chapter, or where the book has its notes.
+
+A block of `code` is set in a fixed width and never justified, hyphenated
+or wrapped: a long line scrolls sideways. Its spaces and `\n` stand as in
+the book, and a tab is four spaces. Some books make each line its own
+block; `start` is on the first of those that belong together. A run with
+`code` is a word of code in the line. A reader that knows neither shows
+them as text.
 
 A part with a `kind` is a page before or after the text, which a reader
 sets by itself; all other parts are without one.
@@ -127,7 +135,8 @@ in two are joined, and each chapter is a part. Its parts then get other
 numbers, so look a place up by its block. A line that ends or opens nearly
 every part of a book (`Prepared for …`) is kept only the first time.
 
-Text is NFC, with white space collapsed as a browser does it. `\n` in a
+Text is NFC, with white space collapsed as a browser does it, but not in
+`code`. `\n` in a
 run is a line break. **Offsets count UTF-16 units** in the runs of a
 block joined together; pages, pictures and note marks have no length.
 

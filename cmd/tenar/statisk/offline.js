@@ -24,9 +24,10 @@ window.Fraakopla = (function () {
   }
   function endra(gjer) { const t = les(); gjer(t); skriv(t); return t; }
 
-  // no er tidi med tidssona lesaren er i: 2026-12-21T08:14:03.120+01:00
-  function no() {
-    const d = new Date(), m = -d.getTimezoneOffset();
+  // no er tidi for ago ms sidan, med tidssona lesaren er i:
+  // 2026-12-21T08:14:03.120+01:00
+  function no(ago) {
+    const d = new Date(Date.now() - ago), m = -d.getTimezoneOffset();
     const to = (n) => String(Math.floor(Math.abs(n))).padStart(2, "0");
     return new Date(d.getTime() + m * 60e3).toISOString().slice(0, -1) +
       (m < 0 ? "-" : "+") + to(m / 60) + ":" + to(m % 60);
@@ -34,10 +35,10 @@ window.Fraakopla = (function () {
 
   // ---- Utboksen ------------------------------------------------------
 
-  // hending legg noko i utboksen, og gjev framgangen naar han er send;
-  // null naar nettet er burte.
-  function hending(h) {
-    h.t = no();
+  // hending legg noko som hende for ago ms sidan i utboksen, og gjev
+  // framgangen naar han er send; null naar nettet er burte.
+  function hending(h, ago = 0) {
+    h.t = no(ago);
     endra((t) => {
       t.ut = t.ut || [];
       if (h.type === "place") { // berre den siste staden i kvar bok

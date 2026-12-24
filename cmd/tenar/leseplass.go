@@ -201,6 +201,9 @@ func (b *Bibliotek) sisteBøker(n int) []sistlese {
 var reMerke = regexp.MustCompile(
 	`^([a-z]{1,4}\d{1,5}(-\d{1,3})?|a\d{1,4}\.b\d{1,6})$`)
 
+// dagen er det lengste ei sending um leseplassen kann vera gamal, i ms.
+const dagen = 24 * 60 * 60 * 1000
+
 func (b *Bibliotek) plassruter(mux *http.ServeMux) {
 	lagra := func(w http.ResponseWriter, err error) {
 		if err != nil {
@@ -232,10 +235,18 @@ func (b *Bibliotek) plassruter(mux *http.ServeMux) {
 		if _, ok := b.findBlock(bk.Id, blokk); !ok {
 			blokk = ""
 		}
+		// Tidi er daa lesaren rulla, etter klokka her. Ein nyare stad
+		// fraa ein annan skjerm vert ståande.
+		ago, _ := strconv.ParseInt(r.FormValue("ago"), 10, 64)
+		tid := time.Now().Add(-time.Duration(
+			min(max(0, ago), dagen)) * time.Millisecond)
 		lagra(w, b.plass.endra(func() {
+			if b.plass.Bok[bk.Id].Tid.After(tid) {
+				return
+			}
 			b.plass.Bok[bk.Id] = lesestad{Del: del, Merke: merke,
 				Blokk: blokk, Brok: brok, Nr: max(0, nr),
-				Tid: time.Now(), Parts: len(bk.Delar)}
+				Tid: tid, Parts: len(bk.Delar)}
 		}))
 	})
 	// Korleis hylla syner seg: visingi og rekkjefylgja.

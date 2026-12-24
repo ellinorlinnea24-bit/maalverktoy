@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"net/http"
 	"net/url"
 	"strings"
 	"testing"
@@ -314,5 +315,34 @@ func TestUtgaavor(t *testing.T) {
 func TestTwoAuthors(t *testing.T) {
 	if g := namnenykel("Anne Vik & Per Aas"); g != namnenykel("Anne Vik") {
 		t.Errorf("sorts as %q", g)
+	}
+}
+
+func TestPlaceSaves(t *testing.T) { runNode(t, "testdata/place_test.mjs") }
+
+// Ein stad fraa ei side som hev lege open, skal ikkje gjelda framum det
+// ein annan skjerm saag sidan.
+func TestOldPlaceLoses(t *testing.T) {
+	b := prøvehylle(t)
+	b.plass = lesLeseplassar(t.TempDir())
+	mux := http.NewServeMux()
+	b.plassruter(mux)
+	send := func(del, ago string) {
+		t.Helper()
+		w := post(mux, "/leseplass", "bok=b&brok=0&del="+del+
+			"&ago="+ago, "")
+		if w.Code != http.StatusNoContent {
+			t.Fatalf("%d %s", w.Code, w.Body)
+		}
+	}
+	send("1", "1000")
+	send("0", "60000")
+	if s := b.plass.hent("b"); s.Del != 1 {
+		t.Error("den gamle staden vann")
+	}
+	send("0", "-99999999")
+	s := b.plass.hent("b")
+	if s.Del != 0 || s.Tid.After(time.Now()) {
+		t.Errorf("%+v", s)
 	}
 }

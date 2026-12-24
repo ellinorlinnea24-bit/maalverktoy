@@ -45,7 +45,7 @@ func DelOpp(blokker []Blokk) []Del {
 
 	leggTil := func(b Blokk) {
 		if len(delar) == 0 {
-			ny(1, "Tittelblad")
+			ny(1, TitlePage)
 		}
 		d := &delar[len(delar)-1]
 
@@ -223,6 +223,10 @@ func ankarNr(ankar string) int {
 	}
 	return 0
 }
+
+// TitlePage er namnet paa den fyrste bolken: det som stend fyre den
+// fyrste yverskrifti.
+const TitlePage = "Tittelblad"
 
 // HarTekst seier om bolken har anna enn overskrifter. Ei Afdeling har
 // ofte berre namnet sitt, av di teksten ligg i seksjonane under henne.

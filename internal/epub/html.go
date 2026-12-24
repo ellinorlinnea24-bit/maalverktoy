@@ -51,6 +51,11 @@ func teiknBlokk(s *strings.Builder, b *bok.Blokk) {
 		}
 	case bok.Talar:
 		klasse += " kven"
+	case bok.Code:
+		klasse += " code"
+		if b.Fyrst {
+			klasse += " first"
+		}
 	case bok.Vers:
 		klasse += " vers"
 		if b.Fyrst {
@@ -78,7 +83,7 @@ func ramma(b *bok.Blokk) (ut string) {
 	}
 	if b.Boks {
 		ut += " boks"
-		if b.Fyrst {
+		if b.Fyrst && b.Slag != bok.Code {
 			ut += " opnar"
 		}
 	}
@@ -210,6 +215,7 @@ func teiknBitar(s *strings.Builder, bitar []bok.Bit) {
 			{b.Kapiteel, `<span class="kap">`, "</span>"},
 			{b.Heva, "<sup>", "</sup>"},
 			{b.Senka, "<sub>", "</sub>"},
+			{b.Code, "<code>", "</code>"},
 		} {
 			if m.er {
 				s.WriteString(m.opn)

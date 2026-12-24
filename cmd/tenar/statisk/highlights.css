@@ -142,9 +142,8 @@
   margin: 0;
 }
 .note-panel {
-  --wide: min(300px, var(--notes-at));
   position: absolute; top: 0; right: 100%; box-sizing: border-box;
-  width: var(--wide); max-height: calc(100vh - 24px);
+  width: var(--notes-wide); max-height: calc(100vh - 24px);
   padding: 8px 14px 32px 18px; overflow: hidden auto;
   overscroll-behavior: contain; scrollbar-width: none;
 }
@@ -165,7 +164,7 @@ button.note-slip { transition: translate 0.2s, box-shadow 0.2s; }
 }
 /* Boki vik til høgre for spalta. Medan flisene ligg paa hi sida, fær
    spalta berre det ho treng. */
-.with-notes.med-fliser { --notes-at: var(--notes-least) !important; }
+.with-notes.med-fliser { --notes-at: var(--notes-wide) !important; }
 .with-notes .volume, .with-notes #innhald .bolk,
 .with-notes #innhald .delnav {
   margin-left: var(--notes-at); margin-right: auto;
@@ -173,7 +172,7 @@ button.note-slip { transition: translate 0.2s, box-shadow 0.2s; }
 .with-notes #innhald .bolk { position: relative; isolation: isolate; }
 #innhald > .notes { top: calc(var(--toppline) + 12px); }
 #innhald > .notes > .note-panel {
-  right: auto; left: calc(var(--notes-at) - var(--wide));
+  right: auto; left: calc(var(--notes-at) - var(--notes-wide));
   max-height: calc(100vh - var(--toppline) - 24px);
 }
 

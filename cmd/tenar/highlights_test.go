@@ -161,13 +161,15 @@ func TestMarksOnThePage(t *testing.T) {
 
 // The page's own bookkeeping: K and Z never take a card the reader did
 // not see.
-func TestMarkBook(t *testing.T) {
+func TestMarkBook(t *testing.T) { runNode(t, "testdata/marks_test.mjs") }
+
+func runNode(t *testing.T, file string) {
+	t.Helper()
 	node, err := exec.LookPath("node")
 	if err != nil {
-		t.Skip("no node to run marks.js in")
+		t.Skip("no node to run the page's code in")
 	}
-	out, err := exec.Command(node, "testdata/marks_test.mjs").
-		CombinedOutput()
+	out, err := exec.Command(node, file).CombinedOutput()
 	if err != nil {
 		t.Errorf("%v\n%s", err, out)
 	}

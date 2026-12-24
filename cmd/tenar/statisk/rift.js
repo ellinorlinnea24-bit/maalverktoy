@@ -248,6 +248,15 @@
     innhald.style.paddingRight = n.att.style.right = hogre;
     n.kopi = kopi;
     n.snitt = c;
+    // Kode kann vera rulla til sides; dei tvo halvone fylgjest aat.
+    if (kopi && blokk.scrollWidth > blokk.clientWidth) {
+      kopi.scrollLeft = blokk.scrollLeft;
+      [[blokk, kopi], [kopi, blokk]].forEach(function (p) {
+        p[0].addEventListener("scroll", function () {
+          if (p[1].isConnected) p[1].scrollLeft = p[0].scrollLeft;
+        });
+      });
+    }
   }
 
   // leggOm tek rifta ut og legg henne paa nytt: med ei onnor breidd hev

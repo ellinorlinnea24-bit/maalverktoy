@@ -167,9 +167,14 @@ func grammatikkmodell(v *Verk) *bok.Bok {
 		Forf: "Ivar Aasen", Maal: "da", Aar: 1864}
 	for i, d := range v.Delar {
 		ut := bok.Del{Id: delId(i), Tittel: d.Tittel}
-		for j := range d.Blokker {
-			ut.Blokker = append(ut.Blokker,
-				grammatikkblokk(&d.Blokker[j]))
+		if d.Tittel == tekst.TitlePage {
+			// Fili hev heile bladet i eitt avsnitt.
+			ut.Slag, ut.Blokker = bok.TitlePart, grammarTitle()
+		} else {
+			for j := range d.Blokker {
+				ut.Blokker = append(ut.Blokker,
+					grammatikkblokk(&d.Blokker[j]))
+			}
 		}
 		b.Delar = append(b.Delar, ut)
 	}
@@ -180,10 +185,35 @@ func (m modellar) leggGrammatikk(v *Verk, mappe string) {
 	b := grammatikkmodell(v)
 	m.legg(b, mappe)
 	for i, d := range v.Delar {
+		if b.Delar[i].Slag == bok.TitlePart {
+			continue // tittelbladet er sett for seg, i del.html
+		}
 		for j := range d.Blokker {
 			d.Blokker[j].Id = b.Delar[i].Blokker[j].Id
 		}
 	}
+}
+
+// grammarTitle er tittelbladet, med dei same linone som i del.html.
+func grammarTitle() (ut []*bok.Blokk) {
+	for _, l := range []struct {
+		role bok.Role
+		text string
+	}{
+		{bok.RoleAuthor, "Ivar Aaſen"},
+		{bok.RoleTitle, "Norſk\nGrammatik"},
+		{bok.RoleAbout, "Chriſtiania\n1864"},
+		{bok.RolePublisher, "Elektroniſk utgåve · " +
+			"Det Norſke Samlaget · Oslo 1997"},
+	} {
+		bl := &bok.Blokk{Slag: bok.Avsnitt, Role: l.role,
+			Bitar: []bok.Bit{{T: l.text}}}
+		if l.role == bok.RoleTitle {
+			bl.Slag, bl.Nivaa = bok.Yverskrift, 1
+		}
+		ut = append(ut, bl)
+	}
+	return ut
 }
 
 func grammatikkblokk(b *tekst.Blokk) *bok.Blokk {

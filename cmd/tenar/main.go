@@ -220,7 +220,8 @@ func main() {
 		log.Printf("alle vegar under %s/", grunnSti)
 	}
 	låst := login.lock(b, mux, mal, *kortmappe)
-	err = http.ListenAndServe(*adr, grunn.Handler(grunnSti, låst))
+	err = http.ListenAndServe(*adr, grunn.Handler(grunnSti,
+		logRequests(låst)))
 	if err != nil {
 		log.Fatal(err)
 	}

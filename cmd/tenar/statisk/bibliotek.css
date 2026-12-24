@@ -782,6 +782,32 @@ p.anvisning { padding-left: 2em; }
 .bokark hr.skil {
   border: 0; height: 0; margin: var(--heil) 0 0;
 }
+/* Programkode: kvart mellomrom og kvart lineskift stend, og ei lang line
+   rullar til sides i si eigi ruta. Kvar <pre> er ei ruta; i sume bøker er
+   kvar line eitt avsnitt, og daa heng dei i hop til den neste .first. */
+.bokark :is(code, p.code) {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas,
+    "DejaVu Sans Mono", "Liberation Mono", monospace;
+  font-feature-settings: normal; font-variant: none; letter-spacing: 0;
+}
+.bokark code {
+  font-size: 0.8em; hyphens: manual; -webkit-hyphens: manual;
+  overflow-wrap: anywhere;
+}
+.bokark p.tekst.code {
+  padding: 0 1.1em; overflow: auto hidden; overscroll-behavior-x: contain;
+  font-size: 0.74em; line-height: 1.55; text-align: left;
+  white-space: pre; tab-size: 4; hyphens: manual; -webkit-hyphens: manual;
+  background: color-mix(in srgb, var(--blekk) 6%, transparent);
+}
+.bokark p.tekst.code.first { margin-top: 1em; padding-top: 0.8em; }
+.bokark p.tekst.code:not(:has(+ .code:not(.first))) {
+  margin-bottom: 1em; padding-bottom: 0.8em;
+}
+.bokark p.tekst + p.tekst.code, .bokark p.code + p.tekst.tekst {
+  text-indent: 0;
+}
+
 /* Bilete, tabellar og rammor, i bøker og artiklar. Kvar av deim er eitt
    barn av arket, so rifta kann skjera under deim òg. Storleiken paa
    biletet stend i sida, so teksten ikkje flyt paa seg naar det kjem. */
@@ -963,52 +989,60 @@ p.anvisning { padding-left: 2em; }
 
 /* -- Uppslaget i rifta og flisene paa skrivebordet ------------------ */
 /* Rifta syner ordet, éi tyding og eitt steg attende. Ho rullar aldri.
-   Meir ligg i flisene: kvar flis er eit blad papir (.papir) med éin ting
-   paa, og ho rullar ikkje heller. Knappane er .knapp; her stend berre
-   form. */
+   Ho er ei kartotekskuff, dregi ut or bordet: .plator er rommet i skuffa,
+   .ordet er kortet som stend i henne, .faner er fanone paa korti, og
+   .modulrad er fronten, med knappane. Meir ligg i flisene: kvar flis er
+   eit kort or same skuffa med éin ting paa, og ho rullar ikkje heller.
+   Knappane er .knapp; her stend berre form. */
 :root {
+  --card: #FBF3DC; --card-behind: #E2D2AC; --card-rule: #B4452F;
   --kj-han: #23405E; --kj-ho: #8A3324; --kj-inkje: #5C5F58;
   --djup: #DAD3C4; /* litt djupare enn papiret */
 }
 :root[data-theme="dark"] {
   --kj-han: #93A6DC; --kj-ho: #E08E7C; --kj-inkje: #B9BCB2;
   --djup: #1C1912;
+  --card: #3A3123; --card-behind: #2B2418;
 }
 :root[data-theme="ivory"] { --djup: #E3D4B6; }
 /* Platone ligg i same ruta: høgdi er den same kva fana ein vel. */
 .plator, .sitata { display: grid; grid-template-columns: minmax(0, 1fr); }
 .plator > *, .sitata > * { grid-area: 1 / 1; min-width: 0; }
 [data-gøymd] { visibility: hidden; }
+.plator {
+  --side: 12px;
+  padding: 3.6rem 2.1rem 0; border-radius: 6px 6px 0 0;
+  background: linear-gradient(rgb(0 0 0 / 0.7), rgb(0 0 0 / 0.35) 60px,
+    rgb(0 0 0 / 0.2)), var(--board-wood), var(--board);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.5),
+    inset var(--side) 0 color-mix(in srgb, var(--board) 80%, #fff),
+    inset calc(-1 * var(--side)) 0
+      color-mix(in srgb, var(--board) 70%, #000);
+}
+/* Kantane paa korti attum syner yver det fremste. */
 .ordet {
-  display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem;
-  align-content: start;
+  position: relative; display: grid; align-content: start;
+  grid-template-columns: minmax(0, 1fr); border-radius: 3px 3px 0 0;
+  color: var(--blekk); background: url("fibre.png") var(--card);
+  box-shadow: 0 -6px 0 -3px var(--card-behind),
+    0 -12px 0 -6px var(--card-behind), 0 -8px 14px rgb(0 0 0 / 0.6);
 }
 .hode {
   display: flex; align-items: flex-end; gap: 0 1rem;
-  border-bottom: 4px double
-    color-mix(in srgb, var(--on-desk) 45%, transparent);
+  padding: 0.8rem 1.4rem 0.35rem; border-bottom: 1.5px solid var(--card-rule);
 }
 .hode .o {
-  padding-bottom: 0.3rem; font-size: 3.1rem; font-weight: 700;
+  padding-bottom: 0.3rem; font-size: 2.6rem; font-weight: 700;
   line-height: 0.95; overflow-wrap: anywhere; min-width: 0;
-  max-width: calc(100% - 3rem); /* til knappen som let att */
+}
+.ordet > .ventar, .ordet > .feil {
+  box-sizing: border-box; min-height: 7.4rem; margin: 0;
+  padding: 1rem 1.4rem; align-content: start;
 }
 .riftinnhald:has(> .plator)::before { content: none; }
-/* Midt i høgdi paa fanone. Paa telefonen stend han ved ordet. */
+/* Knappen som let att, stend i hyrna paa skuffa. */
 .riftpakke:has(> .riftinnhald > .plator:first-child) .rift-rail {
-  top: calc(var(--luft) + 2.7rem);
-}
-/* Oppslagsordet stend paa teppet, so kjønni hev sterkare fargar der. Paa
-   det raude held berre det ljose blekket; endingane segjer kjønnet. */
-:root[data-theme="light"] .hode {
-  --kj-han: #17304C; --kj-ho: #641D12; --kj-inkje: #33362F;
-}
-:root[data-theme="dark"] .hode {
-  --kj-han: #B4C3F0; --kj-ho: #F2AE9E; --kj-inkje: #C6C9BF;
-}
-:root[data-theme="ivory"] .hode {
-  --kj-han: var(--on-desk); --kj-ho: var(--on-desk);
-  --kj-inkje: var(--on-desk);
+  top: calc(var(--luft) + 0.75rem);
 }
 [data-kjoen="hankjøn"], [data-kjoen="samkjøn"] { color: var(--kj-han); }
 [data-kjoen="hokjøn"] { color: var(--kj-ho); }
@@ -1017,26 +1051,24 @@ p.anvisning { padding-left: 2em; }
   padding-bottom: 0.4rem; font-size: 1.25rem; font-weight: 500;
   color: var(--blekk-mjuk);
 }
-/* Faner som paa ei kartotekskuff: den opne er ljosast og stend fremst. */
+/* Fanone stend upp or kortet: den opne høyrer til det fremste, og dei
+   andre til korti attum. Det som ikkje rømest, ligg i ein liten meny
+   under «+2». */
 .faner {
-  display: flex; gap: 3px; margin: 0 3rem -4px auto; flex: none;
+  position: absolute; z-index: 2; right: 0.9rem; bottom: 100%;
+  display: flex; align-items: flex-end; gap: 3px;
+  max-width: calc(100% - 1.8rem);
 }
 .fane {
-  padding: 0.35rem 0.9rem 0.4rem; border: 1px solid var(--knappekant);
-  border-bottom: 0; border-radius: 6px 6px 0 0; box-shadow: none;
-  font: italic 600 1.05rem/1.3 var(--antiqua); color: var(--blekk-mjuk);
-  background: var(--djup);
+  flex: none; padding: 0.2rem 1rem 0.45rem; border: 0;
+  border-radius: 7px 7px 0 0; box-shadow: none; color: var(--blekk-mjuk);
+  font: italic 600 1.05rem/1.3 var(--antiqua);
+  background: var(--card-behind);
 }
 .fane[aria-current="true"] {
-  padding-bottom: 0.65rem; color: var(--blekk);
-  background: var(--papir);
+  margin-bottom: -1px; padding-top: 0.3rem; color: var(--blekk);
+  background: url("fibre.png") var(--card);
 }
-/* Med mange klassor fær fanone si eigi line. Det som ikkje rømest der,
-   ligg i ein liten meny under «+2». */
-.hode:has(.mange) { flex-wrap: wrap; }
-.faner:has(.fleire) { position: relative; min-width: 0; max-width: 100%; }
-.faner.mange { margin: 0.2rem auto -4px 0; }
-.faner:has(.fleire) .fane { flex: none; }
 .faner.trong .fane[aria-current="true"] {
   flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
 }
@@ -1044,7 +1076,7 @@ p.anvisning { padding-left: 2em; }
 .resten {
   position: absolute; top: calc(100% + 2px); right: 0; z-index: 3;
   display: grid; min-width: 9rem; padding: 0.25rem;
-  background: var(--papir); border: 1px solid var(--knappekant);
+  background: var(--card); border: 1px solid var(--knappekant);
   border-radius: 6px; box-shadow: 0 6px 18px rgb(0 0 0 / 0.22);
 }
 .resten[hidden], .fleire[hidden] { display: none; }
@@ -1054,13 +1086,10 @@ p.anvisning { padding-left: 2em; }
 }
 .midt {
   display: grid; grid-template-columns: 1.55fr 1fr; gap: 0.8rem 1.4rem;
-  align-items: start; min-height: 6.4rem;
+  align-items: start; box-sizing: border-box; min-height: 7.4rem;
+  padding: 0.9rem 1.4rem 1.4rem;
 }
-.plata {
-  padding: 0.55rem 0.9rem 0.6rem; font-size: 1.18rem; line-height: 1.35;
-  background: var(--djup); border: 1px solid var(--knappekant);
-  border-top: 4px solid var(--framgang); border-radius: 0 0 6px 6px;
-}
+.plata { font-size: 1.25rem; line-height: 1.35; }
 .plata cite {
   display: block; margin-top: 0.2rem; font-size: 0.92rem;
   color: var(--blekk-mjuk);
@@ -1076,6 +1105,17 @@ p.anvisning { padding-left: 2em; }
 .eske.idag {
   border: 2px solid var(--framgang); background: var(--papir);
 }
+/* Paa ei flis er boksane kort dei òg. */
+.flis .eske { background: var(--card-behind); }
+.flis .eske.gissa { background: none; }
+.flis .eske.idag { background: var(--card); }
+/* Paa kortet i skuffa stend dei utan kantar, attum ei line. */
+.steg .eske { padding: 0; border: 0; border-radius: 0; background: none; }
+.steg > .eske {
+  padding-left: 1rem; border-left: 1.5px solid var(--knappekant);
+}
+.steg > .eske.gissa { border-left-style: dashed; }
+.steg .eske > .eske { margin-top: 0.5rem; }
 .eske p {
   display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem;
   margin: 0; padding: 0 0.2rem;
@@ -1097,8 +1137,13 @@ p.anvisning { padding-left: 2em; }
   font-size: 0.85em;
   color: var(--blekk-mjuk); margin-right: 0.45rem;
 }
+/* Fronten stend framfyre kortet og løyner foten av det. */
 .modulrad {
-  display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.9rem;
+  position: relative; display: flex; flex-wrap: wrap; gap: 0.45rem;
+  padding: 1rem 1.1rem 1.1rem; border-radius: 0 0 7px 7px;
+  background: linear-gradient(rgb(255 255 255 / 0.2), transparent 4px,
+    transparent 80%, rgb(0 0 0 / 0.35)), var(--board-wood), var(--board);
+  box-shadow: 0 -7px 12px rgb(0 0 0 / 0.45), 0 14px 24px rgb(0 0 0 / 0.55);
 }
 .modulrad button {
   font-family: var(--antiqua); font-size: 0.95rem;
@@ -1114,46 +1159,43 @@ p.anvisning { padding-left: 2em; }
 /* Telefonen: eitt steg attende paa éi line, utan ordet i dag, som alt
    stend øvst. */
 @media (max-width: 600px) {
-  .ordet { gap: 0.7rem; }
-  .hode { flex-wrap: wrap; gap: 0 0.7rem; padding-right: 2.2rem; }
-  .riftpakke:has(> .riftinnhald > .plator:first-child) .rift-rail {
-    top: calc(var(--luft) + 2rem);
-  }
-  .hode .o { font-size: 2.4rem; }
+  .plator { --side: 7px; padding: 3.1rem 1.1rem 0; }
+  .hode { flex-wrap: wrap; gap: 0 0.7rem; padding: 0.6rem 0.9rem 0.3rem; }
+  .hode .o { font-size: 2.2rem; }
   .endingar { font-size: 1.05rem; }
-  .faner { margin: 0.2rem 0 -4px; flex-basis: 100%; }
-  /* Krossen stend høgre enn fanone, so dei kann ganga heilt ut. */
-  .faner:has(.fleire) {
-    margin-right: -2.2rem; max-width: none;
-    flex-basis: calc(100% + 2.2rem);
+  /* Krossen stend til høgre, so fanone byrjar til vinstre. */
+  .faner { left: 0.6rem; right: auto; max-width: calc(100% - 2.6rem); }
+  .fane { padding: 0.15rem 0.7rem 0.35rem; font-size: 0.95rem; }
+  .midt {
+    grid-template-columns: minmax(0, 1fr); padding: 0.7rem 0.9rem 1.2rem;
   }
-  .fane { padding: 0.25rem 0.6rem; font-size: 0.95rem; }
-  .fane[aria-current="true"] { padding-bottom: 0.45rem; }
-  .midt { grid-template-columns: minmax(0, 1fr); }
+  .ordet > .ventar, .ordet > .feil { padding: 0.8rem 0.9rem; }
   .steg:not(:empty) { min-height: 0; }
   .steg > .eske > .idag { display: none; }
   .steg > .eske { padding-bottom: 0.35rem; }
-  .plata { font-size: 1.08rem; }
+  .plata { font-size: 1.12rem; }
+  .modulrad { padding: 0.8rem 0.8rem 0.9rem; }
   .modulrad button { font-size: 0.9rem; padding: 0.28rem 0.7rem; }
 }
 
 .fliser { display: grid; gap: 16px; align-content: start; }
 .fliser:empty { display: none; }
-/* I gapet: so mange spalter som det er plass til, minst 260 px. */
+/* Ei flis er 300 px (FLIS i bibliotek.js) kvar ho so ligg. I gapet stend
+   det so mange jamsides som det er plass til. */
 .fliser.i-gapet {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  grid-template-columns: repeat(auto-fit, min(100%, 300px));
   align-items: start; margin-top: 16px;
 }
-/* Paa skrivebordet, til høgre for arket: tvo spaltor naar det er rom.
-   Ordbøkene og sitati er breide, dei andre stend attmed kvarandre. */
+/* Paa skrivebordet, til høgre for arket: tvo spaltor naar det er rom. */
 .fliser.paa-bordet {
-  position: absolute; z-index: 4; width: var(--flisbreidd, 300px);
+  position: absolute; z-index: 4; grid-auto-flow: column;
+  grid-auto-columns: 300px; align-items: start;
 }
-.fliser.tvo {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start;
+.slip-column { display: grid; gap: 16px; }
+.fliser.paa-bordet > .flis { grid-column: 1; }
+@media (max-width: 460px) {
+  .fliser.i-gapet { grid-template-columns: minmax(0, 1fr); }
 }
-.fliser.tvo [data-modul="ordbok"], .fliser.tvo [data-modul="sitat"],
-.fliser.tvo .flis:only-child { grid-column: 1 / -1; }
 .fliser.nytt { animation: tonfram 0.26s ease-out; }
 @keyframes tonfram { from { opacity: 0; } }
 /* Arket ligg til vinstre so spalta fær plass (flyttArk i bibliotek.js). */
@@ -1167,10 +1209,11 @@ p.anvisning { padding-left: 2em; }
   font-family: var(--antiqua); font-size: 0.98rem; line-height: 1.4;
   color: var(--blekk); text-align: left;
 }
+.flis.papir { background: url("fibre.png") var(--card); }
 .flis p { margin: 0; }
 .flis h4 {
   margin: 0 0 0.7rem; padding-bottom: 0.3rem;
-  border-bottom: 1px solid var(--ryggstrek);
+  border-bottom: 1.5px solid var(--card-rule);
   font: italic 600 1.15rem/1.2 var(--antiqua); color: var(--blekk);
 }
 .flis h4::after { content: "."; }

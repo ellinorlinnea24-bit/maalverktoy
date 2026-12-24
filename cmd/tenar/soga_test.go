@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"encoding/json"
+	"testing"
+)
 
 // Eit norrønt ord skal ikkje faa upphavet, bøygningi eller sitati til
 // eit moderne ord som liknar.
@@ -34,5 +37,23 @@ func TestBerreNorrønt(t *testing.T) {
 	}
 	if s.Upphav[0].Ord != "prøve" {
 		t.Error("minnet vart endra")
+	}
+}
+
+// Endingane attmed ordet kjem av den fyrste spalta som hev former; ei
+// tom spalta fyrst skal ikkje taka deim burt.
+func TestFormerTomSpalta(t *testing.T) {
+	var m sogaMatrise
+	err := json.Unmarshal([]byte(`{"klassa":"namnord","kolonnor":[
+		{"maal":"landsmål"},{"maal":"nynorsk"}],"radar":[
+		{"bolk":"bøygning","namn":"eintal ubunde",
+		 "ruter":[{"tekst":""},{"tekst":"prøve"}]},
+		{"bolk":"bøygning","namn":"eintal bunde",
+		 "ruter":[{"tekst":""},{"tekst":"prøva"}]}]}`), &m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f := boygning(m).Former; len(f) != 2 || f[0] != "prøve" {
+		t.Errorf("former %q", f)
 	}
 }

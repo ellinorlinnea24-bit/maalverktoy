@@ -54,3 +54,29 @@ func TestGrammatikkmodell(t *testing.T) {
 		t.Errorf("%+v", bl[1])
 	}
 }
+
+// Telefonen skal faa tittelbladet som i dei andre bøkene.
+func TestGrammarTitlePage(t *testing.T) {
+	v := &Verk{Tittel: "G", Delar: []tekst.Del{
+		{Tittel: tekst.TitlePage, Blokker: []tekst.Blokk{
+			{Slag: tekst.Merknad, Stumpar: []tekst.Stump{
+				{Tekst: "alt i eitt"}}}}},
+		{Tittel: "Ein", Blokker: []tekst.Blokk{{Slag: tekst.Paragraf,
+			Nummer: "1", Stumpar: []tekst.Stump{{Tekst: "Um"}}}}}}}
+	m := modellar{}
+	m.leggGrammatikk(v, "")
+	d := m[grammatikkId].Delar[0]
+	want := []bok.Role{bok.RoleAuthor, bok.RoleTitle, bok.RoleAbout,
+		bok.RolePublisher}
+	if d.Slag != bok.TitlePart || len(d.Blokker) != len(want) {
+		t.Fatalf("%+v", d)
+	}
+	for i, bl := range d.Blokker {
+		if bl.Role != want[i] || bl.Id == "" {
+			t.Errorf("%d: %+v", i, bl)
+		}
+	}
+	if id := v.Delar[1].Blokker[0].Id; id != "a2.b1" {
+		t.Errorf("id %q", id)
+	}
+}

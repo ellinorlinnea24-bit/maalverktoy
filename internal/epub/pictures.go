@@ -46,6 +46,8 @@ type arkiv struct {
 	namn  map[string]string       // stigen til eit bilete -> namnet
 	sett  map[string]*bok.Picture // bileti me alt hev maalt
 	gøymt map[string]bool         // klassor stilarki gøymer
+	// monospaced er klassone i skrivemaskinskrift (code.go).
+	monospaced map[string]bool
 }
 
 func nyttArkiv(z *zip.Reader) *arkiv {

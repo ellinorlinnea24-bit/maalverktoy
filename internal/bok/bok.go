@@ -27,6 +27,8 @@ const (
 	Skil       = "break"  // eit skil i teksten, utan ord
 	Figure     = "figure" // a picture; the runs are its caption
 	Note       = "note"   // ei note; Nr er merket hennar
+	// Code er programkode: kvart mellomrom og kvart lineskift gjeld.
+	Code = "code"
 )
 
 // Bok er ei heil bok.
@@ -73,7 +75,7 @@ type Blokk struct {
 	Talar string    `json:"speaker,omitempty"`
 	Maal  string    `json:"lang,omitempty"`  // naar han er ein annan
 	Par   string    `json:"pair,omitempty"`  // strofa i eit tvimaalt dikt
-	Fyrst bool      `json:"start,omitempty"` // opnar strofa, ramma
+	Fyrst bool      `json:"start,omitempty"` // opnar strofa, ramma, koden
 	Inn   bool      `json:"quote,omitempty"` // sitat, med innrykk
 	Boks  bool      `json:"box,omitempty"`   // i ei ramma attmed
 	Bitar []Bit     `json:"runs,omitempty"`
@@ -118,6 +120,7 @@ type Bit struct {
 	Kapiteel bool   `json:"sc,omitempty"`
 	Heva     bool   `json:"sup,omitempty"`
 	Senka    bool   `json:"sub,omitempty"`
+	Code     bool   `json:"code,omitempty"` // skrivemaskinskrift
 	Side     int    `json:"page,omitempty"` // her byrjar sida; T er tom
 	Href     string `json:"href,omitempty"` // a link to the web
 	// Eit bilete i lina, og eit notemerke. T er tom hjaa baae, so
@@ -155,7 +158,11 @@ func Lengd(s string) int { return len(utf16.Encode([]rune(s))) }
 // merke er fingeravtrykket av blokki. Det gjeng i idtavla; teksten
 // sjølv gjer det ikkje.
 func (b *Blokk) merke() string {
-	h := sha256.Sum256([]byte(b.Slag + "\x00" + b.Talar + "\x00" +
+	slag := b.Slag
+	if slag == Code {
+		slag = Avsnitt // det var koden fyrr han fekk sitt eige slag
+	}
+	h := sha256.Sum256([]byte(slag + "\x00" + b.Talar + "\x00" +
 		strings.Join(strings.Fields(b.Tekst()), " ")))
 	return hex.EncodeToString(h[:6])
 }
@@ -164,6 +171,19 @@ func (b *Blokk) merke() string {
 func like(a, b Bit) bool {
 	a.T, b.T = "", ""
 	return a == b && !a.utanTekst()
+}
+
+// Merge slær saman bitar med same merking.
+func Merge(inn []Bit) []Bit {
+	var ut []Bit
+	for _, b := range inn {
+		if n := len(ut); n > 0 && like(ut[n-1], b) {
+			ut[n-1].T += b.T
+			continue
+		}
+		ut = append(ut, b)
+	}
+	return ut
 }
 
 // Reins trekkjer i hop mellomrom slik ein nettlesar gjer det, og slær

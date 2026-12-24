@@ -24,6 +24,8 @@ type blokk struct {
 	klasse string // klassen i kjelda, til versgjetinga
 	inn    bool   // i eit sitat (blockquote)
 	boks   bool   // i ei ramma attmed teksten (aside)
+	pre    bool   // <pre>
+	item   bool   // eit punkt i ei lista
 	opnar  bool   // den fyrste i ramma
 	bitar  []bok.Bit
 	rader  [][]bok.Celle
@@ -100,13 +102,14 @@ func (s *setjar) kapittel(body *html.Node, notar []*note) Kapittel {
 			ut = append(ut, f)
 		}
 	}
-	førre := ""
+	førre, after := "", false // after: blokki fyre var kode
 	for _, b := range s.blokker {
 		t := rein(b.tekst.String())
 		if b.slag == "hr" {
 			legg(b, bok.Skil)
 			continue
 		}
+		kode := b.isCode()
 		if b.slag == "figure" {
 			legg(b, bok.Figure)
 			if t != "" {
@@ -138,6 +141,10 @@ func (s *setjar) kapittel(body *html.Node, notar []*note) Kapittel {
 			legg(b, bok.Yverskrift).Nivaa = 2
 		case b.slag == "h3":
 			legg(b, bok.Yverskrift).Nivaa = 3
+		case kode:
+			bl := legg(b, bok.Code)
+			bl.Bitar = codeRuns(b.bitar, b.pre)
+			bl.Fyrst = b.pre || !after
 		case kven[b.klasse]:
 			legg(b, bok.Talar)
 		case vers[b.klasse]:
@@ -149,7 +156,7 @@ func (s *setjar) kapittel(body *html.Node, notar []*note) Kapittel {
 			legg(b, bok.Avsnitt)
 		}
 		bilete(b, etter)
-		førre = no
+		førre, after = no, kode
 		tekst.WriteString(t)
 		tekst.WriteString("\n")
 	}
@@ -167,7 +174,7 @@ func (s *setjar) kapittel(body *html.Node, notar []*note) Kapittel {
 func versklassar(bb []*blokk) (map[string]bool, string) {
 	tal, stutte := map[string]int{}, map[string]int{}
 	for _, b := range bb {
-		if b.slag != "p" || b.klasse == "" {
+		if b.slag != "p" || b.klasse == "" || b.isCode() {
 			continue
 		}
 		tal[b.klasse]++
@@ -420,49 +427,59 @@ func (s *setjar) behaldar(n *html.Node, inn bool) {
 		default:
 			continue
 		}
-		if burt(c) || s.serskilt(c, inn) {
+		if burt(c) {
 			continue
 		}
-		if s.innlina(c, inn) {
-			continue
-		}
-		switch c.DataAtom {
-		case atom.P, atom.Li, atom.Dd, atom.Dt, atom.Pre:
-			// Eit listepunkt med avsnitt i er ein behaldar.
-			if harBlokk(c) {
-				s.slutt()
-				s.behaldar(c, inn)
-				s.slutt()
-				continue
-			}
-			s.pre = c.DataAtom == atom.Pre
-			s.inline(c, s.ny(avsnittslag(c), attr(c, "class"), inn))
-			s.pre = false
-			s.slutt()
-		case atom.H1, atom.H2:
-			s.inline(c, s.ny("h2", "", inn))
-			s.slutt()
-		case atom.H3, atom.H4, atom.H5, atom.H6:
-			s.inline(c, s.ny("h3", "", inn))
-			s.slutt()
-		case atom.Hr:
-			s.ny("hr", "", inn)
-			s.slutt()
-		case atom.Blockquote:
-			s.slutt()
-			s.behaldar(c, true)
-			s.slutt()
-		case atom.Br:
-			if s.no != nil {
-				s.brot(s.no)
-			}
-		case atom.Div, atom.Section, atom.Article, atom.Header,
-			atom.Footer, atom.Main, atom.Ul, atom.Ol, atom.Dl,
-			atom.Body, atom.Center, atom.Figcaption:
+		fyrr := s.merk.Code
+		s.merk.Code = fyrr || s.ark.mono(c)
+		s.barn(c, inn)
+		s.merk.Code = fyrr
+	}
+}
+
+// barn set eitt element i ein behaldar.
+func (s *setjar) barn(c *html.Node, inn bool) {
+	if s.serskilt(c, inn) || s.innlina(c, inn) {
+		return
+	}
+	switch c.DataAtom {
+	case atom.P, atom.Li, atom.Dd, atom.Dt, atom.Pre:
+		// Eit listepunkt med avsnitt i er ein behaldar.
+		if harBlokk(c) {
 			s.slutt()
 			s.behaldar(c, inn)
 			s.slutt()
+			return
 		}
+		b := s.ny(avsnittslag(c), attr(c, "class"), inn)
+		s.pre = c.DataAtom == atom.Pre
+		b.pre, b.item = s.pre, c.DataAtom != atom.P
+		s.inline(c, b)
+		s.pre = false
+		s.slutt()
+	case atom.H1, atom.H2:
+		s.inline(c, s.ny("h2", "", inn))
+		s.slutt()
+	case atom.H3, atom.H4, atom.H5, atom.H6:
+		s.inline(c, s.ny("h3", "", inn))
+		s.slutt()
+	case atom.Hr:
+		s.ny("hr", "", inn)
+		s.slutt()
+	case atom.Blockquote:
+		s.slutt()
+		s.behaldar(c, true)
+		s.slutt()
+	case atom.Br:
+		if s.no != nil {
+			s.brot(s.no)
+		}
+	case atom.Div, atom.Section, atom.Article, atom.Header,
+		atom.Footer, atom.Main, atom.Ul, atom.Ol, atom.Dl,
+		atom.Body, atom.Center, atom.Figcaption:
+		s.slutt()
+		s.behaldar(c, inn)
+		s.slutt()
 	}
 }
 
@@ -487,7 +504,9 @@ var tilRom = strings.NewReplacer("\r\n", " ", "\n", " ")
 
 func (s *setjar) tekstbit(b *blokk, t string) {
 	bit := s.merk
-	if s.pre {
+	if s.pre && !s.inni {
+		bit.T = strings.ReplaceAll(t, "\r", "")
+	} else if s.pre {
 		// Reins slær saman vanlege mellomrom; innrykket i eit
 		// program skal standa.
 		bit.T = strings.ReplaceAll(strings.ReplaceAll(t, "\r", ""),
@@ -553,6 +572,10 @@ func (s *setjar) element(c *html.Node, b *blokk) {
 	}
 	k := strings.ToLower(attr(c, "class"))
 	a := c.DataAtom
+	if !s.merk.Code && s.ark.mono(c) {
+		s.merk.Code = true
+		defer func() { s.merk.Code = false }()
+	}
 	if a == atom.Sup {
 		if merke := s.baremerke(c); merke != nil {
 			for _, o := range merke {
@@ -575,7 +598,8 @@ func (s *setjar) element(c *html.Node, b *blokk) {
 	case laustMerke(c):
 	case a == atom.Em || a == atom.I || har(k, "kursiv", "italic"):
 		s.rundt(c, b, &s.merk.Kursiv)
-	case a == atom.Strong || a == atom.B || har(k, "bold", "fet"):
+	case a == atom.Strong || a == atom.B ||
+		har(k, "bold", "fet", "codestrong"):
 		s.rundt(c, b, &s.merk.Feit)
 	case a == atom.Sup:
 		s.rundt(c, b, &s.merk.Heva)

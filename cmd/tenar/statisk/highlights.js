@@ -381,10 +381,20 @@
     for (const b of drawn.get(id) || []) {
       for (const r of b.range.getClientRects()) {
         if (r.width && (!window.Rift ||
-          Rift.syner(b.el, (r.top + r.bottom) / 2))) return r;
+          Rift.syner(b.el, (r.top + r.bottom) / 2))) {
+          return { top: r.top, bottom: r.bottom, left: r.left,
+            right: r.right, edge: textEdge(b.el, r) };
+        }
       }
     }
     return null;
+  }
+
+  // textEdge er der skrifti i blokki byrjar til vinstre.
+  function textEdge(el, r) {
+    const css = getComputedStyle(el);
+    return Math.min(r.left, el.getBoundingClientRect().left +
+      (css.display === "inline" ? 0 : parseFloat(css.paddingLeft)));
   }
 
   // light lyser upp ordet til lappen id, eller til den som er framme.

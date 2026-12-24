@@ -137,3 +137,21 @@ func TestNotemerkeUtanTekst(t *testing.T) {
 		t.Errorf("merket peikar paa %+v, noti er %s", n, note.Id)
 	}
 }
+
+// Ei blokk som fyrr var avsnitt og no er kjend som kode, held id-en, og
+// merki i henne med.
+func TestCodeKeepsId(t *testing.T) {
+	m := t.TempDir()
+	if err := GjevIdar(lag("ku", "for { hest }", "sau", "geit"),
+		m); err != nil {
+		t.Fatal(err)
+	}
+	b := lag("gris", "ku", "for {\n\thest\n}", "sau", "geit")
+	b.Delar[0].Blokker[2].Slag = Code
+	if err := GjevIdar(b, m); err != nil {
+		t.Fatal(err)
+	}
+	if g := idar(b); g != "a1.b3 a1.b1 a1.b2 a2.b1 a2.b2" {
+		t.Error(g)
+	}
+}

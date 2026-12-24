@@ -307,8 +307,8 @@
   var FRAA_SOGA = { upphav: true, boygning: true, sitat: true };
   var LAGER = "opne-modular";
   var BORDLUFT = 32;  // luft mellom arket og flisene
-  var MINST = 260;    // smalaste flis paa bordet
-  var TVO = 540;      // rom nok til tvo spaltor med flisar
+  var FLIS = 300;     // breiddi aat ei flis; ho er den same yveralt
+  var TVO = 2 * FLIS + 16; // tvo spaltor med flisar
   var MAALLAGER = "bøygningsmaal"; // maalet lesaren sist saag paa
   var u = null;       // uppslaget som er ope
   var bord = null;    // spalta paa skrivebordet, naar ho finst
@@ -584,7 +584,7 @@
     // Er det rom nok der arket ligg, rører me det ikkje.
     if (vil && rom() < treng) {
       rot.classList.add("med-fliser");
-      if (rom() < MINST) rot.classList.remove("med-fliser");
+      if (rom() < FLIS) rot.classList.remove("med-fliser");
     }
     var plass = rom();
     if (rot.classList.contains("med-fliser") === hadde) {
@@ -631,9 +631,9 @@
     // Berre valet til lesaren flytter arket; eit ord utan flisar gjer
     // det ikkje, for daa vilde arket fara att og fram.
     var valde = opneModular().length;
-    var rom = flyttArk(!smal() && valde > 0, valde > 1 ? TVO : MINST);
+    var rom = flyttArk(!smal() && valde > 0, valde > 1 ? TVO : FLIS);
     var maal = gap;
-    if (ark && rom >= MINST && namn.length) {
+    if (ark && rom >= FLIS && namn.length) {
       // Flisene byrjar øvst i vindauget, so mest mogeleg syner. Er dei
       // fyrst lagde, held dei høgdi. Høgrekanten er rekna or rommet, for
       // arket kann vera midt i glidingi.
@@ -642,17 +642,24 @@
       var hogre = document.documentElement.clientWidth - rom -
         BORDLUFT - 24;
       bord = document.createElement("div");
-      bord.className = "fliser paa-bordet" + (nytt ? " nytt" : "") +
-        (rom >= TVO ? " tvo" : "");
+      bord.className = "fliser paa-bordet" + (nytt ? " nytt" : "");
       bord.style.left = (hogre + BORDLUFT + scrollX) + "px";
       bord.style.top = u.topp + "px";
-      bord.style.setProperty("--flisbreidd",
-        Math.min(rom >= TVO ? 720 : 340, rom) + "px");
       bord.addEventListener("click", paaKlikk);
       document.body.appendChild(bord);
       maal = bord;
     }
-    namn.forEach(function (n) { maal.appendChild(nyFlis(n)); });
+    // Ordbøkene er lange, og fær den fyrste spalta aaleine.
+    var tvo = maal === bord && rom >= TVO && namn.length > 1;
+    var spalta = tvo ? [0, 1].map(function () {
+      var d = document.createElement("div");
+      d.className = "slip-column";
+      return bord.appendChild(d);
+    }) : [maal, maal];
+    var bok = namn[0] === "ordbok";
+    namn.forEach(function (n, i) {
+      spalta[bok ? +(i > 0) : i % 2].appendChild(nyFlis(n));
+    });
   }
 
   function veksle(namn) {

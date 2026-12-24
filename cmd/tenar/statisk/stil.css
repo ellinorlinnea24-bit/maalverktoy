@@ -420,7 +420,7 @@ body, .rift {
   --uthev: color-mix(in srgb, var(--on-desk) 7%, transparent);
   color: var(--blekk);
 }
-.papir, .volume, .contents, .plata, .eske, .mark-pill, .resten,
+.papir, .volume, .contents, .ordet, .plata, .eske, .mark-pill, .resten,
 :where(button, .knapp):not(.stille, .i-tekst) {
   --blekk: var(--ink); --blekk-mjuk: var(--ink-soft);
   --indigo: var(--ink-blue); --uthev: var(--ink-raise);

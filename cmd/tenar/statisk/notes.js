@@ -1,16 +1,16 @@
 // Notane: gule lappar i ei spalta til vinstre for boki, og ei remsa av
-// papir millom ordet og lappen. highlights.js veit kva merke som hev
+// papir millom lina og lappen. highlights.js veit kva merke som hev
 // notar, og kvar i teksten dei stend; her er berre papiret.
 //
 // Spalta finst berre naar det er rom til henne. Elles ligg lappen i
 // rifta under lina, og ein knapp i margen syner at han finst.
 //
-// wordAt(id) er rektangelet kring den fyrste lina av merket, eller null.
+// wordAt(id) er rektangelet kring den fyrste lina av merket, med edge, der
+// blokki byrjar til vinstre, eller null.
 // light(id) lyser upp ordet medan musa er paa lappen.
 function noteColumn(wordAt, light) {
   "use strict";
-  const LEAST = 218;   // px spalta lyt ha
-  const WIDEST = 300;
+  const WIDE = 250;    // px spalta er, kor breidt vindauget so er
   const EDGE = 20;     // px millom boki og vindauget paa hi sida
   const TITLE = 60;    // teikn av teksten som stend øvst paa lappen
   const UNDER = 14;    // px av remsa som ligg under lappen
@@ -83,8 +83,8 @@ function noteColumn(wordAt, light) {
     const css = getComputedStyle(host);
     const free = host.clientWidth - parseFloat(css.paddingLeft) -
       parseFloat(css.paddingRight) - b.offsetWidth;
-    return free < LEAST + EDGE ? 0
-      : Math.max(Math.min(WIDEST, free - EDGE), Math.floor(free / 2));
+    return free < WIDE + EDGE ? 0
+      : Math.max(WIDE, Math.floor(free / 2));
   }
 
   // settle flytter boki til høgre for spalta, eller attende.
@@ -95,7 +95,7 @@ function noteColumn(wordAt, light) {
     root.classList.toggle("with-notes", at > 0);
     if (at) {
       root.style.setProperty("--notes-at", at + "px");
-      root.style.setProperty("--notes-least", LEAST + "px");
+      root.style.setProperty("--notes-wide", WIDE + "px");
     }
     if (!glide || still.matches) return;
     Array.from(all).forEach((e, i) => {
@@ -185,8 +185,9 @@ function noteColumn(wordAt, light) {
 
   // ---- Remsa --------------------------------------------------------
 
-  // path gjeng fraa under lappen, ned eller upp i margen, og fram under
-  // ordet. Alt er rekna fraa hyrna av arket.
+  // path gjeng fraa under lappen, ned eller upp i margen, og endar der
+  // lina byrjar. Ordet i henne er lyst upp. Alt er rekna fraa hyrna av
+  // arket.
   function path() {
     const s = slipOf(tied), w = wordAt(tied);
     if (!s || !w) return "";
@@ -195,12 +196,11 @@ function noteColumn(wordAt, light) {
     const x = r.right - o.left - UNDER;
     const y = Math.max(v.top + 4, Math.min(v.bottom - 4, r.top + 27)) - o.top;
     const line = w.bottom - o.top - 1;
-    const text = w.left - o.left, end = w.right - o.left;
-    const turn = Math.min(48, text);
+    const end = w.edge - o.left - 6;
     const n = (k) => Math.round(k * 10) / 10;
     return "M" + n(x) + " " + n(y) + "C" + n(x + 58) + " " + n(y) + " " +
-      n(Math.min(-8, x + 30)) + " " + n(line) + " " + n(turn) + " " +
-      n(line) + "L" + n(end) + " " + n(line);
+      n(Math.min(-8, x + 30)) + " " + n(line) + " " + n(end) + " " +
+      n(line);
   }
 
   function lay() {
