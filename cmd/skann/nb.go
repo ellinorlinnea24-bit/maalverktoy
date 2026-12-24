@@ -7,6 +7,7 @@ package main
 //
 //	fetch     bøker/nb/<id>/manifest.json and img/NNNN.jpg
 //	ocr       bøker/nb/<id>/ocr.tsv, one row per line, Apple Vision
+//	          (ocr-nb.tsv with -lang nb, for a book in Bokmål)
 //	assemble  bøker/<shelf>/<slug>.md with metadata and page marks
 //	check     bøker/<shelf>/<slug>.check.txt, words to look at
 //	epub      bøker/<shelf>/<slug>.epub, made by pandoc
@@ -39,6 +40,7 @@ var (
 type nbOptions struct {
 	id, slug    string
 	shelf, work string
+	lang        language
 	jobs        int
 	pause       time.Duration
 	words       []string
@@ -91,7 +93,7 @@ func runNB(o nbOptions) error {
 		}
 	}
 	if o.steps["ocr"] {
-		if err := runVision(pages, o.dir(), o.jobs); err != nil {
+		if err := runVision(o, pages); err != nil {
 			return err
 		}
 	}

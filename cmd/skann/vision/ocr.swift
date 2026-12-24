@@ -1,6 +1,7 @@
-// ocr: read page images with Apple Vision (Nynorsk model).
+// ocr: read page images with Apple Vision (Norwegian models).
 // usage: ocr --langs
-//        ocr <image> [more images…]
+//        ocr [--use nb-NO,nn-NO] <image> [more images…]
+// --use names the models, first choice first; nn-NO,nb-NO without it.
 // Output, one line of text per row, tab-separated:
 //   file  minX  minY  maxY  height  text
 // Coordinates are 0…1 with y counted from the top of the page.
@@ -8,12 +9,14 @@ import Foundation
 import Vision
 import AppKit
 
+var models = ["nn-NO", "nb-NO"]
+
 // Vision request set up for accurate Norwegian text.
 func makeRequest() -> VNRecognizeTextRequest {
     let r = VNRecognizeTextRequest()
     r.recognitionLevel = .accurate
     r.usesLanguageCorrection = true
-    r.recognitionLanguages = ["nn-NO", "nb-NO"]
+    r.recognitionLanguages = models
     r.automaticallyDetectsLanguage = false
     return r
 }
@@ -24,7 +27,11 @@ func warn(_ s: String) {
 
 func f(_ v: CGFloat) -> String { String(format: "%.4f", Double(v)) }
 
-let args = Array(CommandLine.arguments.dropFirst())
+var args = Array(CommandLine.arguments.dropFirst())
+if args.first == "--use", args.count > 1 {
+    models = args[1].components(separatedBy: ",")
+    args.removeFirst(2)
+}
 if args.first == "--langs" {
     let langs = try makeRequest().supportedRecognitionLanguages()
     print(langs.joined(separator: " "))

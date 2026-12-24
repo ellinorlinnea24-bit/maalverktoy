@@ -34,7 +34,7 @@ func writeEpub(o nbOptions) error {
 	}
 	out := o.shelfFile(".epub")
 	args := []string{src, "-f", "markdown", "-t", "epub3",
-		"--split-level=2", "-M", "lang=nn", "-o", out}
+		"--split-level=2", "-M", "lang=" + o.lang.code, "-o", out}
 	if y := frontValue(head, "year"); y != "" {
 		args = append(args, "-M", "date="+y)
 	}

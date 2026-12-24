@@ -1,6 +1,11 @@
 package main
 
 import (
+	"archive/zip"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -39,9 +44,104 @@ func TestStandardFixes(t *testing.T) {
 		"lukke. Side 1 av 2. Eg og Per, du og."
 	want := "Det regna lenge. I morgon var alt vått. Ho gløymde å " +
 		"lukke. Side 1 av 2. Eg og Per, du òg."
-	if got := standardFixes(in, &log); got != want {
+	got := standardFixes(in, languages["nn"], &log)
+	if got != want {
 		t.Errorf("got  %q\nwant %q", got, want)
 	}
+}
+
+func TestBokmaalKeepsOg(t *testing.T) {
+	var log strings.Builder
+	in := "[s. 9] Det regnet lenge. 1 morgen kommer hun, og. Han " +
+		"glemte à lukke."
+	want := "[s. 9] Det regnet lenge. I morgen kommer hun, og. Han " +
+		"glemte å lukke."
+	got := standardFixes(in, languages["nb"], &log)
+	if got != want {
+		t.Errorf("got  %q\nwant %q", got, want)
+	}
+	report := checkReport(got, known{}, languages["nb"], log.String())
+	if strings.Contains(report, "òg") {
+		t.Errorf("the Bokmål report talks of «òg»:\n%s", report)
+	}
+	if !strings.Contains(report, "before a stop: 1, pages 9\n") {
+		t.Errorf("«og» before a stop is not listed:\n%s", report)
+	}
+}
+
+func TestLanguageReachesOCRAndMetadata(t *testing.T) {
+	for _, c := range []struct{ lang, models, file, meta string }{
+		{"nn", "nn-NO,nb-NO", "ocr.tsv", "(Apple Vision, nn-NO)"},
+		{"nb", "nb-NO,nn-NO", "ocr-nb.tsv", "(Apple Vision, nb-NO)"},
+	} {
+		l := languages[c.lang]
+		got := strings.Join(l.visionArgs([]string{"a.jpg"}), " ")
+		if want := "--use " + c.models + " a.jpg"; got != want {
+			t.Errorf("%s: args %q, want %q", c.lang, got, want)
+		}
+		o := nbOptions{id: "digibok_1", work: "w", lang: l}
+		if want := "w/digibok_1/" + c.file; o.ocrFile() != want {
+			t.Errorf("%s: %q, want %q", c.lang, o.ocrFile(), want)
+		}
+		head := frontMatter(nbMeta{Title: "Steinbrua"}, o.urn(), l)
+		if !strings.Contains(head, c.meta) {
+			t.Errorf("%s: %q not in\n%s", c.lang, c.meta, head)
+		}
+	}
+}
+
+// The EPUB carries the book's language and lands on the shelf asked
+// for.
+func TestEpubLanguageAndShelf(t *testing.T) {
+	if _, err := exec.LookPath("pandoc"); err != nil {
+		t.Skip("no pandoc")
+	}
+	for _, code := range []string{"nn", "nb"} {
+		o := nbOptions{slug: "steinbrua", shelf: t.TempDir(),
+			lang: languages[code]}
+		text := "---\ntitle: Steinbrua\n---\n\n## 1\n\n" +
+			"[s. 5] Det regnet lenge.\n"
+		err := os.WriteFile(o.book(), []byte(text), 0o644)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := writeEpub(o); err != nil {
+			t.Fatal(err)
+		}
+		opf := readZipped(t, filepath.Join(o.shelf, "steinbrua.epub"),
+			".opf")
+		want := "<dc:language>" + code + "</dc:language>"
+		if !strings.Contains(opf, want) {
+			t.Errorf("%s: no %s in\n%s", code, want, opf)
+		}
+	}
+}
+
+// readZipped gives the first file in the zip whose name ends in ext.
+func readZipped(t *testing.T, path, ext string) string {
+	t.Helper()
+	z, err := zip.OpenReader(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer z.Close()
+	for _, f := range z.File {
+		if !strings.HasSuffix(f.Name, ext) {
+			continue
+		}
+		r, err := f.Open()
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer r.Close()
+		b, err := io.ReadAll(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	t.Fatalf("no %s in %s", ext, path)
+	return ""
 }
 
 func TestReplaceWord(t *testing.T) {

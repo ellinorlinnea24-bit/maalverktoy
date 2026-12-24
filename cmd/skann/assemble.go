@@ -16,7 +16,6 @@ import (
 	"bufio"
 	"fmt"
 	"os"
-	"path/filepath"
 	"regexp"
 	"sort"
 	"strconv"
@@ -57,7 +56,7 @@ const (
 const markOpen, markClose = "\x00", "\x01"
 
 func assembleBook(o nbOptions, pages []nbPage, md nbMeta) error {
-	byName, order, err := readRows(filepath.Join(o.dir(), "ocr.tsv"))
+	byName, order, err := readRows(o.ocrFile())
 	if err != nil {
 		return err
 	}
@@ -70,7 +69,7 @@ func assembleBook(o nbOptions, pages []nbPage, md nbMeta) error {
 	}
 	j := newJoiner(byName)
 	body := assemble(byName, order, labels, j)
-	head := frontMatter(md, o.urn())
+	head := frontMatter(md, o.urn(), o.lang)
 	text := head + body
 	if err := os.WriteFile(o.book(), []byte(text), 0o644); err != nil {
 		return err
@@ -80,7 +79,7 @@ func assembleBook(o nbOptions, pages []nbPage, md nbMeta) error {
 }
 
 // frontMatter is the metadata block on top of the book.
-func frontMatter(md nbMeta, urn string) string {
+func frontMatter(md nbMeta, urn string, lang language) string {
 	var b strings.Builder
 	line := func(k, v string) {
 		if v != "" {
@@ -96,8 +95,8 @@ func frontMatter(md nbMeta, urn string) string {
 	line("extent", md.Extent)
 	line("urn", urn)
 	line("source", "https://urn.nb.no/"+urn)
-	line("text", "OCR (Apple Vision, nn-NO) of the nb.no scan, "+
-		"proofread")
+	line("text", "OCR (Apple Vision, "+lang.vision[0]+
+		") of the nb.no scan, proofread")
 	line("pages", "'[s. N] stands before the first word of "+
 		"printed page N'")
 	b.WriteString("---\n\n")

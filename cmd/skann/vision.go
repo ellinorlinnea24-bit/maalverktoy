@@ -1,8 +1,8 @@
 package main
 
 // OCR with Apple Vision. The small Swift helper in vision/ocr.swift
-// reads page images with the Nynorsk model and prints one row per
-// line of text with its place on the page. skann carries the source
+// reads page images with the models -lang names and prints one row
+// per line of text with its place on the page. skann carries the source
 // and compiles it once into the user's cache folder.
 
 import (
@@ -48,11 +48,11 @@ func visionTool() (string, error) {
 	return bin, nil
 }
 
-// runVision reads every page, ten to a run of the helper, jobs runs
-// at a time, and writes ocr.tsv sorted by page. Within a page the
-// rows keep Vision's order; assembly sorts them top-down.
-func runVision(pages []nbPage, dir string, jobs int) error {
-	dst := filepath.Join(dir, "ocr.tsv")
+// runVision reads every page, ten to a run of the helper, o.jobs runs
+// at a time, and writes the OCR file sorted by page. Within a page
+// the rows keep Vision's order; assembly sorts them top-down.
+func runVision(o nbOptions, pages []nbPage) error {
+	dst := o.ocrFile()
 	if _, err := os.Stat(dst); err == nil {
 		return nil
 	}
@@ -66,12 +66,12 @@ func runVision(pages []nbPage, dir string, jobs int) error {
 	}
 	var mu sync.Mutex
 	var rows []string
-	err = parallel(batches, jobs, func(b []nbPage) error {
-		args := make([]string, len(b))
+	err = parallel(batches, o.jobs, func(b []nbPage) error {
+		imgs := make([]string, len(b))
 		for i, p := range b {
-			args[i] = filepath.Join(dir, "img", p.num+".jpg")
+			imgs[i] = filepath.Join(o.dir(), "img", p.num+".jpg")
 		}
-		cmd := exec.Command(tool, args...)
+		cmd := exec.Command(tool, o.lang.visionArgs(imgs)...)
 		cmd.Stderr = os.Stderr
 		text, err := cmd.Output()
 		if err != nil {

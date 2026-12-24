@@ -45,7 +45,7 @@ func checkBook(o nbOptions) error {
 		return err
 	}
 	// The rules first, so a hand fix can set a rule's slip right.
-	text = standardFixes(text, &log)
+	text = standardFixes(text, o.lang, &log)
 	text = applyFixes(text, fixes, &log)
 	if o.lookup {
 		if err := lookupUnknown(o, text, known); err != nil {
@@ -57,7 +57,7 @@ func checkBook(o nbOptions) error {
 	if err != nil {
 		return err
 	}
-	report := checkReport(text, known, log.String())
+	report := checkReport(text, known, o.lang, log.String())
 	path := o.shelfFile(".check.txt")
 	fmt.Printf("wrote %s\n", path)
 	return os.WriteFile(path, []byte(report), 0o644)
@@ -248,16 +248,22 @@ var (
 
 // standardFixes applies the rules above and reAlsoOg: Vision drops
 // the grave of «òg» often, and in Fuglane and Is-slottet 39 of 40
-// «og» right before a stop are «òg» in print.
-func standardFixes(text string, log *strings.Builder) string {
-	rules := []struct {
+// «og» right before a stop are «òg» in print. Bokmål has no «òg», so
+// a Bokmål book goes without that rule.
+func standardFixes(text string, lang language,
+	log *strings.Builder) string {
+	type rule struct {
 		name string
 		re   *regexp.Regexp
 		to   string
-	}{
+	}
+	rules := []rule{
 		{"1 → I opening a sentence", reOneForI, "${1}I $2"},
 		{"à → å", reGraveA, "${1}å$2"},
-		{"og → òg before a stop", reAlsoOg, "${1}òg$3"},
+	}
+	if lang.alsoOg {
+		rules = append(rules,
+			rule{"og → òg before a stop", reAlsoOg, "${1}òg$3"})
 	}
 	for _, r := range rules {
 		n := len(r.re.FindAllString(text, -1))
@@ -402,7 +408,8 @@ func unknownWords(text string, k known) map[string]*seen {
 // a clause, so this is mostly «òg» (also) with its accent lost.
 var reAlsoOg = regexp.MustCompile(`(^|\s)(og)([.,!?;:])`)
 
-func checkReport(text string, k known, log string) string {
+func checkReport(text string, k known, lang language,
+	log string) string {
 	unknown := unknownWords(text, k)
 	words := make([]string, 0, len(unknown))
 	for w := range unknown {
@@ -433,9 +440,12 @@ func checkReport(text string, k known, log string) string {
 		fmt.Fprintf(&b, "%d\t%s\t%s\n", s.n, w,
 			strings.Join(s.pages, " "))
 	}
-	fmt.Fprintf(&b, "\n# «og» left before a stop (the rest became "+
-		"«òg»): %d, pages %s\n", len(ogPages),
-		strings.Join(ogPages, " "))
+	rest := ""
+	if lang.alsoOg {
+		rest = " (the rest became «òg»)"
+	}
+	fmt.Fprintf(&b, "\n# «og» left before a stop%s: %d, pages %s\n",
+		rest, len(ogPages), strings.Join(ogPages, " "))
 	fmt.Fprintf(&b, "\n# Changes made\n%s", log)
 	return b.String()
 }

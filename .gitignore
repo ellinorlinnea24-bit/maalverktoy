@@ -31,6 +31,6 @@
 /cmd/slaaupp/slaaupp
 
 # Bøker fraa nb.no (go run ./cmd/skann -nb …): sidebilete og OCR i
-# nb/, den ferdige teksten i vesaas/. Til privat lesing; utanfor git.
-/bøker/nb/
-/bøker/vesaas/
+# nb/, den ferdige teksten i ei hylle (-shelf), til dømes vesaas/. Til
+# privat lesing; utanfor git. Difor er alle mapper i bøker/ ute.
+/bøker/*/

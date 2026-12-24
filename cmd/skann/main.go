@@ -35,7 +35,9 @@ func main() {
 		"nb.no id, e.g. digibok_2007032901031 (instead of -pdf)")
 	flag.StringVar(&nb.slug, "slug", "", "file name for the book")
 	flag.StringVar(&nb.shelf, "shelf", "bøker/vesaas",
-		"folder for the finished text")
+		"folder for the finished text, e.g. bøker/haff")
+	lang := flag.String("lang", "nn",
+		"language of the book: nn or nb (with -nb)")
 	flag.StringVar(&nb.work, "work", "bøker/nb",
 		"folder for manifest, page images and OCR")
 	flag.IntVar(&nb.jobs, "jobs", 4, "OCR runs at once")
@@ -50,6 +52,10 @@ func main() {
 	flag.Parse()
 
 	if nb.id != "" {
+		var ok bool
+		if nb.lang, ok = languages[*lang]; !ok {
+			stopp(fmt.Errorf("-lang wants nn or nb, not %q", *lang))
+		}
 		nb.steps = map[string]bool{}
 		for _, s := range strings.Split(*steps, ",") {
 			nb.steps[strings.TrimSpace(s)] = true
