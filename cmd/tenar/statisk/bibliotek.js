@@ -894,6 +894,9 @@
 
   function trykkNamn(knapp) {
     if (!knapp.dataset.rolle) return;
+    // Same namnet ein gong til let att kortet; eit anna namn, um det so er
+    // same rolla lenger nede, flyt det dit.
+    if (merkt === knapp && ope()) { latAtt(); return; }
     var r = opna({ el: knapp }, "");
     if (!r) return;
     var nummer = ++tal;
