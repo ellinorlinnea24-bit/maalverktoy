@@ -137,6 +137,83 @@ func TestDanishFormsFirst(t *testing.T) {
 
 // Maalet høyrer til utgaava: det same verket kann vera dansk i ei og
 // norsk i ei onnor, og kvar fær sine ordbøker.
+// Danske former av eit anna ord skal aldri standa under ordet.
+func TestDanishFormsAreOfTheWord(t *testing.T) {
+	table := func(class string, langs []string, rows ...[][]string,
+	) SogaTabell {
+		t := SogaTabell{Klassa: class, Spaltor: langs}
+		for i, r := range rows {
+			t.Radar = append(t.Radar, SogaRad{Ruter: r,
+				Namn: []string{"eintal ubunde", "eintal bunde",
+					"fleirtal ubunde"}[i]})
+		}
+		return t
+	}
+	da, both := []string{"dansk"}, []string{"dansk", "nynorsk"}
+	for _, c := range []struct {
+		name, class, word string
+		own, danish       []SogaTabell
+		want              string
+	}{
+		{"same place in every cell", "namnord", "flås", nil,
+			[]SogaTabell{table("namnord", da, [][]string{{"flå", "flås"}},
+				[][]string{{"flåen", "flåsen"}})},
+			"dansk: flås flåsen"},
+		{"old spelling", "namnord", "flaas", nil,
+			[]SogaTabell{table("namnord", da, [][]string{{"flå", "flås"}},
+				[][]string{{"flåen", "flåsen"}})},
+			"dansk: flås flåsen"},
+		{"the longest base owns the form", "namnord", "blører", nil,
+			[]SogaTabell{table("namnord", da,
+				[][]string{{"bløre", "blører"}}, [][]string{{"bløreren"}},
+				[][]string{{"blørere"}})},
+			"dansk: blører bløreren blørere"},
+		{"cannot be told apart", "namnord", "flås",
+			[]SogaTabell{table("namnord · hankjøn", both,
+				[][]string{{"flå", "flås"}, {"flås"}},
+				[][]string{{"flåen"}, {"flåsen"}})},
+			[]SogaTabell{table("namnord", da, [][]string{{"flå", "flås"}},
+				[][]string{{"flåen"}})},
+			"nynorsk: flås flåsen"},
+		{"only another word", "namnord", "flås",
+			[]SogaTabell{table("namnord · inkjekjøn", da,
+				[][]string{{"flå"}}, [][]string{{"flået"}})}, nil, ""},
+		{"a verb with its particle", "gjerningord", "snåve", nil,
+			[]SogaTabell{table("gjerningord", da,
+				[][]string{{"at snåve"}}, [][]string{{"snåver"}})},
+			"dansk: at snåve snåver"},
+		{"another class is left alone", "namnord", "flås",
+			[]SogaTabell{table("kjenneord", da, [][]string{{"flå"}},
+				[][]string{{"flåt"}})}, nil, "dansk: flå flåt"},
+	} {
+		s := Soga{Boygning: c.own}.withDanish(map[string]classStory{
+			c.class: {class: c.word, ok: true,
+				soga: Soga{Boygning: c.danish}}})
+		got := []string{}
+		for _, b := range s.Boygning {
+			got = append(got, b.Spaltor[0]+": "+
+				strings.Join(fyrsteFormer(b.Radar, 0), " "))
+		}
+		if strings.Join(got, "; ") != c.want {
+			t.Errorf("%s: %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
+// Eit gøymt svar med former av eit anna ord vert henta paa nytt.
+func TestSavedFormsOfAnotherWord(t *testing.T) {
+	for word, kept := range map[string]bool{"flås": false, "Flaa": true} {
+		h := &wordHistory{Edition: 3, Endings: []lineEnding{
+			{Class: "namnord", Lang: "dansk", Forms: []string{"flå"}},
+			{Class: "namnord", Lang: "nynorsk", Forms: []string{"flo"}}}}
+		h.withoutOthers(map[string]danishHead{"namnord": {Danish: word}})
+		if (len(h.Endings) == 2) != kept || (h.Edition == 3) != kept ||
+			h.Endings[len(h.Endings)-1].Lang != "nynorsk" {
+			t.Errorf("%s: %+v", word, h)
+		}
+	}
+}
+
 func TestLanguageIsPerEdition(t *testing.T) {
 	danish := "Jeg gik ud af Hvælvet, og de saa ikke paa Loket af Træ. "
 	modern := "Jeg gikk ut av hvelvet, og de så ikke på lokket av tre. "

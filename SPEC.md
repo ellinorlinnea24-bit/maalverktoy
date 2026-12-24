@@ -305,7 +305,9 @@ first. For `da` (`dict` is `ibsen`) that is the Danish dictionaries, then
 the Norwegian ones as help, then the rest. There `hit` is the Danish base
 word, and the Norwegian entries may have another `lemma`: `kvinde`, and
 `kvinne` from NAOB. In the first of the `endings` for a class, the forms
-are Danish when they are known.
+are Danish when they are known. A Danish row whose base form is another word
+than the one in `heads` is not sent: `å` is no form of `ås`. Then the first
+row is Norwegian, or the class has none, and step 2 below applies.
 
 `heads` is the word to put at the top for each word class, in the edition's
 own language, as the web does. It is there for `da`, also when no Danish
