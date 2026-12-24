@@ -135,7 +135,9 @@ func (b *Bibliotek) apiruter(mux *http.ServeMux) {
 
 // lookUpWord slær upp eit ord for telefonen, som paa vevsida, og svarar
 // med lina ordet fær i lookup.jsonl. Ordet kjem i kroppen, so det stend
-// ikkje i nokon logg. X-Late: ei ordbok rakk ikkje svara, spyr att.
+// ikkje i nokon logg. Hev nokon trykt paa ordet, kjem svaret so snart det
+// er ei tyding, som paa lappen, og resten vert henta i bakgrunnen.
+// X-Late: noko vantar, spyr att.
 func (b *Bibliotek) lookUpWord(w http.ResponseWriter, r *http.Request) {
 	var q struct {
 		Book string `json:"book"`
@@ -152,13 +154,18 @@ func (b *Bibliotek) lookUpWord(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := markPrefetch(r)
 	f := ordform{b.bokslag(q.Book, q.Lang), rettOrd(q.Form)}
-	s := b.slaaUpp(ctx, f.form, q.Book, q.Lang)
+	var s Ordside
+	if isPrefetch(ctx) { // ingen ventar, og det skal ikkje standa i vegen
+		s = b.slaaUpp(ctx, f.form, q.Book, q.Lang)
+	} else {
+		s = b.lookUpNow(ctx, f.form, q.Book, q.Lang, 0)
+	}
 	if s.Feil != "" {
 		http.Error(w, "no answer from the dictionaries",
 			http.StatusBadGateway)
 		return
 	}
-	s, whole := b.withHistory(ctx, s, f.slag)
+	s, whole := b.withHistory(ctx, s, q.Book, q.Lang)
 	if s.Late || !whole {
 		w.Header().Set("X-Late", "1")
 	}

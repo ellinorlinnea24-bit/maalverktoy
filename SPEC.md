@@ -315,10 +315,17 @@ A word that has not been looked up, a reader can ask for:
     POST /api/v1/lookup  {book, lang, form}   the line, as above
 
 `lang` is the block's, or empty. The answer is remembered, and is in the
-next package. `X-Late: 1`: a dictionary did not answer in time, or the
-origin is still on its way, so ask again another day. 502: none of them
-answered. The word is sent in the body, so that it does not end up in a
-request log.
+next package. 502: none of the dictionaries answered. The word is sent in
+the body, so that it does not end up in a request log.
+
+The answer comes as soon as one dictionary has a meaning, and the rest is
+fetched meanwhile. `X-Late: 1` says that something is still missing: the
+origin, or a slower dictionary. Show the line, and ask again after a second
+or two, then a few times more with longer pauses. The next line takes the
+place of the first: `hit` and the order of `entries` may have changed, since
+a better dictionary may give another base form. A word can stay late for
+minutes, or longer when a dictionary is down. If so, ask again when someone
+touches it.
 
 Each 200 has an `ETag` made from that one answer. Send it back as
 `If-None-Match` with the same body, and an unchanged answer is a 304 with
@@ -329,8 +336,9 @@ the reader is only fetching it in case. Wiktionary answers about ten
 questions a minute, so words it refused wait in a queue, two or three a
 minute. Touched words come before the prefetched ones there. A request
 without the header is a touch, so ask again without it when someone touches
-a word that is `late`, and it moves to the front. The answer is the same
-either way.
+a word that is `late`, and it moves to the front. A prefetched word waits
+for every dictionary but not for the origin, so its answer is slower and
+more often whole.
 
 ### Taking a book along
 

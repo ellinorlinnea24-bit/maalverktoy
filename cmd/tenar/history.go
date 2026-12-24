@@ -43,9 +43,9 @@ type lineEnding struct {
 	Forms  []string `json:"forms"` // «dag, dagen, dagar, dagane»
 }
 
-// historyWait er kor lenge telefonen ventar paa upphavet etter tydingi.
-// Kjem det seinare, vert det hugsa til neste gong.
-var historyWait = 3 * time.Second
+// historyWait er berre nok til at eit upphav me alt hev, kjem med. Eit nytt
+// vert henta medan telefonen syner tydingi, og hugsa til han spyr att.
+var historyWait = 20 * time.Millisecond
 
 // splitClass skil «namnord · hankjøn».
 func splitClass(s string) (class, gender string) {
@@ -126,16 +126,20 @@ func (b *Bibliotek) sogaOf(ctx context.Context, side Ordside, dict string,
 	if dict == "non" {
 		s = berreNorrønt(s, word)
 	}
-	if ok && len(side.Kjelder) > 0 {
+	now, there := b.minne.hent(dict + "|" + side.Ord)
+	if ok && there && len(side.Kjelder) > 0 &&
+		now.grunnform() == side.grunnform() {
 		b.minne.addHistory(dict+"|"+side.Ord, historyOf(s))
 	}
 	return s, ok
 }
 
 // withHistory legg upphavet og endingane attaat svaret. ok er usant naar
-// noko vantar endaa.
+// noko vantar endaa. Er s fraa fyrste umgangen, kann grunnforma vera feil,
+// og upphavet lyt venta paa den neste.
 func (b *Bibliotek) withHistory(ctx context.Context, s Ordside,
-	dict string) (Ordside, bool) {
+	book, lang string) (Ordside, bool) {
+	dict := b.bokslag(book, lang)
 	if isForeign(dict) || len(s.Kjelder) == 0 ||
 		s.History != nil && !s.History.Late {
 		return s, true
@@ -146,20 +150,24 @@ func (b *Bibliotek) withHistory(ctx context.Context, s Ordside,
 	}
 	free := context.WithoutCancel(ctx)
 	c := b.history.start(key, func() Ordside {
+		done := s
+		if s.Pending == 1 {
+			done = b.lookUpNow(free, s.Ord, book, lang, 1)
+		}
 		ctx, stop := context.WithTimeout(free, lookupLimit)
 		defer stop()
-		x, ok := b.sogaOf(ctx, s, dict, false)
-		if !ok {
-			return s
+		done.History = nil
+		if x, ok := b.sogaOf(ctx, done, dict, false); ok {
+			done.History = historyOf(x)
 		}
-		done := s
-		done.History = historyOf(x)
 		return done
 	})
 	ctx, stop := context.WithTimeout(ctx, historyWait)
 	defer stop()
-	if !c.wait(ctx) {
+	if !c.wait(ctx) || c.side.History == nil ||
+		c.side.grunnform() != s.grunnform() {
 		return s, false
 	}
-	return c.side, c.side.History != nil && !c.side.History.Late
+	s.History = c.side.History
+	return s, !s.History.Late
 }

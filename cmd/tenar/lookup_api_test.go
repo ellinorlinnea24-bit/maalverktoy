@@ -10,6 +10,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 )
 
 func askWord(t *testing.T, b *Bibliotek, body string) (*http.Response,
@@ -31,10 +32,25 @@ func askWord(t *testing.T, b *Bibliotek, body string) (*http.Response,
 	return r, l
 }
 
+// askWhole spyr att til ingen ting vantar, som telefonen.
+func askWhole(t *testing.T, b *Bibliotek, body string) (*http.Response,
+	uppslagsline) {
+	t.Helper()
+	for range 200 {
+		r, l := askWord(t, b, body)
+		if r.Header.Get("X-Late") == "" {
+			return r, l
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatalf("%s vart aldri heilt", body)
+	return nil, uppslagsline{}
+}
+
 // Telefonen fær den same lina som i lookup.jsonl, og svaret vert hugsa.
 func TestLookupFromPhone(t *testing.T) {
 	b := danishBooks(t, true)
-	r, l := askWord(t, b, `{"book":"peer","lang":"","form":"Snig"}`)
+	r, l := askWhole(t, b, `{"book":"peer","lang":"","form":"Snig"}`)
 	if r.StatusCode != 200 || l.Dict != "ibsen" || l.Form != "snig" ||
 		l.Hit != "snik" || l.Miss || len(l.Entries) == 0 {
 		t.Errorf("%d %+v", r.StatusCode, l)
@@ -60,7 +76,7 @@ func TestLookupAnswersLikeTheWeb(t *testing.T) {
 		web := danishBooks(t, true)
 		s := web.slaaUpp(context.Background(), q[1], q[0], "")
 		want := ordform{web.bokslag(q[0], ""), rettOrd(q[1])}.line(s)
-		r, l := askWord(t, danishBooks(t, true), fmt.Sprintf(
+		r, l := askWhole(t, danishBooks(t, true), fmt.Sprintf(
 			`{"book":%q,"form":%q}`, q[0], q[1]))
 		if r.StatusCode != 200 || !reflect.DeepEqual(l, want) {
 			t.Errorf("%v: %d %+v, vevsida: %+v", q,
@@ -93,6 +109,7 @@ func TestLookupETag(t *testing.T) {
 		mux.ServeHTTP(w, r)
 		return w
 	}
+	askWhole(t, b, `{"book":"peer","form":"Snig"}`)
 	w := ask("Snig", "")
 	tag := w.Header().Get("ETag")
 	if w.Code != 200 || len(tag) < 10 {

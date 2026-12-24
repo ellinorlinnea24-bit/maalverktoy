@@ -63,7 +63,7 @@ func TestHistoryForThePhone(t *testing.T) {
 	b, asked := historyBooks(t, "", 0)
 	ask := `{"book":"peer","lang":"nn","form":"gvelv"}`
 	for range 2 {
-		r, l := askWord(t, b, ask)
+		r, l := askWhole(t, b, ask)
 		raatt, _ := json.Marshal(l)
 		if r.StatusCode != 200 || r.Header.Get("X-Late") != "" ||
 			!strings.Contains(string(raatt), gvelvHistory) {
@@ -132,9 +132,6 @@ func TestLineSaysWhenItIsLate(t *testing.T) {
 // The meaning does not wait long for the origin, which is kept when it
 // comes.
 func TestHistorySlow(t *testing.T) {
-	old := historyWait
-	historyWait = 20 * time.Millisecond
-	defer func() { historyWait = old }()
 	b, _ := historyBooks(t, "", 200*time.Millisecond)
 	r, l := askWord(t, b, `{"lang":"nn","form":"gvelv"}`)
 	if r.StatusCode != 200 || r.Header.Get("X-Late") != "1" ||
