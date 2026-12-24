@@ -462,6 +462,7 @@ func wiktionaryParse(ctx context.Context, ord string) (*wiktionarySida, error) {
 		if m := merketI(ctx); m != nil {
 			m.skort.Store(true)
 		}
+		later.refused(ctx, laterWord{ord, true})
 		return nil, fmt.Errorf("wiktionary svara %s", s.Error.Code)
 	}
 	if stig != "" {

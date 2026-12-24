@@ -29,6 +29,9 @@ func fakeWiktionary(t *testing.T,
 			mu.Unlock()
 			answer(w, word)
 		}))
+	// Køen vaknar aldri her: han vilde spyrja den ekte Wiktionary.
+	queue := later
+	later = &laterQueue{pause: time.Hour}
 	rest, api, client := wiktionaryEndepunkt, wiktionaryTekstAPI,
 		wiktionaryKlient
 	wiktionaryEndepunkt, wiktionaryTekstAPI = s.URL+"/", s.URL+"/"
@@ -37,6 +40,7 @@ func fakeWiktionary(t *testing.T,
 		s.Close()
 		wiktionaryEndepunkt, wiktionaryTekstAPI = rest, api
 		wiktionaryKlient = client
+		later = queue
 	})
 	return func(word string) int {
 		mu.Lock()
@@ -108,6 +112,11 @@ func TestWiktionaryTooMany(t *testing.T) {
 	}
 	if asked("kettle") != 1 || asked("stove") != 0 {
 		t.Error(asked("kettle"), asked("stove"))
+	}
+	later.Lock()
+	defer later.Unlock()
+	if n := len(later.waiting); n != 2 { // og dei vert henta seinare
+		t.Errorf("%d ord i køen: %v", n, later.waiting)
 	}
 }
 

@@ -113,8 +113,8 @@ func (w laterWord) fetch(ctx context.Context) (err error) {
 	return err
 }
 
-// unknown er ordi me ikkje veit um finst. Filnamnet skil ikkje «Per» fraa
-// «per», so eit ord med stor bokstav fær ikkje segja at det andre vantar.
+// unknown er ordi me ikkje veit um finst. Eit ord med stor bokstav vert
+// ikkje spurt um i hop: svaret kann gjelda ei sida med eit anna namn.
 func (q *laterQueue) unknown() (titles []string) {
 	for _, w := range q.waiting {
 		if !w.page && !q.exists[w.word] && len(titles) < mostTitles &&
@@ -145,7 +145,8 @@ func (q *laterQueue) sort(ctx context.Context, titles []string) error {
 		return err
 	}
 	for w := range missing {
-		if stig, err := bufferFil("wiktionary-tyding", w); err == nil {
+		stig := wiktionaryFile("wiktionary-tyding", w)
+		if stig != "" {
 			osSkriv(stig, nil)
 		}
 	}
