@@ -13,6 +13,7 @@ import (
 //	quick  alle utan Wiktionary; NAOB brukar 0,3 til 1 s paa kvar sida
 //	whole  Wiktionary òg: 0,1 til 3 s, og 429 etter eit titals ord
 //
+// Upphavet (/kjede) kjem or Wiktionary, so berre den siste spyr um det.
 // Det siste er slaaUpp, so svaret i minnet er det same som um lappen
 // hadde venta. Sida spyr etter neste umgangen med /ord?shown=.
 
@@ -20,7 +21,8 @@ import (
 type stage struct {
 	sources   string
 	norwegian string // av deim, i lookUpDanish
-	ahead     bool   // lesaren ventar ikkje: ikkje spyr um upphavet
+	chain     bool   // spyr um upphavet òg
+	ahead     bool   // lesaren ventar ikkje
 }
 
 var (
@@ -29,7 +31,7 @@ var (
 	quickStage = stage{sources: "dansk,naob,ordbokapi,svenska," +
 		"ordbank,aasen,maallekken", norwegian: norwegianSources}
 	wholeStage = stage{sources: tydingKjelder,
-		norwegian: norwegianSources}
+		norwegian: norwegianSources, chain: true}
 )
 
 const (

@@ -113,7 +113,7 @@ func (b *Bibliotek) lookUpDanish(ctx context.Context, side *Ordside,
 		for _, n := range l.Norwegian {
 			ask(n, st.norwegian)
 		}
-		if started["kjede|"+l.Lemma] || st.ahead {
+		if started["kjede|"+l.Lemma] || !st.chain {
 			continue
 		}
 		started["kjede|"+l.Lemma] = true

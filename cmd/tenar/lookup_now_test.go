@@ -122,10 +122,12 @@ func TestCardInStages(t *testing.T) {
 		t.Error("det fyrste svaret vart hugsa")
 	}
 	close(naob)
-	a = b.lookUpNow(ctx, "gvelv", "", "ibsen", a.Pending)
-	if p := a.Plator()[0]; p.Tyding != "paa norsk" || a.Pending != 0 ||
-		a.Late {
-		t.Errorf("so: %+v, Pending %d", p, a.Pending)
+	for _, pending := range []int{2, 0} { // so upphavet og Wiktionary
+		a = b.lookUpNow(ctx, "gvelv", "", "ibsen", a.Pending)
+		if p := a.Plator()[0]; p.Tyding != "paa norsk" ||
+			a.Pending != pending || a.Late != (pending > 0) {
+			t.Errorf("so: %+v, Pending %d", p, a.Pending)
+		}
 	}
 }
 
