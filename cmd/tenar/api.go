@@ -174,6 +174,9 @@ func (b *Bibliotek) taImotLogg(w http.ResponseWriter, r *http.Request) {
 		}
 		hendingar = append(hendingar, e)
 	}
+	// Ein nyare stad fraa telefonen tek plassen til den som er sett her.
+	// Er han ikkje i loggen fyrr det, er han burte.
+	b.samstellPlass()
 	var ugild *ugildHending
 	err = b.kort.Merge(hendingar, sjekkHending)
 	svar := map[string]any{"have": b.kort.Have()}
@@ -235,8 +238,9 @@ func sjekkHending(e drill.Event) error {
 
 // samstellPlass legg leseplassane her og i loggen i hop: den nyaste
 // gjeld, same kvar han kom ifraa. Rullingi vert ikkje loggførd; staden
-// gjeng i loggen fyrst naar nokon spyr etter honom.
+// gjeng i loggen fyrst naar nokon spyr etter honom, eller sender noko.
 func (b *Bibliotek) samstellPlass() {
+	b.egne.vent() // stader i bøker som ikkje er komne enno, lyt òg med
 	var ilogg map[string]drill.Event
 	b.kort.Look(func(s *drill.State) {
 		ilogg = map[string]drill.Event{}
@@ -271,7 +275,10 @@ func (b *Bibliotek) samstellPlass() {
 	}
 	if err := b.plass.endra(func() {
 		for id, s := range hit {
-			b.plass.Bok[id] = s
+			// Lesaren kann hava rulla vidare imedan.
+			if !b.plass.Bok[id].Tid.After(s.Tid) {
+				b.plass.Bok[id] = s
+			}
 		}
 	}); err != nil {
 		log.Printf("leseplass: %v", err)
