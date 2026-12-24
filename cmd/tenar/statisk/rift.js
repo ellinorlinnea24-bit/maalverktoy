@@ -126,7 +126,7 @@
     var ar = ark.getBoundingClientRect();
     var x = ar.left + ar.width / 2;
     var bitar = Array.prototype.slice.call(ark.children).filter(function (e) {
-      return !e.classList.contains("rift") && e.getClientRects().length;
+      return !e.matches(".rift, .note-strip") && e.getClientRects().length;
     });
     if (!bitar.length) return null;
     var fyrste = bitar[0].getBoundingClientRect();

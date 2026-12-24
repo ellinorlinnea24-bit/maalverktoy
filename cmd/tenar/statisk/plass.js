@@ -69,6 +69,11 @@
       });
   }
 
+  // blokkene er borni av arket, utan remsa til ei note (notes.js).
+  function blokkene() {
+    return arket().querySelectorAll(":scope > :not(.note-strip)");
+  }
+
   // fyrsteSynt er nummeret paa den fyrste blokka med ei heil line under
   // stonga. Blokkene stend i rekkja, so ein kann halvera seg fram.
   function fyrsteSynt(blokker) {
@@ -104,7 +109,7 @@
 
   function staden() {
     var b = brok();
-    var blokker = arket().children, i = fyrsteSynt(blokker);
+    var blokker = blokkene(), i = fyrsteSynt(blokker);
     return new URLSearchParams({ bok: bok, del: del, brok: b.toFixed(4),
       merke: b === 0 ? "" : blokker[i].id || "b" + i,
       blokk: blokker[i].dataset.b || blokker[i].id,
@@ -228,7 +233,7 @@
   // anker attaat. Eldre bokmerke hev «b» og nummeret i arket.
   function attende() {
     var h = location.hash.slice(1), m = /^b(\d+)$/.exec(h);
-    var e = m ? arket() && arket().children[+m[1]]
+    var e = m ? arket() && blokkene()[+m[1]]
       : /^a\d+\.b\d+$/.test(h) &&
         document.querySelector('[id="' + h + '"],[data-b="' + h + '"]');
     if (e) e.scrollIntoView({ block: "start" });
