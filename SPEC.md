@@ -178,6 +178,9 @@ other headings are without one, and are set smaller.
 | `title` | Siss og Unn | 1.829 of the text, a thin line on each side |
 | `section` | Kapittel 1: Siss | 1.143 of the text, lines as the title |
 
+That is the first chapter of a part with a name. In the next ones `over` is
+«Del 1: Siss og Unn», and `title` «Kapittel 2: Unn».
+
 All are centred, in the ordinary weight. A line that is not there is not
 in the data. When the book has «Chapter 3» and the name as two headings,
 the first has only `over` and the next only `title`; they stand close.
