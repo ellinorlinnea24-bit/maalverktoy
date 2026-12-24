@@ -46,6 +46,13 @@ func TestEndingar(t *testing.T) {
 		{"kjenneord", []string{"gammel", "eldre", "eldst"},
 			"eldre, eldst"},
 		{"pronomen", []string{"de", "dem"}, "dem"},
+		{"determinativ", []string{"min", "mi", "mitt", "mine"},
+			"mi, mitt, mine"},
+		{"determinativ", []string{"din", "di", "ditt", "dine"},
+			"di, ditt, dine"},
+		{"determinativ · eigedom", []string{"sin", "si", "sitt", "sine"},
+			"si, sitt, sine"},
+		{"kjenneord", []string{"open", "ope", "openare"}, "ope, -are"},
 		{"namnord", []string{"hus"}, ""},
 	} {
 		s := SogaTabell{Klassa: d.klassa, Former: d.former}
