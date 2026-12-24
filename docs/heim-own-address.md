@@ -133,8 +133,9 @@ Books can be saved for offline reading at the new address from now on.
 
 ## 4. The dictionary
 
-From `helloellinor/ordbok-root` (3cbc01c), on top of what heim runs (#39). A
-build from this branch would take `/kjede` away. `-grunn /ordbok` stays: the
+From `helloellinor/ordbok-root` (6c13639), on top of what heim runs (#39)
+and its fix for `/kjede` (5edb7d3). A build from this branch would take
+`/kjede` away. `-grunn /ordbok` stays: the
 library asks there.
 
     GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath \
@@ -142,7 +143,7 @@ library asks there.
     scp /tmp/slaaupp-new heim:utplassering/slaaupp/slaaupp-new
 
 The sum is
-`caf4d0618a9bace164ff59676fbeb1734d78938919101196c5b0b6f61ae984a4`.
+`fe3e94e4b2960c52b1d0bbf1af8f6675c67be4f5de86b6724753a6a68663eb5d`.
 On heim:
 
     cd ~/utplassering/slaaupp && sha256sum slaaupp-new &&
