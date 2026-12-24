@@ -115,6 +115,14 @@ function markBook(book, cardEvent) {
     return change([[on || null, { ...now, card: !off }]]);
   }
 
+  // carded strekar m naar ordboki hev laga kort av det. card er ordkortet,
+  // um det var eit. Z tek streken att, og let kortet standa.
+  function carded(card, m) {
+    if (card) replay({ type: "card.add", card });
+    if (!m || marks.some((o) => sameSpot(o, m))) return [];
+    return draw(null, m, m.n);
+  }
+
   // back angrar det siste, og er null naar det ikkje er meir.
   function back() {
     const pairs = undo.pop();
@@ -136,6 +144,6 @@ function markBook(book, cardEvent) {
   }
 
   return { all: () => marks, find, cardId, isWord, sameSpot, see, replay,
-    change, draw, card, back, load };
+    change, draw, card, carded, back, load };
 }
 if (typeof module === "object") module.exports = markBook;

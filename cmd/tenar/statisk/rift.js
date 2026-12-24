@@ -13,7 +13,8 @@
 //
 // Arket ligg paa skrivebordet. Rifta skjer det tvers over under lina,
 // og skrivebordet kjem fram i gapet. Medan ho er open, er arket to
-// papirstykke med kvar sin skugge (stil.css, .riftstykke).
+// papirstykke med kvar sin skugge (stil.css, .riftstykke), og permane
+// er tvo stykke dei òg (.riftperm).
 //
 // Den gamle rifta delte arket mellom blokker, rulla sida til snittet,
 // opna seg baae vegar og flytte blokker inn i eit nytt ark. Maalt:
@@ -310,7 +311,8 @@
     // henne med rett uttale.
     rift.lang = "nn";
     rift.innerHTML = ["over", "under"].map(function (d) {
-      return '<div class="riftstykke papir ' + d + '"></div>' +
+      return '<div class="riftperm ' + d + '"></div>' +
+        '<div class="riftstykke papir ' + d + '"></div>' +
         '<div class="riftstykke papir framsida ' + d + '"></div>';
     }).join("") + '<div class="riftmaske"><div class="riftpakke">' +
       '<div class="riftinnhald"></div></div></div>';

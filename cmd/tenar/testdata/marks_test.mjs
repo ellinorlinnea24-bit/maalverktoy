@@ -28,10 +28,37 @@ function reader(old = {}) {
   return { book, cards, load: () => book.load(answer(), []),
     draw: (on, m, n = 1) => send(book.draw(on, m, n)),
     k: (on, m) => send(book.card(on, m)),
-    z: () => send(book.back() || []) };
+    z: () => send(book.back() || []),
+    // Ordboki legg kortet i loggen sjølv, og segjer so fraa.
+    dictionary: (card, m) => {
+      if (card) send([{ type: "card.add", card }]);
+      send(book.carded(card, m));
+    } };
 }
 
 const tests = {
+  "Lag kort i ordboki strekar ordet, og Z let kortet standa"() {
+    const r = reader(), m = mark();
+    r.dictionary(HEST, m);
+    assert.equal(r.book.find(m.id).card, true);
+    r.z();
+    assert.equal(r.book.all().length, 0);
+    assert.ok(r.cards.has(HEST));
+  },
+  "Lag kort paa eit merkt ord gjev ikkje tvo merke"() {
+    const r = reader(), m = mark();
+    r.draw(null, m, 3);
+    r.dictionary(HEST, mark());
+    assert.equal(r.book.all().length, 1);
+    assert.equal(r.book.find(m.id).n, 3);
+    assert.equal(r.book.find(m.id).card, true);
+  },
+  "Kort av replikken strekar replikken"() {
+    const r = reader(), m = mark("Gakk utanum, sa Bøygen.");
+    r.dictionary("", m);
+    assert.equal(r.book.all().length, 1);
+    assert.equal(r.cards.size, 0);
+  },
   "K paa eit nytt merke held kortet som fanst"() {
     for (const loaded of [true, false]) {
       const r = reader({ [HEST]: "m-old" }), m = mark();

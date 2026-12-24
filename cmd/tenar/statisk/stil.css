@@ -950,6 +950,8 @@ button:disabled {
 .riftstykke {
   position: absolute; left: 0; right: 0; z-index: -2; pointer-events: none;
 }
+/* Permane finst berre um boki hev det (bibliotek.css). */
+.riftperm { display: none; }
 /* Det same papiret ein gong til, utan skugge, yver baae skuggane. */
 .riftstykke.framsida { z-index: -1; box-shadow: none; }
 .riftstykke.over {

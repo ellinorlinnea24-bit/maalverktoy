@@ -16,7 +16,7 @@ h1.her { font: inherit; }
 .article-add input:focus-visible, .article-author input:focus-visible {
   outline: 2px solid var(--indigo); outline-offset: 1px;
 }
-.article-list button, .article button, .article-foot button {
+.article-list button, .article-head button, .article-foot button {
   font-family: var(--antiqua); font-size: 0.95rem; border-radius: 999px;
 }
 .article-failed { margin: 0 0 var(--halv); color: var(--feil); }

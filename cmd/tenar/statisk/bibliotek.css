@@ -402,13 +402,13 @@ summary .spine-name:not(:has(~ .spine-part)) .last::after {
       transparent 0),
     var(--twill), url("fibre.png") var(--wool);
 }
-.stykke-sida, .volume {
+.stykke-sida {
   --twill: linear-gradient(135deg, rgb(255 255 255 / 0.05) 25%,
       rgb(0 0 0 / 0.075) 25% 50%, rgb(255 255 255 / 0.05) 50% 75%,
       rgb(0 0 0 / 0.075) 75%) 0 0 / 6px 6px;
 }
 :root[data-theme="light"] .stykke-sida {
-  --on-desk: #2A2017; --on-desk-soft: #473A2A; --on-desk-blue: #1C2750;
+  --on-desk: #2A2017; --on-desk-soft: #3D3123; --on-desk-blue: #1C2750;
 }
 /* Ljoset fell inn fraa vinstre. Det ligg under boki, so teksten er like
    lett aa lesa yver heile sida. */
@@ -439,8 +439,10 @@ summary .spine-name:not(:has(~ .spine-part)) .last::after {
   padding-bottom: calc(var(--foot, 44px) + 1.5rem + var(--dobbel));
 }
 .volume.bound {
-  --left: 10px; --right: 14px;
-  padding: 12px var(--right) 14px var(--left);
+  --left: 10px; --right: 14px; --top: 12px; --foot-edge: 14px;
+  padding: var(--top) var(--right) var(--foot-edge) var(--left);
+}
+.volume.bound, .bound .riftperm {
   border-radius: 5px 9px 9px 5px;
   background: repeating-linear-gradient(0deg,
       rgb(255 255 255 / 0.055) 0 1px, transparent 1px 3px),
@@ -449,7 +451,7 @@ summary .spine-name:not(:has(~ .spine-part)) .last::after {
               0 3px 6px rgb(var(--skugge) / 0.5);
 }
 /* Blad under det ein les: kantar til høgre og nedst. */
-.volume.bound::after {
+.volume.bound::after, .bound .riftperm::after {
   content: ""; position: absolute; z-index: -1; inset: 14px 5px 5px 12px;
   border-radius: 0 3px 3px 2px;
   background: repeating-linear-gradient(90deg, var(--linje) 0 1px,
@@ -465,13 +467,30 @@ summary .spine-name:not(:has(~ .spine-part)) .last::after {
     rgb(var(--skugge) / 0.1) 34%, transparent);
 }
 .bound > .ark-flate { position: relative; }
-/* Rifta skjer permane òg, so teppet kjem fram i heile gapet. */
-.volume .rift::before {
-  content: ""; position: absolute; z-index: -3;
-  inset: var(--luft) calc(-1 * var(--right)) var(--luft)
-    calc(-1 * var(--left));
-  background: var(--twill), url("fibre.png") var(--wool);
+/* Rifta skjer permane òg. Som arket legg dei av seg stoffet sitt, og tvo
+   stykke ligg i staden (rift.js). Gapet er tomt, so det ein ser i det,
+   er teppet sjølv, med same tvil og same ljos som ikring. */
+.volume.bound:has(> .riven) { background: none; box-shadow: none; }
+.volume.bound:has(> .riven)::after { content: none; }
+.bound .riftperm {
+  display: block; position: absolute; z-index: -3; pointer-events: none;
+  left: calc(-1 * var(--left)); right: calc(-1 * var(--right));
 }
+.bound .riftperm.over {
+  bottom: calc(100% - var(--luft));
+  height: calc(var(--over) + var(--luft) + var(--top));
+  border-radius: 5px 9px 0 0;
+}
+.bound .riftperm.under {
+  top: calc(100% - var(--luft));
+  height: calc(var(--under) + var(--luft) + var(--foot-edge));
+  border-radius: 0 0 9px 5px;
+}
+.bound .riftperm.over::after {
+  inset-block: 14px 0; border-radius: 0 3px 0 0;
+  background-size: 10px 100%, 0 0;
+}
+.bound .riftperm.under::after { inset-block: 0 5px; }
 .ribbon {
   position: absolute; z-index: 3; top: -6px;
   right: calc(var(--right) + var(--pad) * 0.6); width: 15px; height: 56px;
@@ -546,19 +565,28 @@ summary .spine-name:not(:has(~ .spine-part)) .last::after {
 .turn[rel="prev"]::before { content: "‹"; }
 .turn[rel="next"]::after { content: "›"; }
 .volume:not(.bound) { margin-top: 1rem; }
-@media (max-width: 700px) {
+/* Boki dekkjer heile breiddi, so rendene vilde ha lege under ordboki. */
+@media (max-width: 820px) {
   .stykke-sida {
     background:
       linear-gradient(transparent 60px, var(--wool-band) 0 66px,
         transparent 0), var(--twill), url("fibre.png") var(--wool);
   }
+}
+@media (max-width: 700px) {
   .volume { --pad: clamp(1rem, 6vw, 2rem); margin: 12px auto 2.5rem; }
   .volume.bound {
-    --left: 5px; --right: 9px; padding: 8px 9px 9px 5px;
+    --left: 5px; --right: 9px; --top: 8px; --foot-edge: 9px;
     border-radius: 3px 6px 6px 3px;
   }
   .volume.bound::after { inset: 9px 3px 3px 7px; background-size:
     7px calc(100% - 6px), 100% 7px; }
+  .bound .riftperm.over { border-radius: 3px 6px 0 0; }
+  .bound .riftperm.under { border-radius: 0 0 6px 3px; }
+  .bound .riftperm.over::after { inset: 9px 3px 0 7px;
+    background-size: 7px 100%, 0 0; }
+  .bound .riftperm.under::after { inset: 0 3px 3px 7px;
+    background-size: 7px calc(100% - 6px), 100% 7px; }
   .volume:has(> .tvimaalt) { --pad: 1.1rem; }
   .volume > .running { top: calc(8px + 1rem); }
   .volume > .folio { bottom: calc(9px + 1rem); }
@@ -948,6 +976,18 @@ p.anvisning { padding-left: 2em; }
 .riftinnhald:has(> .plator) > .mark-text { padding-right: 3rem; }
 .riftpakke:has(> .riftinnhald > .plator:first-child) .rift-att {
   top: calc(var(--luft) + 2rem);
+}
+/* Oppslagsordet stend paa teppet, so kjønni hev sterkare fargar der. Paa
+   det raude held berre det ljose blekket; endingane segjer kjønnet. */
+:root[data-theme="light"] .hode {
+  --kj-han: #17304C; --kj-ho: #641D12; --kj-inkje: #33362F;
+}
+:root[data-theme="dark"] .hode {
+  --kj-han: #B4C3F0; --kj-ho: #F2AE9E; --kj-inkje: #C6C9BF;
+}
+:root[data-theme="ivory"] .hode {
+  --kj-han: var(--on-desk); --kj-ho: var(--on-desk);
+  --kj-inkje: var(--on-desk);
 }
 [data-kjoen="hankjøn"], [data-kjoen="samkjøn"] { color: var(--kj-han); }
 [data-kjoen="hokjøn"] { color: var(--kj-ho); }

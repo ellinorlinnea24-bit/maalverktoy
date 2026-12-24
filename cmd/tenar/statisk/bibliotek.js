@@ -204,7 +204,7 @@
   }
 
   // ---- Kort ---------------------------------------------------------
-  function lagKort(knapp, data) {
+  function lagKort(knapp, data, range) {
     var skjema = new URLSearchParams(data);
     knapp.disabled = true;
     fetch(veg("/kort"), { method: "POST", body: skjema })
@@ -214,7 +214,7 @@
       }).then(function (j) {
         knapp.classList.add("lagra");
         knapp.textContent = "✓ " + knapp.textContent;
-        tellKort(data);
+        tellKort(data, range);
         var f = document.querySelector(".kortlenkje .forfalne");
         if (j.forfalne && !f) {
           var l = document.querySelector(".kortlenkje");
@@ -231,16 +231,17 @@
         kortUtanNett(data).then(function () {
           knapp.classList.add("lagra");
           knapp.textContent = "✓ " + knapp.textContent;
-          tellKort(data);
+          tellKort(data, range);
         }).catch(function () { knapp.disabled = false; });
       });
   }
 
-  // tellKort segjer fraa til merki (highlights.js) at ordet hev kort.
-  function tellKort(d) {
-    if (d.slag !== "ord") return;
-    document.dispatchEvent(new CustomEvent("card",
-      { detail: "word:" + d.bok + ":" + d.ord.toLowerCase() }));
+  // tellKort segjer fraa til merki (highlights.js) at det er laga kort av
+  // range, so det vert streka i teksti òg.
+  function tellKort(d, range) {
+    document.dispatchEvent(new CustomEvent("card", { detail: { range: range,
+      card: d.slag === "ord" &&
+        "word:" + d.bok + ":" + d.ord.toLowerCase() } }));
   }
 
   // kortUtanNett legg kortet i utboksen (fraakopla.js), slik tenaren
@@ -677,7 +678,8 @@
       catch (feil) {}
       visMaal(b.closest(".flis"), b.dataset.maalval);
     } else if (b.dataset.kort) {
-      lagKort(b, Object.assign({}, u.data, { slag: b.dataset.kort }));
+      lagKort(b, Object.assign({}, u.data, { slag: b.dataset.kort }),
+        b.dataset.kort === "ord" ? u.range : u.tale);
     }
   }
 
@@ -756,8 +758,10 @@
     if (window.CSS && CSS.highlights && window.Highlight) {
       CSS.highlights.set("trykt", new Highlight(r.range || funne.range));
     }
+    var tale = document.createRange();
+    tale.selectNodeContents(flate);
     u = { maler: {}, klassa: "", soga: null, ordFerdig: false,
-      sogaFerdig: false,
+      sogaFerdig: false, range: funne.range, tale: tale,
       data: { bok: BOK, del: del, nr: nr, ord: ord, tekst: tekst,
         blokk: blokkAv(flate), rolle: replikk &&
           replikk.querySelector(".talar").dataset.rolle } };

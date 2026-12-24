@@ -1030,10 +1030,14 @@
     draw();
   }
 
-  // Knappen i ordboki laga eit kort (bibliotek.js).
+  // Knappen i ordboki laga eit kort (bibliotek.js). Det vert streka med
+  // den blyanten lesaren nytta sist.
   document.addEventListener("card", (e) => {
-    ledger.replay({ type: "card.add", card: e.detail });
-    draw();
+    const c = e.detail.range && spot(e.detail.range);
+    const m = c && make(c, lastKind());
+    const events = ledger.carded(e.detail.card, m);
+    if (events.length) fresh = m.id;
+    send(events);
     refresh();
   });
   document.addEventListener("rift", () => {
