@@ -11,6 +11,8 @@ func heads(section string, tt ...string) *Del {
 		level := 2
 		if s, ok := strings.CutPrefix(t, "# "); ok {
 			t, level = s, 1
+		} else if s, ok := strings.CutPrefix(t, "### "); ok {
+			t, level = s, 3
 		}
 		d.Blokker = append(d.Blokker, &Blokk{Slag: Yverskrift,
 			Nivaa: level, Bitar: []Bit{{T: t}}})
