@@ -13,6 +13,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"log"
 	"math/rand"
 	"net/http"
@@ -355,7 +356,13 @@ func (b *Bibliotek) kortruter(mux *http.ServeMux,
 			http.Error(w, "ugyldig kort", http.StatusBadRequest)
 			return
 		}
-		if err := k.leggTil(c, lesartid(r)); err != nil {
+		err := k.leggTil(c, lesartid(r))
+		if errors.Is(err, drill.ErrTooLong) {
+			http.Error(w, "for lang tekst",
+				http.StatusRequestEntityTooLarge)
+			return
+		}
+		if err != nil {
 			vartIkkjeLagra(w, err)
 			return
 		}

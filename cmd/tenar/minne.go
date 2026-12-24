@@ -79,6 +79,14 @@ func liftEdition(nykel string, s Ordside) int {
 	return ordutgaave
 }
 
+// chainMayHaveFailed segjer um eit svar fraa fyre utgaava 10 vantar
+// upphavet. Daa veit me ikkje um ordet ingi hev, eller um /kjede feila.
+func chainMayHaveFailed(nykel string, s Ordside) bool {
+	slag, _, _ := strings.Cut(nykel, "|")
+	return s.Utg < 10 && len(s.Kjede)+len(s.Chains) == 0 &&
+		(kjedeMaal[slag] != nil || foreignChains[slag] != nil)
+}
+
 type uppslagsminne struct {
 	sync.Mutex
 	sti   string
@@ -183,6 +191,9 @@ func readStore(path string, every time.Duration) *uppslagsminne {
 			delete(m.ord, nykel)
 			continue
 		}
+		// Lesaren ser det gamle svaret med ein gong, og upphavet vert
+		// henta attum naar nokon trykkjer paa ordet.
+		s.Late = s.Late || chainMayHaveFailed(nykel, s)
 		s.Utg = liftEdition(nykel, s)
 		m.ord[nykel] = utanMistenkte(s)
 	}

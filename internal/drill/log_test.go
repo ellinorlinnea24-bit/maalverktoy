@@ -1,6 +1,7 @@
 package drill
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math/rand"
@@ -244,5 +245,60 @@ func TestDays(t *testing.T) {
 	if p.GoalDone != HeadStart || p.StreakDays != 1 ||
 		s.Progress.GoalDone != 4 {
 		t.Errorf("%+v", p)
+	}
+}
+
+// An event too long to be read back is refused, and the log still opens.
+func TestTooLong(t *testing.T) {
+	long := card("word:x:ku", "ku")
+	long.Text = strings.Repeat("ku ", maxLine/3)
+	dir := t.TempDir()
+	l := OpenLog(dir)
+	l.Add(card("word:x:a", "a"))
+	if err := l.Add(card("word:x:b", "b"), long); !errors.Is(err,
+		ErrTooLong) {
+		t.Errorf("Add: %v", err)
+	}
+	if err := l.Add(card("word:x:c", "c")); err != nil {
+		t.Error(err)
+	}
+	l = OpenLog(dir)
+	if n := len(state(l).Cards); l.Broken() != nil || n != 2 {
+		t.Errorf("%d cards, %v", n, l.Broken())
+	}
+	dir = t.TempDir()
+	if err := WriteFirst(dir, []Event{long}); !errors.Is(err, ErrTooLong) {
+		t.Errorf("WriteFirst: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, LogFile)); err == nil {
+		t.Error("WriteFirst wrote a log")
+	}
+}
+
+// A new host name gives the server a new name in the log, twice here,
+// but the reader is the same one.
+func TestReaderStays(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "dev.json")
+	os.WriteFile(path, []byte(`{"dev":"s-0ld0","host":"-"}`), 0o600)
+	seen := map[string]bool{"s-0ld0": true}
+	for range 2 {
+		l := OpenLog(dir)
+		dev, err := l.Device()
+		if err != nil || seen[dev] {
+			t.Errorf("dev %q, %v", dev, err)
+		}
+		seen[dev] = true
+		for _, l := range []*Log{l, OpenLog(dir)} {
+			if r, err := l.Reader(); r != "s-0ld0" || err != nil {
+				t.Errorf("reader %q, %v", r, err)
+			}
+		}
+		data, _ := os.ReadFile(path)
+		var d map[string]string
+		json.Unmarshal(data, &d)
+		d["host"] = "-"
+		data, _ = json.Marshal(d)
+		os.WriteFile(path, data, 0o600)
 	}
 }

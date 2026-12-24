@@ -148,7 +148,7 @@ type bunkekort struct {
 
 func (b *Bibliotek) bunke(no time.Time,
 	set func(string, any) (string, error)) (any, error) {
-	dev, err := b.kort.Device()
+	lesar, err := b.kort.Reader()
 	if err != nil {
 		return nil, err
 	}
@@ -171,7 +171,7 @@ func (b *Bibliotek) bunke(no time.Time,
 	}
 	tomt, err := set("spursmaal.html",
 		Spursmaal{Neste: "når du er på nett att"})
-	return map[string]any{"lesar": dev, "kort": kort, "tomt": tomt,
+	return map[string]any{"lesar": lesar, "kort": kort, "tomt": tomt,
 		"framgang": b.kort.framgangNo(no)}, err
 }
 

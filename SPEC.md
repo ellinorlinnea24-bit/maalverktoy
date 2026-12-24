@@ -498,7 +498,9 @@ the log instead.
     POST                       the book is taken along: look up the rest
                                of its words, slowly; {left, ready}
     DELETE                     it is put back: stop
-    GET /cards/deck            the cards due within two days
+    GET /cards/deck            the cards due within two days, and whose
+                               they are: `lesar` stays the same when
+                               the server's `dev` changes
     GET /marks/{id}            the marks in a book, where they are now,
                                and which of its words have cards
 

@@ -7,7 +7,9 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"net/http"
 	"net/url"
 	"slices"
@@ -62,7 +64,8 @@ type Ordside struct {
 // 8: ei tyding under den nye stavemaaten vinn yver eit tomt treff paa den
 // gamle: «saaledes» fær det som stend under «således».
 // 9: tydingi hjaa Wiktionary er med òg naar upphavet er det.
-const ordutgaave = 9
+// 10: eit upphav som ikkje kom, er ikkje det same som inkje upphav.
+const ordutgaave = 10
 
 // heil segjer um me kann bruka svaret utan aa spyrja att.
 func (s Ordside) heil() bool { return s.Utg == ordutgaave && !s.Late }
@@ -256,7 +259,8 @@ func (b *Bibliotek) lookUp(ctx context.Context, ord, slag string,
 		vent.Add(1)
 		go func() {
 			defer vent.Done()
-			side.Kjede = b.kjede(ctx, ord, kjedeMaal[slag])
+			side.Kjede = b.kjede(ctx, ord, kjedeMaal[slag],
+				&late)
 		}()
 	}
 	var nye []Ordkjelda
@@ -264,8 +268,13 @@ func (b *Bibliotek) lookUp(ctx context.Context, ord, slag string,
 		vent.Add(1)
 		go func() {
 			defer vent.Done()
-			// Svarar ingen her, stend me att med den gamle forma.
-			nye, _ = b.tydingar(ctx, ny, st.sources, &late)
+			// Svarar ingen her, stend me att med den gamle forma,
+			// og spyr att sidan.
+			var err error
+			nye, err = b.tydingar(ctx, ny, st.sources, &late)
+			if err != nil {
+				late.Store(true)
+			}
 		}()
 	}
 	form, k, err := b.fyrsteTreff(ctx, bylgjor, st.sources, &late)
@@ -301,7 +310,10 @@ func (b *Bibliotek) lookUp(ctx context.Context, ord, slag string,
 	if form != ord {
 		side.Form = form
 		if len(side.Kjede) == 0 && st.chain {
-			side.Kjede = b.kjede(ctx, form, kjedeMaal[slag])
+			side.Kjede = b.kjede(ctx, form, kjedeMaal[slag],
+				&late)
+			side.Late, side.Missing = late.Load() || quick,
+				late.Load()
 		}
 	}
 	return b.keep(nykel, side, st)
@@ -350,7 +362,6 @@ func (b *Bibliotek) slaaUppNorrønt(ctx context.Context,
 	side.Utg = ordutgaave
 	var late atomic.Bool
 	k, err := b.tydingar(ctx, ord, norrønKjelder, &late)
-	side.Late, side.Missing = late.Load(), late.Load()
 	if err != nil {
 		if finst {
 			return gamal
@@ -367,8 +378,9 @@ func (b *Bibliotek) slaaUppNorrønt(ctx context.Context,
 		side.Form = grunn
 	}
 	if !st.ahead {
-		side.Kjede = b.kjede(ctx, grunn, kjedeMaal["non"])
+		side.Kjede = b.kjede(ctx, grunn, kjedeMaal["non"], &late)
 	}
+	side.Late, side.Missing = late.Load(), late.Load()
 	return b.keep("non|"+ord, side, st)
 }
 
@@ -377,7 +389,8 @@ func (b *Bibliotek) slaaUppNorrønt(ctx context.Context,
 // danske ordlista hev «saaledes» som berre eit namn, og tydingi stend
 // under «således». Hev ingi av deim ei tyding, vinn den fyrste som gav
 // noko. Fyrst naar ei heil bylgja kom tom att, gjeng me vidare til den
-// neste: der er formene gissing.
+// neste: der er formene gissing. Difor gissar me ikkje naar ei av formene
+// ikkje fekk svar; det kunde vera ho som var rett.
 func (b *Bibliotek) fyrsteTreff(ctx context.Context,
 	bylgjor [][]string, kjelder string,
 	late *atomic.Bool) (string, []Ordkjelda, error) {
@@ -395,13 +408,13 @@ func (b *Bibliotek) fyrsteTreff(ctx context.Context,
 			}(i, f)
 		}
 		vent.Wait()
-		heilt, best := true, -1
+		best := -1
 		for i := range former {
 			if feil[i] != nil {
 				sist = feil[i]
+				late.Store(true) // spyr att neste gong
 				continue
 			}
-			heilt = false
 			if explained(svar[i], "") {
 				return former[i], svar[i], nil
 			}
@@ -412,8 +425,8 @@ func (b *Bibliotek) fyrsteTreff(ctx context.Context,
 		if best >= 0 {
 			return former[best], svar[best], nil
 		}
-		if heilt {
-			return "", nil, sist // ordboki svarar ikkje i det heile
+		if sist != nil {
+			return "", nil, sist
 		}
 	}
 	return "", nil, nil
@@ -431,6 +444,9 @@ func (b *Bibliotek) hentJSON(ctx context.Context, adr string,
 		return err
 	}
 	defer svar.Body.Close()
+	if svar.StatusCode == http.StatusNotFound {
+		return fmt.Errorf("%s: %w", adr, fs.ErrNotExist)
+	}
 	if svar.StatusCode != http.StatusOK {
 		return fmt.Errorf("%s: %s", adr, svar.Status)
 	}
@@ -525,9 +541,11 @@ func reineLinor(l []string) []string {
 }
 
 // kjede hentar upphavet fraa /kjede, um tenaren hev det. Han finst
-// berre i ein ny slaaupp (kjede.go); utan han vert det tomt.
+// berre i ein ny slaaupp (kjede.go); utan han vert det tomt. late vert
+// sett naar han finst, men ikkje svara: daa veit me ikkje um ordet hev
+// noko upphav.
 func (b *Bibliotek) kjede(ctx context.Context, ord string,
-	maal []string) []Kjedeledd {
+	maal []string, late *atomic.Bool) []Kjedeledd {
 	var svar struct {
 		Kjeder []struct {
 			Maal string `json:"maal"`
@@ -539,7 +557,10 @@ func (b *Bibliotek) kjede(ctx context.Context, ord string,
 		} `json:"kjeder"`
 	}
 	adr := b.upphav + "/kjede?ord=" + url.QueryEscape(ord)
-	if b.hentJSON(ctx, adr, &svar) != nil || len(svar.Kjeder) == 0 {
+	if err := b.hentJSON(ctx, adr, &svar); err != nil {
+		if !errors.Is(err, fs.ErrNotExist) {
+			late.Store(true)
+		}
 		return nil
 	}
 	val := -1
