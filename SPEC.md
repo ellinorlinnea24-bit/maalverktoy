@@ -192,7 +192,14 @@ for Norwegian in the old Danish spelling, which is otherwise found from
 the text (`af`, where later books have `av`). Where the files spell one
 author in two ways, choose a spelling here; initials (`J.K.`) are spaced
 alike without it. The collection is the shelf the book stands on in the
-library, named as it should read; without one, the language decides. A
+library, named as it should read; without one, the language decides.
+
+**The language belongs to the edition.** Each file is one edition with a
+`lang` of its own, so a work can stand on the shelf in Danish as it was
+first printed and in a modern Norwegian edition beside it. Looking up a
+word follows the edition it was touched in. A line in `books.txt` is for
+one file, so a correction is for one edition too. The plays from DraCor
+and Aasen's grammar are `da`, and have no line there. A
 book's kind is its subtitle, and is otherwise left unknown. What the
 reader knows about each book is kept in `catalog.json`, among the cards.
 It may be thrown away; the next start makes it again.
@@ -281,6 +288,13 @@ the whole copyright page.
 made small when the rest is small. A word with no line has not been
 looked up. `dict` is `non` for blocks in Old Norse, and the language
 itself (`en`) for articles that are neither Norwegian nor Danish.
+
+`entries` stand in the order to show them, the edition's own language
+first. For `da` (`dict` is `ibsen`) that is the Danish dictionaries, then
+the Norwegian ones as help, then the rest. There `hit` is the Danish base
+word, and the Norwegian entries may have another `lemma`: `kvinde`, and
+`kvinne` from NAOB. In the first of the `endings` for a class, the forms
+are Danish when they are known.
 
 `dictionary` is the dictionary's own name. `src` says who answered, and
 `ordbokapi` answers for three: Nynorskordboka, Bokmålsordboka and Norsk

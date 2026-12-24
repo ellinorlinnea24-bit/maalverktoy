@@ -58,12 +58,13 @@ func TestPhoneGetsTheMeaningFirst(t *testing.T) {
 	}
 	close(naob)
 	for range 200 {
-		if r, l = askWord(t, b, body); l.Hit == "kvelv" {
+		if r, l = askWord(t, b, body); len(l.Entries) == 2 {
 			break
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	if r.Header.Get("X-Late") != "1" || l.Hit != "kvelv" ||
+	if r.Header.Get("X-Late") != "1" || len(l.Entries) != 2 ||
+		l.Entries[1].Lemma != "kvelv" ||
 		l.Origins != nil {
 		t.Errorf("utan upphavet: %+v", l)
 	}

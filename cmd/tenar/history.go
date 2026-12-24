@@ -7,7 +7,9 @@ package main
 // ikkje spurde um upphavet (ahead.go).
 
 import (
+	"cmp"
 	"context"
+	"maps"
 	"slices"
 	"strings"
 	"sync"
@@ -131,11 +133,12 @@ func (b *Bibliotek) sogaOf(ctx context.Context, side Ordside, dict string,
 	if isForeign(dict) {
 		return foreignSoga(side), side.Feil == ""
 	}
-	word := strings.ToLower(side.grunnform())
+	word := strings.ToLower(cmp.Or(side.Norwegian, side.grunnform()))
 	if word == "" {
 		return Soga{}, false
 	}
 	more := make(chan []classStory, 1)
+	danish := make(chan map[string]classStory, 1)
 	go func() {
 		if dict == "non" {
 			more <- nil
@@ -143,12 +146,16 @@ func (b *Bibliotek) sogaOf(ctx context.Context, side Ordside, dict string,
 		}
 		more <- b.otherClasses(ctx, side, word, dict)
 	}()
+	go func() { danish <- b.danishStories(ctx, side, dict) }()
 	s, ok := b.soga(ctx, word, dict, quotes)
 	if dict == "non" {
 		s = berreNorrønt(s, word)
 	}
 	if other := <-more; ok {
 		s = s.withClasses(other)
+	}
+	if da := <-danish; ok {
+		s = s.withDanish(da)
 	}
 	now, there := b.minne.hent(dict + "|" + side.Ord)
 	if ok && there && len(side.Kjelder) > 0 &&
@@ -169,7 +176,7 @@ type classStory struct {
 }
 
 // mostStories er so mange grunnord me spyr um attaat det vanlegaste.
-const mostStories = 2
+const mostStories = 3
 
 // otherClasses hentar soga til dei ordklassone som hev eit anna grunnord
 // enn word: «mig» er «meg» som pronomen, og «lever» er baade «leve» og
@@ -179,7 +186,8 @@ func (b *Bibliotek) otherClasses(ctx context.Context, side Ordside,
 	var ut []classStory
 	at := map[string][]int{} // etter grunnordet
 	for _, p := range side.Plator() {
-		w := strings.ToLower(p.Lemma)
+		h := side.Heads[p.Klassa]
+		w := strings.ToLower(cmp.Or(h.Norwegian, p.Lemma))
 		if p.Klassa == "" || w == "" || w == word ||
 			at[w] == nil && len(at) == mostStories {
 			continue
@@ -201,6 +209,74 @@ func (b *Bibliotek) otherClasses(ctx context.Context, side Ordside,
 	}
 	wait.Wait()
 	return ut
+}
+
+// danishStories hentar soga til dei danske grunnordi, etter ordklassa. Det
+// er berre bøygningi me vil ha: upphavet stend rikare under det norske.
+func (b *Bibliotek) danishStories(ctx context.Context, side Ordside,
+	dict string) map[string]classStory {
+	ut := map[string]classStory{}
+	at := map[string][]string{} // grunnordet -> klassone
+	for _, p := range side.Plator() {
+		w := strings.ToLower(side.Heads[p.Klassa].Danish)
+		if w != "" && (at[w] != nil || len(at) < mostStories) {
+			at[w] = append(at[w], p.Klassa)
+		}
+	}
+	var wait sync.WaitGroup
+	var lock sync.Mutex
+	for w, classes := range at {
+		wait.Add(1)
+		go func() {
+			defer wait.Done()
+			s, ok := b.soga(ctx, w, dict, false)
+			lock.Lock()
+			defer lock.Unlock()
+			for _, c := range classes {
+				ut[c] = classStory{class: w, soga: s, ok: ok}
+			}
+		}()
+	}
+	wait.Wait()
+	return ut
+}
+
+// withDanish set den danske bøygningi fremst i kvar ordklassa, og det
+// danske ordet øvst i upphavet.
+func (s Soga) withDanish(stories map[string]classStory) Soga {
+	if len(stories) == 0 {
+		return s
+	}
+	s.Upphav, s.Boygning = slices.Clone(s.Upphav), slices.Clone(s.Boygning)
+	for i := range s.Upphav {
+		class, _ := splitClass(s.Upphav[i].Klassa)
+		if d, ok := stories[class]; ok {
+			s.Upphav[i].Ord = d.class
+		}
+	}
+	for _, class := range slices.Sorted(maps.Keys(stories)) {
+		d := stories[class]
+		s.Late = s.Late || !d.ok || d.soga.Late
+		is := func(t SogaTabell) bool {
+			c, _ := splitClass(t.Klassa)
+			return c == class
+		}
+		var danish SogaTabell
+		for _, t := range d.soga.Boygning {
+			if is(t) && len(danish.Radar) == 0 {
+				danish = t.only("dansk")
+			}
+		}
+		if len(danish.Radar) == 0 {
+			continue
+		}
+		if i := slices.IndexFunc(s.Boygning, is); i >= 0 {
+			s.Boygning[i] = danish.with(s.Boygning[i])
+		} else {
+			s.Boygning = append(s.Boygning, danish)
+		}
+	}
+	return s
 }
 
 // withClasses byter ut upphavet og bøygningi i dei ordklassone som hev sitt

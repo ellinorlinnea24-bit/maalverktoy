@@ -127,6 +127,12 @@ func (s Ordside) alleKlassor() []Ordplate {
 		}
 	}
 	for _, r := range ut {
+		head, danish := s.Heads[r.p.Klassa]
+		if danish {
+			// Det danske ordet, og tydingi fraa den fyrste ordboki
+			// som forklaarar det: ei dansk, um ho kann.
+			r.p.Lemma = head.Danish
+		}
 		mest := 0
 		for i, l := range s.Lemmas { // dei tel fyre alle hine
 			if r.lemma[l] > 0 {
@@ -137,15 +143,15 @@ func (s Ordside) alleKlassor() []Ordplate {
 		for _, k := range kjelder { // fyrste kjelda vinn um likt
 			for _, u := range k.Uppslag {
 				n := r.lemma[u.Lemma]
-				if u.Klassa == r.p.Klassa && n > mest {
+				if !danish && u.Klassa == r.p.Klassa && n > mest {
 					mest, r.p.Lemma = n, u.Lemma
 				}
 			}
 		}
 		for _, k := range kjelder {
 			for _, u := range k.Uppslag {
-				if u.Klassa != r.p.Klassa ||
-					u.Lemma != r.p.Lemma {
+				if u.Klassa != r.p.Klassa || danish && !head.has(u.Lemma) ||
+					!danish && u.Lemma != r.p.Lemma {
 					continue
 				}
 				if r.p.Kjoen == "" {

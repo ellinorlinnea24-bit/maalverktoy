@@ -111,6 +111,11 @@ func TestPossessiveFirst(t *testing.T) {
 	if r[0] != "determinativ" {
 		t.Errorf("%v", r)
 	}
+	l = ownWordFirst("de", []danishLemma{{Lemma: "den"}, {Lemma: "De"},
+		{Lemma: "de"}})
+	if l[0].Lemma != "de" || l[2].Lemma != "De" {
+		t.Errorf("%+v", l)
+	}
 	r = b.danishOrder([]string{"determinativ", "pronomen"},
 		[]string{"pronomen", "determinativ"}, []string{"de"}, 0, "x")
 	if r[0] != "pronomen" {
@@ -177,8 +182,8 @@ func TestBokmaalEntriesFirst(t *testing.T) {
 	for _, u := range k[0].Uppslag {
 		got = append(got, u.Klassa+" "+u.Ordbok)
 	}
-	if s := strings.Join(got, ", "); s != "namnord A, "+
-		"pronomen Bokmålsordboka, namnord Bokmålsordboka, "+
+	if s := strings.Join(got, ", "); s != "namnord Bokmålsordboka, "+
+		"pronomen Bokmålsordboka, namnord A, "+
 		"pronomen Norsk Ordbok" {
 		t.Error(s)
 	}

@@ -77,7 +77,7 @@ func TestCardWaitsForTheOnlyAnswer(t *testing.T) {
 }
 
 // Fyrst det som ligg paa disken, so NAOB, og det fyrste svaret vert
-// ikkje hugsa: i ei dansk bok er NAOB rettare.
+// ikkje hugsa. I ei dansk bok stend den danske tydingi heile tidi.
 func TestCardInStages(t *testing.T) {
 	naob := make(chan struct{})
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter,
@@ -124,7 +124,8 @@ func TestCardInStages(t *testing.T) {
 	close(naob)
 	for _, pending := range []int{2, 0} { // so upphavet og Wiktionary
 		a = b.lookUpNow(ctx, "gvelv", "", "ibsen", a.Pending)
-		if p := a.Plator()[0]; p.Tyding != "paa norsk" ||
+		if p := a.Plator()[0]; p.Tyding != "paa dansk" ||
+			len(a.Kjelder) != 2 || a.Kjelder[1].Kjelde != "naob" ||
 			a.Pending != pending || a.Late != (pending > 0) {
 			t.Errorf("so: %+v, Pending %d", p, a.Pending)
 		}

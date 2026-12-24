@@ -29,6 +29,35 @@ type danishLemma struct {
 	Tail      bool     `json:"tail"` // berre sisteleden i ordet
 }
 
+// danishHead er grunnordet i ei ordklassa, og det norske for det, um ei
+// ordbok kjende det.
+type danishHead struct {
+	Danish    string `json:"danish"`
+	Norwegian string `json:"norwegian,omitempty"`
+}
+
+// has segjer um lemma er dette ordet, paa dansk eller norsk.
+func (h danishHead) has(lemma string) bool {
+	return sameLemma(lemma, h.Danish) ||
+		h.Norwegian != "" && sameLemma(lemma, h.Norwegian)
+}
+
+// withNewForm legg den norske formi me kjenner («nå» for «nu»), attaat dei
+// lista gissar paa. Verbi er alt rette der.
+func withNewForm(l []danishLemma, word, form string) []danishLemma {
+	word = strings.ToLower(word)
+	if form == "" || slices.Contains(danishVerbs, word) {
+		return l
+	}
+	l = slices.Clone(l)
+	for i := range l {
+		if l[i].Lemma == word && !slices.Contains(l[i].Norwegian, form) {
+			l[i].Norwegian = append([]string{form}, l[i].Norwegian...)
+		}
+	}
+	return l
+}
+
 // danishVerbs stend i nyForm, men er rettare her: «blev» er «blive», og
 // ikkje «ble».
 var danishVerbs = []string{"havde", "vilde", "skulde", "kunde", "blev",
@@ -143,13 +172,26 @@ func (b *Bibliotek) lookUpDanish(ctx context.Context, side *Ordside,
 			continue
 		}
 		heile = heile || !l.Tail
-		for _, x := range []string{word, l.Lemma} {
+		if len(side.Lemmas) == 0 {
+			side.Norwegian = word
+		}
+		for _, x := range []string{l.Lemma, word} {
 			if x != "" && !slices.Contains(side.Lemmas, x) {
 				side.Lemmas = append(side.Lemmas, x)
 			}
 		}
-		alle = slaaSaman(alle, slaaSaman(k, d))
-		if !chainFits(l, lemmas, kjede, slaaSaman(k, d)) {
+		if side.Heads == nil {
+			side.Heads = map[string]danishHead{}
+		}
+		for _, x := range slices.Concat(d, k) {
+			for _, u := range x.Uppslag {
+				if _, there := side.Heads[u.Klassa]; !there {
+					side.Heads[u.Klassa] = danishHead{l.Lemma, word}
+				}
+			}
+		}
+		alle = slaaSaman(alle, slaaSaman(d, k))
+		if !chainFits(l, lemmas, kjede, slaaSaman(d, k)) {
 			continue
 		}
 		if side.Chains == nil {
@@ -221,21 +263,24 @@ var possessives = []string{"min", "mit", "mine", "din", "dit", "dine",
 	"sin", "sit", "sine", "vor", "vort", "vore", "hans", "hendes", "dens",
 	"dets", "deres", "jeres", "eders"}
 
-// ownWordFirst set «min» fyre «jeg».
+// ownWordFirst set «min» fyre «jeg», og «de» fyre «den» og «De».
 func ownWordFirst(word string, l []danishLemma) []danishLemma {
-	if !slices.Contains(possessives, strings.ToLower(word)) {
-		return l
+	low := strings.ToLower(word)
+	possessive := slices.Contains(possessives, low)
+	rank := func(l danishLemma) int {
+		switch {
+		case possessive && l.Class != "namnord" &&
+			slices.Contains(possessives, l.Lemma),
+			low == "de" && l.Lemma == low:
+			return 0
+		case word == low && strings.ToLower(l.Lemma) != l.Lemma:
+			return 2
+		}
+		return 1
 	}
 	l = slices.Clone(l)
 	slices.SortStableFunc(l, func(a, b danishLemma) int {
-		own := func(l danishLemma) int {
-			if slices.Contains(possessives, l.Lemma) &&
-				l.Class != "namnord" {
-				return 0
-			}
-			return 1
-		}
-		return own(a) - own(b)
+		return rank(a) - rank(b)
 	})
 	return l
 }
