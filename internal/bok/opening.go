@@ -9,7 +9,7 @@ import "strings"
 // Opening er linone ei yverskrift vert vist som. Tome linor er burte.
 type Opening struct {
 	Over    string `json:"over,omitempty"`    // «Del 1»
-	Title   string `json:"title,omitempty"`   // «Kapittel 1»
+	Title   string `json:"title,omitempty"`   // «Siss og Unn»
 	Section string `json:"section,omitempty"` // «Kapittel 1: Siss»
 }
 
@@ -43,7 +43,7 @@ func (d *Del) setOpenings() {
 		}
 		// Namnet stend i ei yverskrift for seg.
 		if x.Label != "" {
-			text = x.Label
+			text = x.Opening.Title
 		}
 		x.Opening = &Opening{Over: text}
 		next.Opening = &Opening{Title: strings.TrimSpace(next.Tekst())}
