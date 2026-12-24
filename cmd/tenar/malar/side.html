@@ -4,8 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{.Verk.Tittel}} — Ivar Aasen 1864</title>
-<link rel="stylesheet" href="/statisk/stil.css">
-<script src="/statisk/htmx.min.js" defer></script>
+<meta name="grunn" content="{{veg ""}}">
+<link rel="stylesheet" href="{{veg "/statisk/stil.css"}}">
+<link rel="stylesheet" href="{{veg "/statisk/bibliotek.css"}}">
+<link rel="stylesheet" href="{{veg "/statisk/highlights.css"}}">
+{{template "fraakopla"}}
+<script src="{{veg "/statisk/htmx.min.js"}}" defer></script>
 </head>
 <body>
 
@@ -14,8 +18,11 @@
 <div class="rute">
 
   <nav class="register apparat" aria-label="Innhald">
-    <a class="register-topp{{if eq .Aktiv.Id 0}} aktiv{{end}}" href="/del/0"
-       hx-get="/del/0" hx-target="#innhald" hx-swap="innerHTML scroll:top"
+    {{template "home" .Topp.Home}}
+    <a class="register-topp knapp{{if eq .Aktiv.Id 0}} aktiv{{end}}"
+       href="{{veg "/del/0"}}"
+       hx-get="{{veg "/del/0"}}" hx-target="#innhald"
+       hx-swap="innerHTML scroll:top"
        hx-push-url="true" hx-indicator="#lastar">
       <span class="verk">{{.Verk.Tittel}}</span>
       <span class="undertitl">{{.Verk.Undertitl}}</span>
@@ -24,23 +31,7 @@
   </nav>
 
   <div class="lesefelt">
-    <div class="topp">
-    <div class="styring apparat">
-      <form class="hoppform" action="/paragraf/0" id="paragrafform" role="search">
-        <label for="paragrafnr" class="visuelt-skjult">Hopp til paragraf</label>
-        <input id="paragrafnr" name="nr" type="number" min="1" max="{{.Verk.SisteP}}"
-               inputmode="numeric" placeholder="§ 1–{{.Verk.SisteP}}" autocomplete="off">
-        <button type="submit">Hopp</button>
-      </form>
-      <button id="opnastilling" type="button" aria-expanded="false" aria-controls="stilling">Vis</button>
-      <button id="opnastutt" type="button" aria-expanded="false" aria-controls="stutt">Forkortingar</button>
-      <button id="opnaom" type="button" aria-expanded="false" aria-controls="om">Om</button>
-      <span class="skil"></span>
-      <span id="lastar" class="lastar" aria-hidden="true">hentar …</span>
-    </div>
-
-
-    </div>
+    {{template "topp" .Topp}}
 
     <div id="stilling" class="stilling apparat" hidden>
       <div class="stillingsrad">
@@ -87,6 +78,8 @@
         <span class="stillingsnamn">Drakt</span>
         <div class="val" role="radiogroup" aria-label="Drakt">
           <button type="button" data-tema="light" aria-pressed="true">Ljos</button>
+          <button type="button" data-tema="ivory"
+                  aria-pressed="false">Elfenbein</button>
           <button type="button" data-tema="dark" aria-pressed="false">Mørk</button>
         </div>
       </div>
@@ -127,7 +120,13 @@
 
 </div>
 
-<script src="/statisk/lesar.js" defer></script>
+<script src="{{veg "/statisk/rift.js"}}" defer></script>
+<script src="{{veg "/statisk/plass.js"}}" defer></script>
+<script src="{{veg "/statisk/lesar.js"}}" defer></script>
+<script src="{{veg "/statisk/bibliotek.js"}}" defer></script>
+<script src="{{veg "/statisk/marks.js"}}" defer></script>
+<script src="{{veg "/statisk/notes.js"}}" defer></script>
+<script src="{{veg "/statisk/highlights.js"}}" defer></script>
 </body>
 </html>
 {{end}}
