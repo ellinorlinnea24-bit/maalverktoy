@@ -97,6 +97,9 @@ library-back) # log.jsonl and leseplass.json stay: they are newer
     N=$R/after-$(date +%H%M%S); mkdir "$N"
     mv "$D/ids" "$D/catalog.json" "$N/"
     cp -a "$R/data/ids" "$R/data/catalog.json" "$D/"
+    if [ -e "$R/data/uppslag.json" ]; then # answers of the kind it knows
+        mv "$D/uppslag.json" "$N/"; cp -a "$R/data/uppslag.json" "$D/"
+    fi
     start $READER && echo "back as before" ;;
 dictionary)
     each dictionary right
