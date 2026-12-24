@@ -84,6 +84,7 @@ func teiknBlokk(s *strings.Builder, b *bok.Blokk) {
 	attributt(s, "id", b.Id)
 	if b.Slag == bok.Note {
 		attributt(s, "data-n", b.Nr)
+		attributt(s, "lang", b.Maal)
 	}
 	s.WriteString(">")
 	switch o := b.Opening; {

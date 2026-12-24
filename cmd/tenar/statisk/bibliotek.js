@@ -924,7 +924,7 @@
     if (!note) return false;
     var p = document.createElement("p");
     p.className = "notetekst";
-    p.lang = stykke.lang;
+    p.lang = note.lang || stykke.lang;
     p.dataset.n = merke.dataset.n;
     p.innerHTML = note.innerHTML;
     var rundt = document.createRange();

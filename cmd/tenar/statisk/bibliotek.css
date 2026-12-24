@@ -803,11 +803,13 @@ p.anvisning { padding-left: 2em; }
 }
 /* Vers: kvar line for seg, venstrestilt, med hengande innrykk um lina
    bryt seg. Ny strofe fær luft over. */
-.bokark p.vers {
+.bokark p.vers, .stykkeark > p.vers {
   text-align: left; hyphens: manual; -webkit-hyphens: manual;
   padding-left: 1.5em; text-indent: -1.5em;
 }
-.bokark p.vers.strofe, .bokark p.vers + p.tekst:not(.vers),
+.stykkeark > p.vers { margin-block: 0; }
+.bokark p.vers.strofe, .stykkeark > p.vers.strofe,
+.bokark p.vers + p.tekst:not(.vers),
 .bokark p.tekst:not(.vers) + p.vers { margin-top: var(--heil); }
 /* Skodespel i ei EPUB: namnet eig replikken, som hjaa Ibsen (.talar). */
 .bokark p.kven {
