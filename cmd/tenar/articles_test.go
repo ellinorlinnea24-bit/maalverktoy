@@ -32,7 +32,7 @@ said that the tea was for everyone who had the time to sit down.</p>
 
 const kettle = "https://teapot.example/kettle"
 
-// english answers as Wiktionary and as /kjede.
+// english answers as /wiktionary and as /kjede.
 var english = map[string]string{
 	"/houses": `{"en":[{"partOfSpeech":"Noun","definitions":[
 		{"definition":"plural of <span class=` +
@@ -50,21 +50,28 @@ func testReader(t *testing.T) (*Bibliotek, *http.ServeMux) {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(
 		w http.ResponseWriter, r *http.Request) {
-		s, ok := english[r.URL.Path]
+		path := r.URL.Path
+		if path == "/wiktionary" {
+			path = "/" + r.URL.Query().Get("word")
+			if english[path] == "" {
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+		}
+		s, ok := english[path]
 		if !ok {
+			// and the Norwegian dictionaries are never asked
+			t.Errorf("asked for %s", r.URL)
 			http.NotFound(w, r)
 			return
 		}
 		w.Write([]byte(s))
 	}))
-	real := wiktionaryAPI
-	wiktionaryAPI = srv.URL + "/"
-	t.Cleanup(func() { srv.Close(); wiktionaryAPI = real })
+	t.Cleanup(srv.Close)
 
 	b := &Bibliotek{articles: article.Open(t.TempDir()),
 		klient: srv.Client(), upphav: srv.URL,
-		// any call to the Norwegian dictionaries fails the lookup
-		ordbok: "http://127.0.0.1:1",
+		ordbok: srv.URL,
 		minne:  &uppslagsminne{ord: map[string]Ordside{}},
 		pakkar: &pakkar{h: map[string]gøymdHovud{}}}
 	b.loadOwn(t.TempDir())
