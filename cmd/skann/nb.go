@@ -17,9 +17,13 @@ package main
 // reads them. bøker/nb/ and the shelf stay out of git.
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"image"
+	"image/draw"
+	"image/jpeg"
 	"io"
 	"net/http"
 	"os"
@@ -62,6 +66,7 @@ type nbPage struct {
 	num     string // "0001", also the image file name
 	label   string // printed page number, or ""
 	service string // IIIF image service
+	size    image.Point
 }
 
 // nbMeta is what the catalogue says about the book.
@@ -138,6 +143,8 @@ func readManifest(f *fetcher, o nbOptions) ([]nbPage, nbMeta, error) {
 		Sequences []struct {
 			Canvases []struct {
 				Label  string `json:"label"`
+				Width  int    `json:"width"`
+				Height int    `json:"height"`
 				Images []struct {
 					Resource struct {
 						Service struct {
@@ -169,7 +176,8 @@ func readManifest(f *fetcher, o nbOptions) ([]nbPage, nbMeta, error) {
 		if label == "-" {
 			label = ""
 		}
-		pages = append(pages, nbPage{n[1], label, s})
+		pages = append(pages, nbPage{n[1], label, s,
+			image.Pt(c.Width, c.Height)})
 	}
 	repairLabels(pages)
 	fields := map[string]string{}
@@ -233,69 +241,136 @@ func catalogue(f map[string]string, label string) nbMeta {
 	return md
 }
 
-// fetcher asks nb.no for one thing at a time, with a pause between,
-// and retries server errors with growing waits.
+// fetcher asks nb.no for one thing at a time, with a pause between
+// pages, and retries server errors with growing waits.
 type fetcher struct {
 	client *http.Client
 	pause  time.Duration
 	last   time.Time
 }
 
-// save fetches url into path unless path is there already. The file
-// is written to .part first: whole or nothing.
+// save fetches url into path unless path is there already.
 func (f *fetcher) save(url, path string) error {
 	if st, err := os.Stat(path); err == nil && st.Size() > 0 {
 		return nil
 	}
+	f.wait()
+	b, err := f.get(url)
+	if err != nil {
+		return err
+	}
+	return writeWhole(path, b)
+}
+
+// writeWhole writes to .part first: whole or nothing.
+func writeWhole(path string, b []byte) error {
+	part := path + ".part"
+	if err := os.WriteFile(part, b, 0o644); err != nil {
+		return err
+	}
+	return os.Rename(part, path)
+}
+
+// wait keeps the pause between one page and the next.
+func (f *fetcher) wait() {
+	if d := time.Until(f.last.Add(f.pause)); d > 0 {
+		time.Sleep(d)
+	}
+	f.last = time.Now()
+}
+
+func (f *fetcher) get(url string) ([]byte, error) {
 	var err error
 	for try := range 4 {
 		if try > 0 {
 			time.Sleep(time.Duration(try*try) * 5 * time.Second)
 		}
-		if d := time.Until(f.last.Add(f.pause)); d > 0 {
-			time.Sleep(d)
-		}
-		f.last = time.Now()
+		var b []byte
 		var retry bool
-		retry, err = f.once(url, path)
-		if err == nil || !retry {
+		b, retry, err = f.once(url)
+		if err == nil {
+			return b, nil
+		}
+		if !retry {
 			break
 		}
 	}
-	if err != nil {
-		return fmt.Errorf("%s: %w", url, err)
-	}
-	return nil
+	return nil, fmt.Errorf("%s: %w", url, err)
 }
 
-func (f *fetcher) once(url, path string) (retry bool, err error) {
+func (f *fetcher) once(url string) (b []byte, retry bool, err error) {
 	req, err := http.NewRequest("GET", url, nil)
 	if err != nil {
-		return false, err
+		return nil, false, err
 	}
-	req.Header.Set("User-Agent", "maalvevet-skann/1")
+	req.Header.Set("User-Agent", userAgent)
 	resp, err := f.client.Do(req)
 	if err != nil {
-		return true, err
+		return nil, true, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		retry = resp.StatusCode == 429 || resp.StatusCode >= 500
-		return retry, fmt.Errorf("HTTP %d", resp.StatusCode)
+		return nil, retry, fmt.Errorf("HTTP %d", resp.StatusCode)
 	}
-	part := path + ".part"
-	out, err := os.Create(part)
-	if err != nil {
-		return false, err
+	b, err = io.ReadAll(resp.Body)
+	return b, true, err
+}
+
+// nb.no serves a page in tiles. The size, the address and the
+// User-Agent are those of nbno.py, which the same books open for.
+const (
+	tileSize  = 1024
+	userAgent = "Mozilla/5.0"
+	quality   = 95 // of the page put together from the tiles
+	sizeSlack = 4  // pixels the manifest may be off by
+)
+
+// page fetches the tiles of p and puts them together. The tiles set the
+// size: the manifest can be a pixel off.
+func (f *fetcher) page(p nbPage) ([]byte, error) {
+	if p.size.X <= 0 || p.size.Y <= 0 {
+		return nil, fmt.Errorf("page %s: no size in the manifest", p.num)
 	}
-	if _, err := io.Copy(out, resp.Body); err != nil {
-		out.Close()
-		return true, err
+	type placed struct {
+		at  image.Rectangle
+		img image.Image
 	}
-	if err := out.Close(); err != nil {
-		return false, err
+	var tiles []placed
+	var size image.Rectangle
+	area := 0
+	for y := 0; y < p.size.Y; y += tileSize {
+		for x := 0; x < p.size.X; x += tileSize {
+			url := fmt.Sprintf("%s/%d,%d,%d,%d/full/0/native.jpg",
+				p.service, x, y, tileSize, tileSize)
+			b, err := f.get(url)
+			if err != nil {
+				return nil, err
+			}
+			tile, err := jpeg.Decode(bytes.NewReader(b))
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", url, err)
+			}
+			d := tile.Bounds().Size()
+			at := image.Rect(x, y, x+d.X, y+d.Y)
+			tiles = append(tiles, placed{at, tile})
+			size = size.Union(at)
+			area += d.X * d.Y
+		}
 	}
-	return false, os.Rename(part, path)
+	off := size.Max.Sub(p.size)
+	if area != size.Dx()*size.Dy() || max(off.X, -off.X) > sizeSlack ||
+		max(off.Y, -off.Y) > sizeSlack {
+		return nil, fmt.Errorf("page %s: the tiles make %v, want %v",
+			p.num, size.Max, p.size)
+	}
+	whole := image.NewRGBA(size)
+	for _, t := range tiles {
+		draw.Draw(whole, t.at, t.img, t.img.Bounds().Min, draw.Src)
+	}
+	var out bytes.Buffer
+	err := jpeg.Encode(&out, whole, &jpeg.Options{Quality: quality})
+	return out.Bytes(), err
 }
 
 // fetchImages downloads every page image not yet on disk.
@@ -306,8 +381,12 @@ func fetchImages(f *fetcher, pages []nbPage, dir string) error {
 		if _, err := os.Stat(dst); err == nil {
 			continue
 		}
-		err := f.save(p.service+"/full/full/0/default.jpg", dst)
+		f.wait()
+		b, err := f.page(p)
 		if err != nil {
+			return err
+		}
+		if err := writeWhole(dst, b); err != nil {
 			return err
 		}
 		if got++; got%20 == 0 {

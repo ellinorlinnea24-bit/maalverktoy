@@ -2,7 +2,13 @@ package main
 
 import (
 	"archive/zip"
+	"fmt"
+	"image"
+	"image/color"
+	"image/jpeg"
 	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -293,5 +299,90 @@ func TestDashRow(t *testing.T) {
 	got := j.join([]string{"- Eg veit - - -, sa ho. Vent - - -"})
 	if want := "– Eg veit – – –, sa ho. Vent – – –"; got != want {
 		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+// A page comes in tiles, and is one picture on disk.
+func TestFetchTiles(t *testing.T) {
+	size := image.Pt(tileSize+300, tileSize+200)
+	src := image.NewRGBA(image.Rectangle{Max: size})
+	for y := range size.Y {
+		for x := range size.X {
+			src.Set(x, y, color.RGBA{uint8(x / 8), uint8(y / 8), 90, 255})
+		}
+	}
+	var asked []string
+	h := func(w http.ResponseWriter, r *http.Request) {
+		asked = append(asked, r.URL.Path)
+		if r.UserAgent() != userAgent {
+			t.Errorf("User-Agent %q", r.UserAgent())
+		}
+		var x, y, wd, ht int
+		if _, err := fmt.Sscanf(r.URL.Path,
+			"/b_0001/%d,%d,%d,%d/full/0/native.jpg",
+			&x, &y, &wd, &ht); err != nil {
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
+		jpeg.Encode(w, src.SubImage(image.Rect(x, y, x+wd, y+ht)),
+			&jpeg.Options{Quality: 100})
+	}
+	srv := httptest.NewServer(http.HandlerFunc(h))
+	defer srv.Close()
+	dir := t.TempDir()
+	if err := os.Mkdir(filepath.Join(dir, "img"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	f := &fetcher{client: srv.Client()}
+	pages := []nbPage{{num: "0001", service: srv.URL + "/b_0001",
+		size: size.Sub(image.Pt(1, 0))}} // a pixel off, as nb.no can be
+	for range 2 { // the second time it is there already
+		if err := fetchImages(f, pages, dir); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(asked) != 4 {
+		t.Errorf("asked for %v", asked)
+	}
+	file, err := os.Open(filepath.Join(dir, "img", "0001.jpg"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+	got, err := jpeg.Decode(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Bounds().Size() != size {
+		t.Fatalf("size %v, want %v", got.Bounds().Size(), size)
+	}
+	for _, p := range []image.Point{{9, 9}, {1023, 500}, {1024, 500},
+		{500, 1024}, {1300, 1200}} {
+		r1, g1, _, _ := src.At(p.X, p.Y).RGBA()
+		r2, g2, _, _ := got.At(p.X, p.Y).RGBA()
+		if d := max(r1, r2) - min(r1, r2); d>>8 > 6 {
+			t.Errorf("%v: red off by %d", p, d>>8)
+		}
+		if d := max(g1, g2) - min(g1, g2); d>>8 > 6 {
+			t.Errorf("%v: green off by %d", p, d>>8)
+		}
+	}
+
+	// A page that is far too small is not saved.
+	pages[0].num, pages[0].size = "0003", size.Add(image.Pt(200, 0))
+	if err := fetchImages(f, pages, dir); err == nil {
+		t.Error("a page with a strip missing was saved")
+	}
+
+	// A refusal stops the run at once, and leaves no file.
+	asked = nil
+	pages[0].num, pages[0].service = "0002", srv.URL+"/no"
+	err = fetchImages(f, pages, dir)
+	if err == nil || !strings.Contains(err.Error(), "HTTP 403") {
+		t.Errorf("got %v, want HTTP 403", err)
+	}
+	if left, _ := os.ReadDir(filepath.Join(dir, "img")); len(left) != 1 ||
+		len(asked) != 1 {
+		t.Errorf("%d files, asked %v", len(left), asked)
 	}
 }

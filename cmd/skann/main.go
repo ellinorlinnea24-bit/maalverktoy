@@ -42,7 +42,7 @@ func main() {
 		"folder for manifest, page images and OCR")
 	flag.IntVar(&nb.jobs, "jobs", 4, "OCR runs at once")
 	flag.DurationVar(&nb.pause, "pause", time.Second,
-		"pause between requests to nb.no")
+		"pause between pages from nb.no")
 	flag.Float64Var(&nb.blank, "blank", breakGap,
 		"gap that counts as a blank line, in line heights")
 	words := flag.String("words", "",
