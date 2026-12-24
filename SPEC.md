@@ -20,7 +20,7 @@ other page. There are two kinds, and a phone need not know which it has:
 | Answer | Meaning | The phone |
 |---|---|---|
 | 401 | the token is unknown, or has been ended | signs in again |
-| 403 | signed in, but not a reader here | says so |
+| 403 | signed in, but may not use the library | says so |
 | 500, 502 | trouble in the library or Nøklar | stays in, tries later |
 
 None of them is a reason to throw away books, or events not sent yet. After
@@ -36,17 +36,40 @@ on Nøklar's socket, given with `-noklar`; without that flag it is a 401.
 Nøklar's 401 and 403 are passed on. Any other answer than a 200 with an
 account in it, or none within 3 seconds, is a 502.
 
-The account ids are the same in both. `account` in the answer is the file in
-`access/readers/`, and the cards and the log stay in that reader's folder. If
-it has no file, but one of the `former` ids has, that is the reader. With no
-file at all it is a 403. That file says who the owner is; Nøklar's `owner`
-does not count. The library can't put two readers' cards together yet, so it
-must not have `joins` in Nøklar's settings.
+**A browser** is asked about in the same way, with Nøklar's cookie
+`__Host-noklar` and no other. Signed out, a page goes to `/login`, which
+sends it on to `/noklar/login?to=…` and so back to the page it wanted. A 403
+and a 502 are told on a page: they never lead to the login, and sign nobody
+out. `/logout` sends the browser's form on to `/noklar/logout`.
+
+**Who is a reader.** With `-noklar`, Nøklar's owner says who may use the
+library, on «Tilgang» there. The account ids are the same in both. `account`
+in the answer is the file in `access/readers/`, and the cards and the log
+stay in that reader's folder. If it has no file, but one of the `former` ids
+has, that is the reader. With no file at all, one is made: a new reader, with
+the plays and the grammar. The file says who the library's owner is; Nøklar's
+`owner` does not count, and a file made this way never does. The library
+can't put two readers' cards together yet, so it must not have `joins` in
+Nøklar's settings.
 
 A 200 is remembered for 10 seconds, counted from before it was asked for, and
-nothing else is. So a phone ended at Nøklar is out after 10 seconds at most,
-also when Nøklar goes down right after. A reader removed on `/readers` is out
-at once.
+nothing else is. So someone signed out at Nøklar, or whose access is taken
+away there, is out after 10 seconds at most, also when Nøklar goes down right
+after.
+
+**An address of its own.** With `-own-address` the library is at another
+host too, where Nøklar's cookie never comes. There `/login` sends the browser
+to Nøklar's `authorize`, and `/login/done` trades the code it comes back with
+for the account. The library then has a session of its own, for a day. A page
+opened in the second half of it makes the trip again, unseen. The API is the
+same at both addresses, and a phone may use either.
+
+With `moved` in that file, a page at the old address answers 410 with a page
+that sends the events the browser still holds, and then goes on to the same
+place at the new one. All else there answers as before.
+
+Without `-noklar`, `-accounts` signs browsers in with Gehør's accounts. It
+goes away once Nøklar has taken over.
 
 ## Books
 

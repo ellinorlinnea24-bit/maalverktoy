@@ -240,6 +240,7 @@ func (b *Bibliotek) articleRoutes(mux *http.ServeMux,
 	mux.HandleFunc("POST /articles/{id}", ownPages(b.changeArticle))
 	mux.HandleFunc("POST /api/v1/articles",
 		ownPages(b.saveFromOutside))
+	b.articleListAPI(mux)
 }
 
 func (b *Bibliotek) articlePicture(w http.ResponseWriter,

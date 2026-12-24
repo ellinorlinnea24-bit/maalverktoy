@@ -59,6 +59,7 @@
   function tekstAv(adr) {
     if (henta.has(adr)) return henta.get(adr);
     var p = fetch(adr).then(function (r) {
+      if (window.Fraakopla) Fraakopla.utlogga(r);
       if (!r.ok) throw new Error(r.status);
       // Ei ordbok vantar: neste trykk skal spyrja att.
       if (r.headers.get("X-Late")) {
