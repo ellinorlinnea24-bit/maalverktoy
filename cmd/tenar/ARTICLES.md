@@ -37,6 +37,28 @@ When the reader runs with login (`-accounts`), send the header
 Lesarar → Telefonar → Legg til telefon; it is shown once. The list is the
 owner's: friends have none.
 
+## The list from outside
+
+    GET  /api/v1/articles?status=unread     [article, …]
+    POST /api/v1/articles/{id}  {"status": "read"}     article
+
+`status` is `unread`, `read` or `archived`. Without it, GET gives all
+three, in that order. The newest is first within each. The header is the
+same as for saving, and POST takes JSON. An article is:
+
+    {"id": "art-…", "title": "…", "author": "…", "site": "…",
+     "url": "https://…", "lang": "en", "published": "2023-10-07",
+     "saved": "2026-12-22T03:40:00+01:00", "minutes": 11, "left": 8,
+     "extent": "whole", "status": "unread"}
+
+`author` and `published` may be `""`. `left` is the minutes left from
+the reading place, 0 when it is not begun. The text is in
+`/api/v1/books/{id}.zip` whatever the status, though the library leaves
+the archive out. Setting the status an article already has is fine.
+
+A failure has `error` and `message` as above, with status 400 (unknown
+status, or no JSON), 404 (no such article) or 500 (not written).
+
 ## The Safari Shortcut
 
 For iPhone, iPad and Mac. First, once: Settings → Apps → Shortcuts →
