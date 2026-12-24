@@ -24,7 +24,7 @@ other page. There are two kinds, and a phone need not know which it has:
 | 500, 502 | trouble in the library or Nøklar | stays in, tries later |
 
 None of them is a reason to throw away books, or events not sent yet. After
-a new sign-in, `dev` in the log tells whether it is the same reader.
+a new sign-in, `lesar` in the log tells whether it is the same reader.
 
 **The library's side.** It looks for the token's SHA-256 in
 `access/sessions/` first, and Nøklar is not asked about one that is there. A
@@ -339,7 +339,10 @@ from the youngest step to the oldest, as `chain` does; `word` beside it is
 the word today, `time` when the language was spoken, and `weak` a step that
 only Wiktionary has. `text` is the short way dictionaries write it, `-en,
 -ar, -ane`, and `forms` the whole words, the base form first, in the
-language `lang`.
+language `lang`. A final `-e` gives way to the ending: `kvinne` has `-a, -er,
+-ene`. A form is whole in `text` only when the stem changes, as in `-a,
+bøker, bøkene`, and `–` is a form like the base. Pronouns are always whole.
+Show `text`, not `forms`, beside the word.
 
 `late` is there when a dictionary did not answer, or was not asked. What the
 line says is good, but there may be more: ask for the word again when
@@ -421,12 +424,15 @@ dictionary knew has no line here, and can still be asked for with
 The log is the truth: cards, schedules, stars, streak and places are
 replayed from it, and any of them can be thrown away.
 
-    GET  /api/v1/log?have=s-1f3a:902,phone:184  {dev, events:[…]}
+    GET  /api/v1/log?have=s-1f3a:902,phone:184  {dev, lesar, events:[…]}
     POST /api/v1/log  {events:[…]}              {have, progress}
 
 `have` is the last `seq` known from each device; what comes back is the
-rest. `dev` is the server's own name, one per reader: a device that has
-kept events for another `dev` belongs to another reader.
+rest. `lesar` is the reader, the same id as in `/cards/deck`. A device that
+has kept events for another `lesar` belongs to another reader. `dev` only
+names the server. It may change, as when the machine gets a new hostname, and
+the reader is still the same: the device keeps its log and sends what it has
+not sent yet.
 
     {"dev":"phone", "seq":185, "t":"2026-12-21T08:14:03+01:00",
      "type":"answer", …}

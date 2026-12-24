@@ -17,12 +17,80 @@ func TestEndingar(t *testing.T) {
 			"-et, –, -a"},
 		{"namnord", []string{"bok", "boka", "bøker", "bøkene"},
 			"-a, bøker, bøkene"},
+		{"namnord", []string{"kvinne", "kvinna", "kvinner", "kvinnene"},
+			"-a, -er, -ene"},
+		{"namnord", []string{"kvinde", "kvinden", "kvinder", "kvinderne"},
+			"-en, -er, -erne"},
+		{"namnord", []string{"auge", "auget", "auge", "auga"},
+			"-et, –, -a"},
+		{"namnord", []string{"øye", "øyet", "øyne", "øynene"},
+			"-et, øyne, øynene"},
+		{"namnord", []string{"bonde", "bonden", "bønder", "bøndene"},
+			"-en, bønder, bøndene"},
+		{"namnord", []string{"jenta", "jentor", "jentone"}, "-or, -one"},
+		{"namnord", []string{"kafe", "kafeen", "kafear"}, "-en, -ar"},
+		{"namnord", []string{"sofa", "sofaen", "sofaer"}, "-en, -er"},
+		{"namnord", []string{"tre", "treet", "trær", "trærne"},
+			"-et, trær, trærne"},
+		{"namnord", []string{"rom", "romen eller rommen"},
+			"-en eller -men"},
+		{"gjerningord", []string{"å gå", "går", "gjekk", "gått"},
+			"-r, gjekk, -tt"},
+		{"gjerningord", []string{"å kaste", "kastar", "kasta", "kasta"},
+			"-ar, -a, -a"},
+		{"gjerningord", []string{"at leve", "lever", "levde"}, "-er, -de"},
+		{"gjerningord", []string{"att be", "ber", "bad"}, "-r, bad"},
+		{"gjerningord", []string{"skrive", "skriv", "skreiv"},
+			"skriv, skreiv"},
+		{"kjenneord", []string{"fin", "finare", "finast"}, "-are, -ast"},
+		{"kjenneord", []string{"gammel", "eldre", "eldst"},
+			"eldre, eldst"},
+		{"pronomen", []string{"de", "dem"}, "dem"},
 		{"namnord", []string{"hus"}, ""},
 	} {
 		s := SogaTabell{Klassa: d.klassa, Former: d.former}
 		if e := s.Endingar(); e != d.vil {
 			t.Errorf("%v: %q, vil ha %q", d.former, e, d.vil)
 		}
+	}
+}
+
+// Flisa Bøygning og kasustabellen fylgjer same regelen som framsida, og
+// formene kjem fraa den spalta som hev ordet i yverskrifti.
+func TestShortFormsInTables(t *testing.T) {
+	var m sogaMatrise
+	if err := json.Unmarshal([]byte(`{"klassa":"namnord · hokjøn",
+		"kolonnor":[{"maal":"landsmål"},{"maal":"nynorsk"}],"radar":[
+		{"namn":"eintal ubunde","bolk":"bøygning","ruter":[
+			{"tekst":""},{"tekst":"jente · gjente"}]},
+		{"namn":"eintal bunde","bolk":"bøygning","ruter":[
+			{"tekst":"jenta"},{"tekst":"jenta · gjenta"}]},
+		{"namn":"fleirtal ubunde","bolk":"bøygning","ruter":[
+			{"tekst":"jentor"},{"tekst":"jenter · gjenter"}]}]}`),
+		&m); err != nil {
+		t.Fatal(err)
+	}
+	b := boygning(m)
+	b.Former, b.Lang = b.lead("jente")
+	if e := b.Endingar(); e != "-a, -er" || b.Lang != "nynorsk" {
+		t.Errorf("framsida: %q, %s", e, b.Lang)
+	}
+	got := fmt.Sprint(b.Paradigme())
+	want := "[{landsmål [{bunde jenta  false} {fleirtal jentor  true}]} " +
+		"{nynorsk [{eintal jente gjente false} {bunde -a gjenta false} " +
+		"{fleirtal -er gjenter true}]}]"
+	if got != want {
+		t.Errorf("flisa:\n%s\nvil ha\n%s", got, want)
+	}
+	k := Kasus{Ord: "hestr", Radar: []SogaRad{
+		{Ruter: [][]string{{"hestr"}, {"hestrinn"}, {"hestar"}}},
+		{Ruter: [][]string{{"hest"}, {"hestinn"}, {"hesta"}}}}}
+	got = ""
+	for _, r := range k.Short() {
+		got += fmt.Sprint(r.Ruter)
+	}
+	if got != "[[hestr] [-rinn] [-ar]][[hest] [-inn] [-a]]" {
+		t.Errorf("kasus: %s", got)
 	}
 }
 

@@ -277,34 +277,6 @@ func (u SogaUpphav) Steg() []Eske {
 	return ut
 }
 
-// Endingar er bøygningi paa den stutte maaten ordbøkene hev: «-et, –,
-// -a». Ei form som skifter vokal, stend heil: «boka, bøker, bøkene».
-func (t SogaTabell) Endingar() string {
-	if len(t.Former) < 2 {
-		return ""
-	}
-	grunn := t.Former[0]
-	for _, p := range []string{"å ", "at "} {
-		grunn = strings.TrimPrefix(grunn, p)
-	}
-	stomn := grunn
-	if strings.HasPrefix(t.Klassa, "gjerningord") {
-		stomn = strings.TrimSuffix(grunn, "e")
-	}
-	var ut []string
-	for _, f := range t.Former[1:min(4, len(t.Former))] {
-		rest, ok := strings.CutPrefix(f, stomn)
-		switch {
-		case f == grunn:
-			f = "–"
-		case ok && rest != "":
-			f = "-" + rest
-		}
-		ut = append(ut, f)
-	}
-	return strings.Join(ut, ", ")
-}
-
 // Paradigme er bøygningi i eitt maal, ei form per rad.
 type Paradigme struct {
 	Maal  string
@@ -315,25 +287,6 @@ type Formrad struct {
 	Vis, Form string
 	Andre     string // sideformene
 	Ny        bool
-}
-
-func (t SogaTabell) Paradigme() []Paradigme {
-	var ut []Paradigme
-	for i, m := range t.Spaltor {
-		p := Paradigme{Maal: m}
-		for _, r := range t.Radar {
-			if i >= len(r.Ruter) || len(r.Ruter[i]) == 0 {
-				continue
-			}
-			f := r.Ruter[i]
-			p.Radar = append(p.Radar, Formrad{r.Vis, f[0],
-				strings.Join(f[1:], ", "), r.Ny})
-		}
-		if len(p.Radar) > 0 {
-			ut = append(ut, p)
-		}
-	}
-	return ut
 }
 
 // Alle er sitati i den rekkjefylgja dei vert synte.

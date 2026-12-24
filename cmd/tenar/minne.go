@@ -217,6 +217,11 @@ func readStore(path string, every time.Duration) *uppslagsminne {
 		if slag, _, _ := strings.Cut(nykel, "|"); s.Utg < 10 {
 			sortSources(s.Kjelder, kjeldeRekkje[slag])
 		}
+		if s.History != nil { // reglane for endingane kann vera nye
+			for i, e := range s.History.Endings {
+				s.History.Endings[i].Text = shortForms(e.Class, e.Forms)
+			}
+		}
 		s.Utg = liftEdition(nykel, s)
 		m.ord[nykel] = utanMistenkte(s)
 	}

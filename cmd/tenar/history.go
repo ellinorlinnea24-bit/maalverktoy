@@ -84,14 +84,8 @@ func historyOf(s Soga) *wordHistory {
 		if text == "" {
 			continue
 		}
-		e := lineEnding{Text: text, Forms: t.Former}
+		e := lineEnding{Text: text, Forms: t.Former, Lang: t.Lang}
 		e.Class, e.Gender = splitClass(t.Klassa)
-		for i, lang := range t.Spaltor {
-			if len(fyrsteFormer(t.Radar, i)) > 0 {
-				e.Lang = lang
-				break
-			}
-		}
 		h.Endings = append(h.Endings, e)
 	}
 	return h
