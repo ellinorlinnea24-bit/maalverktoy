@@ -46,7 +46,7 @@
 
   let loaded = false;   // tenaren hev svara, eller er ikkje aa naa
 
-  const column = noteColumn(wordAt, light);
+  const column = noteColumn(firstLine, light);
   const ledger = markBook(BOOK, cardEvent);
   const { find, cardId, isWord, sameSpot } = ledger;
   const marks = ledger.all; // alle merki i boki
@@ -381,8 +381,8 @@
 
   // ---- Lappane -------------------------------------------------------
 
-  // wordAt er den fyrste lina av merket som syner.
-  function wordAt(id) {
+  // firstLine er den fyrste lina av merket som syner.
+  function firstLine(id) {
     for (const b of drawn.get(id) || []) {
       for (const r of b.range.getClientRects()) {
         if (r.width && (!window.Rift ||
@@ -435,7 +435,7 @@
   // reveal rullar til ordet naar det er utanfor vindauget: mjukt naar det
   // er nære, og beint dit naar det er langt.
   function reveal(id) {
-    const r = wordAt(id);
+    const r = firstLine(id);
     if (!r) return;
     if (r.top >= 60 && r.bottom <= innerHeight - 60) return;
     const d = r.top - innerHeight / 3;
@@ -910,7 +910,7 @@
       ".rift, .fliser, input, textarea, .hylletopp, a")) return false;
     const now = chosen(), sel = now && within(now, e) ? now : null;
     const id = sel ? "" : markAt(e);
-    const word = !sel && !id && window.wordAt && wordAt(e);
+    const word = !sel && !id && window.wordAt && window.wordAt(e);
     const c = sel || word && spot(word);
     if (!c && !id) return false;
     hide();
