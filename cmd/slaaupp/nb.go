@@ -13,6 +13,8 @@ import (
 	"strings"
 )
 
+var nbKlient = nettklient()
+
 // Nasjonalbiblioteket sitt DH-lab-API gjev konkordansar or digitaliserte
 // bøker. Det er den einaste frie kjelda me hava funne til *nynorske*
 // sitat — NAOB gjev dansk-norske, Svensk ordbok svenske, DanNet danske,
@@ -245,7 +247,7 @@ func nbKall(ctx context.Context, sti string, kropp map[string]any) ([]byte, erro
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("User-Agent", nettNamn)
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := nbKlient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("nettfeil: %w", err)
 	}

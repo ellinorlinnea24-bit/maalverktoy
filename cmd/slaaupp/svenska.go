@@ -12,6 +12,8 @@ import (
 	"sync"
 )
 
+var svenskaKlient = nettklient()
+
 // svenskaEndepunkt er søkje-APIet bak svenska.se — Svenska Akademien sine
 // ordbøker. Det er ope og nykellaust, og gjev JSON beint frå OpenSearch.
 const svenskaEndepunkt = "https://svenska.se/api/search/"
@@ -148,7 +150,7 @@ func svenskaHent(ctx context.Context, kode, ord string) ([]svenskaArtikkel, erro
 	req.Header.Set("User-Agent", nettNamn)
 	req.Header.Set("Accept", "application/json")
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := svenskaKlient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("nettfeil: %w", err)
 	}
@@ -170,7 +172,7 @@ func svenskaHent(ctx context.Context, kode, ord string) ([]svenskaArtikkel, erro
 	for _, h := range treff.Hits.Hits {
 		// APIet gjev ogso nære treff jamvel med exact_match; me vil berre
 		// hava artiklar som verkeleg stend under dette uppslagsordet.
-		if h.Source.Ortografi != "" && !jamnt(h.Source.Ortografi, ord) {
+		if !jamnt(h.Source.Ortografi, ord) {
 			continue
 		}
 		ut = append(ut, h.Source)
@@ -258,28 +260,12 @@ func svenskaTydingLinor(nr int, t svenskaTyding, innrykk string) []string {
 
 // ---- samanlikningsformer ----
 
-// svenskaKlassa omset SAOL si ordklasse-nemning.
-func svenskaKlassa(s string) ordklassa {
-	switch strings.ToLower(s) {
-	case "substantiv":
-		return klasseNamnord
-	case "verb":
-		return klasseGjerningord
-	case "adjektiv":
-		return klasseKjenneord
-	case "adverb":
-		return klasseBiord
-	default:
-		return klasseUkjend
-	}
-}
-
 // svenskaParadigme les böjningstabellen. Svenskarne setja tal og art i
 // kvar sin bolk: rubrikken segjer «Singular» eller «Plural», og
 // postskriptet «obestämd form» eller «bestämd form». Genitiven lata me
 // liggja — han er reglerett og ville berre gjera tabellen dubbelt so høg.
 func svenskaUppslag(a svenskaArtikkel, bok string) *Uppslag {
-	klassa := svenskaKlassa(a.Ordklass)
+	klassa := lesKlassa(a.Ordklass)
 	if klassa == klasseUkjend {
 		return nil
 	}
