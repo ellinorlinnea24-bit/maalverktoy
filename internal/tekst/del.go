@@ -11,7 +11,7 @@ import (
 type Peikar struct {
 	Ankar  string
 	Tittel string
-	// Same stigen som overskriftsnivå gjev: 2 = seksjon,
+	// Same stigen som Overskriftsnivå gjev: 2 = seksjon,
 	// 3 = storbokstav, 4 = underseksjon, 5 = mellomtittel.
 	Nivå int
 }
@@ -45,7 +45,7 @@ func DelOpp(blokker []Blokk) []Del {
 
 	leggTil := func(b Blokk) {
 		if len(delar) == 0 {
-			ny(1, "Tittelblad")
+			ny(1, TitlePage)
 		}
 		d := &delar[len(delar)-1]
 
@@ -94,10 +94,10 @@ func DelOpp(blokker []Blokk) []Del {
 func titlarMedInnhald(d *Del) []Peikar {
 	var ut []Peikar
 	for i, b := range d.Blokker {
-		// Nivaaet kjem frå overskriftsnivå, ikkje frå ein eigen switch
+		// Nivaaet kjem frå Overskriftsnivå, ikkje frå ein eigen switch
 		// her: stigen stod skriven to gonger i same fila, og eit nytt
 		// nivaa maatte inn paa baae stader for aa verke.
-		nivå := overskriftsnivå(b.Slag)
+		nivå := Overskriftsnivå(b.Slag)
 		if nivå < 2 {
 			continue
 		}
@@ -130,7 +130,7 @@ func titlarMedInnhald(d *Del) []Peikar {
 // mellomste nivaaet ut av registeret.
 func harInnhald(etter []Blokk, nivå int) bool {
 	for _, b := range etter {
-		if n := overskriftsnivå(b.Slag); n > 0 {
+		if n := Overskriftsnivå(b.Slag); n > 0 {
 			if n <= nivå {
 				return false
 			}
@@ -160,8 +160,8 @@ func Skiljeteikn(nummer string) string {
 	return "."
 }
 
-// overskriftsnivå gjev nivaaet til ei overskrift, og 0 for alt anna.
-func overskriftsnivå(s Bolkslag) int {
+// Overskriftsnivå gjev nivaaet til ei overskrift, og 0 for alt anna.
+func Overskriftsnivå(s Bolkslag) int {
 	switch s {
 	case Afdeling:
 		return 1
@@ -224,6 +224,10 @@ func ankarNr(ankar string) int {
 	return 0
 }
 
+// TitlePage er namnet paa den fyrste bolken: det som stend fyre den
+// fyrste yverskrifti.
+const TitlePage = "Tittelblad"
+
 // HarTekst seier om bolken har anna enn overskrifter. Ei Afdeling har
 // ofte berre namnet sitt, av di teksten ligg i seksjonane under henne.
 func (d Del) HarTekst() bool {
@@ -232,7 +236,7 @@ func (d Del) HarTekst() bool {
 		// lista gløymde Storbokstav, so ein del som berre hadde ei
 		// «A.»-overskrift i seg vart rekna for aa ha tekst og mista
 		// deltittelsida si.
-		if overskriftsnivå(b.Slag) == 0 {
+		if Overskriftsnivå(b.Slag) == 0 {
 			return true
 		}
 	}

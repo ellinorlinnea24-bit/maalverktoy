@@ -1,0 +1,200 @@
+package main
+
+// Uppslagsminnet: kvart ord som er slege upp, med svaret, i minnet og
+// paa disk. Same ordet andre gongen kjem med ein gong, og ordi ein
+// hev slege upp, finst framleis naar ordbøkene paa nettet ikkje svarar.
+
+import (
+	"cmp"
+	"encoding/binary"
+	"encoding/json"
+	"hash/fnv"
+	"log"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+)
+
+// utanMistenkte tek NAOB og Mållekken ut or svar fraa fyre utgaava 3. Dei
+// kunde gjeva ein artikkel som berre hadde ordet i eit sitat, og svaret
+// segjer ikkje kven av deim det gjeld. Ordet vert spurt um paa nytt.
+func utanMistenkte(s Ordside) Ordside {
+	if s.Utg < 3 {
+		s.Kjelder = slices.DeleteFunc(s.Kjelder,
+			func(k Ordkjelda) bool {
+				return k.Kjelde == "naob" ||
+					k.Kjelde == "maallekken"
+			})
+	}
+	return s
+}
+
+// vantarSmaaord segjer um svaret er fraa fyrr smaaordi fekk ordklassa.
+// Daa var «meg» berre verbet «mige», og det er betre aa spyrja paa nytt.
+func vantarSmaaord(nykel string, s Ordside) bool {
+	if s.Utg >= 4 {
+		return false
+	}
+	slag, ord, _ := strings.Cut(nykel, "|")
+	r := vanlegRekkja(slag, ord)
+	return len(r) > 0 && !slices.Contains([]string{"namnord",
+		"gjerningord", "kjenneord", "biord"}, r[0])
+}
+
+// misstBokstav segjer um svaret kann vera um eit anna ord: fyre utgaava 5
+// kasta ei av ordbøkene ò, ó og ô, so «òg» var bokstaven G.
+func misstBokstav(nykel string, s Ordside) bool {
+	return s.Utg < 5 && !strings.HasPrefix(nykel, "non|") &&
+		strings.ContainsAny(nykel, "òóôÒÓÔ")
+}
+
+// liftEdition: utgaava 6 er berre ny for dei danske bøkene, 7 berre for
+// ord i Grammatikken som ingi norsk ordbok forklaarar, og 8 berre for ord
+// utan tyding som hev ein annan stavemaate.
+func liftEdition(nykel string, s Ordside) int {
+	slag, ord, _ := strings.Cut(nykel, "|")
+	switch {
+	case s.Utg < 5, s.Utg == 5 && slag == "ibsen",
+		s.Utg < 7 && slag == "aasen" &&
+			!explainedNorwegian(s.Kjelder),
+		s.Utg < 8 && slag != "non" && !isForeign(slag) &&
+			!explained(s.Kjelder, "") &&
+			len(kandidatar(ord)[0]) > 1:
+		return s.Utg
+	}
+	return ordutgaave
+}
+
+type uppslagsminne struct {
+	sync.Mutex
+	sti   string
+	ord   map[string]Ordside
+	skitt bool
+	merke []ordmerke // etter forma; nil naar noko er nytt
+}
+
+// ordmerke er kva svar me hev paa ei form, til merket paa bokpakkone.
+type ordmerke struct {
+	form uint32 // formtal
+	svar uint64
+	byte int // um lag det svaret tek i pakka
+}
+
+// summen skifter naar svaret paa ei av formene gjer det, eller eit nytt
+// kjem til. Formene er sorterte (pakkehovud).
+func (m *uppslagsminne) summen(former []byte) (sum uint64, n int) {
+	m.Lock()
+	if m.merke == nil {
+		m.merke = make([]ordmerke, 0, len(m.ord))
+		for nykel, s := range m.ord {
+			slag, form, _ := strings.Cut(nykel, "|")
+			raatt, _ := json.Marshal(ordform{slag, form}.line(s))
+			h := fnv.New64a()
+			h.Write(raatt)
+			m.merke = append(m.merke, ordmerke{formtal(nykel),
+				h.Sum64(), len(raatt) / 4})
+		}
+		slices.SortFunc(m.merke, func(a, b ordmerke) int {
+			return cmp.Compare(a.form, b.form)
+		})
+	}
+	merke := m.merke
+	m.Unlock()
+	for i := 0; len(former) >= 4 && i < len(merke); {
+		f := binary.BigEndian.Uint32(former)
+		switch {
+		case f < merke[i].form:
+			former = former[4:]
+		default:
+			if f == merke[i].form {
+				sum += merke[i].svar
+				n += merke[i].byte
+			}
+			i++
+		}
+	}
+	return sum, n
+}
+
+func lesMinne(mappe string) *uppslagsminne {
+	return readStore(filepath.Join(mappe, "uppslag.json"), time.Second)
+}
+
+// readStore les eit minne. every er tidi millom kvar gong fili vert
+// skrivi: ho vert skrivi heil.
+func readStore(path string, every time.Duration) *uppslagsminne {
+	m := &uppslagsminne{sti: path, ord: map[string]Ordside{}}
+	raatt, err := os.ReadFile(m.sti)
+	if err == nil {
+		if err := json.Unmarshal(raatt, &m.ord); err != nil {
+			log.Printf("uppslag: %v", err)
+		}
+	}
+	for nykel, s := range m.ord {
+		if vantarSmaaord(nykel, s) || misstBokstav(nykel, s) {
+			delete(m.ord, nykel)
+			continue
+		}
+		s.Utg = liftEdition(nykel, s)
+		m.ord[nykel] = utanMistenkte(s)
+	}
+	go m.skrivJamt(every)
+	return m
+}
+
+func (m *uppslagsminne) hent(nykel string) (Ordside, bool) {
+	m.Lock()
+	defer m.Unlock()
+	s, ok := m.ord[nykel]
+	return s, ok
+}
+
+// legg tek vare paa eit svar. Ein feil vert ikkje gøymd: neste gong
+// spør me ordbøkene att. Eit svar der ei ordbok vantar, tek ikkje plassen
+// til eit heilt.
+func (m *uppslagsminne) legg(nykel string, s Ordside) {
+	if s.Feil != "" {
+		return
+	}
+	m.Lock()
+	defer m.Unlock()
+	if old, ok := m.ord[nykel]; ok && s.Late && !old.Late {
+		return
+	}
+	m.ord[nykel] = s
+	m.skitt = true
+	m.merke = nil
+}
+
+// skrivJamt skriv fila naar noko er nytt.
+func (m *uppslagsminne) skrivJamt(every time.Duration) {
+	for range time.Tick(every) {
+		m.Lock()
+		if !m.skitt {
+			m.Unlock()
+			continue
+		}
+		raatt, err := json.Marshal(m.ord)
+		m.skitt = false
+		m.Unlock()
+		if err == nil {
+			err = writeAtomic(m.sti, raatt)
+		}
+		if err != nil {
+			log.Printf("uppslag: %v", err)
+		}
+	}
+}
+
+func writeAtomic(sti string, raatt []byte) error {
+	if err := os.MkdirAll(filepath.Dir(sti), 0o755); err != nil {
+		return err
+	}
+	if err := os.WriteFile(sti+".tmp", raatt, 0o644); err != nil {
+		return err
+	}
+	return os.Rename(sti+".tmp", sti)
+}

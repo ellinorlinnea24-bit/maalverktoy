@@ -4,6 +4,7 @@
 package main
 
 import (
+	"context"
 	"embed"
 	"encoding/json"
 	"flag"
@@ -13,10 +14,12 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
 
+	"aasen/internal/grunn"
 	"aasen/internal/tekst"
 )
 
@@ -48,6 +51,7 @@ type Verk struct {
 	Paragraf  map[string]int // §-nummer -> del
 	SisteP    string
 	Stutt     []Forkorting // forkortingane boka forklarar
+	Bok       *hyllebok    // det stonga og innhaldslista treng
 }
 
 // bolkar deler delane i framstykke, verk og bakstykke etter om dei ber
@@ -97,7 +101,32 @@ func (d sidedata) granne(steg int) *tekst.Del {
 func main() {
 	inn := flag.String("inn", "bøker/grammatik-sats.json", "blokker med ſ sett inn")
 	adr := flag.String("adr", ":8064", "adresse å lytte på (:8064 tek imot frå heile nettet ditt)")
+	// Bak framdøra ligg tenaren under ein stig, t.d. /bibliotek; tom
+	// grunn er det same som før. Med -adr 127.0.0.1:8064 naar berre
+	// framdøra (og denne maskina) tenaren.
+	grunnFlagg := flag.String("grunn", "",
+		"stigen tenaren ligg under bak framdøra, t.d. /bibliotek")
+	ibsen := flag.String("ibsen", "bøker/ibsen",
+		"mappa med Ibsen-stykka (go run ./cmd/dracor)")
+	// slaaupp med grunnstigen sin, t.d. http://127.0.0.1:8091/ordbok
+	ordbok := flag.String("ordbok", "http://127.0.0.1:8091",
+		"adressa til slaaupp, med grunnstigen hans")
+	upphav := flag.String("upphav", "",
+		"tenaren med /kjede (upphav); tom: same som -ordbok")
+	// Desse er lesaren sine eigne bøker; mappone er utanfor git.
+	epubMappe := flag.String("epub", "bøker/epub,bøker/vesaas",
+		"mappone med .epub- og .md-bøker, med komma imillom")
+	kortmappe := flag.String("kort", standardKortmappe(),
+		"mappa korta og svarloggen ligg i")
+	fyll := flag.String("fyll", "",
+		"slaa upp alle ordi i denne boki, so ho kann lesast utan nett")
+	login := loginFlags() // the login, auth.go
 	flag.Parse()
+	grunnSti = grunn.Rein(*grunnFlagg)
+	login.start(*kortmappe)
+	if *upphav == "" {
+		*upphav = *ordbok
+	}
 
 	rå, err := os.ReadFile(*inn)
 	if err != nil {
@@ -119,9 +148,12 @@ func main() {
 		SisteP:    høgste(indeks),
 		Stutt:     forkortingar(delar),
 	}
+	verk.Bok = grammatikkbok(&verk)
 	log.Printf("%d delar, %d paragrafar tolka frå %s", len(verk.Delar), len(indeks), *inn)
 
 	mal := template.Must(template.New("").Funcs(template.FuncMap{
+		// Alle lenkjor gjeng gjenom veg, so grunnstigen kjem med.
+		"veg": veg,
 		"rom": sats(indeks),
 		// Teiknet etter eit overskriftsnummer. Malen og registeret maa
 		// hente det frå same staden, elles stod «1. Præſens kort» i
@@ -143,18 +175,20 @@ func main() {
 			}
 			return s + "."
 		},
-	}).ParseFS(malar, "malar/*.html"))
+	}).Funcs(bibliotekFunc).ParseFS(malar, "malar/*.html"))
 
 	mux := http.NewServeMux()
-	mux.Handle("GET /statisk/", http.FileServer(http.FS(statisk)))
+	mux.HandleFunc("GET /statisk/", serveAsset)
 
-	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/" {
-			http.NotFound(w, r)
-			return
-		}
-		vis(w, mal, verk, 0, false)
-	})
+	// Biblioteket er framsida no; tittelbladet til grammatikken
+	// ligg paa /del/0, som før.
+	b := nyttBibliotek(&verk, *ibsen, *ordbok, *upphav, *kortmappe)
+	b.finnEpub(*epubMappe, *kortmappe)
+	b.openArticles()
+	if *fyll != "" {
+		go b.fyll(context.Background(), *fyll)
+	}
+	b.ruter(mux, mal)
 
 	mux.HandleFunc("GET /del/{id}", func(w http.ResponseWriter, r *http.Request) {
 		id, err := strconv.Atoi(r.PathValue("id"))
@@ -176,13 +210,21 @@ func main() {
 			http.Error(w, "fann ingen § "+nr, http.StatusNotFound)
 			return
 		}
-		http.Redirect(w, r, fmt.Sprintf("/del/%d#p%s", id, nr), http.StatusSeeOther)
+		http.Redirect(w, r, veg("/del/%d#p%s", id, nr),
+			http.StatusSeeOther)
 	})
 
 	for _, u := range adresser(*adr) {
 		log.Printf("les på %s", u)
 	}
-	if err := http.ListenAndServe(*adr, mux); err != nil {
+	if grunnSti != "" {
+		log.Printf("alle vegar under %s/", grunnSti)
+	}
+	låst := login.lock(b, mux, mal, *kortmappe)
+	err = http.ListenAndServe(*adr, grunn.Handler(grunnSti,
+		logRequests(compress(låst), newAPILog(
+			filepath.Join(*kortmappe, "api.log")))))
+	if err != nil {
 		log.Fatal(err)
 	}
 }
@@ -203,6 +245,9 @@ var reTilvis = regexp.MustCompile(`§[\s\p{Zs}]*\d+(?:[\s\p{Zs}]*,[\s\p{Zs}]*\d+
 // dei 21 tilfella med komma i verket gøymde halvparten av tilvisingane
 // sine bak ein tekst som saag klikkbar ut, men ikkje var det.
 var reTal = regexp.MustCompile(`\d+`)
+
+// tilvisMal er lenkja kring eit §-nummer; adressa kjem fraa veg.
+const tilvisMal = `<a class="tilvis" href="%s">%s</a>`
 
 // sats set setningsromma og lenkjer tilvisingane. Han skriv HTML og
 // lyt difor sjølv sleppe teksten gjennom escape.
@@ -225,7 +270,9 @@ func sats(indeks map[string]int) func(string) template.HTML {
 				b.WriteString(template.HTMLEscapeString(ord[indre:tt[0]]))
 				nr := ord[tt[0]:tt[1]]
 				if _, finst := indeks[nr]; finst {
-					fmt.Fprintf(&b, `<a class="tilvis" href="/paragraf/%s">%s</a>`, nr, template.HTMLEscapeString(nr))
+					adr := veg("/paragraf/%s", nr)
+					fmt.Fprintf(&b, tilvisMal, adr,
+						template.HTMLEscapeString(nr))
 				} else {
 					b.WriteString(template.HTMLEscapeString(nr))
 				}
