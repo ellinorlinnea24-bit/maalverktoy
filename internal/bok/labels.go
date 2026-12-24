@@ -9,8 +9,6 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-	"unicode"
-	"unicode/utf8"
 )
 
 // mostChapters: eit større tal er eit aarstal, og ikkje eit kapittel.
@@ -88,8 +86,8 @@ func withName(label, name string) string {
 }
 
 // headingLabel er heile yverskrifti til eit kapittel, eller "" naar ho
-// skal standa som i boki. first: bolken byrjar her.
-func headingLabel(part, chapter string, first bool) string {
+// skal standa som i boki, og linone i henne. first: bolken byrjar her.
+func headingLabel(part, chapter string, first bool) (string, *Opening) {
 	n, name := numbered(chapter)
 	onlyNumber := n > 0 && name == ""
 	if chapter == "" || chapter[0] > '9' {
@@ -97,24 +95,27 @@ func headingLabel(part, chapter string, first bool) string {
 	}
 	if part == "" {
 		if n > 0 && onlyNumber {
-			return fmt.Sprintf("Kapittel %d", n)
+			label := fmt.Sprintf("Kapittel %d", n)
+			return label, &Opening{Title: label}
 		}
-		return ""
+		return "", nil
 	}
+	number := fmt.Sprintf("apittel %d", n)
 	if n > 0 {
-		chapter = withName(fmt.Sprintf("Kapittel %d", n), name)
+		chapter = withName("K"+number, name)
 	} else if !first && !reChapterWord.MatchString(chapter) {
-		return ""
+		return "", nil
 	}
 	label, title := partLabel(part)
 	if first && title != "" {
-		return label + ": " + title + "\n" + chapter
+		return label + ": " + title + "\n" + chapter,
+			&Opening{Over: label, Title: title, Section: chapter}
 	}
+	o := &Opening{Over: withName(label, title), Title: chapter}
 	if n > 0 {
-		r, size := utf8.DecodeRuneInString(chapter)
-		chapter = string(unicode.ToLower(r)) + chapter[size:]
+		chapter = withName("k"+number, name)
 	}
-	return label + ", " + chapter
+	return label + ", " + chapter, o
 }
 
 // isPartHeading segjer um s er namnet paa ein bolk og next eit kapittel.
@@ -134,6 +135,7 @@ func (b *Bok) LabelHeadings(sections []string) {
 	for i := range b.Delar {
 		if d := &b.Delar[i]; d.Slag == "" {
 			d.labelHeadings(sections[i])
+			d.setOpenings()
 		}
 	}
 }
@@ -155,10 +157,14 @@ func (d *Del) labelHeadings(section string) {
 			h, text, bb = bb[1], next, bb[1:]
 		}
 	} else if h.Nivaa == 1 {
-		h.Label = PartName(text)
+		label, name := partLabel(text)
+		h.Label, h.Opening = withName(label, name), &Opening{Title: label}
+		if name != "" {
+			h.Opening = &Opening{Over: label, Title: name}
+		}
 		return
 	}
-	h.Label = headingLabel(section, text, first)
+	h.Label, h.Opening = headingLabel(section, text, first)
 	if !first || h.Label == "" {
 		return
 	}
@@ -167,7 +173,7 @@ func (d *Del) labelHeadings(section string) {
 		t := strings.TrimSpace(x.Tekst())
 		if n, name := numbered(t); x.heading() &&
 			x.Nivaa == h.Nivaa && n > 0 && name == "" {
-			x.Label = headingLabel(section, t, false)
+			x.Label, x.Opening = headingLabel(section, t, false)
 		}
 	}
 }

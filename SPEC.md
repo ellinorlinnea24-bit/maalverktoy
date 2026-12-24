@@ -113,6 +113,7 @@ has one part; those in the archive are left out of the library.
 | `kind` | block | one of the kinds below |
 | `level` | heading | 1 is the highest; 4 in a poem is the stanza number |
 | `label` | heading | what to show in place of the runs; see below |
+| `opening` | heading | `{over, title, section}`; see below |
 | `n` | block | the number as printed: `§ 112`, `a)`, `•`; a speech's place |
 | `who`, `speaker` | speech | ids from `cast`; the name, in ordinary letters |
 | `pair` | block | the stanza this belongs to in a bilingual poem |
@@ -166,6 +167,25 @@ A heading with a `label` is shown as the label, in place of its runs:
 «Del 1, kapittel 1», «Kapittel 4». `\n` in it is a line break. The label
 names the part too, so a heading with `level: 1` right before it is not
 shown. Runs, levels and offsets are as in the book.
+
+A heading that opens a chapter has an `opening`: the same words in up to
+three lines, set as in Norsk Grammatik. It goes before the `label`. All
+other headings are without one, and are set smaller.
+
+| Line | In `Is-slottet` | How it is set |
+|---|---|---|
+| `over` | Del 1 | 1.143 of the text, in the soft ink |
+| `title` | Siss og Unn | 1.829 of the text, a thin line on each side |
+| `section` | Kapittel 1: Siss | 1.143 of the text, lines as the title |
+
+That is the first chapter of a part with a name. In the next ones `over` is
+«Del 1: Siss og Unn», and `title` «Kapittel 2: Unn».
+
+All are centred, in the ordinary weight. A line that is not there is not
+in the data. When the book has «Chapter 3» and the name as two headings,
+the first has only `over` and the next only `title`; they stand close.
+A `\n` in a line is a line break. The act of a play has no heading block;
+the web sets the title of the part as a `title`.
 
 Text is NFC, with white space collapsed as a browser does it, but not in
 `code`. `\n` in a

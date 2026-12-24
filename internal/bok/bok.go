@@ -67,20 +67,22 @@ type Del struct {
 // Blokk er ei eining i satsen.
 type Blokk struct {
 	// Id vert gjeven éin gong og aldri bytt (idar.go).
-	Id    string    `json:"id"`
-	Slag  string    `json:"kind"`
-	Nivaa int       `json:"level,omitempty"` // yverskrifter, fraa 1
-	Label string    `json:"label,omitempty"` // «Del 1, kapittel 1»
-	Nr    string    `json:"n,omitempty"`     // «112», «a», «76»
-	Kven  []string  `json:"who,omitempty"`
-	Talar string    `json:"speaker,omitempty"`
-	Maal  string    `json:"lang,omitempty"`  // naar han er ein annan
-	Par   string    `json:"pair,omitempty"`  // strofa i eit tvimaalt dikt
-	Fyrst bool      `json:"start,omitempty"` // opnar strofa, ramma, koden
-	Inn   bool      `json:"quote,omitempty"` // sitat, med innrykk
-	Boks  bool      `json:"box,omitempty"`   // i ei ramma attmed
-	Bitar []Bit     `json:"runs,omitempty"`
-	Rader [][]Celle `json:"rows,omitempty"`
+	Id    string `json:"id"`
+	Slag  string `json:"kind"`
+	Nivaa int    `json:"level,omitempty"` // yverskrifter, fraa 1
+	Label string `json:"label,omitempty"` // «Del 1, kapittel 1»
+	// Opening er yverskrifti delt i linor (opening.go).
+	Opening *Opening  `json:"opening,omitempty"`
+	Nr      string    `json:"n,omitempty"` // «112», «a», «76»
+	Kven    []string  `json:"who,omitempty"`
+	Talar   string    `json:"speaker,omitempty"`
+	Maal    string    `json:"lang,omitempty"`  // naar han er ein annan
+	Par     string    `json:"pair,omitempty"`  // strofa i eit tvimaalt dikt
+	Fyrst   bool      `json:"start,omitempty"` // opnar strofa, ramma, koden
+	Inn     bool      `json:"quote,omitempty"` // sitat, med innrykk
+	Boks    bool      `json:"box,omitempty"`   // i ei ramma attmed
+	Bitar   []Bit     `json:"runs,omitempty"`
+	Rader   [][]Celle `json:"rows,omitempty"`
 
 	Picture *Picture `json:"picture,omitempty"`
 

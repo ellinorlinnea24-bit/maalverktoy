@@ -92,6 +92,9 @@ func teiknBlokk(s *strings.Builder, b *bok.Blokk, r *hyphen.Rules) {
 	if b.Role != "" {
 		tag, klasse = "p", "tekst "+string(b.Role)
 	}
+	if b.Opening != nil {
+		klasse += " opening"
+	}
 	s.WriteString("<" + tag)
 	attributt(s, "class", klasse+ramma(b))
 	attributt(s, "id", b.Id)
@@ -99,17 +102,59 @@ func teiknBlokk(s *strings.Builder, b *bok.Blokk, r *hyphen.Rules) {
 		attributt(s, "data-n", b.Nr)
 	}
 	s.WriteString(">")
-	if b.Label != "" {
+	switch o := b.Opening; {
+	case o == nil:
+		setRuns(s, b.Bitar, r)
+	case b.Label != "":
 		// Teksten i boki er med, so plassane til merki er dei same.
-		s.WriteString(`<span class="heading-label">` + strings.ReplaceAll(
-			template.HTMLEscapeString(b.Label), "\n", "<br>") +
-			`</span><span class="visuelt-skjult" aria-hidden="true">`)
+		s.WriteString(`<span class="heading-label">`)
+		openingLine(s, "over", bok.Bit{T: o.Over})
+		openingLine(s, "title", bok.Bit{T: o.Title})
+		openingLine(s, "section", bok.Bit{T: o.Section})
+		s.WriteString(`</span><span class="visuelt-skjult" ` +
+			`aria-hidden="true">`)
 		teiknBitar(s, b.Bitar)
 		s.WriteString("</span>")
-	} else {
-		setRuns(s, b.Bitar, r)
+	case o.Title == "":
+		openingLine(s, "over", b.Bitar...)
+	case o.Over == "":
+		openingLine(s, "title", b.Bitar...)
+	default:
+		over, title := cutLine(b.Bitar)
+		openingLine(s, "over", over...)
+		openingLine(s, "title", title...)
 	}
 	s.WriteString("</" + tag + ">\n")
+}
+
+// openingLine er éi line i ei yverskrift (bok.Opening). Den indre
+// spanen held teksten i hop millom dei tvo linone i satsen.
+func openingLine(s *strings.Builder, line string, runs ...bok.Bit) {
+	if len(runs) == 1 && runs[0] == (bok.Bit{}) {
+		return
+	}
+	s.WriteString(`<span class="opening-` + line + `"><span>`)
+	teiknBitar(s, runs)
+	s.WriteString("</span></span>")
+}
+
+// cutLine deler bitane etter det fyrste lineskiftet, som stend att i den
+// fyrste luten, so plassane i teksten er dei same.
+func cutLine(runs []bok.Bit) (over, rest []bok.Bit) {
+	for i, b := range runs {
+		k := strings.Index(b.T, "\n") + 1
+		if k == 0 {
+			continue
+		}
+		head, tail := b, b
+		head.T, tail.T = b.T[:k], b.T[k:]
+		over = append(append(over, runs[:i]...), head)
+		if tail.T != "" {
+			rest = append(rest, tail)
+		}
+		return over, append(rest, runs[i+1:]...)
+	}
+	return runs, nil
 }
 
 // ramma er klassone til ei blokk som stend inn-rykt eller i ei boks.

@@ -534,7 +534,7 @@ a.namn:focus-visible {
 }
 .tittelblad .aar { margin: var(--halv) 0 0; }
 
-.personar h2, .akttittel {
+.personar h2 {
   text-align: center; font-size: 1.3em; font-weight: 500;
   letter-spacing: 0.02em;
   margin: 0 0 var(--heil);
@@ -662,6 +662,39 @@ p.anvisning { padding-left: 2em; }
 .bokark h2.tekst + h3.tekst { margin-top: calc(var(--kvart) - var(--heil)); }
 .bokark h2.tekst { font-size: 1.4em; line-height: 1.25; }
 .bokark h3.tekst { font-size: 1.1em; }
+/* Slik eit kapittel opnar seg, i alle bøker som i Grammatikken: bolken i
+   smaatt, og namnet millom tvo linor (.afdeling og .seksjon i stil.css). */
+.bokark .tekst.opening, .akttittel {
+  font-size: 1em; font-weight: 400; font-style: normal; line-height: 1.2;
+  letter-spacing: 0; text-align: center; text-wrap: balance;
+}
+.bokark .tekst.opening { margin: 0 0 var(--heil); }
+.bokark * + .tekst.opening { margin-top: var(--dobbel); }
+.akttittel { margin: 0 0 var(--dobbel); }
+.opening-over, .opening-title, .opening-section { display: block; }
+.opening-over {
+  margin-bottom: var(--kvart); font-size: 1.143em; line-height: 1.6;
+  color: var(--blekk-mjuk);
+}
+/* Boki hev lina yver namnet som ei yverskrift for seg. */
+.bokark .tekst.opening:has(> .opening-over:last-child) { margin-bottom: 0; }
+.opening:has(> .opening-over:last-child) + .tekst.opening { margin-top: 0; }
+.opening strong { font-weight: inherit; }
+.opening-title, .opening-section, .akttittel {
+  display: flex; align-items: center; justify-content: center;
+  gap: 1.4rem;
+}
+.opening-title, .akttittel { font-size: 1.829em; }
+.opening-section {
+  gap: 1.1rem; margin-top: var(--dobbel); font-size: 1.143em;
+}
+:is(.opening-title, .opening-section) > span {
+  min-width: 0; overflow-wrap: break-word;
+}
+:is(.opening-title, .opening-section, .akttittel)::before,
+:is(.opening-title, .opening-section, .akttittel)::after {
+  content: ""; flex: 1; height: 1px; background: var(--linje);
+}
 /* Tittelbladet og sida med rettane. Kvar blokk er eitt barn av arket, og
    lufti er i margane, so rifta kann skjera her òg. */
 .bokark p[class*="title-"], .bokark p.rights {
@@ -833,7 +866,7 @@ p.anvisning { padding-left: 2em; }
    sidone er jamn-breide og hev same skrift og linehøgd, so strofene
    stend line mot line, og rifta skjer reint millom linone paa baae. */
 .tvimaalt { container-type: inline-size; }
-.bokark.tvimaalt h2.tekst { margin-top: 0; font-size: 1.35em; }
+.bokark.tvimaalt h2.tekst { margin-top: 0; }
 .bokark.tvimaalt h3.tekst { font-size: 0.9em; color: var(--blekk-mjuk); }
 .visval {
   display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem;

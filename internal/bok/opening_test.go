@@ -1,0 +1,68 @@
+package bok
+
+import (
+	"strings"
+	"testing"
+)
+
+// «over/title/section» for kvar yverskrift; tomt naar ho ikkje opnar noko.
+func TestOpenings(t *testing.T) {
+	for _, v := range []struct{ section, heads, want string }{
+		{"I", "# I|1", "|Del 1/Kapittel 1/"},
+		{"II", "18", "Del 2/Kapittel 18/"},
+		{"", "4", "/Kapittel 4/"},
+		{"I. Kari og Ola", "# I. Kari og Ola|1. Kari",
+			"|Del 1/Kari og Ola/Kapittel 1: Kari"},
+		{"I. Kari og Ola", "2. Ola", "Del 1: Kari og Ola/Kapittel 2: Ola/"},
+		{"I", "2. Ola", "Del 1/Kapittel 2: Ola/"},
+		{"III", "# III|Etterord", "|Del 3/Etterord/"},
+		{"", "# I. I skogen", "Del 1/I skogen/"},
+		{"I", "# I", "/Del 1/"},
+		{"", "Anden del|1|2", "|Del 2/Kapittel 1/|Del 2/Kapittel 2/"},
+		{"", "3|Fjøset", "Kapittel 3//|/Fjøset/"},
+		{"I", "3|Fjøset", "Del 1, kapittel 3//|/Fjøset/"},
+		{"", "Chapter 1|The Barn", "Chapter 1//|/The Barn/"},
+		{"", "Chapter 1\nThe Barn", "Chapter 1/The Barn/"},
+		{"", "Part I|The Barn", "Part I//|/The Barn/"},
+		{"", "# Part I|The Barn", "|Part I/The Barn/"},
+		{"", "Fjøset", "/Fjøset/"},
+		{"", "4. Fjøset", "/4. Fjøset/"},
+		{"", "Fjøset\nog kua", "/Fjøset\nog kua/"},
+		{"", "Fjøset|Um kua", "/Fjøset/|"},
+		{"", "### Um dyr|Kua", "Um dyr//|/Kua/"},
+		{"", "Fjøset|### Um kua", "/Fjøset/|"},
+		{"", "Chapter 1|### Um kua", "/Chapter 1/|"},
+	} {
+		d := heads(v.section, strings.Split(v.heads, "|")...)
+		var got []string
+		for _, b := range d.Blokker[:len(d.Blokker)-1] {
+			s := ""
+			if o := b.Opening; o != nil {
+				s = o.Over + "/" + o.Title + "/" + o.Section
+			}
+			got = append(got, s)
+		}
+		if s := strings.Join(got, "|"); s != v.want {
+			t.Errorf("%q i %q: %q, venta %q", v.heads, v.section, s,
+				v.want)
+		}
+	}
+}
+
+// Midt i ein del opnar berre eit nytt kapittel seg.
+func TestOpeningsWithin(t *testing.T) {
+	d := &Del{}
+	for _, s := range []string{"Fjøset", "", "Um kua", "", "Chapter 3"} {
+		b := &Blokk{Slag: Yverskrift, Nivaa: 2, Bitar: []Bit{{T: s}}}
+		if s == "" {
+			b.Slag, b.Bitar = Avsnitt, []Bit{{T: "Ho rauta."}}
+		}
+		d.Blokker = append(d.Blokker, b)
+	}
+	d.setOpenings()
+	for i, want := range []bool{true, false, false, false, true} {
+		if got := d.Blokker[i].Opening != nil; got != want {
+			t.Errorf("blokk %d: %v", i, got)
+		}
+	}
+}
