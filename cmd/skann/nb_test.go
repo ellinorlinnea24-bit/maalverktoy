@@ -420,3 +420,10 @@ func TestSpeechesKeepTheirLines(t *testing.T) {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
 	}
 }
+
+func TestReplaceWordOnce(t *testing.T) {
+	got, n := replaceWord("Ja ja. ja ja jau", "ja", "– ja")
+	if want := "Ja – ja. – ja – ja jau"; got != want || n != 3 {
+		t.Errorf("got %q, %d times", got, n)
+	}
+}

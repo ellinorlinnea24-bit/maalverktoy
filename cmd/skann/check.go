@@ -208,20 +208,25 @@ func wholeWord(s string) *regexp.Regexp {
 		`)([^\p{L}]|$)`)
 }
 
-// replaceWord replaces whole-word s with r and counts the changes.
-// The match eats the letter-less character on each side, so it runs
-// twice to catch neighbours such as «og og».
+// replaceWord replaces whole-word s with r and counts the changes. The
+// match takes the letter-less character on each side, so the search goes
+// on from the end of the word itself, to catch neighbours like «og og».
 func replaceWord(text, s, r string) (string, int) {
 	re := wholeWord(s)
-	n := 0
-	for range 2 {
-		text = re.ReplaceAllStringFunc(text, func(m string) string {
-			n++
-			sm := re.FindStringSubmatch(m)
-			return sm[1] + r + sm[3]
-		})
+	var b strings.Builder
+	n, from := 0, 0
+	for from < len(text) {
+		m := re.FindStringSubmatchIndex(text[from:])
+		if m == nil {
+			break
+		}
+		b.WriteString(text[from : from+m[4]])
+		b.WriteString(r)
+		from += m[5]
+		n++
 	}
-	return text, n
+	b.WriteString(text[from:])
+	return b.String(), n
 }
 
 func applyFixes(text string, fixes []fix, log *strings.Builder) string {
