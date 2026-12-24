@@ -1,0 +1,149 @@
+// Rekneskapen yver merki i ei bok og korti til ordi i henne, utan sida:
+// highlights.js syner det, og testdata/marks_test.mjs prøver det i node.
+//
+// Eit ordkort er eldre enn merket like ofte som det er laga av det. So
+// tri ting gjeld:
+// – K tek eit kort burt berre naar lesaren saag at det var der.
+// – Z tek berre med seg eit kort som nettupp det merket gav.
+// – Eit nytt merke paa eit ord som hev kort, syner det med ein gong.
+function markBook(book, cardEvent) {
+  "use strict";
+  const WORD = /^[\p{L}ſ]+(?:[-'’][\p{L}ſ]+)*$/u; // som reOrd i kort.go
+
+  let marks = [];         // eit merke vert aldri endra, berre bytt
+  let cards = new Map();  // ordkort -> merket det kom av, eller ""
+  let known = false;      // tenaren hev sagt kva kort som finst
+  let undo = [];
+  let saw = { id: "", card: false }; // det lesaren sist saag um eit merke
+
+  const find = (id) => marks.find((m) => m.id === id);
+  const isWord = (m) => WORD.test(m.text);
+  const cardId = (m) => isWord(m)
+    ? "word:" + book + ":" + m.text.toLowerCase()
+    : "passage:" + book + ":" + m.id;
+  const sameSpot = (a, b) => a.block === b.block && a.from === b.from &&
+    a.last === b.last && a.to === b.to;
+
+  // see hugsar um knappen for kortet lyste daa lesaren saag merket m.
+  function see(m) { saw = { id: m ? m.id : "", card: !!m && m.card }; }
+  const sawCard = (m) => !!m && m.card && saw.id === m.id && saw.card;
+
+  // between er hendingane som gjer merket was til want. null er inkje
+  // merke. Eit ordkort stend naar merket fer.
+  function between(was, want, undoing) {
+    const m = want || was, out = [];
+    const event = (type, more) => out.push({ type, book, mark: m.id, ...more });
+    const drop = () => {
+      const id = cardId(was);
+      if (undoing && isWord(was) && !(known && cards.get(id) === was.id)) {
+        return;
+      }
+      out.push({ type: "card.remove", card: id });
+    };
+    if (!want) {
+      if (was.card && (undoing || !isWord(was))) drop();
+      event("mark.delete");
+      return out;
+    }
+    if (!was || was.n !== want.n || !sameSpot(was, want)) {
+      event("mark.set", { part: "a" + (m.part + 1), block: m.block,
+        from: m.from, ...(m.last !== m.block && { last: m.last }), to: m.to,
+        n: m.n, text: m.text });
+    }
+    if ((was ? was.note : "") !== want.note) {
+      event("note.set", { text: want.note });
+    }
+    if (want.card && !(was && was.card)) {
+      if (was || !cards.has(cardId(want))) out.push(cardEvent(want));
+    } else if (!want.card && was && was.card) {
+      drop();
+    }
+    return out;
+  }
+
+  // replay flyttar merki eitt steg fram, som State.Apply i drill.
+  function replay(e) {
+    const old = find(e.mark);
+    const put = (id, more) => {
+      marks = marks.map((m) => m.id === id ? { ...m, ...more } : m);
+    };
+    if (e.type === "mark.set") {
+      const m = { id: e.mark, n: e.n, part: parseInt(e.part.slice(1), 10) - 1,
+        block: e.block, from: e.from || 0, last: e.last || e.block, to: e.to,
+        text: e.text, note: old ? old.note : "" };
+      m.card = cards.has(cardId(m)) || !!old && old.card;
+      if (old) put(e.mark, m);
+      else marks = marks.concat(m);
+    } else if (e.type === "mark.delete") {
+      marks = marks.filter((m) => m.id !== e.mark);
+    } else if (e.type === "note.set" && old) {
+      put(e.mark, { note: e.text });
+    } else if (e.type === "card.add" || e.type === "card.remove") {
+      const add = e.type === "card.add";
+      if (!add) cards.delete(e.card);
+      else if (!cards.has(e.card)) cards.set(e.card, e.mark || "");
+      marks.filter((m) => cardId(m) === e.card).forEach((m) =>
+        put(m.id, { card: add }));
+    }
+  }
+
+  // change gjer kvart par [was, want] til hendingar, og svarar med deim.
+  function change(pairs, undoing) {
+    if (!undoing) undo.push(pairs.map(([was, want]) => [want, was]));
+    const events = pairs.flatMap(([was, want]) =>
+      between(was, want, undoing));
+    events.forEach(replay);
+    return events;
+  }
+
+  // draw strekar merket on, eller det nye merket m, med blyant n; same
+  // blyanten ein gong til tek streken burt.
+  function draw(on, m, n) {
+    const want = !on ? { ...m, n } : on.n === n ? null : { ...on, n };
+    const card = sawCard(on);
+    const events = change([[on || null, want]]);
+    saw = { id: want ? want.id : "", card };
+    return events;
+  }
+
+  // card slær kortet av eller paa. Lyste ikkje knappen, vil lesaren hava
+  // eit kort, um det so finst eit fraa fyrr.
+  function card(on, m) {
+    const off = sawCard(on), now = on || m;
+    saw = { id: now.id, card: !off };
+    if (on && on.card !== off) return [];
+    return change([[on || null, { ...now, card: !off }]]);
+  }
+
+  // carded strekar m naar ordboki hev laga kort av det. card er ordkortet,
+  // um det var eit. Z tek streken att, og let kortet standa.
+  function carded(card, m) {
+    if (card) replay({ type: "card.add", card });
+    if (!m || marks.some((o) => sameSpot(o, m))) return [];
+    return draw(null, m, m.n);
+  }
+
+  // back angrar det siste, og er null naar det ikkje er meir.
+  function back() {
+    const pairs = undo.pop();
+    return pairs ? change(pairs, true) : null;
+  }
+
+  // load tek det tenaren veit, og legg paa det som ikkje er sendt enno.
+  // Ei side som er lagra fyrr cards kom til, segjer ikkje kva kort som
+  // finst; daa er known usann.
+  function load(got, waiting) {
+    if (got) {
+      marks = got.marks;
+      known = !!got.cards;
+      cards = new Map(Object.entries(got.cards || {}));
+    }
+    waiting.forEach((e) => {
+      if (e.book === book || e.type === "card.remove") replay(e);
+    });
+  }
+
+  return { all: () => marks, find, cardId, isWord, sameSpot, see, replay,
+    change, draw, card, carded, back, load };
+}
+if (typeof module === "object") module.exports = markBook;
