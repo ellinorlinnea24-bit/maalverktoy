@@ -32,7 +32,7 @@ func TestLateAnswerIsAskedAgain(t *testing.T) {
 		io.WriteString(w, `{"kjelder":[`+kjelder+`]`+slutt)
 	}))
 	defer s.Close()
-	b := &Bibliotek{ordbok: s.URL, klient: s.Client(),
+	b := &Bibliotek{ordbok: s.URL, upphav: s.URL, klient: s.Client(),
 		minne: &uppslagsminne{ord: map[string]Ordside{}}}
 	look := func() int {
 		return len(b.slaaUpp(context.Background(), "gvelv", "",
