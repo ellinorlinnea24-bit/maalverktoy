@@ -178,6 +178,12 @@ other headings are without one, and are set smaller.
 | `title` | Siss og Unn | 1.829 of the text, a thin line on each side |
 | `section` | Kapittel 1: Siss | 1.143 of the text, lines as the title |
 
+`title` is the large line. A part shows only where it begins: its next
+chapters have `over` «Kapittel 2» and `title` «Unn», or only `title`
+«Kapittel 2» when the chapter has no name. When the part has no name, its
+number is the title: `title` «Del 1», `section` «Kapittel 1». The `label`
+still names the part in every chapter.
+
 All are centred, in the ordinary weight. A line that is not there is not
 in the data. When the book has «Chapter 3» and the name as two headings,
 the first has only `over` and the next only `title`; they stand close.
