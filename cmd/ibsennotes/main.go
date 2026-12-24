@@ -3,11 +3,13 @@
 //
 //	go run ./cmd/ibsennotes et-dukkehjem peer-gynt
 //
-// Kvar forklaring vert so knytt til staden sin, i mappa notes. -place
-// gjer berre det, med det som alt er henta.
+// So vert det som vantar i TEI-en fraa DraCor, sett inn, og kvar
+// forklaring knytt til staden sin, i mappa notes. -place gjer berre det,
+// med det som alt er henta.
 package main
 
 import (
+	"errors"
 	"flag"
 	"log"
 	"net/http"
@@ -74,6 +76,15 @@ func main() {
 }
 
 func placePlay(dir, play string) {
+	n, err := fillPlay(dir, play, codes[play])
+	if err == nil {
+		log.Printf("%s: sette inn %d replikkar, %d linor og %d "+
+			"anvisningar", play, n.speeches, n.lines, n.stages)
+	} else if errors.Is(err, errManuscript) {
+		log.Printf("%s: %v", play, err)
+	} else {
+		log.Fatalf("%s: %v", play, err)
+	}
 	c, err := place(dir, play, codes[play])
 	if err != nil {
 		log.Fatalf("%s: %v", play, err)

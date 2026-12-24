@@ -275,30 +275,50 @@ func text(n *html.Node) (s string) {
 	return s
 }
 
-// align gjev for kvart tal paa bokstavar i a kor mange det er i b, eller
-// -1 der tekstene skil lag. Sidone er like, eller mest like.
-func align(a, b []rune) []int {
+// gap er ein stad der tekstene skil lag: da bokstavar fraa a i den eine,
+// og db bokstavar fraa b i den andre.
+type gap struct{ a, da, b, db int }
+
+// gaps er alle stadene der a og b skil lag. Sidone er like, eller mest
+// like. Finn ein ikkje att vegen, er resten eitt stort hol.
+func gaps(a, b []rune) (out []gap) {
 	const same, reach = 16, 2000 // DraCor vantar sume replikkar
-	to := make([]int, len(a)+1)
 	i, j := 0, 0
 	for i < len(a) && j < len(b) {
 		if a[i] == b[j] {
 			i, j = i+1, j+1
-			to[i] = j
 			continue
 		}
 		di, dj, ok := meet(a[i:], b[j:], same, reach)
 		if !ok {
 			break
 		}
-		for k := range di {
-			to[i+k+1] = -1
-		}
+		out = append(out, gap{i, di, j, dj})
 		i, j = i+di, j+dj
-		to[i] = j
 	}
-	for i++; i <= len(a); i++ {
-		to[i] = -1
+	if i < len(a) || j < len(b) {
+		out = append(out, gap{i, len(a) - i, j, len(b) - j})
+	}
+	return out
+}
+
+// align gjev for kvart tal paa bokstavar i a kor mange det er i b, eller
+// -1 der tekstene skil lag.
+func align(a, b []rune) []int {
+	to := make([]int, len(a)+1)
+	for i := range to {
+		to[i] = i
+	}
+	for _, g := range gaps(a, b) {
+		for i := g.a + 1; i < g.a+g.da; i++ {
+			to[i] = -1
+		}
+		for i := max(g.a+g.da, g.a+1); i <= len(a); i++ {
+			to[i] = g.b + g.db + i - g.a - g.da
+		}
+		if g.da > 0 && g.a+g.da == len(a) {
+			to[len(a)] = -1
+		}
 	}
 	return to
 }
