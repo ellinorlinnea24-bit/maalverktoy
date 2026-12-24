@@ -283,7 +283,10 @@ looked up. `dict` is `non` for blocks in Old Norse, and the language
 itself (`en`) for articles that are neither Norwegian nor Danish.
 
 `senses` has at most three; `count` is how many the dictionary has in that
-entry, for «NAOB · 1 av 4». Without it, count `senses`.
+entry, for «NAOB · 1 av 4». Without it, count `senses`. When no entry from
+a source has `senses`, the meaning is in the `lines` of another entry with
+the same `src`, if it is known: Wiktionary has the origin in one and the
+meaning in the other. The meaning is the line that begins with `1. `.
 
 `origins` is the origin of each word class, and `endings` how it is
 inflected. `class` is as in `entries`; `gender` is there when the class is
@@ -299,9 +302,9 @@ line says is good, but there may be more: ask for the word again when
 someone touches it. A `miss` that is `late` is not certain. It means the
 same as `X-Late`, except when only the origin is on its way.
 
-`origins` and `endings` are left out when they are not known: for a word looked up before they
-were kept, or taken along but never touched. Asking for the word fills them
-in. Show `chain` when there are no `origins`.
+`origins` and `endings` are left out when they are not known: for a word
+looked up before they were kept, or taken along but never touched. Asking
+for the word fills them in. Show `chain` when there are no `origins`.
 
 A word that has not been looked up, a reader can ask for:
 
@@ -316,6 +319,14 @@ request log.
 Each 200 has an `ETag` made from that one answer. Send it back as
 `If-None-Match` with the same body, and an unchanged answer is a 304 with
 nothing in it. A 304 carries `X-Late` too.
+
+`X-Prefetch: 1` on the request says that nobody has touched the word yet:
+the reader is only fetching it in case. Wiktionary answers about ten
+questions a minute, so words it refused wait in a queue, two or three a
+minute. Touched words come before the prefetched ones there. A request
+without the header is a touch, so ask again without it when someone touches
+a word that is `late`, and it moves to the front. The answer is the same
+either way.
 
 ### Taking a book along
 

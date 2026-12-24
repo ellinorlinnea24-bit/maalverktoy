@@ -85,7 +85,8 @@ func wiktionaryRoute(limit time.Duration) http.HandlerFunc {
 				return wiktionaryTydingar(ctx, word)
 			})
 		if erSein(err) {
-			later.add(laterWord{word: word}) // han kann kvila, òg
+			// han kann kvila, òg
+			later.add(r.Context(), laterWord{word: word})
 		}
 		switch {
 		case errors.Is(err, context.Canceled):

@@ -422,6 +422,7 @@ func (b *Bibliotek) hentJSON(ctx context.Context, adr string,
 	if err != nil {
 		return err
 	}
+	passPrefetch(req)
 	svar, err := b.klient.Do(req)
 	if err != nil {
 		return err

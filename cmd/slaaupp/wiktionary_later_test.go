@@ -2,8 +2,10 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"sync"
@@ -144,7 +146,7 @@ func TestRestingWiktionaryKeepsTheWord(t *testing.T) {
 func TestLaterGivesUp(t *testing.T) {
 	f, q := withRefusingWiktionary(t)
 	q.pause = time.Microsecond
-	q.add(laterWord{word: "gvelv"})
+	q.add(context.Background(), laterWord{word: "gvelv"})
 	ventPaa(t, "køen gav upp", func() bool {
 		q.Lock()
 		defer q.Unlock()
@@ -152,6 +154,88 @@ func TestLaterGivesUp(t *testing.T) {
 	})
 	if n := len(f.set(true)); n != mostRefused {
 		t.Errorf("%d spursmaal, venta %d", n, mostRefused)
+	}
+}
+
+// Eit ord nokon trykte paa, stend fyre dei telefonen spurde um paa
+// fyrehand, men etter dei andre trykte.
+func TestTouchedWordsComeFirst(t *testing.T) {
+	q := &laterQueue{running: true}
+	touch := context.Background()
+	ahead := withPrefetch(touch, true)
+	add := func(ctx context.Context, words ...string) {
+		for _, w := range words {
+			q.add(ctx, laterWord{word: w})
+		}
+	}
+	want := func(words ...string) {
+		t.Helper()
+		var got []string
+		for _, w := range q.waiting {
+			got = append(got, w.word)
+		}
+		if !slices.Equal(got, words) {
+			t.Errorf("%q, venta %q", got, words)
+		}
+	}
+	add(ahead, "a", "b", "c")
+	add(touch, "x", "y")
+	want("x", "y", "a", "b", "c")
+	add(touch, "b") // trykt paa medan det venta
+	add(ahead, "x") // og ikkje attende
+	want("x", "y", "b", "a", "c")
+	if n := q.tapped(); n != 3 {
+		t.Errorf("%d trykte", n)
+	}
+	for i := len(q.waiting); i < mostLater; i++ {
+		add(ahead, fmt.Sprint(i))
+	}
+	add(ahead, "seint") // køen er full
+	add(touch, "z")
+	if n := len(q.waiting); n != mostLater || q.waiting[3].word != "z" ||
+		q.waiting[n-1].word != fmt.Sprint(mostLater-2) {
+		t.Errorf("full kø: %d %+v … %+v", n, q.waiting[:5],
+			q.waiting[n-1])
+	}
+}
+
+// Merket kjem med spursmaalet, og eit trykt ord vert henta fyrst, utan at
+// dei hine vert sorterte fyrst.
+func TestTouchedWordIsFetchedFirst(t *testing.T) {
+	f, q := withRefusingWiktionary(t)
+	q.pause = 100 * time.Millisecond
+	h := markPrefetch(wiktionaryRoute(time.Second))
+	ask := func(word, prefetch string) {
+		r := httptest.NewRequest("GET", "/wiktionary?word="+word, nil)
+		r.Header.Set(prefetchHeader, prefetch)
+		h.ServeHTTP(httptest.NewRecorder(), r)
+	}
+	ask("gvankesnik", "1")
+	ask("gvankesnig", "1")
+	ask("gvelv", "")
+	f.set(false)
+	ventPaa(t, "køen er tom", func() bool {
+		q.Lock()
+		defer q.Unlock()
+		return !q.running
+	})
+	want := []string{"word gvelv", "page gvelv",
+		"titles gvankesnik|gvankesnig"}
+	if got := f.set(true); !slices.Equal(got, want) {
+		t.Errorf("spurde um %q, venta %q", got, want)
+	}
+}
+
+// Vert Wiktionary trøytt att, er eit ord paa fyrehand framleis det.
+func TestRefusedPrefetchStaysBehind(t *testing.T) {
+	_, q := withRefusingWiktionary(t)
+	q.add(withPrefetch(context.Background(), true),
+		laterWord{word: "gvelv"})
+	time.Sleep(50 * time.Millisecond)
+	q.Lock()
+	defer q.Unlock()
+	if len(q.waiting) != 1 || q.tapped() != 0 {
+		t.Errorf("%+v", q.waiting)
 	}
 }
 

@@ -385,7 +385,7 @@ func køyrTenar(adresse, grunnSti string, tid time.Duration) error {
 	}
 	tenar := &http.Server{
 		Addr:              adresse,
-		Handler:           grunn.Handler(grunnSti, mux),
+		Handler:           grunn.Handler(grunnSti, markPrefetch(mux)),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	log.Println("ordbank:", ordbankMelding())

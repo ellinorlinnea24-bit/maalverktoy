@@ -135,6 +135,9 @@ func (b *Bibliotek) withHistory(ctx context.Context, s Ordside,
 		return s, true
 	}
 	key := dict + "|" + s.Ord
+	if isPrefetch(ctx) {
+		key += "|prefetch" // eit trykk ventar ikkje paa dette
+	}
 	free := context.WithoutCancel(ctx)
 	c := b.history.start(key, func() Ordside {
 		ctx, stop := context.WithTimeout(free, lookupLimit)

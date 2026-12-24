@@ -150,14 +150,15 @@ func (b *Bibliotek) lookUpWord(w http.ResponseWriter, r *http.Request) {
 			http.StatusBadRequest)
 		return
 	}
+	ctx := markPrefetch(r)
 	f := ordform{b.bokslag(q.Book, q.Lang), rettOrd(q.Form)}
-	s := b.slaaUpp(r.Context(), f.form, q.Book, q.Lang)
+	s := b.slaaUpp(ctx, f.form, q.Book, q.Lang)
 	if s.Feil != "" {
 		http.Error(w, "no answer from the dictionaries",
 			http.StatusBadGateway)
 		return
 	}
-	s, whole := b.withHistory(r.Context(), s, f.slag)
+	s, whole := b.withHistory(ctx, s, f.slag)
 	if s.Late || !whole {
 		w.Header().Set("X-Late", "1")
 	}
