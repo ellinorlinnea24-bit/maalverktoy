@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 // Gamle svar kann ha ein NAOB-artikkel um eit heilt anna ord.
@@ -25,5 +26,22 @@ func TestGamleSvar(t *testing.T) {
 	}
 	if s, _ := m.hent("nn|gvo"); len(s.Kjelder) != 1 {
 		t.Errorf("det nye svaret misste NAOB: %+v", s.Kjelder)
+	}
+}
+
+// Fili vert ikkje skrivi for kvart ord, men alt er der naar tenaren
+// vert stogga.
+func TestStoreIsWrittenOnStop(t *testing.T) {
+	dir := t.TempDir()
+	m := lesMinne(dir)
+	m.legg("nn|gvelv", Ordside{Ord: "gvelv", Utg: ordutgaave})
+	time.Sleep(1200 * time.Millisecond)
+	file := filepath.Join(dir, "uppslag.json")
+	if _, err := os.Stat(file); err == nil {
+		t.Error("skrivi med ein gong")
+	}
+	writeStores()
+	if s, ok := lesMinne(dir).hent("nn|gvelv"); !ok || s.Ord != "gvelv" {
+		t.Error("ordet kom ikkje paa disken")
 	}
 }

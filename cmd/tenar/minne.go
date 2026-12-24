@@ -11,11 +11,13 @@ import (
 	"hash/fnv"
 	"log"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 )
 
@@ -75,6 +77,8 @@ type uppslagsminne struct {
 	ord   map[string]Ordside
 	skitt bool
 	merke []ordmerke // etter forma; nil naar noko er nytt
+
+	writing sync.Mutex
 }
 
 // ordmerke er kva svar me hev paa ei form, til merket paa bokpakkone.
@@ -121,7 +125,39 @@ func (m *uppslagsminne) summen(former []byte) (sum uint64, n int) {
 }
 
 func lesMinne(mappe string) *uppslagsminne {
-	return readStore(filepath.Join(mappe, "uppslag.json"), time.Second)
+	return readStore(filepath.Join(mappe, "uppslag.json"), storeWrite)
+}
+
+// storeWrite er det stuttaste millom kvar gong ei fil med svar vert
+// skrivi: ho vert skrivi heil, og eitt trykk skal ikkje kosta det. Naar
+// tenaren vert stogga, skriv han det som stend att (writeOnStop).
+const storeWrite = time.Minute
+
+// stores er alle minni som er opna.
+var stores struct {
+	sync.Mutex
+	all []*uppslagsminne
+}
+
+func writeStores() {
+	stores.Lock()
+	defer stores.Unlock()
+	for _, m := range stores.all {
+		m.write()
+	}
+}
+
+// writeOnStop skriv minni fyrst naar nokon stoggar tenaren, og let so
+// signalet verka som det elles gjer.
+func writeOnStop() {
+	c := make(chan os.Signal, 1)
+	signal.Notify(c, syscall.SIGTERM, syscall.SIGINT, syscall.SIGHUP)
+	go func() {
+		s := <-c
+		signal.Reset() // den andre gongen stoggar han straks
+		writeStores()
+		syscall.Kill(os.Getpid(), s.(syscall.Signal))
+	}()
 }
 
 // readStore les eit minne. every er tidi millom kvar gong fili vert
@@ -142,6 +178,9 @@ func readStore(path string, every time.Duration) *uppslagsminne {
 		s.Utg = liftEdition(nykel, s)
 		m.ord[nykel] = utanMistenkte(s)
 	}
+	stores.Lock()
+	stores.all = append(stores.all, m)
+	stores.Unlock()
 	go m.skrivJamt(every)
 	return m
 }
@@ -197,20 +236,29 @@ func (m *uppslagsminne) addHistory(key string, h *wordHistory) {
 // skrivJamt skriv fila naar noko er nytt.
 func (m *uppslagsminne) skrivJamt(every time.Duration) {
 	for range time.Tick(every) {
-		m.Lock()
-		if !m.skitt {
-			m.Unlock()
-			continue
-		}
-		raatt, err := json.Marshal(m.ord)
-		m.skitt = false
+		m.write()
+	}
+}
+
+func (m *uppslagsminne) write() {
+	m.writing.Lock() // tvo skriv ikkje i den same .tmp-fili
+	defer m.writing.Unlock()
+	m.Lock()
+	if !m.skitt {
 		m.Unlock()
-		if err == nil {
-			err = writeAtomic(m.sti, raatt)
-		}
-		if err != nil {
-			log.Printf("uppslag: %v", err)
-		}
+		return
+	}
+	raatt, err := json.Marshal(m.ord)
+	m.skitt = false
+	m.Unlock()
+	if err == nil {
+		err = writeAtomic(m.sti, raatt)
+	}
+	if err != nil {
+		log.Printf("uppslag: %v", err)
+		m.Lock()
+		m.skitt = true // freistar att
+		m.Unlock()
 	}
 }
 

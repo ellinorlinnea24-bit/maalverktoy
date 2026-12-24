@@ -40,7 +40,7 @@ const (
 	aheadLocal = 50 * time.Millisecond // snøggare enn so: or bufferen
 	aheadPause = time.Minute           // naar slaaupp ikkje svarar
 	aheadFails = 10                    // paa rad; daa gjev me upp
-	aheadWrite = time.Minute           // millom kvar gong fili vert skrivi
+
 )
 
 type aheadWords struct {
@@ -64,7 +64,7 @@ type aheadBook struct {
 
 func newAhead(dir string) *aheadWords {
 	return &aheadWords{rest: aheadRest, pause: aheadPause,
-		store: readStore(filepath.Join(dir, "ahead.json"), aheadWrite)}
+		store: readStore(filepath.Join(dir, "ahead.json"), storeWrite)}
 }
 
 // has er svaret paa ei form, um ho er spurd um. Det er tomt naar ingi
