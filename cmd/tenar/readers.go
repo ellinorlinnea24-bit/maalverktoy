@@ -1,8 +1,9 @@
 package main
 
-// The readers page, for the owner only: who may read, the links not
-// used yet, and the phones. A new link or token is shown once, right
-// after it is made; only its hash is kept.
+// The readers page, for the owner only: who may read, the links not used
+// yet, and the phones. With Nøklar, who may read is chosen on its own
+// page, and this one only shows them. A new link or token is shown once,
+// right after it is made; only its hash is kept.
 
 import (
 	"log"
@@ -18,6 +19,7 @@ const (
 )
 
 type readersPage struct {
+	Tilgang string // Nøklar's page for who may read, if it has one
 	Readers []reader
 	Invites []invite
 	Phones  []session
@@ -43,6 +45,9 @@ func (g *gate) ownerRoutes() {
 	page := func(w http.ResponseWriter, link, token string) {
 		p := readersPage{Readers: g.access.readers(),
 			Invites: g.access.invites(), Link: link, Token: token}
+		if g.noklar != nil {
+			p.Tilgang = noklarPath + "/access"
+		}
 		for _, s := range g.access.sessions() {
 			if s.Phone {
 				p.Phones = append(p.Phones, s)
@@ -62,6 +67,36 @@ func (g *gate) ownerRoutes() {
 		r *http.Request) {
 		page(w, "", "")
 	})
+	m.HandleFunc("POST /readers/phone", func(w http.ResponseWriter,
+		r *http.Request) {
+		who, err := g.whoIs(r)
+		if err != nil {
+			g.refuse(w, r, err)
+			return
+		}
+		token, err := g.access.newSession(session{Phone: true,
+			Account: who.Account})
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		page(w, "", token)
+	})
+	m.HandleFunc("POST /readers/unphone", func(w http.ResponseWriter,
+		r *http.Request) {
+		s, ok := g.access.sessionByID(r.FormValue("id"))
+		if ok && s.Phone {
+			if err := g.access.endSession(s.ID); err != nil {
+				fail(w, err)
+				return
+			}
+		}
+		back(w, r)
+	})
+	g.ownMux = m
+	if g.noklar != nil {
+		return
+	}
 	m.HandleFunc("POST /readers/invite", func(w http.ResponseWriter,
 		r *http.Request) {
 		name := strings.TrimSpace(r.FormValue("name"))
@@ -94,36 +129,4 @@ func (g *gate) ownerRoutes() {
 		}
 		back(w, r)
 	})
-	m.HandleFunc("POST /readers/phone", func(w http.ResponseWriter,
-		r *http.Request) {
-		c, err := r.Cookie(cookieName)
-		if err != nil {
-			back(w, r)
-			return
-		}
-		who, ok := g.access.readerOf(c.Value)
-		if !ok {
-			back(w, r)
-			return
-		}
-		token, err := g.access.newSession(session{Phone: true,
-			Account: who.Account})
-		if err != nil {
-			fail(w, err)
-			return
-		}
-		page(w, "", token)
-	})
-	m.HandleFunc("POST /readers/unphone", func(w http.ResponseWriter,
-		r *http.Request) {
-		s, ok := g.access.sessionByID(r.FormValue("id"))
-		if ok && s.Phone {
-			if err := g.access.endSession(s.ID); err != nil {
-				fail(w, err)
-				return
-			}
-		}
-		back(w, r)
-	})
-	g.ownMux = m
 }

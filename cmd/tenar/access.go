@@ -5,10 +5,13 @@ package main
 // command line writes (-invite-owner) counts at once, and a reader who
 // is removed is out at once.
 //
-//	access/readers/<account>.json    account: Gehør's random id
+//	access/readers/<account>.json    account: the random id it has at
+//	                                 Gehør and Nøklar both
 //	access/invites/<hash>.json       a link not used yet
 //	access/sessions/<hash>.json      a browser, or a phone's token
 //	                                 (not Nøklar's: see noklar.go)
+//
+// Nøklar has invites of its own; those here are for -accounts.
 //
 // Invites and tokens are kept only as their SHA-256.
 
@@ -180,6 +183,18 @@ func (a *access) readers() []reader {
 		return out[i].Made.Before(out[j].Made)
 	})
 	return out
+}
+
+// admit makes the account a reader, unless it is one already.
+func (a *access) admit(account, name string) (reader, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	r, err := a.loadReader(account)
+	if !errors.Is(err, os.ErrNotExist) {
+		return r, err
+	}
+	r = reader{Account: account, Name: name, Made: a.now()}
+	return r, writePrivate(a.file("readers", account), r)
 }
 
 // removeReader shuts a reader out and ends every session of theirs.

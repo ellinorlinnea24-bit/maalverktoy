@@ -41,6 +41,29 @@
 </html>
 {{end}}
 
+{{/* When the reader stays shut. data-accounts keeps offline.js away. */}}
+{{define "sorry.html"}}<!doctype html>
+<html lang="nn">
+<head>
+{{template "hovud"}}
+<link rel="stylesheet" href="{{veg "/statisk/login.css"}}">
+<title>Bibliotek</title>
+</head>
+<body>
+<main class="ark-flate papir login" data-accounts>
+  <h1>Bibliotek</h1>
+  <p>{{.Words}}</p>
+  {{- if .Leave}}
+  <form method="post" action="{{veg "/logout"}}">
+    <button class="knapp">Logg ut</button></form>
+  {{- else}}
+  <a class="knapp" href="{{veg .To}}">Prøv att</a>
+  {{- end}}
+</main>
+</body>
+</html>
+{{end}}
+
 {{define "readers.html"}}<!doctype html>
 <html lang="nn">
 <head>
@@ -62,14 +85,18 @@
     <ul>
       {{- range .Readers}}
       <li><span>{{.Name}}</span>
-        {{- if not .Owner}}
+        {{- if not (or .Owner $.Tilgang)}}
         <form method="post" action="{{veg "/readers/remove"}}">
           <input type="hidden" name="account" value="{{.Account}}">
           <button class="knapp">Fjern</button></form>
         {{- end}}</li>
       {{- end}}
     </ul>
+    {{- with .Tilgang}}
+    <a class="knapp" href="{{.}}">Tilgang</a>
+    {{- end}}
   </section>
+  {{- if not .Tilgang}}
   <section>
     <h2>Invitasjonar</h2>
     {{- with .Link}}
@@ -93,6 +120,7 @@
       <button class="knapp">Inviter</button>
     </form>
   </section>
+  {{- end}}
   <section>
     <h2>Telefonar</h2>
     {{- with .Token}}

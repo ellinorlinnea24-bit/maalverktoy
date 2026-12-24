@@ -3,14 +3,19 @@ package main
 // The gate in front of the reader. Everything is locked except the few
 // routes in open(), so a route added later is locked by itself.
 //
-// The passkeys are Gehør's: the login page talks to Gehør's account
-// service (~/gehoer/cmd/server) on the same host and gets a session
-// there. The reader asks that service whose session it is, ends it,
-// and gives out a session of its own if the account is a reader here.
-// From Gehør it needs utfordring, logg-inn, registrer, kode, konto and
-// logg-ut, with the JSON keys they have now.
+// Who is there, is for one of two to say:
 //
-// A phone has a token instead, made here or by Nøklar (noklar.go).
+// -noklar: Nøklar, the house's own sign-in (noklar.go), for browsers and
+// phones. The reader keeps no session of its own.
+//
+// -accounts: Gehør, until Nøklar takes over. The login page talks to
+// Gehør's account service (~/gehoer/cmd/server) on the same host and
+// gets a session there. The reader asks that service whose session it
+// is, ends it, and gives out a session of its own if the account is a
+// reader here. From Gehør it needs utfordring, logg-inn, registrer,
+// kode, konto and logg-ut, with the JSON keys they have now.
+//
+// A phone's token made here is good either way.
 //
 // What a friend sees is a Bibliotek of their own (friendView): Aasen
 // and Ibsen, no EPUBs, and their own cards.
@@ -58,9 +63,9 @@ func loginFlags() loginOptions {
 			"print a login link for the owner with this name, "+
 				"and stop"),
 		noklar: flag.String("noklar", "",
-			"Nøklar's check socket, e.g. "+
-				"~/noklar/data/check.sock; empty: only the "+
-				"phone tokens made here"),
+			"sign in through Nøklar, at this check socket, "+
+				"e.g. ~/noklar/data/check.sock; "+
+				"-accounts is then not used"),
 		open: flag.Bool("open", false,
 			"allow -grunn without a login: anyone can read"),
 	}
@@ -74,10 +79,19 @@ func openAccessOrDie(cards string) *access {
 	return a
 }
 
+// locked tells whether anyone has to sign in.
+func (o loginOptions) locked() bool {
+	return *o.noklar != "" || *o.accounts != ""
+}
+
 // start makes the owner's link, if asked, and refuses to run behind
 // the front door (-grunn) with everything open.
 func (o loginOptions) start(cards string) {
 	if *o.inviteOwner != "" {
+		if *o.noklar != "" {
+			log.Fatal("-invite-owner is for -accounts: Nøklar " +
+				"has its own invites")
+		}
 		a := openAccessOrDie(cards)
 		code, err := a.newInvite(*o.inviteOwner, true)
 		if err != nil {
@@ -86,33 +100,33 @@ func (o loginOptions) start(cards string) {
 		fmt.Println(inviteLink("", code))
 		os.Exit(0)
 	}
-	if *o.noklar != "" && *o.accounts == "" {
-		log.Fatal("-noklar is for phones, and needs a login: " +
-			"give -accounts too")
-	}
-	if grunnSti != "" && *o.accounts == "" && !*o.open {
+	if grunnSti != "" && !o.locked() && !*o.open {
 		log.Fatal("-grunn puts the reader on the internet: give " +
-			"-accounts for a login, or -open for none")
+			"-noklar for a sign-in, or -open for none")
 	}
 }
 
 // lock puts the gate in front of the owner's mux.
 func (o loginOptions) lock(b *Bibliotek, mux http.Handler,
 	mal *template.Template, cards string) http.Handler {
-	if *o.accounts == "" {
+	if !o.locked() {
 		return mux
 	}
 	b.account = accountOwner
-	g, err := newGate(openAccessOrDie(cards), *o.accounts, mal, mux,
+	g := newGate(openAccessOrDie(cards), mal, mux,
 		b.friendRoutes(mal, mux, cards))
-	if err != nil {
+	if *o.noklar != "" {
+		g.useNoklar(newNoklar(*o.noklar))
+		log.Printf("login: Nøklar, at %s", *o.noklar)
+		if *o.accounts != "" {
+			log.Print("login: -accounts is not used")
+		}
+		return g
+	}
+	if err := g.useGehoer(*o.accounts); err != nil {
 		log.Fatal(err)
 	}
 	log.Printf("login: accounts at %s", *o.accounts)
-	if *o.noklar != "" {
-		g.noklar = newNoklar(*o.noklar)
-		log.Printf("login: phones also from Nøklar, at %s", *o.noklar)
-	}
 	return g
 }
 
@@ -120,7 +134,7 @@ type gate struct {
 	access   *access
 	accounts string // Gehør's account service, seen from here
 	client   *http.Client
-	noklar   *noklar // nil: only the phone tokens made here
+	noklar   *noklar // nil: Gehør's accounts
 	mal      *template.Template
 	owner    http.Handler    // all the books
 	pauses   []time.Duration // before asking Gehør again
@@ -133,44 +147,51 @@ type gate struct {
 	friends map[string]http.Handler
 }
 
-// newGate locks the owner's handler. accounts is the address of
-// Gehør's account service; the browser reaches it by the same path on
-// the page's own host.
-func newGate(a *access, accounts string, mal *template.Template,
-	owner http.Handler, friend func(string) http.Handler) (*gate,
-	error) {
+// newGate locks the owner's handler. It needs useNoklar or useGehoer
+// before it can open to anyone.
+func newGate(a *access, mal *template.Template, owner http.Handler,
+	friend func(string) http.Handler) *gate {
+	a.tidy()
+	return &gate{access: a, mal: mal, owner: owner,
+		friend: friend, friends: map[string]http.Handler{}}
+}
+
+// useGehoer signs people in with Gehør's accounts. accounts is the
+// address of its account service; the browser reaches it by the same
+// path on the page's own host.
+func (g *gate) useGehoer(accounts string) error {
 	accounts = strings.TrimSuffix(accounts, "/")
 	u, err := url.Parse(accounts)
 	if err != nil || u.Host == "" || u.Path == "" {
-		return nil, fmt.Errorf("-accounts %q: want e.g. "+
+		return fmt.Errorf("-accounts %q: want e.g. "+
 			"http://127.0.0.1:8735/gehoer-lagring", accounts)
 	}
-	g := &gate{access: a, accounts: accounts, mal: mal, owner: owner,
-		friend: friend, friends: map[string]http.Handler{},
-		client: &http.Client{Timeout: 5 * time.Second},
-		pauses: []time.Duration{500 * time.Millisecond,
-			1500 * time.Millisecond}}
-	g.openRoutes(u.Path)
-	g.ownerRoutes()
-	a.tidy()
-	return g, nil
-}
-
-func (g *gate) openRoutes(accountsPath string) {
-	m := http.NewServeMux()
-	m.Handle("GET /statisk/", g.owner) // fonts, CSS, JS: no book text
-	m.Handle("GET /favicon.ico", g.owner)
+	g.accounts = accounts
+	g.client = &http.Client{Timeout: 5 * time.Second}
+	g.pauses = []time.Duration{500 * time.Millisecond,
+		1500 * time.Millisecond}
+	m := g.openRoutes()
 	m.HandleFunc("GET /login", func(w http.ResponseWriter,
 		r *http.Request) {
 		g.show(w, "login.html", map[string]string{
-			"Accounts": accountsPath,
+			"Accounts": u.Path,
 			"To":       veg(localPath(r.URL.Query().Get("to"))),
 		})
 	})
 	m.HandleFunc("POST /login", g.login)
 	m.HandleFunc("POST /login/invite", g.checkInvite)
 	m.HandleFunc("POST /logout", g.logout)
-	g.openMux = m
+	g.ownerRoutes()
+	return nil
+}
+
+// openRoutes starts the routes that are open to all.
+func (g *gate) openRoutes() *http.ServeMux {
+	g.openMux = http.NewServeMux()
+	// fonts, CSS, JS: no book text
+	g.openMux.Handle("GET /statisk/", g.owner)
+	g.openMux.Handle("GET /favicon.ico", g.owner)
+	return g.openMux
 }
 
 // logout clears the cookie whatever else happens, also for a session
@@ -192,9 +213,7 @@ func (g *gate) logout(w http.ResponseWriter, r *http.Request) {
 func (g *gate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Referrer-Policy", "same-origin")
 	w.Header().Set("X-Frame-Options", "SAMEORIGIN")
-	token, bearer := strings.CutPrefix(
-		r.Header.Get("Authorization"), "Bearer ")
-	if !bearer && !sameOrigin(r) {
+	if _, bearer := bearerOf(r); !bearer && !sameOrigin(r) {
 		http.Error(w, "wrong origin", http.StatusForbidden)
 		return
 	}
@@ -204,22 +223,9 @@ func (g *gate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", "private, no-cache")
-	var who reader
-	var ok bool
-	if bearer && strings.HasPrefix(r.URL.Path, apiPrefix) {
-		// a phone's token opens the API and nothing else
-		var err error
-		who, err = g.readerOfPhone(r.Context(), token)
-		if err != nil {
-			refusePhone(w, r, err)
-			return
-		}
-		ok = true
-	} else if c, err := r.Cookie(cookieName); err == nil && !bearer {
-		who, ok = g.access.readerOf(c.Value)
-	}
-	if !ok {
-		turnAway(w, r)
+	who, err := g.whoIs(r)
+	if err != nil {
+		g.refuse(w, r, err)
 		return
 	}
 	if !who.Owner {
@@ -232,6 +238,32 @@ func (g *gate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	g.owner.ServeHTTP(w, r)
+}
+
+// bearerOf is the token in the Authorization header, if there is one.
+func bearerOf(r *http.Request) (string, bool) {
+	return strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+}
+
+// whoIs is the reader who sent the request. Only errSignedOut means
+// that signing in would help.
+func (g *gate) whoIs(r *http.Request) (reader, error) {
+	if token, ok := bearerOf(r); ok {
+		// a phone's token opens the API and nothing else
+		if !strings.HasPrefix(r.URL.Path, apiPrefix) {
+			return reader{}, errSignedOut
+		}
+		return g.readerOfPhone(r.Context(), token)
+	}
+	if g.noklar != nil {
+		return g.readerOfBrowser(r)
+	}
+	if c, err := r.Cookie(cookieName); err == nil {
+		if who, ok := g.access.readerOf(c.Value); ok {
+			return who, nil
+		}
+	}
+	return reader{}, errSignedOut
 }
 
 func (g *gate) friendHandler(account string) http.Handler {
@@ -255,18 +287,63 @@ func sameOrigin(r *http.Request) bool {
 	return err == nil && u.Host != "" && u.Host == r.Host
 }
 
+// wantsPage tells a person opening a page from a script or an app.
+func wantsPage(r *http.Request) bool {
+	return r.Method == http.MethodGet &&
+		r.Header.Get("HX-Request") != "true" &&
+		!strings.HasPrefix(r.URL.Path, apiPrefix) &&
+		strings.Contains(r.Header.Get("Accept"), "text/html")
+}
+
+// refuse tells why the reader stays shut. The login helps only one who
+// is signed out; trouble here or at Nøklar signs nobody out.
+func (g *gate) refuse(w http.ResponseWriter, r *http.Request,
+	err error) {
+	switch {
+	case errors.Is(err, errSignedOut):
+		turnAway(w, r)
+	case errors.Is(err, errNotReader):
+		g.sorry(w, r, http.StatusForbidden, "not a reader",
+			"Denne kontoen har ikkje tilgang.")
+	case errors.Is(err, errNoklar):
+		if r.Context().Err() == nil { // else they hung up
+			log.Printf("sign-in: %v", err)
+		}
+		g.sorry(w, r, http.StatusBadGateway,
+			"the sign-in does not answer",
+			"Innlogginga svarar ikkje no. Prøv att om litt.")
+	default:
+		log.Printf("sign-in: %v", err)
+		g.sorry(w, r, http.StatusInternalServerError,
+			"could not read who you are",
+			"Noko gjekk gale på tenaren. Prøv att om litt.")
+	}
+}
+
+// sorry says it on a page to a person, and in plain text to a program.
+func (g *gate) sorry(w http.ResponseWriter, r *http.Request,
+	status int, plain, words string) {
+	if !wantsPage(r) {
+		http.Error(w, plain, status)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	g.show(w, "sorry.html", map[string]any{"Words": words,
+		"Leave": status == http.StatusForbidden,
+		"To":    r.URL.RequestURI()})
+}
+
 // turnAway sends a page to the login and back again; anything else
 // gets a plain 401.
 func turnAway(w http.ResponseWriter, r *http.Request) {
 	to := veg("/login") + "?to=" + url.QueryEscape(r.URL.RequestURI())
-	page := r.Method == http.MethodGet &&
-		!strings.HasPrefix(r.URL.Path, apiPrefix) &&
-		strings.Contains(r.Header.Get("Accept"), "text/html")
 	switch {
 	case r.Header.Get("HX-Request") == "true":
 		w.Header().Set("HX-Redirect", veg("/login"))
 		w.WriteHeader(http.StatusUnauthorized)
-	case page:
+	case wantsPage(r):
 		http.Redirect(w, r, to, http.StatusSeeOther)
 	default:
 		http.Error(w, "log in", http.StatusUnauthorized)

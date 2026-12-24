@@ -60,6 +60,7 @@ type rig struct {
 	cards string
 	ended map[string]bool
 	b     *Bibliotek // the owner's
+	name  string     // of the cookie do sends
 }
 
 func newRig(t *testing.T) rig {
@@ -96,13 +97,13 @@ func newRig(t *testing.T) rig {
 	if err != nil {
 		t.Fatal(err)
 	}
-	g, err := newGate(a, gehoer.URL+"/gehoer-lagring", mal, mux,
-		b.friendRoutes(mal, mux, cards))
-	if err != nil {
+	g := newGate(a, mal, mux, b.friendRoutes(mal, mux, cards))
+	if err := g.useGehoer(gehoer.URL + "/gehoer-lagring"); err != nil {
 		t.Fatal(err)
 	}
 	g.pauses = []time.Duration{0, 0}
-	return rig{t, grunn.Handler(grunnSti, g), g, cards, ended, b}
+	return rig{t, grunn.Handler(grunnSti, g), g, cards, ended, b,
+		cookieName}
 }
 
 // do sends a request as the reader's own page would; hdr is pairs.
@@ -118,7 +119,7 @@ func (x rig) do(method, path, cookie, body string,
 			"application/x-www-form-urlencoded")
 	}
 	if cookie != "" {
-		r.AddCookie(&http.Cookie{Name: cookieName, Value: cookie})
+		r.AddCookie(&http.Cookie{Name: x.name, Value: cookie})
 	}
 	for i := 0; i+1 < len(hdr); i += 2 {
 		r.Header.Set(hdr[i], hdr[i+1])

@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -23,6 +24,7 @@ type fakeNoklar struct {
 	server *httptest.Server
 	mu     sync.Mutex
 	phones map[string]string // token: the 200 answer
+	pages  map[string]string // the same for a browser's cookie
 	status int               // if set, the answer to everything
 	body   string            // with that
 	asked  int
@@ -37,7 +39,7 @@ func newFakeNoklar(t *testing.T) *fakeNoklar {
 	}
 	t.Cleanup(func() { os.RemoveAll(dir) })
 	n := &fakeNoklar{t: t, socket: filepath.Join(dir, "s"),
-		phones: map[string]string{}}
+		phones: map[string]string{}, pages: map[string]string{}}
 	n.start()
 	t.Cleanup(n.stop)
 	return n
@@ -60,12 +62,23 @@ func (n *fakeNoklar) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 	n.asked++
-	if r.Method+r.URL.String() != "GET/noklar/check?service=bibliotek" ||
-		r.Header.Get("Cookie") != "" {
+	if r.Method+r.URL.String() != "GET/noklar/check?service=bibliotek" {
 		n.t.Errorf("asked %s %s", r.Method, r.URL)
 	}
-	token := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+	auth, cookie := r.Header.Get("Authorization"), r.Header["Cookie"]
+	token, phone := strings.CutPrefix(auth, "Bearer ")
 	answer, ok := n.phones[token]
+	if !phone {
+		// Nøklar's own cookie, and no other
+		token, ok = strings.CutPrefix(strings.Join(cookie, "|"),
+			"__Host-noklar=")
+		if !ok || strings.ContainsAny(token, ";|") {
+			n.t.Errorf("cookies: %d", len(cookie))
+		}
+		answer, ok = n.pages[token]
+	} else if cookie != nil {
+		n.t.Error("a cookie beside a token")
+	}
 	switch {
 	case n.status == http.StatusFound:
 		http.Redirect(w, r, "/noklar/login", n.status)
@@ -82,6 +95,18 @@ func (n *fakeNoklar) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // phone signs in a phone at Nøklar.
 func (n *fakeNoklar) phone(account string, former ...string) string {
 	n.t.Helper()
+	return n.signIn(n.phones, account, former)
+}
+
+// page signs in a browser at Nøklar.
+func (n *fakeNoklar) page(account string, former ...string) string {
+	n.t.Helper()
+	return n.signIn(n.pages, account, former)
+}
+
+func (n *fakeNoklar) signIn(kind map[string]string, account string,
+	former []string) string {
+	n.t.Helper()
 	answer, err := json.Marshal(map[string]any{"account": account,
 		"name": "Kari", "owner": true, "passkey": true,
 		"services": []string{"bibliotek"}, "former": former})
@@ -90,7 +115,7 @@ func (n *fakeNoklar) phone(account string, former ...string) string {
 	}
 	token := newToken()
 	n.mu.Lock()
-	n.phones[token] = string(answer)
+	kind[token] = string(answer)
 	n.mu.Unlock()
 	return token
 }
@@ -98,6 +123,7 @@ func (n *fakeNoklar) phone(account string, former ...string) string {
 func (n *fakeNoklar) end(token string) {
 	n.mu.Lock()
 	delete(n.phones, token)
+	delete(n.pages, token)
 	n.mu.Unlock()
 }
 
@@ -127,9 +153,21 @@ func newNoklarRig(t *testing.T) noklarRig {
 	t.Helper()
 	x := noklarRig{newRig(t), newFakeNoklar(t), new(time.Time)}
 	*x.now = time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
-	x.g.noklar = newNoklar(x.n.socket)
+	x.g.useNoklar(newNoklar(x.n.socket))
 	x.g.noklar.now = func() time.Time { return *x.now }
+	x.name = noklarCookie
 	return x
+}
+
+// in is a reader known here from before, signed in at Nøklar.
+func (x noklarRig) in(account, name string, owner bool) string {
+	x.t.Helper()
+	err := writePrivate(x.g.access.file("readers", account), reader{
+		Account: account, Name: name, Owner: owner, Made: *x.now})
+	if err != nil {
+		x.t.Fatal(err)
+	}
+	return x.n.page(account)
 }
 
 func (x noklarRig) later(d time.Duration) { *x.now = x.now.Add(d) }
@@ -168,13 +206,13 @@ func TestNoklarPhone(t *testing.T) {
 	for _, p := range []string{"/", "/del/0", "/readers", "/kort"} {
 		x.want(x.with(owner, "GET", p, ""), 401)
 	}
-	x.want(x.do("GET", "/api/v1/library", owner, ""), 401) // a cookie
 	// a cookie beside a bad token does not save it
 	x.want(x.do("GET", "/del/0", cookie, "", "Authorization",
 		"Bearer "+friend), 401)
 	if n := x.n.times(); n != 0 {
 		t.Errorf("asked %d times", n)
 	}
+	x.want(x.do("GET", "/api/v1/library", owner, ""), 401) // a cookie
 	x.want(x.do("GET", "/api/v1/library", cookie, "", "Authorization",
 		"Bearer "+newToken()), 401)
 }
@@ -224,14 +262,18 @@ func TestNoklarKeepsTheLog(t *testing.T) {
 // Tokens made here work as before, and Nøklar never sees them.
 func TestOwnPhoneIsNotAskedAbout(t *testing.T) {
 	x := newNoklarRig(t)
-	cookie := x.in(friendID, "Kari", false)
+	x.in(friendID, "Kari", false)
 	own, err := x.g.access.newSession(session{Account: friendID,
 		Phone: true})
 	if err != nil {
 		t.Fatal(err)
 	}
 	x.library(own, 200)
-	x.library(cookie, 401) // a browser's, as a token
+	old, err := x.g.access.newSession(session{Account: friendID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	x.library(old, 401) // a browser's, as a token
 	for _, bad := range []string{"", "x", own + "x", own[1:] + " "} {
 		x.library(bad, 401)
 	}
@@ -255,18 +297,12 @@ func TestNoklarSaysNo(t *testing.T) {
 	x := newNoklarRig(t)
 	x.in(friendID, "Kari", false)
 	x.library(newToken(), 401)
-	x.library(x.n.phone(otherID), 403) // known there, no reader here
 	phone := x.n.phone(friendID)
 	x.n.say(403, "no access")
 	x.library(phone, 403)
 	// a no is not remembered
 	x.n.say(0, "")
 	x.library(phone, 200)
-	// and one who is removed here is out at once
-	if err := x.g.access.removeReader(friendID); err != nil {
-		t.Fatal(err)
-	}
-	x.library(phone, 403)
 }
 
 func TestNoklarInTrouble(t *testing.T) {
@@ -345,8 +381,173 @@ func TestNoklarFormerAccount(t *testing.T) {
 }
 
 func TestWithoutNoklar(t *testing.T) {
-	x := newNoklarRig(t)
+	x := newRig(t)
+	n := newFakeNoklar(t)
 	x.in(friendID, "Kari", false)
-	x.g.noklar = nil
-	x.library(x.n.phone(friendID), 401)
+	x.want(x.do("GET", "/api/v1/library", "", "", "Authorization",
+		"Bearer "+n.phone(friendID)), 401)
+	x.want(x.do("GET", "/", "", "", "Cookie",
+		noklarCookie+"="+n.page(friendID)), 401)
+}
+
+var asPage = []string{"Accept", "text/html"}
+
+func TestNoklarBrowser(t *testing.T) {
+	x := newNoklarRig(t)
+	owner := x.in(ownerID, "Eigar", true)
+	friend := x.in(friendID, "Kari", false)
+	x.want(x.do("GET", "/del/0", owner, ""), 200)
+	x.want(x.do("GET", "/api/v1/library", owner, ""), 200)
+	x.want(x.do("GET", "/api/v1/books/eiga.zip", owner, ""), 200)
+	x.want(x.do("GET", "/api/v1/books/eiga.zip", friend, ""), 404)
+	// Nøklar's owner is not the library's
+	x.want(x.do("GET", "/readers", friend, ""), 404)
+	// other cookies stay here, the fake sees to that
+	x.want(x.do("GET", "/del/0", "", "", "Cookie",
+		"a=b; "+noklarCookie+"="+owner+"; c=d"), 200)
+	// a token is no cookie, and a cookie no token
+	x.want(x.do("GET", "/del/0", x.n.phone(ownerID), ""), 401)
+	x.library(owner, 401)
+	x.want(x.do("GET", "/del/0", "odd;value", ""), 401)
+}
+
+func TestNoklarSignInAndOut(t *testing.T) {
+	x := newNoklarRig(t)
+	goes := func(w *httptest.ResponseRecorder, code int, to string) {
+		t.Helper()
+		x.want(w, code)
+		if got := w.Header().Get("Location"); got != to {
+			t.Errorf("goes to %q, want %q", got, to)
+		}
+	}
+	w := x.do("GET", "/del/3?a=1", "", "", asPage...)
+	goes(w, 303, "/bibliotek/login?to=%2Fdel%2F3%3Fa%3D1")
+	goes(x.do("GET", "/login?to=%2Fdel%2F3%3Fa%3D1", "", ""), 303,
+		"/noklar/login?to=%2Fbibliotek%2Fdel%2F3%3Fa%3D1")
+	for _, to := range []string{"", "https://evil.example",
+		"//evil.example", "/%5Cevil"} {
+		goes(x.do("GET", "/login?to="+to, "", ""), 303,
+			"/noklar/login?to=%2Fbibliotek%2F")
+	}
+	w = x.do("GET", "/del/3", "", "", "HX-Request", "true")
+	x.want(w, 401)
+	if w.Header().Get("HX-Redirect") != "/bibliotek/login" {
+		t.Error("htmx is not sent to the login")
+	}
+
+	// a session from before Nøklar opens nothing, and logging out
+	// ends it
+	x.in(ownerID, "Eigar", true)
+	old, err := x.g.access.newSession(session{Account: ownerID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	was := []string{"Cookie", cookieName + "=" + old}
+	x.want(x.do("GET", "/", "", "", was...), 401)
+	w = x.do("POST", "/logout", "", "", was...)
+	goes(w, 307, "/noklar/logout")
+	if c := w.Result().Cookies(); len(c) != 1 || c[0].MaxAge >= 0 {
+		t.Errorf("the old cookie stays: %d", len(c))
+	}
+	if _, ok := x.g.access.readerOf(old); ok {
+		t.Error("the old session stays")
+	}
+	x.want(x.do("POST", "/logout", "", "", "Origin",
+		"https://evil.example"), 403)
+	// Gehør's way in is shut
+	x.want(x.do("POST", "/login", "", "{}"), 401)
+	x.want(x.do("POST", "/login/invite", "", "{}"), 401)
+}
+
+// One whom Nøklar lets in for the first time gets a place of their own,
+// as a friend, and is the same reader from the phone.
+func TestNoklarNewReader(t *testing.T) {
+	x := newNoklarRig(t)
+	x.in(ownerID, "Eigar", true)
+	page, phone := x.n.page(otherID), x.n.phone(otherID)
+	x.want(x.do("POST", "/kort", page,
+		"slag=ord&bok=grammatik&ord=hest&tekst=ein+hest"), 200)
+	r, ok := x.g.access.reader(otherID)
+	if !ok || r.Owner || r.Name != "Kari" {
+		t.Errorf("reader %v: %+v", ok, r)
+	}
+	x.want(x.do("GET", "/api/v1/books/eiga.zip", page, ""), 404)
+	w := x.with(phone, "GET", "/api/v1/log", "")
+	x.want(w, 200)
+	if !strings.Contains(w.Body.String(), "hest") {
+		t.Error("the phone misses the card")
+	}
+	x.library(x.n.phone(friendID), 200) // a phone may come first
+	if n := len(x.g.access.readers()); n != 3 {
+		t.Errorf("%d readers", n)
+	}
+
+	// joined with an account known here: no new reader is made
+	x.want(x.do("GET", "/", x.n.page("joined-account-001", ownerID),
+		""), 200)
+	if n := len(x.g.access.readers()); n != 3 {
+		t.Errorf("%d readers after joining", n)
+	}
+}
+
+// A no is told on a page, never by a new trip to the login: that would
+// go in a ring. Trouble signs nobody out.
+func TestNoklarPageSaysWhy(t *testing.T) {
+	x := newNoklarRig(t)
+	page := x.in(friendID, "Kari", false)
+	x.n.say(403, "no access")
+	w := x.do("GET", "/", page, "", asPage...)
+	x.want(w, 403)
+	if s := w.Body.String(); !strings.Contains(s, "tilgang") ||
+		!strings.Contains(s, "/bibliotek/logout") {
+		t.Errorf("403 page: %.300s", s)
+	}
+	x.want(x.do("GET", "/cards/deck", page, ""), 403)
+	x.n.say(500, "")
+	w = x.do("GET", "/del/3?a=1", page, "", asPage...)
+	x.want(w, 502)
+	if s := w.Body.String(); !strings.Contains(s, "svarar ikkje") ||
+		!strings.Contains(s, "/bibliotek/del/3?a=1") ||
+		strings.Contains(s, "/logout") {
+		t.Errorf("502 page: %.300s", s)
+	}
+	if len(w.Result().Cookies()) != 0 {
+		t.Error("trouble touches the cookies")
+	}
+	x.n.say(0, "")
+	x.want(x.do("GET", "/", page, "", asPage...), 200)
+	x.n.end(page)
+	x.later(noklarRemember)
+	x.want(x.do("GET", "/", page, "", asPage...), 303)
+}
+
+func TestNoklarReadersPage(t *testing.T) {
+	x := newNoklarRig(t)
+	owner := x.in(ownerID, "Eigar", true)
+	x.in(friendID, "Kari", false)
+	w := x.do("GET", "/readers", owner, "")
+	x.want(w, 200)
+	s := w.Body.String()
+	for _, p := range []string{"/readers/invite", "/readers/remove"} {
+		if strings.Contains(s, p) {
+			t.Errorf("%s is on the page", p)
+		}
+		if c := x.do("POST", p, owner, "name=x&account="+
+			friendID).Code; c != 404 && c != 405 {
+			t.Errorf("%s: %d", p, c)
+		}
+	}
+	if !strings.Contains(s, "/noklar/access") {
+		t.Error("no way to Nøklar's page")
+	}
+	// a phone can still get a token here
+	w = x.do("POST", "/readers/phone", owner, "")
+	x.want(w, 200)
+	token := regexp.MustCompile(`value="([\w-]{43})"`).
+		FindStringSubmatch(w.Body.String())
+	if token == nil {
+		t.Fatal("no token")
+	}
+	x.n.stop()
+	x.library(token[1], 200)
 }
