@@ -433,6 +433,7 @@
     var p = innhald.querySelectorAll(".ordet");
     p.forEach(function (o, i) { o.toggleAttribute("data-gøymd", i !== nr); });
     u.klassa = p[nr].dataset.klassa;
+    u.valdFane = true;
     innhald.querySelectorAll(".faner").forEach(function (f) {
       if (f.querySelector(".fleire")) lukkFaner(f);
     });
@@ -691,12 +692,37 @@
     }
   }
 
-  function mottak(html, nummer, fraaSoga, fraaUttale) {
+  // kannByta: eit betre svar fær byta ut det fyrste med ein gong lappen er
+  // komen, men ikkje ei tyding nokon les. Er tydingi den same, er det
+  // berre fanene som er nye.
+  var LES = 1200; // ms
+  function kannByta(pl) {
+    var tekst = function (rot) {
+      return rot.querySelector(".plata").textContent
+        .replace(/\s+/g, " ").trim();
+    };
+    var no = tekst(innhald.querySelector(".plator"));
+    return !u.valdFane && (no === "–" || no === tekst(pl) ||
+      performance.now() - u.synt < LES);
+  }
+
+  // hentResten: /ord svara fyrr alle ordbøkene hadde svara, og med shown
+  // ventar han paa den neste umgangen (lookup_now.go).
+  function hentResten(shown, nummer) {
+    var adr = u.adr, neste = adr + "&shown=" + shown;
+    tekstAv(neste).then(function (html) {
+      henta.delete(neste);
+      henta.set(adr, Promise.resolve(html));
+      mottak(html, nummer, false, false, true);
+    }).catch(function () {});
+  }
+
+  function mottak(html, nummer, fraaSoga, fraaUttale, rest) {
     if (nummer !== tal || !u) return;
     var t = document.createElement("template");
     t.innerHTML = html;
     var pl = t.content.querySelector(".plator");
-    if (pl) {
+    if (pl && (!rest || kannByta(pl))) {
       innhald.querySelector(".plator").replaceWith(pl);
       u.klassa = pl.firstElementChild.dataset.klassa || "";
     }
@@ -711,7 +737,12 @@
     if (fraaSoga) {
       u.sogaFerdig = true;
       u.sitatVentar = !!t.content.querySelector("[data-pending]");
-    } else if (!fraaUttale) u.ordFerdig = true;
+    } else if (!fraaUttale) {
+      u.ordFerdig = true;
+      if (!rest) u.synt = performance.now();
+      var m = t.content.querySelector("[data-shown]");
+      if (m) hentResten(m.dataset.shown, nummer);
+    }
     fyllPlator();
     ordnaFaner();
     teiknRad();
@@ -782,7 +813,8 @@
         .then(function (html) { mottak(html, nummer, false, true); })
         .catch(function () {});
     }
-    tekstAv(ordAdr(ord, maal, stad)).then(function (html) {
+    u.adr = ordAdr(ord, maal, stad);
+    tekstAv(u.adr).then(function (html) {
       mottak(html, nummer, false);
     }).catch(function () {
       if (nummer !== tal || !u) return;

@@ -518,8 +518,8 @@ func (b *Bibliotek) sogaruter(mux *http.ServeMux,
 	vis func(http.ResponseWriter, string, any)) {
 	finn := func(r *http.Request, quotes bool) (Soga, bool) {
 		q := r.URL.Query()
-		side := b.slaaUpp(r.Context(), q.Get("ord"), q.Get("bok"),
-			q.Get("maal"))
+		side := b.lookUpNow(r.Context(), q.Get("ord"), q.Get("bok"),
+			q.Get("maal"), 1) // grunnforma lyt vera den rette
 		if isForeign(b.bokslag(q.Get("bok"), q.Get("maal"))) {
 			return foreignSoga(side), side.Feil == ""
 		}

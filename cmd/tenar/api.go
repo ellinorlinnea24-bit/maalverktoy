@@ -7,6 +7,8 @@ package main
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -157,7 +159,23 @@ func (b *Bibliotek) lookUpWord(w http.ResponseWriter, r *http.Request) {
 	if s.Late {
 		w.Header().Set("X-Late", "1")
 	}
-	svarJSON(w, f.line(s))
+	body, err := json.Marshal(f.line(s))
+	if err != nil {
+		http.Error(w, "no answer", http.StatusInternalServerError)
+		return
+	}
+	// Merket er av dette svaret aaleine, so telefonen kann spyrja um
+	// eit gøymt ord hev vorte annleis.
+	sum := sha256.Sum256(body)
+	tag := `"` + hex.EncodeToString(sum[:12]) + `"`
+	w.Header().Set("ETag", tag)
+	// Framdøra kann ha gjort merket veikt.
+	if strings.TrimPrefix(r.Header.Get("If-None-Match"), "W/") == tag {
+		w.WriteHeader(http.StatusNotModified)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Write(append(body, '\n'))
 }
 
 // lesHave les «heim:902,phone:184».

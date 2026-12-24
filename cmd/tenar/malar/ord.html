@@ -13,6 +13,7 @@
 
 {{define "ord.html"}}
 {{- $pl := .Plator}}
+{{- with .Pending}}<template data-shown="{{.}}"></template>{{end}}
 <div class="plator">
 {{- range $i, $p := $pl}}
 <div class="ordet" data-klassa="{{.Klassa}}

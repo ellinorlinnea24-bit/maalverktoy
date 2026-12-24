@@ -286,6 +286,10 @@ next package. `X-Late: 1`: a dictionary did not answer in time, so ask
 again another day. 502: none of them answered. The word is sent in the
 body, so that it does not end up in a request log.
 
+Each 200 has an `ETag` made from that one answer. Send it back as
+`If-None-Match` with the same body, and an unchanged answer is a 304 with
+nothing in it. A 304 carries `X-Late` too.
+
 ## The log
 
 The log is the truth: cards, schedules, stars, streak and places are

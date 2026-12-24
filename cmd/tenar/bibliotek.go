@@ -52,6 +52,9 @@ type Bibliotek struct {
 	modell modellar
 	kort   *kortstokk
 	minne  *uppslagsminne
+	quick  flights // lookup_now.go
+	whole  flights
+	first  flights
 	vising *visingar // korleis kvar tvimaalt bok vert synt
 	plass  *leseplassar
 	pakkar *pakkar // bokpakkone til /api/v1 (package.go)
@@ -282,7 +285,9 @@ func (b *Bibliotek) ruter(mux *http.ServeMux, mal *template.Template) {
 		if n, err := strconv.Atoi(q.Get("nth")); err == nil {
 			stad.Nr = n
 		}
-		side := b.slaaUpp(r.Context(), ord, stad.Bok, stad.Maal)
+		shown, _ := strconv.Atoi(q.Get("shown"))
+		side := b.lookUpNow(r.Context(), ord, stad.Bok, stad.Maal,
+			shown)
 		side.Rekkja = b.klasserekkja(ord, stad, side)
 		if side.Late || side.Feil != "" {
 			w.Header().Set("X-Late", "1") // bibliotek.js
