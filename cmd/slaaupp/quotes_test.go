@@ -53,7 +53,7 @@ func sitatprøve(t *testing.T, slepp <-chan struct{}) {
 
 // strøym køyrer den rette tenaren og gjev hendingane etter kvart.
 func strøym(t *testing.T, sti string) <-chan [2]string {
-	mux, err := vegar("", time.Minute)
+	mux, err := vegar(time.Minute)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -166,7 +166,7 @@ func TestSogaOgQuotes(t *testing.T) {
 // Gjeng lesaren sin veg, skal straumen slutta, og ingen skriva til han.
 func TestStraumenSluttarMedLesaren(t *testing.T) {
 	sitatprøve(t, make(chan struct{}))
-	mux, err := vegar("", time.Minute)
+	mux, err := vegar(time.Minute)
 	if err != nil {
 		t.Fatal(err)
 	}

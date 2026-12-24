@@ -67,16 +67,14 @@ func (a *tenarAdresse) Set(v string) error {
 // paa. Difor treng ho ikkje noko rammeverk — femti liner rein JS gjer
 // det htmx gjorde, og litt til.
 //
-// grunnSti er stigen bak framdøra (-grunn), t.d. «/ordbok», eller tom.
-// Sida bed um /strom gjenom veg, so ho finn han under grunnen.
-func vegar(grunnSti string, tid time.Duration) (*http.ServeMux, error) {
+// Alle adressor i sida er rekna fraa sida sjølv, so ho veit ikkje um
+// stigen bak framdøra (-grunn), og treng det ikkje.
+func vegar(tid time.Duration) (*http.ServeMux, error) {
 	// Ingen ANSI-fargar i HTML. Kjeldorne bakar merkingi inn i strengerne
 	// naar dei byggja bolkarne sine, so dette lyt setjast fyrr fyrste kall.
 	tty = false
 
-	veg := func(sti string) string { return grunn.Veg(grunnSti, sti) }
 	mal, err := template.New("").Funcs(template.FuncMap{
-		"veg":    veg,
 		"lenkja": lenkja,
 		// revers snur ei liste. Upphavskjeda er lagra med næraste
 		// forfaderen fyrst, men skal teiknast med den eldste ytst.
@@ -185,6 +183,9 @@ func vegar(grunnSti string, tid time.Duration) (*http.ServeMux, error) {
 			log.Println("mal:", err)
 		}
 	})
+
+	// Rotkjeda som JSON for Ordsoga og lesaren (kjede.go).
+	mux.HandleFunc("GET /kjede", kjedeVeg)
 
 	// Straumen segjer kva me ventar paa medan me ventar.
 	//
@@ -352,7 +353,7 @@ func vegar(grunnSti string, tid time.Duration) (*http.ServeMux, error) {
 }
 
 func køyrTenar(adresse, grunnSti string, tid time.Duration) error {
-	mux, err := vegar(grunnSti, tid)
+	mux, err := vegar(tid)
 	if err != nil {
 		return err
 	}
