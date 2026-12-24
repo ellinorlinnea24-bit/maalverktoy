@@ -914,14 +914,13 @@ p.anvisning { padding-left: 2em; }
 /* Spaltor: kjeldone er ujamne, og rader vilde gjeva hol millom deim. */
 .kjelder { columns: 210px; column-gap: 14px; }
 .kjelda { break-inside: avoid; padding-bottom: 1rem; }
-.kjelda h5 { float: left; margin: 0.12rem 0.6rem 0 0; font: inherit; }
-.merke {
-  display: block; padding: 0.05rem 0.4rem; font-size: 0.78rem;
-  font-weight: 600; color: var(--blekk-mjuk); text-decoration: none;
-  border: 1px solid var(--ryggstrek); border-radius: 3px;
+.kjelda h5 {
+  margin: 0; font: italic 400 0.95rem/1.3 var(--antiqua);
+  color: var(--blekk-mjuk);
 }
-a.merke:hover, a.merke:focus-visible {
-  color: var(--indigo); border-color: currentColor;
+.kjelda h5 a { color: inherit; text-decoration: none; }
+.kjelda h5 a:hover, .kjelda h5 a:focus-visible {
+  color: var(--indigo); text-decoration: underline;
 }
 .lemma {
   padding-bottom: 0.3rem; border-bottom: 1.5px solid var(--knappekant);

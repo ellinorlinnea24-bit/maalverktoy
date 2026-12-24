@@ -38,29 +38,22 @@ func (e Eske) Teikn() string {
 	return "◇"
 }
 
-// kjeldenamn er namnet og det stutte merket paa kvar ordbok.
-var kjeldenamn = map[string][2]string{
-	"ordbokapi":  {"Ordbøkene", "BM · NN"},
-	"naob":       {"NAOB", "NAOB"},
-	"maallekken": {"Mållekken", "MÅLL"},
-	"svenska":    {"Svenska Akademien", "SV"},
-	"dansk":      {"Danske ordbøker", "DA"},
-	"wiktionary": {"Wiktionary", "WIKT"},
-	"ordbank":    {"Norsk Ordbank", "ORDB"},
-	"aasen":      {"Aasens ordbok", "AASEN"},
-	"zoega":      {"Zoëga", "ZOËGA"},
+// kjeldenamn er namnet paa kvar ordbok, slik lesaren ser det.
+var kjeldenamn = map[string]string{
+	"ordbokapi":  "Ordbøkene",
+	"naob":       "NAOB",
+	"maallekken": "Mållekken",
+	"svenska":    "Svenska Akademien",
+	"dansk":      "Danske ordbøker",
+	"wiktionary": "Wiktionary",
+	"ordbank":    "Norsk Ordbank",
+	"aasen":      "Aasens ordbok",
+	"zoega":      "Zoëga",
 }
 
 func (k Ordkjelda) Namn() string {
 	if n, ok := kjeldenamn[k.Kjelde]; ok {
-		return n[0]
-	}
-	return k.Tittel
-}
-
-func (k Ordkjelda) Merke() string {
-	if n, ok := kjeldenamn[k.Kjelde]; ok {
-		return n[1]
+		return n
 	}
 	return k.Tittel
 }

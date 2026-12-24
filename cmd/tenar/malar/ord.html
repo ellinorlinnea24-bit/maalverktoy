@@ -53,10 +53,8 @@
 <div class="kjelder">
 {{- range .Kjelder}}
 <section class="kjelda">
-  <h5>{{if .Lenkja}}<a class="merke" href="{{.Lenkja}}" rel="noreferrer"
-      target="_blank" title="{{.Namn}}">{{.Merke}}</a>
-      {{- else}}<span class="merke" title="{{.Namn}}">{{.Merke}}</span>
-      {{- end}}</h5>
+  <h5>{{if .Lenkja}}<a href="{{.Lenkja}}" rel="noreferrer"
+      target="_blank">{{.Namn}}</a>{{else}}{{.Namn}}{{end}}</h5>
   {{- range .Uppslag}}
   <div class="uppslag" data-klassa="{{.Klassa}}">
     <p class="lemma">{{.Lemma}}
