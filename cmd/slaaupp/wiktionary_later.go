@@ -3,7 +3,10 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
+	"log"
 	"net/http"
 	"net/url"
 	"slices"
@@ -17,13 +20,16 @@ import (
 // svara paa, stend i kø her og vert henta i ro og mak, so dei ligg paa
 // disken neste gong nokon spyr. Berre ord nokon hev slege upp, kjem hit.
 // Dei nokon hev trykt paa, stend fyre dei telefonen spurde um paa fyrehand.
+// Køen ligg paa disken òg, so eit ord ikkje vert gløymt naar slaaupp vert
+// sett i gang att.
 
 const (
 	// Tri ord i minuttet er høgst seks spursmaal; lesaren fær resten.
 	laterPause  = 20 * time.Second
 	mostLater   = 500 // ord i køen
 	mostTitles  = 50  // det meste Wiktionary tek i eitt
-	mostRefused = 30  // paa rad, og so gjev me upp
+	mostRefused = 30  // paa rad, og so kviler me
+	laterRest   = time.Hour
 )
 
 type laterWord struct {
@@ -58,14 +64,69 @@ func markPrefetch(next http.Handler) http.Handler {
 
 type laterQueue struct {
 	pause time.Duration
+	rest  time.Duration // etter mostRefused
+	wake  chan struct{} // nokon trykte paa eit ord: ikkje kvil lenger
 
 	sync.Mutex
+	file    string // tom: køen er berre i minnet
 	waiting []laterWord
 	exists  map[string]bool // Wiktionary hev sagt at ordet finst
 	running bool
 }
 
-var later = &laterQueue{pause: laterPause}
+var later = &laterQueue{pause: laterPause, rest: laterRest,
+	wake: make(chan struct{}, 1)}
+
+// savedWord er eit ord i fili, i den rekkja det stod.
+type savedWord struct {
+	Word     string `json:"word"`
+	Page     bool   `json:"page,omitempty"`
+	Prefetch bool   `json:"prefetch,omitempty"`
+}
+
+// open tek att køen fraa sist, og held han i file etterpaa. Berre tenaren
+// gjer det: eit uppslag i terminalen skal ikkje røra køen hans.
+func (q *laterQueue) open(file string) {
+	var words []savedWord
+	raw, err := osLes(file)
+	if err == nil {
+		err = json.Unmarshal(raw, &words)
+	}
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		log.Println("wiktionary-køen:", err)
+	}
+	q.Lock()
+	defer q.Unlock()
+	q.file = file
+	for _, w := range words {
+		if w.Word != "" {
+			q.place(laterWord{w.Word, w.Page, w.Prefetch})
+		}
+	}
+	q.start()
+}
+
+// save skriv køen. Laasen er teken.
+func (q *laterQueue) save() {
+	if q.file == "" {
+		return
+	}
+	words := make([]savedWord, len(q.waiting))
+	for i, w := range q.waiting {
+		words[i] = savedWord{w.word, w.page, w.prefetch}
+	}
+	if raw, err := json.Marshal(words); err == nil {
+		osSkriv(q.file, raw)
+	}
+}
+
+// start hentar ordi, um ingen gjer det. Laasen er teken.
+func (q *laterQueue) start() {
+	if !q.running && len(q.waiting) > 0 {
+		q.running = true
+		go q.run()
+	}
+}
 
 // refused set ordet i køen naar svaret var 429, 5xx eller ingen ting.
 func (q *laterQueue) refused(ctx context.Context, w laterWord) {
@@ -78,12 +139,15 @@ func (q *laterQueue) add(ctx context.Context, w laterWord) {
 	w.prefetch, _ = ctx.Value(prefetchKey{}).(bool)
 	q.Lock()
 	defer q.Unlock()
-	if !q.place(w) {
-		return
+	if q.place(w) {
+		q.save()
 	}
-	if !q.running {
-		q.running = true
-		go q.run()
+	q.start()
+	if !w.prefetch {
+		select {
+		case q.wake <- struct{}{}:
+		default:
+		}
 	}
 }
 
@@ -126,10 +190,11 @@ func (q *laterQueue) tapped() int {
 func (q *laterQueue) run() {
 	for refused := 0; ; {
 		time.Sleep(q.pause)
-		q.Lock()
 		if refused >= mostRefused {
-			q.waiting = nil
+			q.takeRest()
+			refused = 0
 		}
+		q.Lock()
 		if len(q.waiting) == 0 {
 			q.running, q.exists = false, nil
 			q.Unlock()
@@ -158,6 +223,33 @@ func (q *laterQueue) run() {
 			continue
 		}
 		q.drop(first.same)
+	}
+}
+
+// takeRest ventar naar Wiktionary ikkje vil svara, til nokon trykkjer paa
+// eit nytt ord eller rest er ute. Det fyrste ordet gjeng bak dei andre av
+// same slaget, um det er det han ikkje toler.
+func (q *laterQueue) takeRest() {
+	q.Lock()
+	if n := q.tapped(); len(q.waiting) > 1 {
+		first := q.waiting[0]
+		if n == 0 {
+			n = len(q.waiting)
+		}
+		copy(q.waiting, q.waiting[1:n])
+		q.waiting[n-1] = first
+		q.save()
+	}
+	q.Unlock()
+	select { // eit trykk fraa fyrr
+	case <-q.wake:
+	default:
+	}
+	t := time.NewTimer(q.rest)
+	defer t.Stop()
+	select {
+	case <-q.wake:
+	case <-t.C:
 	}
 }
 
@@ -200,6 +292,7 @@ func (q *laterQueue) drop(gone func(laterWord) bool) {
 		}
 	}
 	q.waiting = left
+	q.save()
 }
 
 // sort spyr um mange ord i eitt, og hugsar dei som ikkje finst.

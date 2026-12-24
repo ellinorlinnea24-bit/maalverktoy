@@ -6,6 +6,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -142,18 +144,88 @@ func TestRestingWiktionaryKeepsTheWord(t *testing.T) {
 	}
 }
 
-// Svarar han aldri, gjev køen upp.
-func TestLaterGivesUp(t *testing.T) {
+// Svarar han aldri, kviler køen, og ordi stend der til nokon trykkjer paa
+// eit nytt.
+func TestLaterRests(t *testing.T) {
 	f, q := withRefusingWiktionary(t)
-	q.pause = time.Microsecond
+	q.pause, q.rest = time.Microsecond, time.Hour
+	q.wake = make(chan struct{}, 1)
 	q.add(context.Background(), laterWord{word: "gvelv"})
-	ventPaa(t, "køen gav upp", func() bool {
+	asked := func() int {
+		f.Lock()
+		defer f.Unlock()
+		return len(f.asked)
+	}
+	ventPaa(t, "køen kviler", func() bool {
+		return asked() >= mostRefused
+	})
+	time.Sleep(50 * time.Millisecond)
+	if n := asked(); n != mostRefused {
+		t.Errorf("%d spursmaal, venta %d", n, mostRefused)
+	}
+	q.Lock()
+	if len(q.waiting) != 1 || !q.running {
+		t.Errorf("%+v", q.waiting)
+	}
+	q.Unlock()
+	f.set(false)
+	q.add(context.Background(), laterWord{word: "gvank"})
+	ventPaa(t, "køen er tom", func() bool {
 		q.Lock()
 		defer q.Unlock()
-		return !q.running && len(q.waiting) == 0
+		return !q.running
 	})
-	if n := len(f.set(true)); n != mostRefused {
-		t.Errorf("%d spursmaal, venta %d", n, mostRefused)
+	if got := f.set(true); !slices.Contains(got, "word gvelv") ||
+		!slices.Contains(got, "word gvank") {
+		t.Errorf("spurde um %q", got)
+	}
+}
+
+// Vert slaaupp sett i gang att, stend ordi der i den same rekkja, med dei
+// trykte fyrst, og vert henta.
+func TestLaterSurvivesRestart(t *testing.T) {
+	f, _ := withRefusingWiktionary(t)
+	file := filepath.Join(t.TempDir(), "later.json")
+	touch := context.Background()
+	ahead := withPrefetch(touch, true)
+	// Ventar so lenge at ingen ord vert henta: han vert «drepen».
+	before := &laterQueue{pause: time.Hour}
+	before.open(file) // fili finst ikkje endaa
+	before.add(ahead, laterWord{word: "gvankesnik"})
+	before.add(ahead, laterWord{word: "gvelv", page: true})
+	before.add(touch, laterWord{word: "gvelv"})
+	want := []laterWord{{word: "gvelv"},
+		{word: "gvankesnik", prefetch: true},
+		{word: "gvelv", page: true, prefetch: true}}
+
+	after := &laterQueue{pause: time.Hour}
+	after.open(file)
+	if !slices.Equal(after.waiting, want) || !after.running {
+		t.Errorf("%+v, venta %+v", after.waiting, want)
+	}
+	after.add(touch, laterWord{word: "gvank"}) // etter det andre trykte
+	if w := after.waiting; w[0].word != "gvelv" || w[1].word != "gvank" {
+		t.Errorf("nytt trykk: %+v", after.waiting)
+	}
+
+	f.set(false)
+	last := &laterQueue{pause: time.Millisecond}
+	last.open(file)
+	ventPaa(t, "køen er tom", func() bool {
+		last.Lock()
+		defer last.Unlock()
+		return !last.running
+	})
+	if got := f.set(true); !slices.Contains(got, "page gvelv") {
+		t.Errorf("spurde um %q", got)
+	}
+	empty := &laterQueue{pause: time.Hour}
+	if empty.open(file); len(empty.waiting) > 0 || empty.running {
+		t.Errorf("henta, men stend der endaa: %+v", empty.waiting)
+	}
+	os.WriteFile(file, []byte(`[{"wor`), 0o644) // ei øydelagd fil
+	if empty.open(file); len(empty.waiting) > 0 {
+		t.Errorf("%+v", empty.waiting)
 	}
 }
 
