@@ -29,3 +29,19 @@ func TestMeaningStaysWhenTheOriginComes(t *testing.T) {
 		t.Errorf("tydingi tvo gonger: %+v", k)
 	}
 }
+
+// Dømi fylgjer tydingi si, og ei tyding utan tekst flyter ikkje dei hine.
+func TestExamplesFollowTheMeaning(t *testing.T) {
+	u := nyttUppslag("nynorsk", "Nynorskordboka", "gvelv", klasseNamnord, 0)
+	u.leggTyding("ein")
+	u.leggTydingMed("", "laust døme")
+	u.leggTydingMed("to", "b1", "b2")
+	k, _ := tydingKjeld(Svar{Uppslag: []Uppslag{*u}})
+	x := k.Uppslag[0]
+	if x.Ordbok != "Nynorskordboka" ||
+		!slices.Equal(x.Tydingar, []string{"ein", "to"}) ||
+		len(x.Doeme) != 2 || x.Doeme[0] == nil || len(x.Doeme[0]) != 0 ||
+		!slices.Equal(x.Doeme[1], []string{"b1", "b2"}) {
+		t.Errorf("%+v", x)
+	}
+}

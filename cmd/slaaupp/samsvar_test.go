@@ -76,6 +76,7 @@ func TestRotordEtterKasus(t *testing.T) {
 		"norrønt nom. sg m minn, f mín, n mitt": "minn",
 		"norrønt akk. mik":                      "mik",
 		"norrønt nom. og akk.":                  "",
+		"norrønt nominativ og akkusativ hann":   "hann",
 		"norrønt nomi":                          "nomi",
 		"norrønt «gvelfr»":                      "gvelfr",
 	} {

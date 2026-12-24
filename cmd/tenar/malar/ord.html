@@ -11,6 +11,10 @@
 {{- range .}}</div>{{end}}
 {{- end}}
 
+{{define "examples"}}
+{{- with .}}<ul class="examples">{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}
+{{- end}}
+
 {{define "ord.html"}}
 {{- $pl := .Plator}}
 {{- with .Pending}}<template data-shown="{{.}}"></template>{{end}}
@@ -38,7 +42,7 @@
   </div>
   <div class="midt">
     <div class="plata">
-      {{- if .Tyding}}{{.Tyding}}
+      {{- if .Tyding}}{{.Tyding}}{{template "examples" .Examples}}
       <cite>{{.Kjelda}}{{if gt .Tal 1}} · 1 av {{.Tal}}{{end}}</cite>
       {{- else if $.Feil}}{{$.Feil}}
       {{- else}}–{{end}}
@@ -56,12 +60,15 @@
 <section class="kjelda">
   <h5>{{if .Lenkja}}<a href="{{.Lenkja}}" rel="noreferrer"
       target="_blank">{{.Namn}}</a>{{else}}{{.Namn}}{{end}}</h5>
-  {{- range .Uppslag}}
+  {{- $many := .Several}}
+  {{- range .Shown}}
   <div class="uppslag" data-klassa="{{.Klassa}}">
     <p class="lemma">{{.Lemma}}
-      {{- with .Kjoen}} <span class="klassa">{{.}}</span>{{end}}</p>
-    {{- if .Tydingar}}
-    <ol class="tydingar">{{range .Tydingar}}<li>{{.}}</li>{{end}}</ol>
+      {{- with .Kjoen}} <span class="klassa">{{.}}</span>{{end}}
+      {{- if $many}}<span class="ordbok">{{.Ordbok}}</span>{{end}}</p>
+    {{- with .Meanings}}
+    <ol class="tydingar">{{range .}}<li>{{.Text}}
+      {{- template "examples" .Examples}}</li>{{end}}</ol>
     {{- end}}
     {{- range .Upphav}}<p class="upphav">{{.}}</p>{{end}}
   </div>

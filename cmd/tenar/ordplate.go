@@ -15,9 +15,11 @@ type Ordplate struct {
 	Kjoen  string // «inkjekjøn»
 	Lemma  string
 	Tyding string
-	Kjelda string // «Ordbøkene»
-	Tal    int    // kor mange tydingar kjelda hev i alt
-	Steg   []Eske // fraa det eldste til ordet i dag
+	// Examples er dømi til Tyding.
+	Examples []string
+	Kjelda   string // «Ordbøkene»
+	Tal      int    // kor mange tydingar kjelda hev i alt
+	Steg     []Eske // fraa det eldste til ordet i dag
 }
 
 // Eske er eitt steg i upphavet, teikna som ei eske inni den eldre.
@@ -101,7 +103,11 @@ func (s Ordside) alleKlassor() []Ordplate {
 	}
 	var ut []*rom
 	etter := map[string]*rom{}
-	for _, k := range s.Kjelder {
+	kjelder := slices.Clone(s.Kjelder)
+	for i, k := range kjelder {
+		kjelder[i].Uppslag = k.Shown()
+	}
+	for _, k := range kjelder {
 		sett := map[string]bool{}
 		for _, u := range k.Uppslag {
 			if u.Klassa == "" {
@@ -128,7 +134,7 @@ func (s Ordside) alleKlassor() []Ordplate {
 					(len(s.Kjelder) + 1)
 			}
 		}
-		for _, k := range s.Kjelder { // fyrste kjelda vinn um likt
+		for _, k := range kjelder { // fyrste kjelda vinn um likt
 			for _, u := range k.Uppslag {
 				n := r.lemma[u.Lemma]
 				if u.Klassa == r.p.Klassa && n > mest {
@@ -136,7 +142,7 @@ func (s Ordside) alleKlassor() []Ordplate {
 				}
 			}
 		}
-		for _, k := range s.Kjelder {
+		for _, k := range kjelder {
 			for _, u := range k.Uppslag {
 				if u.Klassa != r.p.Klassa ||
 					u.Lemma != r.p.Lemma {
@@ -146,7 +152,9 @@ func (s Ordside) alleKlassor() []Ordplate {
 					r.p.Kjoen = u.Kjoen
 				}
 				if r.p.Tyding == "" && len(u.Tydingar) > 0 {
-					r.p.Tyding = stuttTyding(u.Tydingar[0])
+					m := u.Meanings()[0]
+					r.p.Tyding = stuttTyding(m.Text)
+					r.p.Examples = m.Examples
 					r.p.Kjelda, r.p.Tal = k.Namn(), u.Tal
 				}
 			}

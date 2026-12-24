@@ -70,7 +70,7 @@ func TestHistoryForThePhone(t *testing.T) {
 			!strings.Contains(string(raatt), gvelvHistory) {
 			t.Errorf("%d %s", r.StatusCode, raatt)
 		}
-		if e := l.Entries[0]; e.Count != 4 || len(e.Senses) != 3 {
+		if e := l.Entries[0]; e.Count != 4 || len(e.Senses) != 4 {
 			t.Errorf("count: %+v", e)
 		}
 	}
@@ -201,7 +201,8 @@ func TestFormsByTheBaseWord(t *testing.T) {
 	// what it says about this class does not hold, even with nothing better.
 	x = Soga{Upphav: []SogaUpphav{{Klassa: "namnord · hankjøn"}},
 		Boygning: []SogaTabell{{Klassa: "namnord"}, {Klassa: "pronomen"}}}
-	y := x.withClasses([]classStory{{class: "namnord", ok: true}}, true)
+	y := x.withClasses([]classStory{{class: "namnord", ok: true,
+		other: true}})
 	if len(y.Upphav) != 0 || len(y.Boygning) != 1 || len(x.Boygning) != 2 {
 		t.Errorf("%+v\n%+v", y, x)
 	}

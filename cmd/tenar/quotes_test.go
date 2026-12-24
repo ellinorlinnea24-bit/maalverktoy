@@ -41,7 +41,7 @@ func TestQuotesComeAfterwards(t *testing.T) {
 	b := &Bibliotek{ordbok: s.URL, klient: s.Client()}
 	want := func(q bool, tal int, pending, isLate bool) {
 		t.Helper()
-		g, ok := b.soga(context.Background(), "gvelv", q)
+		g, ok := b.soga(context.Background(), "gvelv", "nn", q)
 		if !ok || g.SitatTal != tal || g.Pending != pending ||
 			g.Late != isLate {
 			t.Errorf("quotes %v: %v %+v", q, ok, g)

@@ -52,7 +52,8 @@ func (b *Bibliotek) danishLemmas(ctx context.Context,
 		&svar) != nil {
 		return nil, false
 	}
-	return svar.Lemmas[:min(len(svar.Lemmas), mostLemmas)], true
+	l := ownWordFirst(word, svar.Lemmas)
+	return l[:min(len(l), mostLemmas)], true
 }
 
 // classFits segjer um ei ordbok kann meina det same ordet med klassa a
@@ -164,7 +165,8 @@ func (b *Bibliotek) lookUpDanish(ctx context.Context, side *Ordside,
 	if len(alle) == 0 {
 		return false
 	}
-	side.Kjelder = ordna(alle, kjeldeRekkje["ibsen"])
+	side.Kjelder = ordna(bokmaalEntriesFirst(alle),
+		kjeldeRekkje["ibsen"])
 	if side.Lemmas[0] != side.Ord {
 		side.Form = side.Lemmas[0]
 	}
@@ -213,6 +215,30 @@ func (b *Bibliotek) danishWiktionary(ctx context.Context, side *Ordside,
 // anna.
 var danishClasses = map[string]string{"konjunksjon": "bindeord",
 	"utropsord": "interjeksjon"}
+
+// possessives er eigeordi. Den danske lista fører «min» fyrst under «jeg».
+var possessives = []string{"min", "mit", "mine", "din", "dit", "dine",
+	"sin", "sit", "sine", "vor", "vort", "vore", "hans", "hendes", "dens",
+	"dets", "deres", "jeres", "eders"}
+
+// ownWordFirst set «min» fyre «jeg».
+func ownWordFirst(word string, l []danishLemma) []danishLemma {
+	if !slices.Contains(possessives, strings.ToLower(word)) {
+		return l
+	}
+	l = slices.Clone(l)
+	slices.SortStableFunc(l, func(a, b danishLemma) int {
+		own := func(l danishLemma) int {
+			if slices.Contains(possessives, l.Lemma) &&
+				l.Class != "namnord" {
+				return 0
+			}
+			return 1
+		}
+		return own(a) - own(b)
+	})
+	return l
+}
 
 // bestNorwegian er uppslagi for det fyrste av dei norske ordi som ei
 // ordbok forklaarar. Fyrst gjeld det NAOB forklaarar, av di NAOB er
@@ -283,7 +309,9 @@ const (
 	sameWord
 )
 
-var norseIn = regexp.MustCompile(`norrønt\s+\*?(\pL+)`)
+// norseIn er det norrøne ordet i «norrønt nominativ og akkusativ hann».
+var norseIn = regexp.MustCompile(`norrønt\s+(?:(?:nominativ|akkusativ|` +
+	`dativ|genitiv|og)\s+)*\*?(\pL+)`)
 
 // foldNorse gjer dei ulike skrivemaatane av norrønt like.
 func foldNorse(s string) string {
@@ -377,6 +405,9 @@ func (b *Bibliotek) danishOrder(r, tilbod, setning []string, i int,
 	usual := vanlegRekkja("ibsen", liten)
 	start := i == 0 || !reOrd.MatchString(setning[i-1])
 	switch {
+	case slices.Contains(possessives, liten) &&
+		slices.Contains(tilbod, "determinativ"):
+		return first("determinativ") // «Manden min» er ikkje «jeg»
 	case slices.Contains(tilbod, "pronomen"):
 		return first("pronomen") // «eder» er sjeldan fleire eidar
 	case slices.Contains(tilbod, usualClass[liten]):
