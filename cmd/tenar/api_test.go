@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -83,6 +84,105 @@ const newCard = `"type":"card.add","card":"word:grammatik:hest",` +
 
 func events(l ...string) string {
 	return `{"events":[` + strings.Join(l, ",") + `]}`
+}
+
+// webThenPhone reads on the web, and then a phone sends its place, some
+// time from now. It gives the place kept, and the ones in the log by
+// time.
+func webThenPhone(t *testing.T, x rig, phone time.Duration) (string,
+	[]string) {
+	t.Helper()
+	owner := x.in(ownerID, "Eigar", true)
+	x.want(x.do("POST", "/leseplass", owner,
+		"bok=grammatik&del=1&brok=0.2"), 204)
+	x.want(x.do("POST", "/api/v1/log", "", events(fmt.Sprintf(
+		`{"dev":"phone","seq":1,"t":%q,"type":"place",`+
+			`"book":"grammatik","part":"a1","frac":0}`,
+		time.Now().Add(phone).Format(time.RFC3339Nano))),
+		x.phone(ownerID)...), 200)
+	var parts []string
+	var state []drill.Event
+	x.b.kort.Look(func(s *drill.State) {
+		state = append(state, s.Places["grammatik"])
+	})
+	for _, raw := range x.b.kort.Since(nil) {
+		e, err := drill.ParseEvent(raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if e.Type == drill.Place {
+			state = append(state, e)
+		}
+	}
+	slices.SortStableFunc(state[1:], func(a, b drill.Event) int {
+		return a.T.Compare(b.T)
+	})
+	for _, e := range state[1:] {
+		parts = append(parts, e.Part)
+	}
+	if kept := delId(x.b.plass.hent("grammatik").Del); kept !=
+		state[0].Part {
+		t.Errorf("%s is kept, but the log says %s", kept,
+			state[0].Part)
+	}
+	return state[0].Part, parts
+}
+
+// The web saves a place in a file, and it is in the log only when a
+// phone asks. A place from a phone must not take it away unseen.
+func TestPhonePlaceAfterWeb(t *testing.T) {
+	for _, c := range []struct {
+		name, kept, logged string
+		phone              time.Duration
+	}{
+		{"older", "a2", "a1 a2", -time.Hour},
+		// the phone wins, and the web's is there to go back to
+		{"newer", "a1", "a2 a1", time.Hour},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			kept, logged := webThenPhone(t, newRig(t), c.phone)
+			if l := strings.Join(logged, " "); kept != c.kept ||
+				l != c.logged {
+				t.Errorf("kept %s of %s, want %s of %s",
+					kept, l, c.kept, c.logged)
+			}
+		})
+	}
+}
+
+// A phone may send before all the books are read in.
+func TestPhonePlaceAtStart(t *testing.T) {
+	x := newRig(t)
+	owner := x.in(ownerID, "Eigar", true)
+	auth := x.phone(ownerID)
+	x.want(x.do("POST", "/leseplass", owner,
+		"bok=eiga&del=0&brok=0.5"), 204)
+	shelf := x.b.egne.etter["eiga"].syn.Swap(nil) // not read yet
+	x.b.egne.nr.Add(1)
+	x.b.egne.klar = make(chan struct{})
+	done := make(chan int)
+	go func() {
+		w := x.do("POST", "/api/v1/log", "", events(fmt.Sprintf(
+			`{"dev":"phone","seq":1,"t":%q,"type":"place",`+
+				`"book":"eiga","part":"a1","frac":0}`,
+			time.Now().Add(time.Hour).Format(time.RFC3339Nano))),
+			auth...)
+		done <- w.Code
+	}()
+	select {
+	case <-done:
+		t.Error("the phone's place was taken in too early")
+	case <-time.After(50 * time.Millisecond):
+		x.b.egne.etter["eiga"].syn.Store(shelf)
+		x.b.egne.nr.Add(1)
+		close(x.b.egne.klar)
+		if c := <-done; c != 200 {
+			t.Errorf("got %d", c)
+		}
+	}
+	if n := len(x.b.kort.Since(nil)); n != 2 {
+		t.Errorf("%d places in the log", n)
+	}
 }
 
 // A phone that was away sends what happened, twice, and gets the rest.
