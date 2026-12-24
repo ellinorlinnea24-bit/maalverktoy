@@ -974,8 +974,9 @@ p.anvisning { padding-left: 2em; }
 }
 .riftinnhald:has(> .plator)::before { content: none; }
 .riftinnhald:has(> .plator) > .mark-text { padding-right: 3rem; }
-.riftpakke:has(> .riftinnhald > .plator:first-child) .rift-att {
-  top: calc(var(--luft) + 2rem);
+/* Midt i høgdi paa fanone. Paa telefonen stend han ved ordet. */
+.riftpakke:has(> .riftinnhald > .plator:first-child) .rift-rail {
+  top: calc(var(--luft) + 2.7rem);
 }
 /* Oppslagsordet stend paa teppet, so kjønni hev sterkare fargar der. Paa
    det raude held berre det ljose blekket; endingane segjer kjønnet. */
@@ -1095,6 +1096,9 @@ p.anvisning { padding-left: 2em; }
 @media (max-width: 600px) {
   .ordet { gap: 0.7rem; }
   .hode { flex-wrap: wrap; gap: 0 0.7rem; padding-right: 2.2rem; }
+  .riftpakke:has(> .riftinnhald > .plator:first-child) .rift-rail {
+    top: calc(var(--luft) + 2rem);
+  }
   .hode .o { font-size: 2.4rem; }
   .endingar { font-size: 1.05rem; }
   .faner { margin: 0.2rem 0 -4px; flex-basis: 100%; }

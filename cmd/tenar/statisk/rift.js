@@ -321,12 +321,16 @@
     att.type = "button";
     att.className = "rift-att";
     att.setAttribute("aria-label", "Lat att");
-    att.textContent = "×";
-    pakke.appendChild(att);
+    // Krossen er teikna (stil.css), so han stend midt i ringen. Skinna
+    // rekk heile gapet, so knappen fylgjer med naar det er høgt.
+    var skinna = document.createElement("div");
+    skinna.className = "rift-rail";
+    skinna.appendChild(att);
+    pakke.appendChild(skinna);
 
     var stil = blokk.getAttribute("style");
     no = {
-      rift: rift, innhald: innhald, att: att, kopi: null, blokk: blokk,
+      rift: rift, innhald: innhald, att: skinna, kopi: null, blokk: blokk,
       stil: stil, ark: ark, y: y, vedLukk: val.vedLukk,
       eigar: val.eigar || "", skuv: 0, rullTil: 0, snitt: 0
     };
@@ -403,6 +407,10 @@
     // berre um lesaren ikkje har rulla sjølv i mellomtidi.
     if (n.skuv && Math.abs(Math.round(scrollY) - n.rullTil) < 4) {
       move(-n.skuv, !snøgt && mjuk());
+    } else if (!snøgt) {
+      // Er han rulla langt ned i gapet, lyt lina han las koma fram att.
+      var burte = n.rift.getBoundingClientRect().top - toppline() - 140;
+      if (burte < -100) move(burte, mjuk());
     }
     if (snøgt || !mjuk()) { rydd(n); return true; }
     fullfør();

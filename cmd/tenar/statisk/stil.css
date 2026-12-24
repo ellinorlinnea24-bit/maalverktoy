@@ -943,7 +943,7 @@ button:disabled {
    gapet og ikkje paa papirkantane. */
 .riftmaske {
   display: grid; grid-template-rows: 0fr;
-  overflow: hidden; clip-path: inset(var(--luft) 0);
+  overflow: clip; clip-path: inset(var(--luft) 0);
   transition: grid-template-rows var(--riftetid) var(--riftekurve);
 }
 .rift.open .riftmaske { grid-template-rows: 1fr; }
@@ -964,11 +964,22 @@ button:disabled {
 .riftpakke { min-height: 0; position: relative; }
 /* Rifta rullar aldri; sjaa rift.js. */
 .riftinnhald { padding-block: calc(var(--luft) + 1.6rem); }
-.rift-att {
-  position: absolute; z-index: 2; top: calc(var(--luft) + 1.25rem);
-  width: 2.25rem; height: 2.25rem; padding: 0; border-radius: 999px;
-  font-size: 1.35rem; line-height: 1; color: var(--blekk-mjuk);
+.rift-rail {
+  position: absolute; z-index: 2; pointer-events: none;
+  top: calc(var(--luft) + 1.25rem); bottom: calc(var(--luft) + 1.25rem);
 }
+.rift-att {
+  position: sticky; top: 14px; display: block; pointer-events: auto;
+  width: 2.25rem; height: 2.25rem; padding: 0; border-radius: 999px;
+  color: var(--blekk-mjuk);
+}
+#innhald .rift-att { top: 80px; } /* under stonga */
+.rift-att::before, .rift-att::after {
+  content: ""; position: absolute; left: 50%; top: 50%;
+  width: 14px; height: 2px; margin: -1px 0 0 -7px; border-radius: 1px;
+  background: currentColor; rotate: 45deg;
+}
+.rift-att::after { rotate: -45deg; }
 /* Knappen stend i kanten av satsen, paa den fyrste lina, og teksten vik.
    right kjem av satsen (rift.js). */
 .riftinnhald::before {
