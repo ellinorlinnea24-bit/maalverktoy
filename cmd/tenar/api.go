@@ -189,14 +189,14 @@ func (b *Bibliotek) lookUpWord(w http.ResponseWriter, r *http.Request) {
 	// eit gøymt ord hev vorte annleis.
 	sum := sha256.Sum256(body)
 	tag := `"` + hex.EncodeToString(sum[:12]) + `"`
-	w.Header().Set("ETag", tag)
-	// Framdøra kann ha gjort merket veikt.
+	// Veikt: det er det same um svaret er pakka eller ei. Telefonen kann
+	// hava eit sterkt eitt fraa fyrr.
+	w.Header().Set("ETag", "W/"+tag)
 	if strings.TrimPrefix(r.Header.Get("If-None-Match"), "W/") == tag {
 		w.WriteHeader(http.StatusNotModified)
 		return
 	}
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.Write(append(body, '\n'))
+	writeJSON(w, append(body, '\n'))
 }
 
 // lesHave les «heim:902,phone:184».

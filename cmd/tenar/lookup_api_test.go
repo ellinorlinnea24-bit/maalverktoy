@@ -1,6 +1,7 @@
 package main
 
 import (
+	"compress/gzip"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -116,8 +117,25 @@ func TestLookupETag(t *testing.T) {
 	if w.Code != 200 || len(tag) < 10 {
 		t.Fatal(w.Code, tag)
 	}
+	// Pakka er svaret det same, med det same merket.
+	r := httptest.NewRequest("POST", "/api/v1/lookup",
+		strings.NewReader(`{"book":"peer","form":"Snig"}`))
+	r.Header.Set("Accept-Encoding", "gzip")
+	z := httptest.NewRecorder()
+	defer func(n int) { smallest = n }(smallest)
+	smallest = 1
+	compress(mux).ServeHTTP(z, r)
+	un, err := gzip.NewReader(z.Body)
+	if err != nil {
+		t.Fatal(z.Header(), err)
+	}
+	if plain, _ := io.ReadAll(un); string(plain) != w.Body.String() ||
+		z.Header().Get("ETag") != tag ||
+		z.Header().Get("Content-Length") != "" {
+		t.Errorf("gzip: %v %q", z.Header(), plain)
+	}
 	ask("gvelv", "") // eit anna ord skal ikkje røra merket
-	for _, sent := range []string{tag, "W/" + tag} {
+	for _, sent := range []string{tag, strings.TrimPrefix(tag, "W/")} {
 		w = ask("Snig", sent)
 		if w.Code != 304 || w.Body.Len() > 0 ||
 			w.Header().Get("ETag") != tag {

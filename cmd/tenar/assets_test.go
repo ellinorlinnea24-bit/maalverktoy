@@ -68,6 +68,10 @@ func TestCompress(t *testing.T) {
 		case "/tom":
 			w.Header().Set("Content-Type", "text/html")
 			w.WriteHeader(http.StatusNotModified)
+		case "/api/liten":
+			svarJSON(w, "Kua")
+		case "/api/stor":
+			svarJSON(w, page)
 		case "/bilete":
 			w.Header().Set("Content-Type", "image/png")
 			io.WriteString(w, page)
@@ -86,9 +90,15 @@ func TestCompress(t *testing.T) {
 	if s, _ := io.ReadAll(z); string(s) != page+"Slutt." || !w.Flushed {
 		t.Errorf("%d byte", len(s))
 	}
+	w = fetchFrom(h, "/api/stor", "Accept-Encoding", "gzip")
+	if w.Header().Get("Content-Encoding") != "gzip" ||
+		w.Header().Get("Content-Length") != "" ||
+		w.Body.Len() >= len(page) {
+		t.Errorf("/api/stor: %v, %d byte", w.Header(), w.Body.Len())
+	}
 	for _, v := range [][3]string{{"/", "gzip;q=0", "200"},
 		{"/bilete", "gzip", "200"}, {"/tom", "gzip", "304"},
-		{"/api/v1/library", "gzip", "200"}} {
+		{"/api/liten", "gzip", "200"}} {
 		w := fetchFrom(h, v[0], "Accept-Encoding", v[1])
 		if w.Header().Get("Content-Encoding") != "" ||
 			http.StatusText(w.Code) == "" ||

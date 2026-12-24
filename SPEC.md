@@ -368,7 +368,8 @@ touches it.
 
 Each 200 has an `ETag` made from that one answer. Send it back as
 `If-None-Match` with the same body, and an unchanged answer is a 304 with
-nothing in it. A 304 carries `X-Late` too.
+nothing in it. A 304 carries `X-Late` too. JSON answers of 1 kB or more under
+`/api/v1/` are sent with gzip to those who accept it.
 
 `X-Prefetch: 1` on the request says that nobody has touched the word yet:
 the reader is only fetching it in case. Wiktionary answers about ten
