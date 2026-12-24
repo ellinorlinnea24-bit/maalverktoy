@@ -399,6 +399,31 @@ Malarne er `web/sida.html` og `web/svar.html`, bakte inn i programfila med
 `go:embed`. Terminalen og nettsida byggja paa den same `Matrise`-strukturen
 (`matrise.go`), so dei kunna ikkje koma i utakt.
 
+### Bak framdøra: `-grunn`
+
+```sh
+slaaupp -t=127.0.0.1:8091 -grunn /ordbok
+```
+
+Med `-grunn` ligg alle vegane under stigen: `/ordbok/`, `/ordbok/strom`,
+`/ordbok/tyding`. Framdøra kann senda stigen vidare som han er, eller
+taka han av sjølv; begge gjeng (`internal/grunn`). `/ordbok` utan
+skråstrek vert sendt vidare til `/ordbok/`, so skrifti finst. Med
+`127.0.0.1` i adressa naar berre framdøra og maskini sjølv tenaren.
+`-ddo-mottak` fylgjer same grunnen.
+
+### `/tyding`: tydingane som JSON
+
+```
+GET /tyding?ord=juletræet
+GET /tyding?ord=bok&kjelder=aasen,ordbank
+```
+
+For lesaren i `cmd/tenar`. Fyrste og andre umgangen (grunnformerne)
+som `/sok`, men utan matrisone: kvar kjelda med lemma, ordklassa,
+kjønn, tydingar og upphav, eller dei rå linorne naar kjelda ikkje hev
+strukturerte uppslag (`tydingsvar.go`).
+
 ## Flagg
 
 ```
@@ -412,6 +437,7 @@ Malarne er `web/sida.html` og `web/svar.html`, bakte inn i programfila med
 -t=:9000                ... paa ein annan port
 -tenar :8080            det same, lang form
 -tid 20s                tidsgrense for nettkjeldorne
+-grunn /ordbok          vegane ligg under denne stigen (bak framdøra)
 ```
 
 Utgangskoden er `1` når ordet ikkje vart funne i nokor kjelda — soleis kann
