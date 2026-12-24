@@ -109,6 +109,26 @@ func TestHistoryLate(t *testing.T) {
 	}
 }
 
+func TestLineSaysWhenItIsLate(t *testing.T) {
+	f := ordform{"nn", "gvelv"}
+	for _, c := range []struct {
+		s    Ordside
+		late bool
+	}{
+		{Ordside{Utg: ordutgaave}, false},
+		{Ordside{Utg: ordutgaave, History: &wordHistory{}}, false},
+		{Ordside{Utg: ordutgaave, Late: true}, true},
+		{Ordside{Utg: ordutgaave, History: &wordHistory{Late: true}},
+			true},
+		{Ordside{Utg: ordutgaave - 1}, true},
+	} {
+		raatt, _ := json.Marshal(f.line(c.s))
+		if strings.Contains(string(raatt), `"late":true`) != c.late {
+			t.Errorf("%+v: %s", c.s, raatt)
+		}
+	}
+}
+
 // The meaning does not wait long for the origin, which is kept when it
 // comes.
 func TestHistorySlow(t *testing.T) {

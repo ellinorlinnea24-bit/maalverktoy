@@ -100,6 +100,8 @@ type uppslagsline struct {
 	Chain   []uppslagsledd `json:"chain,omitempty"`
 	Origins []lineOrigin   `json:"origins,omitempty"`
 	Endings []lineEnding   `json:"endings,omitempty"`
+	// Late: noko vantar, og eit nytt spursmaal kann gjeva meir.
+	Late bool `json:"late,omitempty"`
 }
 
 type uppslagspost struct {
@@ -137,6 +139,7 @@ func (f ordform) line(s Ordside) uppslagsline {
 	for _, k := range s.Kjede {
 		l.Chain = append(l.Chain, uppslagsledd{k.Maal, k.Ord, k.Tyding})
 	}
+	l.Late = !s.heil() || s.History != nil && s.History.Late
 	l.Origins = s.origins()
 	if s.History != nil {
 		l.Endings = s.History.Endings

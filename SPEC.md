@@ -273,7 +273,8 @@ the whole copyright page.
      "chain":[{lang, word, sense}],
      "origins":[{class, gender, word,
                  "chain":[{lang, word, sense, time, weak}]}],
-     "endings":[{class, gender, lang, text, forms[]}]}
+     "endings":[{class, gender, lang, text, forms[]}],
+     "late":true}
     {"dict":"ibsen", "form":"xyz", "miss":true}
 
 `form` is the word as it stands, with ſ as s, and a capital first letter
@@ -293,7 +294,12 @@ only Wiktionary has. `text` is the short way dictionaries write it, `-en,
 -ar, -ane`, and `forms` the whole words, the base form first, in the
 language `lang`.
 
-Both are left out when they are not known: for a word looked up before they
+`late` is there when a dictionary did not answer, or was not asked. What the
+line says is good, but there may be more: ask for the word again when
+someone touches it. A `miss` that is `late` is not certain. It means the
+same as `X-Late`, except when only the origin is on its way.
+
+`origins` and `endings` are left out when they are not known: for a word looked up before they
 were kept, or taken along but never touched. Asking for the word fills them
 in. Show `chain` when there are no `origins`.
 
@@ -338,7 +344,8 @@ in the package. They are kept out of it so that the book does not get a new
 it. When someone touches one of the words, its line moves to the package,
 so keep the lines from both, and let the package win.
 
-The lines have no origin, and Wiktionary has not been asked. A word that no
+The lines have no origin, and Wiktionary has not been asked, so they are
+all `late`. A word that no
 dictionary knew has no line here, and can still be asked for with
 `POST /api/v1/lookup`.
 
