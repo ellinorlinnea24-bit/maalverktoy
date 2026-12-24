@@ -8,6 +8,7 @@ package main
 //	access/readers/<account>.json    account: Gehør's random id
 //	access/invites/<hash>.json       a link not used yet
 //	access/sessions/<hash>.json      a browser, or a phone's token
+//	                                 (not Nøklar's: see noklar.go)
 //
 // Invites and tokens are kept only as their SHA-256.
 
@@ -18,6 +19,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -120,10 +122,20 @@ func writePrivate(path string, v any) error {
 	return os.Rename(f.Name(), path)
 }
 
-func readInto(path string, v any) bool {
+// load reads a file into v. An error that is os.ErrNotExist says the
+// file is not there; any other, that it could not be read just now.
+func load(path string, v any) error {
 	data, err := os.ReadFile(path)
-	return err == nil && json.Unmarshal(data, v) == nil
+	if err != nil {
+		return err
+	}
+	if err := json.Unmarshal(data, v); err != nil {
+		return fmt.Errorf("%s: %w", path, err)
+	}
+	return nil
 }
+
+func readInto(path string, v any) bool { return load(path, v) == nil }
 
 // ids are the names of the files of one kind.
 func (a *access) ids(kind string) []string {
@@ -139,11 +151,22 @@ func (a *access) ids(kind string) []string {
 // --- readers ---
 
 func (a *access) reader(account string) (reader, bool) {
+	r, err := a.loadReader(account)
+	return r, err == nil
+}
+
+// loadReader fails with os.ErrNotExist for one who is not a reader.
+func (a *access) loadReader(account string) (reader, error) {
 	var r reader
-	ok := accountRE.MatchString(account) &&
-		readInto(a.file("readers", account), &r) &&
-		r.Account == account
-	return r, ok
+	if !accountRE.MatchString(account) {
+		return r, os.ErrNotExist
+	}
+	path := a.file("readers", account)
+	err := load(path, &r)
+	if err == nil && r.Account != account {
+		err = fmt.Errorf("%s: another's account in it", path)
+	}
+	return r, err
 }
 
 func (a *access) readers() []reader {
@@ -250,12 +273,18 @@ func (a *access) newSession(s session) (string, error) {
 }
 
 func (a *access) sessionByID(id string) (session, bool) {
+	s, err := a.loadSession(id)
+	return s, err == nil && (s.Phone || a.now().Before(s.Expires))
+}
+
+// loadSession fails with os.ErrNotExist when there is no such session.
+// It does not look at whether the session has expired.
+func (a *access) loadSession(id string) (session, error) {
 	s := session{ID: id}
-	if !hashRE.MatchString(id) ||
-		!readInto(a.file("sessions", id), &s) {
-		return s, false
+	if !hashRE.MatchString(id) {
+		return s, os.ErrNotExist
 	}
-	return s, s.Phone || a.now().Before(s.Expires)
+	return s, load(a.file("sessions", id), &s)
 }
 
 func (a *access) sessions() []session {
@@ -280,13 +309,14 @@ func (a *access) endSession(id string) error {
 	return err
 }
 
-// readerOf is the reader a token belongs to, phone or browser.
-func (a *access) readerOf(token string, phone bool) (reader, bool) {
+// readerOf is the reader a browser's cookie belongs to. For a phone's
+// token there is readerOfPhone, in noklar.go.
+func (a *access) readerOf(token string) (reader, bool) {
 	if token == "" {
 		return reader{}, false
 	}
 	s, ok := a.sessionByID(hashOf(token))
-	if !ok || s.Phone != phone {
+	if !ok || s.Phone {
 		return reader{}, false
 	}
 	return a.reader(s.Account)

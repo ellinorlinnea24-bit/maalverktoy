@@ -10,6 +10,8 @@ package main
 // From Gehør it needs utfordring, logg-inn, registrer, kode, konto and
 // logg-ut, with the JSON keys they have now.
 //
+// A phone has a token instead, made here or by Nøklar (noklar.go).
+//
 // What a friend sees is a Bibliotek of their own (friendView): Aasen
 // and Ibsen, no EPUBs, and their own cards.
 
@@ -42,8 +44,8 @@ const (
 
 // loginOptions are the login's flags; main.go calls start and lock.
 type loginOptions struct {
-	accounts, inviteOwner *string
-	open                  *bool
+	accounts, inviteOwner, noklar *string
+	open                          *bool
 }
 
 func loginFlags() loginOptions {
@@ -55,6 +57,10 @@ func loginFlags() loginOptions {
 		inviteOwner: flag.String("invite-owner", "",
 			"print a login link for the owner with this name, "+
 				"and stop"),
+		noklar: flag.String("noklar", "",
+			"Nøklar's check socket, e.g. "+
+				"~/noklar/data/check.sock; empty: only the "+
+				"phone tokens made here"),
 		open: flag.Bool("open", false,
 			"allow -grunn without a login: anyone can read"),
 	}
@@ -80,6 +86,10 @@ func (o loginOptions) start(cards string) {
 		fmt.Println(inviteLink("", code))
 		os.Exit(0)
 	}
+	if *o.noklar != "" && *o.accounts == "" {
+		log.Fatal("-noklar is for phones, and needs a login: " +
+			"give -accounts too")
+	}
 	if grunnSti != "" && *o.accounts == "" && !*o.open {
 		log.Fatal("-grunn puts the reader on the internet: give " +
 			"-accounts for a login, or -open for none")
@@ -99,6 +109,10 @@ func (o loginOptions) lock(b *Bibliotek, mux http.Handler,
 		log.Fatal(err)
 	}
 	log.Printf("login: accounts at %s", *o.accounts)
+	if *o.noklar != "" {
+		g.noklar = newNoklar(*o.noklar)
+		log.Printf("login: phones also from Nøklar, at %s", *o.noklar)
+	}
 	return g
 }
 
@@ -106,6 +120,7 @@ type gate struct {
 	access   *access
 	accounts string // Gehør's account service, seen from here
 	client   *http.Client
+	noklar   *noklar // nil: only the phone tokens made here
 	mal      *template.Template
 	owner    http.Handler    // all the books
 	pauses   []time.Duration // before asking Gehør again
@@ -190,13 +205,17 @@ func (g *gate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "private, no-cache")
 	var who reader
 	var ok bool
-	if bearer {
+	if bearer && strings.HasPrefix(r.URL.Path, apiPrefix) {
 		// a phone's token opens the API and nothing else
-		who, ok = g.access.readerOf(token, true)
-		ok = ok && strings.HasPrefix(r.URL.Path, apiPrefix)
-	} else if c, err := r.Cookie(cookieName); err == nil {
-		token = c.Value
-		who, ok = g.access.readerOf(token, false)
+		var err error
+		who, err = g.readerOfPhone(r.Context(), token)
+		if err != nil {
+			refusePhone(w, r, err)
+			return
+		}
+		ok = true
+	} else if c, err := r.Cookie(cookieName); err == nil && !bearer {
+		who, ok = g.access.readerOf(c.Value)
 	}
 	if !ok {
 		turnAway(w, r)
@@ -346,7 +365,7 @@ func (g *gate) login(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-var errSignedOut = errors.New("not a session at Gehør")
+var errSignedOut = errors.New("signed out")
 
 // endAtGehoer ends the session at Gehør, which the login page got for
 // this login and nothing else. It tries twice. A browser that goes

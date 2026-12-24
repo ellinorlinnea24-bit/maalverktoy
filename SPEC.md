@@ -5,6 +5,49 @@ Two readers follow this: tenar (Go, web) and the one on the phone
 is UTF-8; a field that is missing is empty, zero or false. Fields a
 reader does not know are kept and passed on.
 
+## Signing in
+
+    Authorization: Bearer <token>
+
+goes with every request to `/api/v1/`. A token is 43 characters of
+`A-Z a-z 0-9 _ -`, with nothing to read in it. It opens `/api/v1/` and no
+other page. There are two kinds, and a phone need not know which it has:
+
+- one the library made, on the owner's page `/readers`;
+- one from Nøklar, the house's own sign-in. How an app gets it is in
+  `docs/apps.md` there.
+
+| Answer | Meaning | The phone |
+|---|---|---|
+| 401 | the token is unknown, or has been ended | signs in again |
+| 403 | signed in, but not a reader here | says so |
+| 500, 502 | trouble in the library or Nøklar | stays in, tries later |
+
+None of them is a reason to throw away books, or events not sent yet. After
+a new sign-in, `dev` in the log tells whether it is the same reader.
+
+**The library's side.** It looks for the token's SHA-256 in
+`access/sessions/` first, and Nøklar is not asked about one that is there. A
+file that can't be read is a 500. For any other token it asks
+
+    GET /noklar/check?service=bibliotek
+
+on Nøklar's socket, given with `-noklar`; without that flag it is a 401.
+Nøklar's 401 and 403 are passed on. Any other answer than a 200 with an
+account in it, or none within 3 seconds, is a 502.
+
+The account ids are the same in both. `account` in the answer is the file in
+`access/readers/`, and the cards and the log stay in that reader's folder. If
+it has no file, but one of the `former` ids has, that is the reader. With no
+file at all it is a 403. That file says who the owner is; Nøklar's `owner`
+does not count. The library can't put two readers' cards together yet, so it
+must not have `joins` in Nøklar's settings.
+
+A 200 is remembered for 10 seconds, counted from before it was asked for, and
+nothing else is. So a phone ended at Nøklar is out after 10 seconds at most,
+also when Nøklar goes down right after. A reader removed on `/readers` is out
+at once.
+
 ## Books
 
     GET /api/v1/library        [{id, kind, title, author, lang, year,

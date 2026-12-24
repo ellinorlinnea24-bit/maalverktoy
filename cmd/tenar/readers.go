@@ -101,7 +101,7 @@ func (g *gate) ownerRoutes() {
 			back(w, r)
 			return
 		}
-		who, ok := g.access.readerOf(c.Value, false)
+		who, ok := g.access.readerOf(c.Value)
 		if !ok {
 			back(w, r)
 			return
