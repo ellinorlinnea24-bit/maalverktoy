@@ -7,8 +7,6 @@ package epub
 import (
 	"html/template"
 	"net/url"
-	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -24,7 +22,15 @@ func Sats(bb []*bok.Blokk) template.HTML { return teikn(bb) }
 
 func teikn(bb []*bok.Blokk) template.HTML {
 	var s strings.Builder
-	for _, b := range bb {
+	for i, b := range bb {
+		if b.Slag == bok.Yverskrift && b.Nivaa == 1 && i+1 < len(bb) &&
+			bb[i+1].Label != "" {
+			// Bolken stend i yverskrifti under; her er berre staden.
+			s.WriteString("<span")
+			attributt(&s, "id", b.Id)
+			s.WriteString("></span>\n")
+			continue
+		}
 		teiknBlokk(&s, b)
 	}
 	return template.HTML(s.String())
@@ -47,10 +53,10 @@ func teiknBlokk(s *strings.Builder, b *bok.Blokk) {
 	case bok.Yverskrift:
 		switch b.Nivaa {
 		case 1:
-			klasse = "bokbolk"
+			tag = "h2"
 		case 2, 3:
 			tag = "h" + strconv.Itoa(b.Nivaa)
-			if reBerreTal.MatchString(b.Tekst()) {
+			if reBerreTal.MatchString(b.Tekst()) && b.Label == "" {
 				klasse += " number"
 			}
 		}
@@ -77,44 +83,17 @@ func teiknBlokk(s *strings.Builder, b *bok.Blokk) {
 		attributt(s, "data-n", b.Nr)
 	}
 	s.WriteString(">")
-	bitar := b.Bitar
-	if klasse == "bokbolk" {
-		bitar = partNumber(s, bitar)
+	if b.Label != "" {
+		// Teksten i boki er med, so plassane til merki er dei same.
+		s.WriteString(`<span class="heading-label">` + strings.ReplaceAll(
+			template.HTMLEscapeString(b.Label), "\n", "<br>") +
+			`</span><span class="visuelt-skjult" aria-hidden="true">`)
+		teiknBitar(s, b.Bitar)
+		s.WriteString("</span>")
+	} else {
+		teiknBitar(s, b.Bitar)
 	}
-	teiknBitar(s, bitar)
 	s.WriteString("</" + tag + ">\n")
-}
-
-// Eit tal hev punktum etter seg eller stend paa si eiga line. «I» i
-// «I skogen» er eit ord.
-var rePartNumber = regexp.MustCompile(
-	`^(?:[IVXLC]+|\d+)(?:\.(?:\s+|$)|[^\S\n]*(?:\n\s*|$))`)
-
-// partNumber skriv talet paa bolken for seg, so det kann standa yver
-// namnet som i prenten, og gjev det som er att. Teksten er den same.
-func partNumber(s *strings.Builder, bitar []bok.Bit) []bok.Bit {
-	var heile strings.Builder
-	for _, b := range bitar {
-		heile.WriteString(b.T)
-	}
-	nr := rePartNumber.FindString(heile.String())
-	if nr == "" {
-		return bitar
-	}
-	klasse := "part-number"
-	if len(nr) < heile.Len() {
-		klasse += " named"
-	}
-	bitar = slices.Clone(bitar)
-	for i, n := 0, len(nr); n > 0; i++ {
-		k := min(n, len(bitar[i].T))
-		bitar[i].T = bitar[i].T[k:]
-		n -= k
-	}
-	s.WriteString("<span")
-	attributt(s, "class", klasse)
-	s.WriteString(">" + nr + "</span>")
-	return bitar
 }
 
 // ramma er klassone til ei blokk som stend inn-rykt eller i ei boks.

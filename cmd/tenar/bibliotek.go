@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"aasen/internal/article"
+	"aasen/internal/bok"
 	"aasen/internal/drill"
 	"aasen/internal/grunn"
 	"aasen/internal/tei"
@@ -158,6 +159,7 @@ var bibliotekFunc = template.FuncMap{
 		}
 		return s.Akter[n-1].Tittel
 	},
+	"partName": bok.PartName,
 	// kapitteltittel gjev tittelen paa kapittel nr n (fraa 1).
 	"kapitteltittel": func(b *lesiBok, n int) string {
 		if n < 1 || n > len(b.Kapittel) {

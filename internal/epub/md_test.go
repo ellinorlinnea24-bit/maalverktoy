@@ -5,8 +5,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"aasen/internal/bok"
 )
 
 // Teksten her er oppdikta.
@@ -73,49 +71,23 @@ func TestMd(t *testing.T) {
 	}
 	ein := string(b.Kapittel[0].Sats())
 	for _, v := range []string{
-		`<p class="bokbolk"><span class="part-number">I</span></p>`,
-		`<h2 class="tekst number">1</h2>`,
+		`<h2 class="tekst">I</h2>`, `<h2 class="tekst number">1</h2>`,
 		`id="side10" data-side="10"></span>og kaldt`,
 		"<em>venta</em>", `<hr class="skil">`} {
 		if !strings.Contains(ein, v) {
 			t.Errorf("vantar %q i %s", v, ein)
 		}
 	}
-	if tri := string(b.Kapittel[2].Sats()); !strings.Contains(tri,
-		`<span class="part-number named">II. </span>Loftet</p>`) {
-		t.Errorf("talet paa bolken stend ikkje for seg: %s", tri)
-	}
-	if strings.Contains(string(b.Kapittel[1].Sats()), "bokbolk") {
-		t.Error("bolktittelen kom att i kapittel 2")
+	bb := b.Kapittel[0].Blokker
+	bb[0].Id, bb[1].Id, bb[1].Label = "a1.b1", "a1.b2", "Del 1,\nkapittel 1"
+	if s := string(b.Kapittel[0].Sats()); !strings.HasPrefix(s,
+		`<span id="a1.b1"></span>`+"\n"+`<h2 class="tekst" id="a1.b2">`+
+			`<span class="heading-label">Del 1,<br>kapittel 1</span>`+
+			`<span class="visuelt-skjult" aria-hidden="true">1</span>`) {
+		t.Errorf("éi yverskrift: %s", s)
 	}
 	if n := strings.Count(string(b.Kapittel[2].Sats()), " vers"); n != 3 {
 		t.Errorf("%d verseliner, venta 3", n)
-	}
-}
-
-// «I» er eit tal berre naar det stend punktum eller lineskifte etter.
-func TestPartNumber(t *testing.T) {
-	for _, v := range []struct {
-		bitar []bok.Bit
-		vil   string
-	}{
-		{[]bok.Bit{{T: "I fjøsen"}}, "I fjøsen"},
-		{[]bok.Bit{{T: "I "}, {T: "fjøsen", Kursiv: true}},
-			"I <em>fjøsen</em>"},
-		{[]bok.Bit{{T: "I.fjøsen"}}, "I.fjøsen"},
-		{[]bok.Bit{{T: "3 kyr"}}, "3 kyr"},
-		{[]bok.Bit{{T: "I"}}, `<span class="part-number">I</span>`},
-		{[]bok.Bit{{T: "IV."}}, `<span class="part-number">IV.</span>`},
-		{[]bok.Bit{{T: "I. I fjøsen"}},
-			`<span class="part-number named">I. </span>I fjøsen`},
-		{[]bok.Bit{{T: "I\nI fjøsen"}},
-			"<span class=\"part-number named\">I\n</span>I fjøsen"},
-		{[]bok.Bit{{T: "2"}, {T: "\nLoftet"}},
-			"<span class=\"part-number named\">2\n</span>Loftet"},
-	} {
-		var s strings.Builder
-		teiknBitar(&s, partNumber(&s, v.bitar))
-		jamt(t, "bolken", s.String(), v.vil)
 	}
 }
 

@@ -72,6 +72,11 @@ func spellBook(e *epub.Bok, maal string) func(*bok.Bok) {
 			b.Delar[i].Tittel = k.Namn()
 		}
 		b.Ordinary(h)
+		sections := make([]string, len(e.Kapittel))
+		for i, k := range e.Kapittel {
+			sections[i] = k.Bolk
+		}
+		b.LabelHeadings(sections)
 	}
 }
 

@@ -54,7 +54,8 @@
   // ---- Teksten i ei blokk -------------------------------------------
 
   const TABLE = ".tabell, .oppsett";
-  const NOT_TEXT = ".tal, .talar, .nr, .stikkord, .mark-sign, .note-dot";
+  const NOT_TEXT = ".tal, .talar, .nr, .stikkord, .mark-sign, " +
+    ".note-dot, .heading-label";
 
   // nameOf er id-en til blokki e er, eller "".
   function nameOf(e) {
