@@ -34,6 +34,7 @@
       if (historie === "ny") history.pushState(null, "", adr);
       else if (historie) history.replaceState(null, "", adr);
       modes();
+      lean();
       here = "";
       follow();
     }).catch(function () { if (min === nr) location.href = adr; });
@@ -121,6 +122,30 @@
     pull.focus();
   });
 
+  // ---- Den siste boki hallar seg --------------------------------------
+  // Er det rom att paa rada, hallar den siste boki seg paa hi attmed. Alt
+  // vert maalt fyrst og sett etterpaa, so nettlesaren reknar éin gong.
+
+  var LEAN = 60; // so mykje rom tek ho til høgre, i pikslar
+  function lean() {
+    document.querySelectorAll(".leaning").forEach(function (b) {
+      b.classList.remove("leaning");
+    });
+    Array.from(document.querySelectorAll(".ryggjer")).filter(function (r) {
+      var last = r.lastElementChild, by = last.previousElementSibling;
+      if (r.children.length < 5 || !by || !last.matches(".bokrygg") ||
+          last.offsetWidth > 60) return false;
+      var a = last.getBoundingClientRect(), b = by.getBoundingClientRect();
+      return Math.abs(a.bottom - b.bottom) < 2 &&
+        r.scrollWidth <= r.clientWidth &&
+        r.getBoundingClientRect().right - a.right > LEAN;
+    }).forEach(function (r) {
+      r.lastElementChild.classList.add("leaning");
+    });
+  }
+  addEventListener("resize", lean);
+  lean();
+
   // ---- Drakta ----------------------------------------------------------
   // Same lageret som drakt.js og grammatikken les.
 
@@ -129,6 +154,7 @@
     document.querySelectorAll("#modes button").forEach(function (k) {
       k.setAttribute("aria-pressed", String(k.dataset.tema === on));
     });
+    Sound.sync();
   }
   document.addEventListener("click", function (e) {
     var k = e.target.closest("#modes button");

@@ -3,13 +3,28 @@
    liste. Fargar, tre, papir og knappar kjem fraa stil.css.
    ===================================================================== */
 
-/* Stonga ligg paa skrivebordet og rullar med. */
-.hylle-sida .hylletopp:has(+ .bib) {
-  position: static; display: flex; justify-content: space-between;
-  width: 100%; max-width: 1500px; margin: 0 auto;
-  padding: 0.7rem 2.2rem 0.5rem; background: none;
+/* Ljoset ligg yver heile romet og stend i ro medan sida rullar: ein
+   varm glød uppe paa midten, og skugge i hyrno. Registeret stend framum
+   skuggen, so det er like lett aa lesa heilt ned. */
+.hylle-sida:has(> .bib)::before, .hylle-sida:has(> .bib)::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none;
 }
-.hylle-sida .hylletopp h1.her { font: inherit; }
+.hylle-sida:has(> .bib)::before {
+  z-index: 8; mix-blend-mode: soft-light;
+  background: radial-gradient(56% 78% at 50% 8%,
+    rgb(255 206 128 / var(--glow)), transparent);
+}
+.hylle-sida:has(> .bib)::after {
+  z-index: 9; background: radial-gradient(75% 85% at 50% 24%,
+    transparent 42%, rgb(20 8 0 / calc(var(--dim) * 0.55)) 78%,
+    rgb(14 5 0 / var(--dim)));
+}
+.bib { position: relative; }
+.bib::before {
+  content: ""; position: absolute; z-index: -1; inset: -80px 0 auto;
+  height: 620px; background: radial-gradient(56% 100% at 50% 0,
+    rgb(255 206 128 / var(--pool)), transparent);
+}
 .hylletopp form { margin: 0; }
 .bib {
   width: 100%; max-width: 1500px; margin: 0 auto;
@@ -20,26 +35,43 @@
 .bib h2 { margin: 0; }
 
 /* -- Sist lese ----------------------------------------------------- */
-.siste { margin-bottom: 1.6rem; }
-.sistekort {
-  display: grid; gap: 20px;
+/* Dei tri siste bøkene stend paa ei hylle for seg, utan noko ikring. */
+.siste { margin-bottom: 34px; }
+.ledge {
+  position: relative; display: grid; gap: 26px; padding: 18px 22px 12px;
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-.sistekort a {
-  display: grid; grid-template-columns: auto minmax(0, 1fr);
-  justify-content: normal; align-items: stretch; gap: 0; padding: 0;
-  text-align: left; color: var(--blekk);
+.siste::after {
+  content: ""; display: block; height: 12px; margin-top: -12px;
+  position: relative; border-radius: 1px 1px 3px 3px;
+  background: linear-gradient(rgb(255 255 255 / 0.22), transparent 3px,
+    transparent 65%, rgb(0 0 0 / 0.3)), var(--board-wood), var(--board);
+  box-shadow: 0 12px 14px -6px rgb(var(--skugge) / 0.6);
 }
-.sistekort .inni { align-self: center; padding: 0.6rem 1rem 0.75rem; }
-.sistekort .inni > b {
-  display: block; font-size: 1.2rem; font-weight: 600; line-height: 1.2;
+.ledge a {
+  display: flex; align-items: flex-end; gap: 14px; min-width: 0;
+  color: var(--blekk); text-decoration: none;
 }
-.sistekort .andre {
-  display: flex; justify-content: space-between; gap: 1rem;
-  margin: 0.15rem 0 0.45rem; color: var(--blekk-mjuk);
+.ledge a:focus-visible {
+  outline: 2px solid var(--indigo); outline-offset: 5px;
+}
+/* Skrifti stend framum ljoset og skuggen i romet. */
+.ledge-text {
+  position: relative; z-index: 10; min-width: 0; padding-bottom: 12px;
+}
+.ledge-text b {
+  display: block; font-size: 1.25rem; font-weight: 600; line-height: 1.15;
+}
+.ledge-text span {
+  display: block; color: var(--blekk-mjuk);
   font-variant-numeric: lining-nums;
 }
-.sistekort .share { white-space: nowrap; }
+@media (hover: hover) {
+  .ledge a:hover b {
+    text-decoration: underline; text-underline-offset: 0.15em;
+    text-decoration-thickness: 1px;
+  }
+}
 
 /* -- Registeret ----------------------------------------------------- */
 /* Det stend i ro attmed skaapet, og det raude bandet fylgjer hylla ein
@@ -49,7 +81,8 @@
   align-items: start;
 }
 .index-rail {
-  position: sticky; top: 14px; display: flex; flex-direction: column;
+  position: sticky; z-index: 10; top: 14px;
+  display: flex; flex-direction: column;
   gap: 14px; max-height: calc(100vh - 28px); max-height: calc(100dvh - 28px);
 }
 .index { display: flex; flex-direction: column; min-height: 0; }
@@ -63,18 +96,16 @@
 #leit input:focus-visible {
   outline: 2px solid var(--indigo); outline-offset: 1px;
 }
-.index-tabs { display: flex; flex: none; gap: 3px; }
+/* Fire ord skrivne rett paa treet, med ein raud strek under det valde. */
+.index-tabs {
+  display: flex; flex: none; justify-content: space-between; gap: 4px;
+  margin-bottom: 7px;
+}
 .index-tabs a {
-  flex: 1 1 auto; padding: 6px 4px 7px; text-align: center;
-  font-size: 0.95rem; font-style: italic; color: var(--ink);
-  text-decoration: none; border-radius: 8px 8px 0 0;
-  background: color-mix(in srgb, var(--papir) 72%, var(--board));
-  box-shadow: inset 0 1px 0 var(--lepp-ljos),
-              inset 0 -5px 6px -5px rgb(var(--skugge) / 0.45);
+  padding: 3px 0 5px; color: var(--blekk); text-decoration: none;
+  border-bottom: 2px solid transparent; font-size: 1.02rem;
 }
-.index-tabs a[aria-current] {
-  background: var(--papir); box-shadow: none; font-weight: 600;
-}
+.index-tabs a[aria-current] { border-color: #C05038; font-weight: 600; }
 .index-list {
   list-style: none; margin: 0; padding: 8px 0; min-height: 8rem;
   overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
@@ -93,12 +124,15 @@
   height: 12px; background: #A9402C;
   clip-path: polygon(0 0, 100% 0, 78% 50%, 100% 100%, 0 100%);
 }
-.index-tabs a:focus-visible, .index-list a:focus-visible,
+.index-tabs a:focus-visible {
+  outline: 2px solid var(--indigo); outline-offset: 2px;
+}
+.index-list a:focus-visible,
 .hylleliste a:focus-visible {
   outline: 2px solid var(--ink-blue); outline-offset: -2px;
 }
 @media (hover: hover) {
-  .index-tabs a:hover { text-decoration: underline; }
+  .index-tabs a:not([aria-current]):hover { border-color: currentColor; }
   .index-list a:hover, .hylleliste li a:hover {
     background: var(--indigo-vask);
   }
@@ -106,6 +140,10 @@
 .index .byte { flex: none; margin-top: 12px; }
 .index .byte .knapp {
   flex: 1 1 auto; padding: 0.3rem 0.4rem; font: 0.95rem/1.4 var(--antiqua);
+}
+#sound {
+  align-self: flex-start; margin-top: 12px; padding: 0.3rem 1rem;
+  border-radius: 999px; font: 0.95rem/1.4 var(--antiqua);
 }
 .index-pull { display: none; }
 .inkje { margin: 2rem 0; text-align: center; }
@@ -115,7 +153,7 @@
 /* Kvar hylle er eit rom i skaapet, med eit bord under kvar rad og ein
    kant med namnet paa. Stutte hyllor stend attmed kvarandre. */
 .bookcase {
-  --books: 212px; --headroom: 12px; --plank: 13px;
+  --books: 212px; --headroom: 24px; --plank: 13px;
   display: flex; flex-wrap: wrap; gap: 26px 22px;
 }
 .bookcase[data-view="covers"] { --books: 176px; }
@@ -128,67 +166,87 @@
   align-content: flex-start;
   row-gap: calc(var(--plank) + var(--headroom));
   padding: var(--headroom) 12px 0; border-radius: 4px 4px 0 0;
+  /* Alt er éin plank: attum bøkene er det skugge, og bordi er bare. */
   background:
-    linear-gradient(rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.08) 26px,
+    linear-gradient(rgb(0 0 0 / 0.42), rgb(0 0 0 / 0.1) 34px,
       transparent 60px),
-    repeating-linear-gradient(transparent 0,
-      transparent calc(var(--headroom) + var(--books) - 5px),
-      rgb(0 0 0 / 0.22) calc(var(--headroom) + var(--books)),
-      var(--board) 0,
-      var(--board) calc(var(--headroom) + var(--books) + var(--plank))),
-    var(--case);
+    linear-gradient(90deg, rgb(0 0 0 / 0.3), transparent 16px,
+      transparent calc(100% - 16px), rgb(0 0 0 / 0.3)),
+    repeating-linear-gradient(var(--inside) 0,
+      var(--inside) calc(var(--headroom) + var(--books) - 6px),
+      rgb(0 0 0 / 0.5) calc(var(--headroom) + var(--books)),
+      rgb(255 255 255 / 0.12) 0, transparent
+        calc(var(--headroom) + var(--books) + 3px),
+      transparent calc(var(--headroom) + var(--books) + var(--plank) - 3px),
+      rgb(0 0 0 / 0.3)
+        calc(var(--headroom) + var(--books) + var(--plank))),
+    var(--board-wood), var(--board);
 }
 .shelf h2 {
-  order: 1; display: flex; align-items: center; height: 34px;
-  padding: 0 14px; border-radius: 0 0 3px 3px; font: inherit;
-  background: linear-gradient(rgb(255 255 255 / 0.16), transparent 5px,
-      transparent 70%, rgb(0 0 0 / 0.22)),
+  order: 1; display: flex; align-items: center; height: 36px;
+  padding: 0 14px; border-radius: 0 0 4px 4px; font: inherit;
+  background: linear-gradient(rgb(255 255 255 / 0.2), transparent 4px,
+      transparent 72%, rgb(0 0 0 / 0.25)),
     var(--board-wood), var(--board);
-  box-shadow: 0 9px 13px rgb(var(--skugge) / 0.35);
+  box-shadow: 0 11px 16px rgb(var(--skugge) / 0.45);
 }
-/* Papirskiltet i messingramma. Eit merkeband heng attum det. */
+/* Namnet er skrive rett paa treet. Eit merkeband heng attum det. */
 .plate {
-  position: relative; z-index: 2;
-  display: inline-flex; gap: 9px; align-items: baseline;
-  padding: 1px 12px 2px; white-space: nowrap; color: var(--ink);
-  background: var(--papir); font-size: 1.06rem; font-style: italic;
-  font-weight: 600; line-height: 22px; outline: 2px solid #B08D3E;
-  box-shadow: 0 0 0 3px #7D6226, 0 2px 4px 3px rgb(0 0 0 / 0.25);
+  position: relative; z-index: 2; display: inline-flex; gap: 9px;
+  align-items: baseline; white-space: nowrap; color: var(--label);
+  font-size: 1.12rem; font-weight: 500; line-height: 22px;
 }
 .plate span {
-  font-size: 0.9rem; font-style: normal; font-weight: 400;
-  color: var(--ink-soft); font-variant-numeric: lining-nums;
+  font-size: 0.95rem; font-weight: 400; font-variant-numeric: lining-nums;
+}
+/* Klædet: tvinnen gjeng att og fram og upp og ned. */
+.bookcase, .siste {
+  --cloth: repeating-linear-gradient(0deg,
+      rgb(255 255 255 / 0.055) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg,
+      rgb(0 0 0 / 0.075) 0 1px, transparent 1px 3px);
 }
 .bokrygg {
   position: relative; flex: none; display: flex; flex-direction: column;
   align-items: center;
-  width: var(--w); height: var(--books); margin-right: 2px;
-  padding: 14px 0 7px; color: var(--skrift, #F4F1EA);
-  text-decoration: none;
-  border-radius: 3px 3px 0 0;
+  /* Ho er høgre, men tek ikkje meir rom, so bordi held avstanden. */
+  width: var(--w); height: calc(var(--books) + var(--up));
+  margin: calc(-1 * var(--up)) 2px 0 0;
+  padding: 18px 0 7px; color: var(--skrift, var(--gilt));
+  text-decoration: none; border-radius: 4px 4px 0 0;
   /* Ljos paa den runde ryggen. */
-  background: linear-gradient(90deg, rgb(0 0 0 / 0.22),
-    rgb(255 255 255 / 0.1) 18%, transparent 45%, rgb(0 0 0 / 0.18)),
-    var(--f);
+  background: linear-gradient(rgb(255 255 255 / 0.2), transparent 5px),
+    linear-gradient(90deg, rgb(0 0 0 / 0.42), rgb(255 255 255 / 0.08) 16%,
+      transparent 45% 74%, rgb(0 0 0 / 0.36)), var(--cloth), var(--f);
+  transition: translate 0.18s ease-out;
 }
-.bokrygg::before {
-  content: ""; position: absolute; inset: 6px 0 29px;
-  border-block: 1px solid var(--band, rgb(244 241 234 / 0.4));
+/* Tvo band under klædet, med gull paa kantane. */
+.bokrygg::before, .bokrygg::after {
+  content: ""; position: absolute; inset-inline: 0; height: 7px;
+  border-block: 1px solid var(--skrift, var(--gilt)); opacity: 0.75;
+  background: linear-gradient(rgb(255 255 255 / 0.22), rgb(0 0 0 / 0.24));
+}
+.bokrygg::before { top: 7px; }
+.bokrygg::after { bottom: 27px; }
+/* Den siste boki hallar seg paa dei andre (hylla.js). */
+.bokrygg.leaning {
+  rotate: -7deg; transform-origin: 0 100%; margin-left: 28px;
 }
 @media (hover: hover) {
-  .bokrygg:hover .paaskrift {
-    text-decoration: underline; text-underline-offset: 0.2em;
-  }
+  .bokrygg:hover { translate: 0 -5px; }
 }
 .bokrygg:focus-visible {
-  outline: 2px solid var(--indigo); outline-offset: 2px; z-index: 1;
+  outline: 2px solid var(--label); outline-offset: 2px; z-index: 1;
 }
-/* Linone, graden og breiddi er rekna ut paa fyrehand (spine.go). */
+/* Skrifti gjeng ovanfraa og ned, so ho stend rett naar boki ligg med
+   framsida upp. Linone, graden og breiddi er rekna ut paa fyrehand
+   (spine.go). */
 .paaskrift {
-  writing-mode: vertical-rl; transform: rotate(180deg);
-  text-orientation: sideways; text-align: right; white-space: nowrap;
-  font-size: var(--grad); font-weight: 500; line-height: 1.12;
+  writing-mode: vertical-rl; text-orientation: sideways;
+  text-align: left; white-space: nowrap;
+  font-size: calc(var(--grad) * 0.96); font-weight: 560; line-height: 1.12;
 }
+.bokrygg:not(.pale) .paaskrift { text-shadow: 0 0 1px rgb(0 0 0 / 0.35); }
 .paaskrift span, .paaskrift i { display: block; }
 .paaskrift i {
   font: italic 400 13px/1.12 var(--antiqua);
@@ -198,8 +256,8 @@
 /* Aaret er festa i foten: Safari reknar loddrett skrift for lang, og
    vilde skuva det ned. */
 .bokrygg .aar {
-  position: absolute; bottom: 13px; color: inherit; font-size: 0.7rem;
-  line-height: 1; opacity: 0.88;
+  position: absolute; bottom: 10px; color: inherit; font-size: 0.7rem;
+  line-height: 1;
 }
 /* Merkebandet heng ut or dei bøkene ein er i gang med. */
 .merkeband {
@@ -215,7 +273,7 @@
   position: relative; flex: none; display: block; height: var(--hh);
   width: calc(var(--hh) * var(--ratio, 0.66)); margin-right: 6px;
   text-decoration: none; border-radius: 1px 3px 3px 1px;
-  box-shadow: 3px 1px 7px rgb(0 0 0 / 0.35);
+  box-shadow: 3px 2px 9px rgb(var(--skugge) / 0.5);
 }
 [data-view="covers"] .book-cover { margin-right: 12px; }
 .book-cover img {
@@ -238,10 +296,13 @@
   }
 }
 .book-cover .merkeband { left: auto; right: 12px; }
-.cloth { color: #F4F1EA; background: var(--f); text-align: center; }
+.cloth {
+  color: var(--skrift, var(--gilt)); text-align: center;
+  background: var(--cloth), var(--f);
+}
 .cloth::before {
   content: ""; position: absolute; inset: 4% 6% 4% 9%;
-  border: 1px solid rgb(244 241 234 / 0.45);
+  border: 1px solid currentColor; opacity: 0.75;
 }
 .cloth-text {
   position: absolute; inset: 9% 9% 14% 12%; display: flex;
@@ -261,12 +322,13 @@
 }
 .cloth.frak b { font-family: var(--fraktur); font-weight: 400; }
 .book-cover.small {
-  --hh: 104px; margin: 0; border-radius: 0; box-shadow: none;
+  --hh: 150px; margin: 0;
 }
 .small .cloth-text { inset-block: 7%; }
 
 /* -- Lista ---------------------------------------------------------- */
 #samling { min-width: 0; container-type: inline-size; }
+.hylleliste { position: relative; z-index: 10; }
 .hylleliste ol { list-style: none; margin: 0; padding: 0; }
 .hylleliste .rad {
   display: grid; align-items: baseline; gap: 0 1.2rem;
@@ -314,38 +376,37 @@
 }
 @media (max-width: 700px) {
   .bib { padding: 1rem 1rem 2.5rem; }
-  .book-cover.small { --hh: 92px; }
-  /* Sist lese gjeng ut til høgre; det neste kortet stikk fram. */
-  .sistekort {
+  .book-cover.small { --hh: 120px; }
+  /* Hylla gjeng ut til høgre; den neste boki stikk fram. */
+  .siste { margin: 0 -1rem 22px; }
+  .ledge {
     grid-auto-flow: column; grid-template-columns: none;
-    grid-auto-columns: 82%; gap: 12px; overflow-x: auto;
-    scroll-snap-type: x proximity; scroll-padding: 1rem;
-    scrollbar-width: none; margin: -0.5rem -1rem; padding: 0.5rem 1rem 1rem;
+    grid-auto-columns: 270px; gap: 14px; padding: 8px 1rem 12px;
+    overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 1rem;
+    scrollbar-width: none;
   }
-  .sistekort a { scroll-snap-align: start; }
-  .siste { margin-bottom: 0.7rem; }
-  .hylle-sida .hylletopp:has(+ .bib) { padding: 0.6rem 1rem 0.4rem; }
-  .hylle-sida .her { align-items: flex-start; }
-  .hylletopp .hogre { gap: 0.5rem; }
+  .ledge a { scroll-snap-align: start; }
+  .siste::after { border-radius: 0; }
   /* Skaapet fyller skjermen, og registeret ligg bak éin knapp nedst. */
   .library { display: block; padding-bottom: 3.5rem; }
   .index-rail { position: static; display: block; margin-bottom: 1rem; }
   .index { display: none; }
   .index-pull {
-    display: flex; position: fixed; z-index: 7; left: 50%;
+    display: flex; position: fixed; z-index: 12; left: 50%;
     bottom: calc(12px + env(safe-area-inset-bottom)); translate: -50%;
     max-width: calc(100vw - 32px); padding: 0.55rem 1.4rem 0.7rem;
     font: 1.06rem/1.3 var(--antiqua); border-radius: 999px;
     white-space: nowrap;
   }
   .index-rail.open .index {
-    display: flex; position: fixed; z-index: 6; inset-inline: 14px;
+    display: flex; position: fixed; z-index: 11; inset-inline: 14px;
     bottom: calc(68px + env(safe-area-inset-bottom));
     max-height: calc(100dvh - 90px); padding: 12px; border-radius: 12px;
     background: var(--wood), var(--skrivebord);
     box-shadow: 0 6px 30px rgb(0 0 0 / 0.5);
   }
-  .index-tabs a { padding-block: 9px; font-size: 1.05rem; }
+  .index-tabs { justify-content: space-around; }
+  .index-tabs a { padding-block: 9px; font-size: 1.1rem; }
   .index-list a { padding-block: 8px; }
   .index .byte .knapp { padding-block: 0.5rem; }
   /* Kvar hylle er éi rad ein skuvar til sides. */
@@ -357,7 +418,10 @@
   }
   /* Bandet held seg inne i boki, for hylla er skori i kanten. */
   .book-cover .merkeband { bottom: 0; }
-  .bokrygg .merkeband { bottom: auto; top: 0; height: 13px; }
+  .bokrygg .merkeband { bottom: auto; top: 0; height: 16px; }
+  .hylle-sida:has(> .bib)::before, .hylle-sida:has(> .bib)::after {
+    opacity: 0.55;
+  }
   /* Lista: tittel og aar, og under dei det andre i éi line. */
   .hylleliste .rad.hovud {
     display: flex; flex-wrap: wrap; gap: 0.2rem 1rem;

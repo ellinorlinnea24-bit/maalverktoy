@@ -18,6 +18,7 @@
 <div class="rute">
 
   <nav class="register apparat" aria-label="Innhald">
+    {{template "home" .Topp.Home}}
     <a class="register-topp knapp{{if eq .Aktiv.Id 0}} aktiv{{end}}"
        href="{{veg "/del/0"}}"
        hx-get="{{veg "/del/0"}}" hx-target="#innhald"

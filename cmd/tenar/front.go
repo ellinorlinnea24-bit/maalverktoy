@@ -157,8 +157,7 @@ func ryggdrakt(farge string) (ut string, pale bool) {
 			c[i] += (mot - c[i]) * 0.05
 		}
 	}
-	return fmt.Sprintf("#%02x%02x%02x", int(c[0]+0.5), int(c[1]+0.5),
-		int(c[2]+0.5)), pale
+	return hexfarge(c), pale
 }
 
 // Drakt er fargen aat ryggen naar han kjem av umslaget; elles gjeld
@@ -175,6 +174,60 @@ func (bk *hyllebok) Fargeklasse() string {
 		return "pale"
 	}
 	return "f" + strconv.Itoa(bk.Farge)
+}
+
+// Paa hylla er bøkene bundne i klæde med gull paa. Gullet er ljost, so
+// klædet vert so djupt av fargen aat boki at det syner. Bleike bøker
+// vert berre varmare, og held den mørke skrifti.
+const (
+	gull      = "#ddbf7c" // det mørkaste gullet i stil.css, --gilt
+	minstGull = 7.6
+)
+
+// klassefargar er .f0 til .f6 i bibliotek.css.
+var klassefargar = [...]string{"#5b2f2a", "#3d4a3a", "#2f4054", "#6b5230",
+	"#4a3a4d", "#39504f", "#2b3a67"}
+
+// binding er klædet som høver til fargen.
+func binding(farge string, pale bool) string {
+	c, ok := fargeverdi(farge)
+	if !ok {
+		return farge
+	}
+	if pale {
+		mørk, _ := fargeverdi(mørkSkrift)
+		c = [3]float64{c[0] * 0.95, c[1] * 0.91, c[2] * 0.82}
+		for skilnad(c, mørk) < minstGull {
+			for i := range c {
+				c[i] += (255 - c[i]) * 0.05
+			}
+		}
+		return hexfarge(c)
+	}
+	g, _ := fargeverdi(gull)
+	for i, v := range [3]float64{70, 42, 20} {
+		c[i] += (v - c[i]) * 0.1
+	}
+	for skilnad(c, g) < minstGull {
+		for i := range c {
+			c[i] *= 0.96
+		}
+	}
+	return hexfarge(c)
+}
+
+func hexfarge(c [3]float64) string {
+	return fmt.Sprintf("#%02x%02x%02x", int(c[0]+0.5), int(c[1]+0.5),
+		int(c[2]+0.5))
+}
+
+// Binding er fargen boki hev paa hylla.
+func (bk *hyllebok) Binding() template.CSS {
+	farge := bk.Colour
+	if farge == "" {
+		farge = klassefargar[bk.Farge%len(klassefargar)]
+	}
+	return template.CSS("--f:" + binding(farge, bk.Pale) + ";")
 }
 
 // ---- Klædet ---------------------------------------------------------

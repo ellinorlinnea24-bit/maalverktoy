@@ -149,6 +149,7 @@ type hylleside struct {
 	Account  string
 	Forfalne int
 	Siste    []sistlese
+	Home     []*hyllebok   // homeSpines
 	By       []hyllelenkje // dei fire ordi
 	Index    []hyllelenkje // hyllone
 	Shelf    *hyllelenkje  // hylla lista er stytt til; trykk syner alt
@@ -165,7 +166,8 @@ func (b *Bibliotek) hylleside(v hylleval) hylleside {
 	h := b.hylla()
 	side := hylleside{Val: v, Account: b.account,
 		Forfalne: b.kort.forfalne(), Siste: b.sisteBøker(3),
-		Alle: len(h.verk), Articles: b.articles != nil}
+		Home: b.homeSpines(), Alle: len(h.verk),
+		Articles: b.articles != nil}
 	var funne []*hyllerad
 	for _, bk := range h.verk {
 		if t, ok := bk.finn(v.Q); ok {

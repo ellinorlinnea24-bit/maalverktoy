@@ -1,9 +1,10 @@
 package main
 
-// Stonga øvst i kvar bok: vegen ut til vinstre, og midt paa bokryggen,
-// lagd paa sida i sin eigen farge. Han segjer kva bok ein er i, kvar og
-// kor langt, og heile ryggen er éin knapp som slepper innhaldslista ned
-// yver teksten (malar/topp.html, plass.js).
+// Det som stend ikring teksten. Ei bok ligg open: hyrno er vegen heim og
+// korti, namnet øvst paa sida slepper innhaldslista ned, og nedst stend
+// kor langt ein er komen. Grammatikken hev reiskap ein lyt hava for
+// handi, so der er det ei stong med bokryggen midt paa
+// (malar/topp.html, plass.js).
 
 import "strings"
 
@@ -13,7 +14,7 @@ type toppdata struct {
 	Stad     *lesestad
 	Forfalne int
 	Oob      bool        // htmx byter ut ryggen for seg
-	Reiskap  string      // siste § i Grammatikken, som hev reiskapen her
+	Reiskap  string      // siste § i Grammatikken, som hev stonga
 	Kjelde   string      // ein artikkel syner kvar han kjem ifraa
 	Lang     string      // maalet i namnet paa artikkelen
 	Cover    bool        // sida med umslaget, fyre fyrste delen
@@ -34,7 +35,10 @@ func (d sidedata) Topp() toppdata {
 		Reiskap: d.Verk.SisteP}
 }
 
-// Innhald: ryggen er ein knapp. Paa tittelbladet stend lista alt paa
+// Merkt: eit merkeband ligg i boki naar ein er inne i henne.
+func (t toppdata) Merkt() bool { return t.Del >= 0 || t.Stad != nil }
+
+// Innhald: namnet er ein knapp. Paa tittelbladet stend lista alt paa
 // sida, og ein artikkel hev ingi.
 func (t toppdata) Innhald() bool {
 	return (t.Del >= 0 || t.Cover) && t.Kjelde == ""

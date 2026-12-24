@@ -95,6 +95,7 @@
 </head>
 <body class="stykke-sida">
 {{template "topp" .Top}}
+<div class="volume">
 <main class="ark-flate papir stykkeark bokark article" lang="{{.Lang}}"
       data-bok="{{.Id}}" data-del="0">
 <header class="article-head">
@@ -146,6 +147,8 @@
 {{- end}}
 {{template "partial" .}}
 </main>
+<p class="folio apparat">{{template "share" .Top}}</p>
+</div>
 <nav class="article-foot apparat">
   {{template "status" .}}
 </nav>

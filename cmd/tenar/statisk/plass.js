@@ -1,5 +1,8 @@
-// Leseplassen: framgangslina paa ryggen fylgjer rullingi, staden vert
-// lagra hjaa tenaren, og innhaldslista fell ned fraa ryggen.
+// Leseplassen: prosenten fylgjer rullingi, staden vert lagra hjaa
+// tenaren, og innhaldslista fell ned fraa namnet paa boki.
+//
+// I ei open bok rullar alt med sida. Berre Grammatikken hev ei stong som
+// fylgjer med, og daa tel alt nedanfor henne.
 //
 // Medan ein rullar, vert berre eitt maal lese (arket) og eitt sett
 // (lengdi paa lina). Staden vert funnen fyrst naar ein stoggar.
@@ -17,9 +20,13 @@
   function arket() {
     return document.querySelector("#innhald .bolk, .stykkeark[data-del]");
   }
-  function bar() { return document.querySelector(".hylletopp"); }
+  var volume = document.querySelector(".volume");
+  function bar() { return document.querySelector(".bokstong"); }
+  function barHeight() { return bar() ? bar().offsetHeight : 0; }
   // stong er kvar stonga endar no; ho kann vera burte.
-  function stong() { return Math.max(0, bar().getBoundingClientRect().bottom); }
+  function stong() {
+    return bar() ? Math.max(0, bar().getBoundingClientRect().bottom) : 0;
+  }
 
   // les tek boki og delen or stonga; htmx byter henne i Grammatikken.
   function les() {
@@ -41,7 +48,7 @@
   // botnen gjer det. Høgdi paa stonga tel same um ho er framme eller
   // ikkje, so talet stend still naar ho kjem og gjeng.
   function brok() {
-    var r = arket().getBoundingClientRect(), t = bar().offsetHeight;
+    var r = arket().getBoundingClientRect(), t = barHeight();
     var veg = r.height - (innerHeight - t);
     if (veg <= 0) return 1;
     return Math.max(0, Math.min(1, (t - r.top) / veg));
@@ -52,7 +59,8 @@
   function teikn() {
     if (!bok || riftOpen()) return;
     var p = 100 * (fyre + ord * brok()) / alt;
-    linja().firstElementChild.style.width = p.toFixed(2) + "%";
+    var rail = document.querySelector(".rail i");
+    if (rail) rail.style.width = p.toFixed(2) + "%";
     var t = Math.round(p) + " %";
     [document.getElementById("prosent"),
       document.querySelector(".contents [aria-current=page] .merk")]
@@ -151,7 +159,7 @@
   var DOWN = 24, UP = 12; // pikslar i same leidi fyrr noko hender
   var from = scrollY, at = scrollY, touched = false, jumping = 0;
 
-  function show() { bar().classList.remove("away"); }
+  function show() { if (bar()) bar().classList.remove("away"); }
 
   function slide() {
     var end = document.documentElement.scrollHeight - innerHeight;
@@ -174,7 +182,7 @@
     addEventListener(n, function () { touched = true; },
       { passive: true, capture: true });
   });
-  addEventListener("scroll", slide, { passive: true });
+  if (bar()) addEventListener("scroll", slide, { passive: true });
   document.addEventListener("jump", function () {
     jumping = Date.now() + 600;
   });
@@ -182,7 +190,7 @@
   // rullar nettlesaren sida for aa finna knappen.
   document.addEventListener("keydown", function (e) {
     var b = bar();
-    if (e.key !== "Tab" || !b.classList.contains("away")) return;
+    if (e.key !== "Tab" || !b || !b.classList.contains("away")) return;
     b.style.transition = "none";
     show();
     void b.offsetHeight;
@@ -193,17 +201,26 @@
   // Stilarket kann ikkje vita kor høg stonga er: ho kjem av namnet paa
   // delen, av skrifti lesaren vel, og av kor mange linor knappane i
   // Grammatikken tek. Alt som skal liggja klårt av henne, reknar fraa
-  // --toppline, so ho vert maald fyrr noko hoppar.
-  function maalStonga() {
+  // --toppline, so ho vert maald fyrr noko hoppar. I ei open bok er det
+  // same med det som stend i margen: arket lyt vita kor høgt det er.
+  function measure() {
     document.documentElement.style.setProperty("--toppline",
-      document.querySelector(".hylletopp").offsetHeight + "px");
+      barHeight() + "px");
+    if (!volume) return;
+    [["--head", ".running summary"], ["--foot", ".folio"]]
+      .forEach(function (p) {
+        var e = volume.querySelector(p[1]);
+        if (e) volume.style.setProperty(p[0], e.offsetHeight + "px");
+      });
   }
-  maalStonga();
+  measure();
+  var measured = document.querySelectorAll(
+    ".bokstong, .volume > .running, .volume > .folio");
   if (window.ResizeObserver) {
-    new ResizeObserver(maalStonga)
-      .observe(document.querySelector(".hylletopp"));
+    var watcher = new ResizeObserver(measure);
+    measured.forEach(function (e) { watcher.observe(e); });
   } else {
-    addEventListener("resize", maalStonga);
+    addEventListener("resize", measure);
   }
 
   // ---- Attende til staden --------------------------------------------

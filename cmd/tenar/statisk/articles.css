@@ -139,4 +139,4 @@ h1.her { font: inherit; }
 .article-foot {
   display: flex; justify-content: center; margin: 0 auto 4rem;
 }
-.stykke-sida .ark-flate:has(+ .article-foot) { margin-bottom: 1.25rem; }
+.volume:has(+ .article-foot) { margin-bottom: 1.25rem; }

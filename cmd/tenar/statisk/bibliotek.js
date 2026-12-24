@@ -556,15 +556,14 @@
   var GLID = 260, gliande = [];
   function flyttArk(vil, treng) {
     var alle = Array.prototype.slice.call(document.querySelectorAll(
-      ".ark-flate, #innhald .bolk, .delnav"));
+      ".volume, #innhald .bolk, .delnav"));
     var fyrr = alle.map(function (e) { return e.getBoundingClientRect(); });
     // Svari kjem i tvo umgangar. Er arket alt paa veg naar den andre
     // kjem, maaler me der det skal enda, og let det so glida vidare.
     var tid = gliande.map(function (a) { return a.currentTime; });
     gliande.forEach(function (a) { a.finish(); });
     var rot = document.documentElement;
-    var ark = document.querySelector(".ark-flate") ||
-      document.querySelector("#innhald .bolk");
+    var ark = document.querySelector(".volume, #innhald .bolk");
     if (!ark) return 0;
     var rom = function () {
       return rot.clientWidth - ark.getBoundingClientRect().right -
@@ -628,8 +627,8 @@
       // Flisene byrjar øvst i vindauget, so mest mogeleg syner. Er dei
       // fyrst lagde, held dei høgdi. Høgrekanten er rekna or rommet, for
       // arket kann vera midt i glidingi.
-      if (nytt) u.topp = Rift.rull() + 24 + document.querySelector(
-        ".hylletopp").getBoundingClientRect().bottom;
+      if (nytt) u.topp = Rift.rull() + 24 + Math.max(0, document
+        .querySelector(".hylletopp").getBoundingClientRect().bottom);
       var hogre = document.documentElement.clientWidth - rom -
         BORDLUFT - 24;
       bord = document.createElement("div");
@@ -883,8 +882,8 @@
     if (!e.target.matches(".visval") || !b) return;
     e.preventDefault();
     latAtt();
-    var topp = document.querySelector(".hylletopp")
-      .getBoundingClientRect().bottom +
+    var topp = Math.max(0, document.querySelector(".hylletopp")
+      .getBoundingClientRect().bottom) +
       parseFloat(getComputedStyle(stykke).lineHeight); // ei heil line syner
     var par = Array.prototype.find.call(
       document.querySelectorAll(".strofepar"), function (p) {

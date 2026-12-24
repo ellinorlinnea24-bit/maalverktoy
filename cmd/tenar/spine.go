@@ -16,11 +16,12 @@ type rygg struct {
 	Forfattar []string
 	Grad      int // px
 	Breidd    int // px
+	Up        int // px ho er høgre enn dei lægste
 }
 
 // ryggrom er lengdi skrifti hev paa ryggen, i pikslar: hogdi i
-// stilarket (--h), utan aaret og lufti.
-const ryggrom = 166
+// stilarket (--books), utan aaret, bandi og lufti.
+const ryggrom = 158
 
 const forfattargrad = 13
 
@@ -42,8 +43,13 @@ func nyRygg(bk *hyllebok) rygg {
 		b += float64(len(r.Forfattar)*forfattargrad)*1.12 + 2
 	}
 	r.Breidd = max(bk.Breidd(), int(math.Ceil(b)))
+	r.Up = uppyver[len(bk.Tittel)*5%len(uppyver)]
 	return r
 }
+
+// uppyver er kor ulike bøkene er i høgdi. Den same boki er like høg
+// kvar ho stend. Det høgste talet lyt vera mindre enn --headroom.
+var uppyver = []int{0, 9, 3, 13, 6, 1, 11, 5}
 
 // ryggtittel er tittelen utan det som stend etter kolon eller i klamme.
 // Heile tittelen stend i lista og inne i boki.

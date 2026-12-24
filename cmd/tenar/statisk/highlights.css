@@ -112,10 +112,10 @@
 .mark-pill:not(.menu, .writing) { gap: 8px; padding: 5px; }
 /* Tasten er ei liti hjelp attmed ordet. */
 .mark-pill kbd, .mark-tabs kbd {
-  margin-left: 0.45rem; font: 400 0.8rem/1 var(--antiqua);
-  color: inherit; opacity: 0.68;
+  margin-left: 0.45rem; font: 400 0.85rem/1 var(--antiqua);
+  color: var(--blekk-mjuk);
 }
-[aria-pressed="true"] > kbd { opacity: 1; }
+[aria-pressed="true"] > kbd { color: inherit; }
 @media (pointer: coarse) {
   .mark-pill kbd, .mark-tabs kbd { display: none; }
 }

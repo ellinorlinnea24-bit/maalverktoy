@@ -52,6 +52,7 @@
 </head>
 <body class="stykke-sida">
 {{template "topp" .Topp}}
+{{template "volume" .Topp}}
 <main class="ark-flate papir stykkeark" lang="da" data-bok="{{.S.Id}}">
   <header class="tittelblad">
     <p class="forfattar-namn">Henrik Ibsen</p>
@@ -77,6 +78,7 @@
   </nav>
   {{template "kjeldenote" .S}}
 </main>
+</div>
 <script src="{{veg "/statisk/rift.js"}}" defer></script>
 <script src="{{veg "/statisk/plass.js"}}" defer></script>
 <script src="{{veg "/statisk/bibliotek.js"}}" defer></script>
@@ -92,6 +94,8 @@
 </head>
 <body class="stykke-sida">
 {{template "topp" .Topp}}
+{{template "volume" .Topp}}
+{{template "running" .Topp}}
 <main class="ark-flate papir stykkeark" lang="da" data-bok="{{.S.Id}}"
       data-del="{{pluss .Nr -1}}">
   {{- with .Akt.Tittel}}<h2 class="akttittel">{{.}}</h2>{{end}}
@@ -116,24 +120,23 @@
   {{- end}}
   {{template "kjeldenote" .S}}
 </main>
-<nav class="delnav apparat" aria-label="Akter">
-    {{- if .Førre}}
-    <a class="delnav-lenkje papir knapp forrige"
-       href="{{veg "/ibsen/%s/%d" .S.Id .Førre}}">
-      <span class="delnav-merke">Førre</span>
-      <span class="delnav-tittel">{{akttittel .S .Førre}}</span>
-    </a>
-    {{- else}}<span></span>{{end}}
-    {{- if .Neste}}
-    <a class="delnav-lenkje papir knapp neste"
-       href="{{veg "/ibsen/%s/%d" .S.Id .Neste}}">
-      <span class="delnav-merke">Neste</span>
-      <span class="delnav-tittel">{{akttittel .S .Neste}}</span>
-    </a>
-    {{- end}}
+<nav class="folio apparat" aria-label="Akter">
+  {{- if .Førre}}
+  <a class="knapp turn" rel="prev"
+     href="{{veg "/ibsen/%s/%d" .S.Id .Førre}}">
+    {{- template "before"}}{{akttittel .S .Førre}}</a>
+  {{- end}}
+  {{template "share" .Topp}}
+  {{- if .Neste}}
+  <a class="knapp turn" rel="next"
+     href="{{veg "/ibsen/%s/%d" .S.Id .Neste}}">
+    {{- template "after"}}{{akttittel .S .Neste}}</a>
+  {{- end}}
 </nav>
+</div>
 <script src="{{veg "/statisk/rift.js"}}" defer></script>
 <script src="{{veg "/statisk/plass.js"}}" defer></script>
+<script src="{{veg "/statisk/sound.js"}}" defer></script>
 <script src="{{veg "/statisk/bibliotek.js"}}" defer></script>
 <script src="{{veg "/statisk/highlights.js"}}" defer></script>
 </body>
@@ -252,6 +255,7 @@
 </head>
 <body class="stykke-sida">
 {{template "topp" .Topp}}
+{{template "volume" .Topp}}
 <main class="ark-flate papir" lang="{{.Maal}}">
   <header class="tittelblad">
     {{- with .Forfattar}}
@@ -271,6 +275,7 @@
       target="_blank">Skanningi</a>{{end}}</p>
   {{- end}}
 </main>
+</div>
 </body>
 </html>
 {{end}}
@@ -315,15 +320,15 @@
        src="{{.Src}}"
        width="{{.B.Cover.Width}}" height="{{.B.Cover.Height}}">
 </main>
-{{- with .Neste}}
-<nav class="delnav apparat" aria-label="Kapittel">
-  <a class="delnav-lenkje papir knapp neste" href="{{.Lenkja}}">
-    <span class="delnav-merke">Neste</span>
-    <span class="delnav-tittel">{{stutt .Namn 60}}</span>
-  </a>
+<nav class="folio apparat" aria-label="Kapittel">
+  {{template "share" .Topp}}
+  {{- with .Neste}}
+  <a class="knapp turn" rel="next" href="{{.Lenkja}}">
+    {{- template "after"}}{{stutt .Namn 60}}</a>
+  {{- end}}
 </nav>
-{{- end}}
 <script src="{{veg "/statisk/plass.js"}}" defer></script>
+<script src="{{veg "/statisk/sound.js"}}" defer></script>
 <script src="{{veg "/statisk/highlights.js"}}" defer></script>
 </body>
 </html>
@@ -337,6 +342,8 @@
 </head>
 <body class="stykke-sida">
 {{template "topp" .Topp}}
+{{template "volume" .Topp}}
+{{template "running" .Topp}}
 <main class="ark-flate papir stykkeark bokark{{if .Val}} tvimaalt{{end}}"
       lang="{{.Maal}}" data-bok="{{.B.Id}}" data-del="{{pluss .Nr -1}}"
       {{- if ne .Maal .B.Modell.Maal}} data-lang="{{.Maal}}"{{end}}
@@ -350,33 +357,28 @@
 {{.K.Sats}}
 {{- end}}
 </main>
+<nav class="folio apparat" aria-label="Kapittel">
+  {{- if .Førre}}
+  <a class="knapp turn" rel="prev" href="{{veg "/bok/%s/%d" .B.Id .Førre}}">
+    {{- template "before"}}{{stutt (kapitteltittel .B .Førre) 60}}</a>
+  {{- else if .Topp.Bok.Cover}}
+  <a class="knapp turn" rel="prev" href="{{.Topp.Bok.Cover}}">
+    {{- template "before"}}Omslag</a>
+  {{- end}}
+  {{template "share" .Topp}}
+  {{- if .Neste}}
+  <a class="knapp turn" rel="next" href="{{veg "/bok/%s/%d" .B.Id .Neste}}">
+    {{- template "after"}}{{stutt (kapitteltittel .B .Neste) 60}}</a>
+  {{- end}}
+</nav>
+</div>
 {{- /* Notone som stend i eit anna kapittel, til rifta. */}}
 {{- with .Notar}}
 <template class="notar">{{.}}</template>
 {{- end}}
-<nav class="delnav apparat" aria-label="Kapittel">
-  {{- if .Førre}}
-  <a class="delnav-lenkje papir knapp forrige"
-       href="{{veg "/bok/%s/%d" .B.Id .Førre}}">
-    <span class="delnav-merke">Førre</span>
-    <span class="delnav-tittel">{{stutt (kapitteltittel .B .Førre) 60}}</span>
-  </a>
-  {{- else if .Topp.Bok.Cover}}
-  <a class="delnav-lenkje papir knapp forrige" href="{{.Topp.Bok.Cover}}">
-    <span class="delnav-merke">Førre</span>
-    <span class="delnav-tittel">Omslag</span>
-  </a>
-  {{- else}}<span></span>{{end}}
-  {{- if .Neste}}
-  <a class="delnav-lenkje papir knapp neste"
-       href="{{veg "/bok/%s/%d" .B.Id .Neste}}">
-    <span class="delnav-merke">Neste</span>
-    <span class="delnav-tittel">{{stutt (kapitteltittel .B .Neste) 60}}</span>
-  </a>
-  {{- end}}
-</nav>
 <script src="{{veg "/statisk/rift.js"}}" defer></script>
 <script src="{{veg "/statisk/plass.js"}}" defer></script>
+<script src="{{veg "/statisk/sound.js"}}" defer></script>
 <script src="{{veg "/statisk/pronounce.js"}}" defer></script>
 <script src="{{veg "/statisk/bibliotek.js"}}" defer></script>
 <script src="{{veg "/statisk/highlights.js"}}" defer></script>

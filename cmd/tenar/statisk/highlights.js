@@ -692,8 +692,11 @@
     return best;
   }
 
-  const barBottom = () => document.querySelector(".hylletopp")
-    .getBoundingClientRect().bottom;
+  // barBottom er kvar stonga i Grammatikken endar.
+  const barBottom = () => {
+    const bar = document.querySelector(".bokstong");
+    return bar ? Math.max(0, bar.getBoundingClientRect().bottom) : 0;
+  };
 
   // show syner knappane. Paa ein fingerskjerm hev systemet sin eigen
   // meny yver det valde, so der stend dei under.

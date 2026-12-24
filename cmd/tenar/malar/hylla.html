@@ -11,8 +11,8 @@
 </head>
 <body class="hylle-sida">
 <nav class="hylletopp apparat" aria-label="Bibliotek">
-  <h1 class="her" id="her">
-    <a class="namn" href="{{.Val.Alt}}" data-byt>Bibliotek</a>
+  <h1 class="vinstre" id="her">
+    {{template "home-here" .Home}}
     {{- with .Shelf}}
     <a class="knapp del smule" href="{{.Lenkja}}" data-byt
        aria-label="Ta burt {{.Namn}}"><span>{{.Namn}}</span></a>
@@ -31,16 +31,14 @@
 <main class="bib apparat">
   {{- if .Siste}}
   <section class="siste" aria-label="Sist lese">
-    <div class="sistekort">
+    <div class="ledge">
       {{- range .Siste}}
-      <a class="papir knapp" href="{{.Attende .Stad}}">
+      <a href="{{.Attende .Stad}}">
         {{template "cover-small" .}}
-        <span class="inni">
+        <span class="ledge-text">
           <b>{{.Short}}</b>
-          <span class="andre"><span>{{.Forfattar}}</span>
-            <span class="share">{{.Prosent .Stad}} %</span></span>
-          <span class="linja" aria-hidden="true"><i
-            style="--p:{{.Prosent .Stad}}%"></i></span>
+          <span>{{.Forfattar}}</span>
+          <span>{{.Prosent .Stad}} %</span>
         </span>
       </a>
       {{- end}}
@@ -89,6 +87,8 @@
                   data-tema="ivory">Elfenbein</button>
           <button class="knapp" type="button" data-tema="dark">Mørk</button>
         </div>
+        <button class="knapp" id="sound" type="button"
+                aria-pressed="false">Lyd</button>
       </div>
     </div>
 
@@ -104,6 +104,7 @@
       {{- with .Index}}{{(index . 0).Namn}}{{end}}</button>
   </div>
 </main>
+<script src="{{veg "/statisk/sound.js"}}" defer></script>
 <script src="{{veg "/statisk/hylla.js"}}" defer></script>
 </body>
 </html>
@@ -118,9 +119,10 @@
     <div class="ryggjer">
       {{- range .Bøker}}
       {{- if .Framme}}{{template "book-cover" .}}{{else}}
-      <a class="bokrygg {{.Vist.Fargeklasse}}{{if .Frak}} frak{{end}}"
+      <a class="bokrygg{{if .Vist.Pale}} pale{{end}}{{if .Frak}} frak{{end}}"
          href="{{.Lenkja}}"
-         style="{{.Vist.Drakt}}--w:{{.Rygg.Breidd}}px;--grad:{{.Rygg.Grad}}px"
+         style="{{.Vist.Binding}}--w:{{.Rygg.Breidd}}px;
+         {{- ""}}--grad:{{.Rygg.Grad}}px;--up:{{.Rygg.Up}}px"
          title="{{.Rund}}{{with .Forfattar}} – {{.}}{{end}}{{with .Treff}}
 {{.}}{{end}}">
         <span class="paaskrift">
@@ -138,9 +140,11 @@
 {{/* Ei bok med framsida ut. Utan bilete er umslaget av klæde. */}}
 {{define "book-cover"}}
 {{- $b := .Vist}}
-      <a class="book-cover {{if not $b.Front}}cloth {{$b.Fargeklasse}}
-        {{- if $b.Frak}} frak{{end}}{{end}}" href="{{.Lenkja}}"
-         {{- with $b.Front}} style="--ratio:{{.Ratio}}"{{end}}
+      <a class="book-cover{{if not $b.Front}} cloth
+        {{- if $b.Pale}} pale{{end}}{{if $b.Frak}} frak{{end}}{{end}}"
+         href="{{.Lenkja}}" style="
+         {{- with $b.Front}}--ratio:{{.Ratio}}
+         {{- else}}{{$b.Binding}}{{end}}"
          title="{{.Rund}}{{with .Forfattar}} – {{.}}{{end}}{{with .Treff}}
 {{.}}{{end}}">
         {{- with $b.Front}}
@@ -158,8 +162,9 @@
 {{define "cover-small"}}
 {{- with .Front}}<span class="book-cover small" aria-hidden="true"
           style="--ratio:{{.Ratio}}"><img src="{{.Src}}" alt=""></span>
-{{- else}}<span class="book-cover small cloth {{.Fargeklasse}}
-          {{- if .Frak}} frak{{end}}" aria-hidden="true">
+{{- else}}<span class="book-cover small cloth
+          {{- if .Pale}} pale{{end}}{{if .Frak}} frak{{end}}"
+          style="{{.Binding}}" aria-hidden="true">
           {{- with .ClothSmall}}
           <span class="cloth-text" style="--size:{{.Grad}}">
             <b>{{range .Tittel}}<span>{{.}}</span> {{end}}</b></span>
