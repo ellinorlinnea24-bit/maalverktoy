@@ -12,9 +12,17 @@ The library's owner must be let in at Nøklar **before** the switch, or they
 meet «Denne kontoen har ikkje tilgang.» On 24 December the account had
 Gehør and nothing else.
 
-1. They open Nøklar's owner link and press «Logg inn med passkey», with the
-   passkey from Gehør. Not «Lag konto»: that is a second account. A link
-   lasts seven days; `./noklar invite-owner NAME` makes a new one.
+1. They open Nøklar's owner link. Signed in already, they press «Ta imot
+   invitasjonen»; if not, «Logg inn med passkey», with the passkey from
+   Gehør. Not «Lag konto»: that is a second account. Signing in without the
+   link does not make anyone the owner.
+
+   A link lasts seven days. Nøklar can't make one while it runs, so for a
+   new one it is away for a moment, and vakt starts it again:
+
+       ssh heim 'tmux kill-session -t =noklar; cd ~/noklar &&
+         ./noklar invite-owner NAME; ~/vakt.sh'
+
 2. Check that Nøklar's owner is the library's:
 
        ssh heim 'cd ~/.local/share/tenar/access/readers
