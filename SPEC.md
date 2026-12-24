@@ -397,6 +397,9 @@ the log instead.
 
     GET /offline/{id}          the pages of a book, and its rev
     GET /offline/{id}/lookups  the words looked up in it
+    POST                       the book is taken along: look up the rest
+                               of its words, slowly; {left, ready}
+    DELETE                     it is put back: stop
     GET /cards/deck            the cards due within two days
     GET /marks/{id}            the marks in a book, where they are now,
                                and which of its words have cards

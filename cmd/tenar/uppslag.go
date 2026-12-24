@@ -38,6 +38,9 @@ type Ordside struct {
 	// Pending er umgangen dette kom fraa, naar det kjem ein til
 	// (lookup_now.go).
 	Pending int `json:"-"`
+	// Missing: ei ordbok me spurde, svara ikkje (ahead.go). Late er sant
+	// òg naar me let vera aa spyrja.
+	Missing bool `json:"-"`
 	// Rekkja er ordklassone paa staden lesaren trykte, den likaste
 	// fyrst (word_class.go).
 	Rekkja []string `json:"-"`
@@ -200,7 +203,7 @@ func (b *Bibliotek) slaaUpp(ctx context.Context,
 	}
 	slag := b.bokslag(bok, maal)
 	if slag == "non" {
-		return b.slaaUppNorrønt(ctx, ord)
+		return b.slaaUppNorrønt(ctx, ord, wholeStage)
 	}
 	if isForeign(slag) {
 		return b.lookUpForeign(ctx, ord, slag)
@@ -233,6 +236,7 @@ func (b *Bibliotek) lookUp(ctx context.Context, ord, slag string,
 		}
 		if b.lookUpDanish(ctx, &side, lemmas, st, &late) {
 			side.Late = late.Load() || st == firstStage
+			side.Missing = late.Load()
 			b.keep(nykel, side, st)
 			return side
 		}
@@ -241,11 +245,13 @@ func (b *Bibliotek) lookUp(ctx context.Context, ord, slag string,
 		bylgjor = bylgjor[:1]
 	}
 	var vent sync.WaitGroup
-	vent.Add(1)
-	go func() {
-		defer vent.Done()
-		side.Kjede = b.kjede(ctx, ord, kjedeMaal[slag])
-	}()
+	if !st.ahead {
+		vent.Add(1)
+		go func() {
+			defer vent.Done()
+			side.Kjede = b.kjede(ctx, ord, kjedeMaal[slag])
+		}()
+	}
 	var nye []Ordkjelda
 	if ny != "" && tavlemaal[slag] == "da" {
 		vent.Add(1)
@@ -257,7 +263,7 @@ func (b *Bibliotek) lookUp(ctx context.Context, ord, slag string,
 	}
 	form, k, err := b.fyrsteTreff(ctx, bylgjor, st.sources, &late)
 	vent.Wait()
-	side.Late = late.Load() || quick
+	side.Late, side.Missing = late.Load() || quick, late.Load()
 	if len(k) == 0 && len(nye) > 0 {
 		form, err = ny, nil
 	}
@@ -280,6 +286,7 @@ func (b *Bibliotek) lookUp(ctx context.Context, ord, slag string,
 		if b.lookUpDanish(ctx, &da, lemmas, st, &late) &&
 			explained(da.Kjelder, "") {
 			da.Late = late.Load() || st == firstStage
+			da.Missing = late.Load()
 			b.keep(nykel, da, st)
 			return da
 		}
@@ -287,7 +294,7 @@ func (b *Bibliotek) lookUp(ctx context.Context, ord, slag string,
 	side.Kjelder = ordna(k, kjeldeRekkje[slag])
 	if form != ord {
 		side.Form = form
-		if len(side.Kjede) == 0 {
+		if len(side.Kjede) == 0 && !st.ahead {
 			side.Kjede = b.kjede(ctx, form, kjedeMaal[slag])
 		}
 	}
@@ -296,9 +303,10 @@ func (b *Bibliotek) lookUp(ctx context.Context, ord, slag string,
 }
 
 // keep hugsar ikkje det fyrste umgangen fann: NAOB kann gjeva ei anna
-// grunnform um eit bil.
+// grunnform um eit bil. Det som er slege upp paa fyrehand, hev sitt eige
+// minne.
 func (b *Bibliotek) keep(nykel string, s Ordside, st stage) {
-	if st != firstStage {
+	if st != firstStage && !st.ahead {
 		b.minne.legg(nykel, s)
 	}
 }
@@ -327,7 +335,7 @@ func slaaSaman(a, b []Ordkjelda) []Ordkjelda {
 // slaaUppNorrønt spyr Zoëga, og hentar upphavet til grunnordet han
 // fann. Upphavet stend under ǫ hjaa Wiktionary, der Zoëga skriv ö.
 func (b *Bibliotek) slaaUppNorrønt(ctx context.Context,
-	ord string) Ordside {
+	ord string, st stage) Ordside {
 	side := Ordside{Ord: ord}
 	gamal, finst := b.minne.hent("non|" + ord)
 	if finst && gamal.heil() {
@@ -336,7 +344,7 @@ func (b *Bibliotek) slaaUppNorrønt(ctx context.Context,
 	side.Utg = ordutgaave
 	var late atomic.Bool
 	k, err := b.tydingar(ctx, ord, norrønKjelder, &late)
-	side.Late = late.Load()
+	side.Late, side.Missing = late.Load(), late.Load()
 	if err != nil {
 		if finst {
 			return gamal
@@ -352,8 +360,10 @@ func (b *Bibliotek) slaaUppNorrønt(ctx context.Context,
 	if grunn != ord {
 		side.Form = grunn
 	}
-	side.Kjede = b.kjede(ctx, grunn, kjedeMaal["non"])
-	b.minne.legg("non|"+ord, side)
+	if !st.ahead {
+		side.Kjede = b.kjede(ctx, grunn, kjedeMaal["non"])
+	}
+	b.keep("non|"+ord, side, st)
 	return side
 }
 
