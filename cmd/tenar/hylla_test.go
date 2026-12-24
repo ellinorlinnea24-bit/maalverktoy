@@ -294,6 +294,9 @@ func TestUtgaavor(t *testing.T) {
 	if r.Samling != samlingSpel {
 		t.Errorf("utgaava paa bokmaal flutte verket til %s", r.Samling)
 	}
+	if n := b.anyBook("ny").Samling; n != samlingSpel {
+		t.Errorf("utgaava paa bokmaal stend under %s", n)
+	}
 	// Verket stend i tiaaret det kom ut, og paa kvart maal det hev.
 	for q, vil := range map[string]string{"by=aar": "1850-åra 1, " +
 		"1860-åra 1", "by=language": "Bokmål 1, Dansk-norsk 2"} {

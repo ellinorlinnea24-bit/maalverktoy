@@ -4,6 +4,8 @@ import (
 	"archive/zip"
 	"bytes"
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -353,6 +355,50 @@ func TestKindChangesRev(t *testing.T) {
 	if rev("") == rev(bok.TitlePart) ||
 		rev(bok.TitlePart) == rev(bok.CopyrightPart) {
 		t.Error("rev er den same endaa slaget er eit anna")
+	}
+}
+
+// Telefonen syner dei same hyllone som vevsida, i same rekkjefylgja, og
+// merkar det naar ei bok fær ei onnor hylla.
+func TestLibraryCollections(t *testing.T) {
+	library := func(samling string) []bokpost {
+		b := prøvebibliotek(t, t.TempDir())
+		b.egne = prøvekatalog(t,
+			&epub.Bok{Id: "a", Tittel: "Aa", Maal: "en",
+				Kapittel: []epub.Kapittel{{Tekst: "x"}}},
+			&epub.Bok{Id: "b", Tittel: "Be", Maal: "nb",
+				Undertittel: "roman",
+				Kapittel:    []epub.Kapittel{{Tekst: "x"}}})
+		e := b.egne.etter["b"]
+		e.fil.Retting.Samling = samling // som i books.txt
+		e.setSyn(e.raatt)
+		mux := http.NewServeMux()
+		b.apiruter(mux)
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, httptest.NewRequest("GET",
+			"/api/v1/library", nil))
+		var l []bokpost
+		if err := json.Unmarshal(w.Body.Bytes(), &l); err != nil {
+			t.Fatal(err)
+		}
+		return l
+	}
+	rekkja := func(l []bokpost) (s string) {
+		for _, p := range l {
+			s += p.Id + ":" + p.Collection + ":" + p.Genre + " "
+		}
+		return s
+	}
+	utan, romanar := library(""), library("Romanar")
+	spel := "prøve:Skodespel:Skodespel "
+	if s := rekkja(utan); s != spel+"b:Norsk:Roman a:Engelsk: " {
+		t.Error(s)
+	}
+	if s := rekkja(romanar); s != "b:Romanar:Roman "+spel+"a:Engelsk: " {
+		t.Error(s)
+	}
+	if utan[1].Rev == romanar[0].Rev || utan[2].Rev != romanar[2].Rev {
+		t.Error("rev fylgjer ikkje samlingi")
 	}
 }
 

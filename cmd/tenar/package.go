@@ -214,6 +214,7 @@ func pakkehovudet(m *bok.Bok, form []ordform) (h pakkehovud, err error) {
 func (b *Bibliotek) bokpost(id string) (*bokpost, error) {
 	var p bokpost
 	var h pakkehovud
+	b.egne.vent() // hylla lyt vera full, so rev ikkje skifter etterpaa
 	if o := b.egne.syn(id); o != nil {
 		p = bokpost{Id: id, Kind: "book", Title: o.Hovud.Tittel,
 			Author: namnFram(o.Hovud.Forfattar), Lang: o.Maal}
@@ -230,6 +231,9 @@ func (b *Bibliotek) bokpost(id string) (*bokpost, error) {
 		if h, err = b.gøymtHovud(m); err != nil {
 			return nil, err
 		}
+	}
+	if bk := b.anyBook(id); bk != nil {
+		p.Collection, p.Genre = bk.Samling, bk.Slag
 	}
 	summen, n := b.minne.summen(h.Former)
 	p.Bytes = h.Byte + n

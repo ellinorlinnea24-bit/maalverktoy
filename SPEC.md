@@ -8,19 +8,25 @@ reader does not know are kept and passed on.
 ## Books
 
     GET /api/v1/library        [{id, kind, title, author, lang, year,
-                                 rev, bytes}]
+                                 collection, genre, rev, bytes}]
     GET /api/v1/books/{id}.zip ETag = rev
         book.json              the book, with parts:[{id, title, kind}]
         parts/a1.json          {id, title, kind, blocks:[…]}
         lookup.jsonl           the words looked up so far
     GET /api/v1/books/{id}/img/{src}  a picture in a book or article
 
+`collection` is the shelf the book stands on on the web, named as it should
+read, and `genre` is what the book calls itself: `Roman`. The genre is often
+missing, and an article has neither. The books come in the order of the
+shelves, so show the collections in the order they first turn up, and don't
+keep a list of them. Two editions of the same work have the same collection.
+
 `bytes` is about how big the package is. The zip has no pictures.
 
-`rev` changes whenever anything in the zip does, so a reader fetches a book
-again only when its `rev` is new. That goes for the format too: when the
-server starts to send a new field, as with `kind` on parts, or decides it
-in another way, every book it touches gets a new `rev`.
+`rev` changes whenever anything in the zip or in this list does, so a reader
+fetches a book again only when its `rev` is new. That goes for the format
+too: when the server starts to send a new field, as with `kind` on parts, or
+decides it in another way, every book it touches gets a new `rev`.
 
 A book is parts, a part is blocks, a block is runs. One model for plays,
 the grammar, the reader's own books and saved web articles. An article

@@ -94,6 +94,9 @@ func verkAv(bb []*hyllebok) *hyllebok {
 	if v.Samling == samlingEtter(hovud.Maal) {
 		v.Samling = samlingEtter(v.Maal)
 	}
+	for _, bk := range bb {
+		bk.Samling = v.Samling
+	}
 	return &v
 }
 

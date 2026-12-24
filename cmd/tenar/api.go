@@ -28,8 +28,12 @@ type bokpost struct {
 	Author string `json:"author"`
 	Lang   string `json:"lang"`
 	Year   int    `json:"year,omitempty"`
-	Rev    string `json:"rev"`
-	Bytes  int    `json:"bytes"` // um lag
+	// Hylla boki stend paa, og det ho kallar seg sjølv («Roman»).
+	Collection string `json:"collection,omitempty"`
+	Genre      string `json:"genre,omitempty"`
+
+	Rev   string `json:"rev"`
+	Bytes int    `json:"bytes"` // um lag
 }
 
 const (
@@ -37,12 +41,31 @@ const (
 	klokkeslark   = 48 * time.Hour // kor langt fram ei klokka fær gaa
 )
 
+// iHyllerekkja set bøkene som paa hyllone, so telefonen fær samlingane i
+// same rekkjefylgja. Artiklane hev inga samling, og kjem sist.
+func iHyllerekkja(alle []*hyllebok) []*hyllebok {
+	var rader []*hyllerad
+	var ut, utan []*hyllebok
+	for _, bk := range alle {
+		if bk.Samling == "" {
+			utan = append(utan, bk)
+		} else {
+			rader = append(rader, &hyllerad{hyllebok: bk})
+		}
+	}
+	sorter(rader, etterSamling, false)
+	for _, r := range rader {
+		ut = append(ut, r.hyllebok)
+	}
+	return append(ut, utan...)
+}
+
 func (b *Bibliotek) apiruter(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/library", func(w http.ResponseWriter,
 		r *http.Request) {
 		b.egne.vent()
 		ut := []bokpost{}
-		for _, h := range b.allBooks() {
+		for _, h := range iHyllerekkja(b.allBooks()) {
 			p, err := b.bokpost(h.Id)
 			if err != nil || p == nil {
 				log.Printf("pakke %s: %v", h.Id, err)
