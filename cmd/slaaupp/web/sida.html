@@ -463,6 +463,7 @@
   .framdrift li.ferdig .prikk { color: var(--kl-kjenneord); }
   .framdrift li.tom .prikk { color: var(--blekk-svakt); }
   .framdrift li.feil .prikk, .framdrift li.feil { color: var(--raud); }
+  .klassebolk ~ .framdriftrom .ventemerkerom { display: none; }
   .framdrift .prikk { width: 1em; text-align: center; }
   .framdrift .kms {
     margin-left: auto; font-size: .68rem; color: var(--blekk-svakt);
@@ -2553,7 +2554,7 @@
     return 0;
   }
 
-  function visSida(i) {
+  function visSida(i, vald) {
     var alle = alleKnippe();
     if (!alle.length) return;
     i = Math.max(0, Math.min(alle.length - 1, i));
@@ -2566,7 +2567,7 @@
       });
       b.hidden = !synleg;
     });
-    var kort = fyrsteKortet(alle[i]);
+    var kort = vald || fyrsteKortet(alle[i]);
     if (!kort) return;
     vis(kort);
     // Feltet speglar kva ord ein ser paa. Slær ein upp «bok» og gjeng
@@ -2978,12 +2979,17 @@
 
   document.addEventListener("click", function (e) {
     var sida = e.target.closest(".fane[data-sida]");
-    if (sida) { visSida(+sida.getAttribute("data-sida")); return; }
+    if (sida) {
+      hevValt = true;
+      visSida(+sida.getAttribute("data-sida"));
+      return;
+    }
 
     // Steget vert valt i kjeda. Eit steg utan data-fane hev me ingi
     // kjelda til, og daa hender det ingen ting.
     var b = e.target.closest("[data-fane]");
     if (b) {
+      hevValt = true;
       valdFane = b.getAttribute("data-fane");
       merkValt();
       var valt = document.querySelector(".kort.vald");
@@ -3121,11 +3127,117 @@
     var saag = sitatlista[tidsnr];
     samlaUdaterte();
     samlaTidslinja(maal.querySelector(".kort.vald"));
+    visSitatAtt(saag);
+  }
+
+  function visSitatAtt(saag) {
     var i = sitatlista.findIndex(function (s) {
       return saag && (hevBladt || saag.aar) &&
         s.tekst === saag.tekst && s.kjelde === saag.kjelde;
     });
     visTid(Math.max(0, i));
+  }
+
+  // Dei lokale ordbøkerne kjem fyrst, og sida kjem um att naar dei hine
+  // hev svara. Lesaren hev daa alt teki til aa lesa. Kortet hans vert
+  // standande, og det gjer rullingi, sitatet og avkryssingi òg.
+  //
+  // Berre den fyrste augneblinken kann eit betre kort taka plassen, so
+  // lenge han ikkje hev valt sjølv. Lesaren (cmd/tenar) gjer det same.
+  var KANN_BYTA_KORT = 1200;
+  var hevValt = false, fyrsteSida = 0;
+
+  // kortnykel er det same for same kortet paa tvo sidor.
+  function kortnykel(kort) {
+    var h = spalthovud(kort), art = kort.closest(".artikkel");
+    var rom = art ? art.querySelector(".romartal") : null;
+    var lapp = kort.querySelector(".lapptekst");
+    return [h ? h.getAttribute("title") : "", spaltelemma(kort),
+      rom ? rom.textContent.trim() : "",
+      lapp ? lapp.textContent.trim() : ""].join("\n");
+  }
+
+  function finnKort(rot, nykel) {
+    return [].find.call(rot.querySelectorAll(".kort"), function (k) {
+      return kortnykel(k) === nykel;
+    }) || null;
+  }
+
+  // fyllSida set inn ei nyare sida. Uppslaget, dokka og skuffa er dei
+  // same rammone paa kvar sida, og stend; det er nettet som vert bytt.
+  function fyllSida(maal, html) {
+    var vald = maal.querySelector(".kort.vald");
+    var ny = document.createElement("div");
+    ny.innerHTML = html;
+    if (!vald || !ny.querySelector(".kort")) {
+      maal.innerHTML = html;
+      fyrsteSida = Date.now();
+      veljFyrste();
+      return;
+    }
+    var rammor = ".topp, .dokk, .altskuff";
+    var nykel = kortnykel(vald), saag = sitatlista[tidsnr];
+    var bladt = hevBladt, av = maalAv, fane = valdFane;
+    var rot = fane === "" ? null : roterIKjeda()[+fane];
+    var fokus = document.activeElement.closest(".kort");
+    fokus = fokus && kortnykel(fokus);
+    // Kortet som stend øvst i glaset, skal standa der etterpaa òg.
+    var merke = window.scrollY > 0 &&
+      [].find.call(maal.querySelectorAll(".kort"), function (k) {
+        return k.getClientRects().length &&
+          k.getBoundingClientRect().top >= 0;
+      });
+    var hogd = merke && merke.getBoundingClientRect().top;
+    merke = merke && kortnykel(merke);
+
+    [].slice.call(maal.childNodes).forEach(function (n) {
+      if (!(n.matches && n.matches(rammor))) n.remove();
+    });
+    [].slice.call(ny.childNodes).forEach(function (n) {
+      if (!(n.matches && n.matches(rammor))) maal.appendChild(n);
+    });
+    var skuff = maal.querySelector(".altskuff");
+    var alt = maal.querySelector(".alt");
+    if (skuff && !skuff.hidden && alt) {
+      skuff.querySelector(".altskuffrom").innerHTML = alt.innerHTML;
+    }
+
+    var same = finnKort(maal, nykel);
+    if (same && !hevValt && !bladt && window.scrollY === 0 &&
+        (vilGjerningord || Date.now() - fyrsteSida < KANN_BYTA_KORT)) {
+      same = null;
+    }
+    [].forEach.call(maal.querySelectorAll(".nvel input"), function (r) {
+      if (av[r.getAttribute("data-maal")]) r.checked = false;
+    });
+    if (same) {
+      samlaUdaterte();
+      fylgTavlor();
+      bandaTavlor(true);
+      visSida(alleKnippe().indexOf(same.closest(".knippe")), same);
+      hevBladt = bladt;
+      visSitatAtt(saag);
+      var att = rot ? roterIKjeda().findIndex(function (r) {
+        return r.steg.textContent === rot.steg.textContent;
+      }) : -1;
+      if (att >= 0) {
+        valdFane = String(att);
+        merkValt();
+        fyllDokk(same);
+      }
+    } else {
+      // Feltet kann syna grunnformi; valet gjeng etter det ein skreiv.
+      var felt = document.querySelector("input[type=search]");
+      if (felt) { felt.value = sokjeord; maalFeltet(); }
+      veljFyrste();
+    }
+
+    var f = fokus && finnKort(maal, fokus);
+    if (f) f.querySelector(".lapp").focus({ preventScroll: true });
+    var m = merke && finnKort(maal, merke);
+    if (m && m.getClientRects().length) {
+      window.scrollBy(0, m.getBoundingClientRect().top - hogd);
+    }
   }
 
   function samlaTidslinja(kort) {
@@ -3350,7 +3462,7 @@
     // skal lesast i uppslaget yver, ikkje pressast inn i ei spalta som
     // er ein tiandepart av glaset breid.
     var l = e.target.closest(".lapp");
-    if (l) vis(l.parentNode);
+    if (l) { hevValt = true; vis(l.parentNode); }
   });
 
   // Uppslaget kjem som ein straum, ikkje som eitt svar.
@@ -3382,7 +3494,7 @@
       '</svg>';
 
     function lista(kjeldor) {
-      var h = '<ul class="framdrift">';
+      var h = '<div class="framdriftrom"><ul class="framdrift">';
       for (var i = 0; i < kjeldor.length; i++) {
         h += '<li data-namn="' + kjeldor[i].namn + '"><span class="prikk">○</span>' +
              '<span class="knamn">' + kjeldor[i].tittel + '</span>' +
@@ -3393,7 +3505,7 @@
       // meldingi. Rommet um merket er der berre for aa faa det midt paa
       // sida, kva enn foreldret gjer.
       return h + '</ul><p class="steg"></p>' +
-             '<div class="ventemerkerom">' + merket + '</div>';
+             '<div class="ventemerkerom">' + merket + '</div></div>';
     }
 
     function slaaUpp() {
@@ -3419,7 +3531,20 @@
       straum = new EventSource(adr);
 
       straum.addEventListener('byrja', function (e) {
+        hevValt = false;
         maal.innerHTML = lista(JSON.parse(e.data));
+      });
+      // Lista stend under sida til alle hev svara.
+      straum.addEventListener('early', function (e) {
+        var rom = maal.querySelector('.framdriftrom');
+        fyllSida(maal, JSON.parse(e.data));
+        if (rom) maal.appendChild(rom);
+        // Fargen kjem or kortet no.
+        fargeSett = true;
+        if (ventandeFarge) {
+          clearTimeout(ventandeFarge);
+          ventandeFarge = null;
+        }
       });
       straum.addEventListener('kjelda', function (e) {
         var k = JSON.parse(e.data);
@@ -3437,8 +3562,7 @@
         if (p) p.textContent = JSON.parse(e.data);
       });
       straum.addEventListener('ferdig', function (e) {
-        maal.innerHTML = JSON.parse(e.data);
-        veljFyrste();
+        fyllSida(maal, JSON.parse(e.data));
         if (!sitatVentar()) { straum.close(); straum = null; }
       });
       straum.addEventListener('quotes', function (e) {
@@ -3465,6 +3589,8 @@
     if (fraaAdressa) { felt.value = fraaAdressa; maalFeltet(); slaaUpp(); }
 
     felt.addEventListener('input', function () {
+      // Ei sida som kjem no, vilde skriva yver det ein held paa aa skriva.
+      if (straum) { straum.close(); straum = null; }
       clearTimeout(klokka);
       klokka = setTimeout(slaaUpp, 450);
     });

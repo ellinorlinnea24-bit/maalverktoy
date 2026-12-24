@@ -11,10 +11,13 @@ import (
 	"hash/fnv"
 	"log"
 	"os"
+	"os/signal"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 )
 
@@ -53,7 +56,9 @@ func misstBokstav(nykel string, s Ordside) bool {
 
 // liftEdition: utgaava 6 er berre ny for dei danske bøkene, 7 berre for
 // ord i Grammatikken som ingi norsk ordbok forklaarar, og 8 berre for ord
-// utan tyding som hev ein annan stavemaate.
+// utan tyding som hev ein annan stavemaate. 9 er berre ny for ord som fekk
+// upphavet or Wiktionary, men ikkje tydingi, og for danske ord utan tyding:
+// daa vert Wiktionary spurd.
 func liftEdition(nykel string, s Ordside) int {
 	slag, ord, _ := strings.Cut(nykel, "|")
 	switch {
@@ -62,7 +67,13 @@ func liftEdition(nykel string, s Ordside) int {
 			!explainedNorwegian(s.Kjelder),
 		s.Utg < 8 && slag != "non" && !isForeign(slag) &&
 			!explained(s.Kjelder, "") &&
-			len(kandidatar(ord)[0]) > 1:
+			len(kandidatar(ord)[0]) > 1,
+		s.Utg < 9 && !s.answers() && (slag == "ibsen" &&
+			len(s.Lemmas) > 0 || slices.ContainsFunc(s.Kjelder,
+			func(k Ordkjelda) bool {
+				return k.Kjelde == "wiktionary" &&
+					len(k.Uppslag) > 0
+			})):
 		return s.Utg
 	}
 	return ordutgaave
@@ -74,6 +85,8 @@ type uppslagsminne struct {
 	ord   map[string]Ordside
 	skitt bool
 	merke []ordmerke // etter forma; nil naar noko er nytt
+
+	writing sync.Mutex
 }
 
 // ordmerke er kva svar me hev paa ei form, til merket paa bokpakkone.
@@ -120,7 +133,39 @@ func (m *uppslagsminne) summen(former []byte) (sum uint64, n int) {
 }
 
 func lesMinne(mappe string) *uppslagsminne {
-	return readStore(filepath.Join(mappe, "uppslag.json"), time.Second)
+	return readStore(filepath.Join(mappe, "uppslag.json"), storeWrite)
+}
+
+// storeWrite er det stuttaste millom kvar gong ei fil med svar vert
+// skrivi: ho vert skrivi heil, og eitt trykk skal ikkje kosta det. Naar
+// tenaren vert stogga, skriv han det som stend att (writeOnStop).
+const storeWrite = time.Minute
+
+// stores er alle minni som er opna.
+var stores struct {
+	sync.Mutex
+	all []*uppslagsminne
+}
+
+func writeStores() {
+	stores.Lock()
+	defer stores.Unlock()
+	for _, m := range stores.all {
+		m.write()
+	}
+}
+
+// writeOnStop skriv minni fyrst naar nokon stoggar tenaren, og let so
+// signalet verka som det elles gjer.
+func writeOnStop() {
+	c := make(chan os.Signal, 1)
+	signal.Notify(c, syscall.SIGTERM, syscall.SIGINT, syscall.SIGHUP)
+	go func() {
+		s := <-c
+		signal.Reset() // den andre gongen stoggar han straks
+		writeStores()
+		syscall.Kill(os.Getpid(), s.(syscall.Signal))
+	}()
 }
 
 // readStore les eit minne. every er tidi millom kvar gong fili vert
@@ -141,6 +186,9 @@ func readStore(path string, every time.Duration) *uppslagsminne {
 		s.Utg = liftEdition(nykel, s)
 		m.ord[nykel] = utanMistenkte(s)
 	}
+	stores.Lock()
+	stores.all = append(stores.all, m)
+	stores.Unlock()
 	go m.skrivJamt(every)
 	return m
 }
@@ -154,17 +202,71 @@ func (m *uppslagsminne) hent(nykel string) (Ordside, bool) {
 
 // legg tek vare paa eit svar. Ein feil vert ikkje gøymd: neste gong
 // spør me ordbøkene att. Eit svar der ei ordbok vantar, tek ikkje plassen
-// til eit heilt.
-func (m *uppslagsminne) legg(nykel string, s Ordside) {
+// til eit heilt, og eit nytt svar veit aldri mindre enn det seine som laag
+// her. Svaret er det som gjeld no.
+func (m *uppslagsminne) legg(nykel string, s Ordside) Ordside {
 	if s.Feil != "" {
-		return
+		return s
 	}
 	m.Lock()
 	defer m.Unlock()
-	if old, ok := m.ord[nykel]; ok && s.Late && !old.Late {
-		return
+	old, ok := m.ord[nykel]
+	if ok && s.Late && !old.Late {
+		return s
+	}
+	if ok && old.Utg == s.Utg && old.answers() && !s.answers() {
+		s = s.withMeaning(old)
+	}
+	if s.History == nil && old.grunnform() == s.grunnform() {
+		s.History = old.History
 	}
 	m.ord[nykel] = s
+	m.skitt = true
+	m.merke = nil
+	return s
+}
+
+// withMeaning legg det old visste um tydingi attaat s, som ingi hev.
+func (s Ordside) withMeaning(old Ordside) Ordside {
+	s.Form, s.Kjelder = old.Form, slices.Clone(s.Kjelder)
+	for _, k := range old.Kjelder {
+		k.Uppslag = slices.DeleteFunc(slices.Clone(k.Uppslag),
+			func(u Uppslag) bool { return len(u.Tydingar) == 0 })
+		if !slices.ContainsFunc(k.Linor, numbered) {
+			k.Linor = nil
+		}
+		if len(k.Uppslag)+len(k.Linor) == 0 {
+			continue
+		}
+		i := slices.IndexFunc(s.Kjelder, func(x Ordkjelda) bool {
+			return x.Kjelde == k.Kjelde
+		})
+		if i < 0 {
+			s.Kjelder = append(s.Kjelder, k)
+			continue
+		}
+		k.Uppslag = append(k.Uppslag, s.Kjelder[i].Uppslag...)
+		s.Kjelder[i] = k
+	}
+	return s
+}
+
+// addHistory legg upphavet og endingane attaat eit ord som alt stend her.
+// Vantar ei ordbok, tek det ikkje plassen til noko som veit meir.
+func (m *uppslagsminne) addHistory(key string, h *wordHistory) {
+	m.Lock()
+	defer m.Unlock()
+	s, ok := m.ord[key]
+	if !ok || reflect.DeepEqual(s.History, h) {
+		return
+	}
+	if old := s.History; old != nil && h.Late && (!old.Late ||
+		len(h.Origins)+len(h.Endings) <
+			len(old.Origins)+len(old.Endings)) {
+		return
+	}
+	s.History = h
+	m.ord[key] = s
 	m.skitt = true
 	m.merke = nil
 }
@@ -172,20 +274,29 @@ func (m *uppslagsminne) legg(nykel string, s Ordside) {
 // skrivJamt skriv fila naar noko er nytt.
 func (m *uppslagsminne) skrivJamt(every time.Duration) {
 	for range time.Tick(every) {
-		m.Lock()
-		if !m.skitt {
-			m.Unlock()
-			continue
-		}
-		raatt, err := json.Marshal(m.ord)
-		m.skitt = false
+		m.write()
+	}
+}
+
+func (m *uppslagsminne) write() {
+	m.writing.Lock() // tvo skriv ikkje i den same .tmp-fili
+	defer m.writing.Unlock()
+	m.Lock()
+	if !m.skitt {
 		m.Unlock()
-		if err == nil {
-			err = writeAtomic(m.sti, raatt)
-		}
-		if err != nil {
-			log.Printf("uppslag: %v", err)
-		}
+		return
+	}
+	raatt, err := json.Marshal(m.ord)
+	m.skitt = false
+	m.Unlock()
+	if err == nil {
+		err = writeAtomic(m.sti, raatt)
+	}
+	if err != nil {
+		log.Printf("uppslag: %v", err)
+		m.Lock()
+		m.skitt = true // freistar att
+		m.Unlock()
 	}
 }
 

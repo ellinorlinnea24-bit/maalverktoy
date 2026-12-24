@@ -1,6 +1,7 @@
 package main
 
 import (
+	"compress/gzip"
 	"context"
 	"encoding/json"
 	"io"
@@ -200,5 +201,91 @@ func TestAheadStops(t *testing.T) {
 	x.b.ahead.walk()
 	if n := asked(); len(n) != 0 {
 		t.Errorf("spurde %q", n)
+	}
+}
+
+// Telefonen tek boki med seg med teiknet sitt, og hentar svari for seg.
+func TestAheadForThePhone(t *testing.T) {
+	x, asked, _ := aheadRig(t)
+	x.in(ownerID, "Eigar", true)
+	x.in(friendID, "Kari", false)
+	const path = "/api/v1/books/eiga/lookups"
+	phone, other := x.phone(ownerID), x.phone(friendID)
+	state := func(method string) (s aheadState) {
+		t.Helper()
+		w := x.do(method, path, "", "", phone...)
+		x.want(w, 200)
+		if err := json.Unmarshal(w.Body.Bytes(), &s); err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	get := func(hdr ...string) *httptest.ResponseRecorder {
+		return x.do("GET", path, "", "", append(hdr, phone...)...)
+	}
+	for _, method := range []string{"GET", "POST", "DELETE"} {
+		x.want(x.do(method, path, "", "", other...), 404)
+		x.want(x.do(method, path, "", ""), 401)
+	}
+	p, _ := x.b.bokpost("eiga")
+	empty := get()
+	x.want(empty, 200)
+	if empty.Body.Len() != 0 || len(asked()) != 0 {
+		t.Errorf("fyre: %q, %q", empty.Body, asked())
+	}
+
+	// DELETE tek henne or køen, og ordi vantar framleis.
+	x.b.ahead.Lock()
+	x.b.ahead.running = true // ingen gjeng enno
+	x.b.ahead.Unlock()
+	if s := state("POST"); s != (aheadState{Left: 2}) {
+		t.Errorf("%+v", s)
+	}
+	if s := state("DELETE"); s != (aheadState{Left: 2}) ||
+		len(x.b.ahead.books) != 0 {
+		t.Errorf("%+v, %d i køen", s, len(x.b.ahead.books))
+	}
+	x.b.ahead.walk()
+
+	state("POST")
+	x.settled()
+	if s := state("POST"); s != (aheadState{Ready: 1}) {
+		t.Errorf("%+v", s)
+	}
+	w := get()
+	tag := w.Header().Get("ETag")
+	var l uppslagsline
+	if err := json.Unmarshal(w.Body.Bytes(), &l); err != nil {
+		t.Fatalf("%s: %v", w.Body, err)
+	}
+	if l.Dict != "nn" || l.Form != "katten" || l.Entries[0].Lemma !=
+		"katt" || tag == "" || tag == empty.Header().Get("ETag") {
+		t.Errorf("%+v, %s", l, tag)
+	}
+	for _, sent := range []string{tag, strings.TrimPrefix(tag, "W/")} {
+		if n := get("If-None-Match", sent); n.Code != 304 ||
+			n.Body.Len() != 0 || n.Header().Get("ETag") != tag {
+			t.Errorf("%s: %d %q", sent, n.Code, n.Body)
+		}
+	}
+	z := get("Accept-Encoding", "gzip")
+	r, err := gzip.NewReader(z.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plain, _ := io.ReadAll(r)
+	if string(plain) != w.Body.String() ||
+		z.Header().Get("Content-Encoding") != "gzip" ||
+		z.Header().Get("ETag") != tag {
+		t.Errorf("gzip: %v %q", z.Header(), plain)
+	}
+	if q, _ := x.b.bokpost("eiga"); q.Rev != p.Rev {
+		t.Error("boki fekk ny rev")
+	}
+
+	// Eit ord nokon trykkjer paa, gjeng yver i pakka.
+	x.b.lookUpNow(context.Background(), "Katten", "eiga", "", 0)
+	if n := get(); n.Body.Len() != 0 {
+		t.Errorf("stend tvo stader: %q", n.Body)
 	}
 }

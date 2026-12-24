@@ -49,6 +49,8 @@ type Ordside struct {
 	Lemmas []string `json:",omitempty"`
 	// Chains er upphavet til kvar ordklassa, naar me veit det.
 	Chains map[string][]Kjedeledd `json:",omitempty"`
+	// History er upphavet og endingane etter ordklassa (history.go).
+	History *wordHistory `json:",omitempty"`
 }
 
 // 3: berre uppslag som er ordet sjølv eller ei form av det.
@@ -59,7 +61,8 @@ type Ordside struct {
 // upp som dansk.
 // 8: ei tyding under den nye stavemaaten vinn yver eit tomt treff paa den
 // gamle: «saaledes» fær det som stend under «således».
-const ordutgaave = 8
+// 9: tydingi hjaa Wiktionary er med òg naar upphavet er det.
+const ordutgaave = 9
 
 // heil segjer um me kann bruka svaret utan aa spyrja att.
 func (s Ordside) heil() bool { return s.Utg == ordutgaave && !s.Late }
@@ -237,10 +240,12 @@ func (b *Bibliotek) lookUp(ctx context.Context, ord, slag string,
 			bylgjor = bylgjor[:1]
 		}
 		if b.lookUpDanish(ctx, &side, lemmas, st, &late) {
+			if st == wholeStage && !late.Load() && !side.answers() {
+				b.danishWiktionary(ctx, &side, lemmas, &late)
+			}
 			side.Late = late.Load() || st == firstStage
 			side.Missing = late.Load()
-			b.keep(nykel, side, st)
-			return side
+			return b.keep(nykel, side, st)
 		}
 	}
 	if quick {
@@ -289,8 +294,7 @@ func (b *Bibliotek) lookUp(ctx context.Context, ord, slag string,
 			explained(da.Kjelder, "") {
 			da.Late = late.Load() || st == firstStage
 			da.Missing = late.Load()
-			b.keep(nykel, da, st)
-			return da
+			return b.keep(nykel, da, st)
 		}
 	}
 	side.Kjelder = ordna(k, kjeldeRekkje[slag])
@@ -300,17 +304,17 @@ func (b *Bibliotek) lookUp(ctx context.Context, ord, slag string,
 			side.Kjede = b.kjede(ctx, form, kjedeMaal[slag])
 		}
 	}
-	b.keep(nykel, side, st)
-	return side
+	return b.keep(nykel, side, st)
 }
 
 // keep hugsar ikkje det fyrste umgangen fann: NAOB kann gjeva ei anna
 // grunnform um eit bil. Det som er slege upp paa fyrehand, hev sitt eige
-// minne.
-func (b *Bibliotek) keep(nykel string, s Ordside, st stage) {
+// minne. Svaret er det lesaren skal faa.
+func (b *Bibliotek) keep(nykel string, s Ordside, st stage) Ordside {
 	if st != firstStage && !st.ahead {
-		b.minne.legg(nykel, s)
+		return b.minne.legg(nykel, s)
 	}
+	return s
 }
 
 // slaaSaman legg svari um tvo former av same ordet i hop, dei i a fyrst.
@@ -326,7 +330,7 @@ func slaaSaman(a, b []Ordkjelda) []Ordkjelda {
 		}
 		ut[i].Uppslag = append(slices.Clone(ut[i].Uppslag),
 			k.Uppslag...)
-		if len(ut[i].Uppslag) == 0 {
+		if !explained(ut[i:i+1], "") {
 			ut[i].Linor = append(slices.Clone(ut[i].Linor),
 				k.Linor...)
 		}
@@ -365,8 +369,7 @@ func (b *Bibliotek) slaaUppNorrønt(ctx context.Context,
 	if !st.ahead {
 		side.Kjede = b.kjede(ctx, grunn, kjedeMaal["non"])
 	}
-	b.keep("non|"+ord, side, st)
-	return side
+	return b.keep("non|"+ord, side, st)
 }
 
 // fyrsteTreff spør um formene bylgja for bylgja: alle formene i ei
@@ -422,6 +425,7 @@ func (b *Bibliotek) hentJSON(ctx context.Context, adr string,
 	if err != nil {
 		return err
 	}
+	passPrefetch(req)
 	svar, err := b.klient.Do(req)
 	if err != nil {
 		return err

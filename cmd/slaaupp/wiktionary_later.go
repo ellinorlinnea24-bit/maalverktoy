@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -15,6 +16,7 @@ import (
 // minuttet er ute. Eitt ord kann taka fleire av deim. Dei ordi han ikkje
 // svara paa, stend i kø her og vert henta i ro og mak, so dei ligg paa
 // disken neste gong nokon spyr. Berre ord nokon hev slege upp, kjem hit.
+// Dei nokon hev trykt paa, stend fyre dei telefonen spurde um paa fyrehand.
 
 const (
 	// Tri ord i minuttet er høgst seks spursmaal; lesaren fær resten.
@@ -27,6 +29,31 @@ const (
 type laterWord struct {
 	word string
 	page bool // sida vantar, og ikkje tydingane
+
+	prefetch bool // ingen hev trykt paa ordet endaa
+}
+
+func (w laterWord) same(x laterWord) bool {
+	return w.word == x.word && w.page == x.page
+}
+
+// prefetchHeader stend paa spursmaal ingen ventar paa (SPEC.md, Lookups).
+const prefetchHeader = "X-Prefetch"
+
+type prefetchKey struct{}
+
+func withPrefetch(ctx context.Context, yes bool) context.Context {
+	return context.WithValue(ctx, prefetchKey{}, yes)
+}
+
+// markPrefetch tek merket fraa spursmaalet inn i ctx.
+func markPrefetch(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get(prefetchHeader) == "1" {
+			r = r.WithContext(withPrefetch(r.Context(), true))
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 type laterQueue struct {
@@ -43,26 +70,57 @@ var later = &laterQueue{pause: laterPause}
 // refused set ordet i køen naar svaret var 429, 5xx eller ingen ting.
 func (q *laterQueue) refused(ctx context.Context, w laterWord) {
 	if merketI(ctx).mellombels() {
-		q.add(w)
+		q.add(ctx, w)
 	}
 }
 
-func (q *laterQueue) add(w laterWord) {
+func (q *laterQueue) add(ctx context.Context, w laterWord) {
+	w.prefetch, _ = ctx.Value(prefetchKey{}).(bool)
 	q.Lock()
 	defer q.Unlock()
-	for _, x := range q.waiting {
-		if x == w {
-			return
-		}
-	}
-	if len(q.waiting) >= mostLater {
+	if !q.place(w) {
 		return
 	}
-	q.waiting = append(q.waiting, w)
 	if !q.running {
 		q.running = true
 		go q.run()
 	}
+}
+
+// place set w i køen: sist, eller etter dei andre nokon hev trykt paa. Eit
+// ord som alt stend der, flyt fram naar nokon trykkjer paa det. Er køen
+// full, gjev det siste ordet paa fyrehand plassen sin.
+func (q *laterQueue) place(w laterWord) bool {
+	i := slices.IndexFunc(q.waiting, w.same)
+	last := len(q.waiting) - 1
+	switch {
+	case i >= 0 && (w.prefetch || !q.waiting[i].prefetch):
+		return false
+	case i >= 0:
+		q.waiting = slices.Delete(q.waiting, i, i+1)
+	case len(q.waiting) < mostLater:
+	case w.prefetch || !q.waiting[last].prefetch:
+		return false
+	default:
+		q.waiting = q.waiting[:last]
+	}
+	at := len(q.waiting)
+	if n := q.tapped(); !w.prefetch {
+		at = n
+	}
+	q.waiting = slices.Insert(q.waiting, at, w)
+	return true
+}
+
+// tapped er kor mange ord fremst i køen nokon hev trykt paa.
+func (q *laterQueue) tapped() int {
+	n := slices.IndexFunc(q.waiting, func(w laterWord) bool {
+		return w.prefetch
+	})
+	if n < 0 {
+		return len(q.waiting)
+	}
+	return n
 }
 
 func (q *laterQueue) run() {
@@ -81,8 +139,8 @@ func (q *laterQueue) run() {
 		q.Unlock()
 
 		ctx, stop := context.WithTimeout(context.WithValue(
-			context.Background(), merkenykel{}, &nettmerke{}),
-			hentefrist)
+			withPrefetch(context.Background(), first.prefetch),
+			merkenykel{}, &nettmerke{}), hentefrist)
 		var err error
 		if len(titles) > 1 {
 			err = q.sort(ctx, titles)
@@ -99,7 +157,7 @@ func (q *laterQueue) run() {
 		if len(titles) > 1 && err == nil {
 			continue
 		}
-		q.drop(func(w laterWord) bool { return w == first })
+		q.drop(first.same)
 	}
 }
 
@@ -115,8 +173,14 @@ func (w laterWord) fetch(ctx context.Context) (err error) {
 
 // unknown er ordi me ikkje veit um finst. Eit ord med stor bokstav vert
 // ikkje spurt um i hop: svaret kann gjelda ei sida med eit anna namn.
+// Hev nokon trykt paa eitt slikt ord, er det snøggast aa henta det med ein
+// gong; dei paa fyrehand kann venta med aa verta sorterte.
 func (q *laterQueue) unknown() (titles []string) {
-	for _, w := range q.waiting {
+	n := q.tapped()
+	for i, w := range q.waiting {
+		if i == n && n > 0 && len(titles) < 2 {
+			return nil
+		}
 		if !w.page && !q.exists[w.word] && len(titles) < mostTitles &&
 			w.word == strings.ToLower(w.word) &&
 			!strings.ContainsAny(w.word, "|#<>[]{}_") {

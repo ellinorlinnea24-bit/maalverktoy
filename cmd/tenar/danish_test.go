@@ -64,6 +64,8 @@ func danishBooks(t *testing.T, danish bool) *Bibliotek {
 				return
 			}
 			io.WriteString(w, `{}`)
+		case "/soga":
+			io.WriteString(w, `{}`)
 		}
 	}))
 	t.Cleanup(s.Close)

@@ -111,8 +111,8 @@ func (b *Bibliotek) marks(id string) *marklist {
 // Er delen tvimaalt, er det éi kolonne for kvart maal.
 type column struct {
 	lang string
-	text string
-	at   []spot // éin for kvar byte i text
+	text []rune
+	at   []spot // éin for kvar bokstav i text
 }
 
 // spot er kvar ein bokstav stend: blokki i delen, og plassen i henne i
@@ -126,22 +126,24 @@ type finder struct {
 
 // add legg bokstavane i blokk nr i attaat kolonna.
 func (c *column) add(s string, i int) {
-	var t strings.Builder
 	at := 0
 	for _, r := range s {
 		n := max(1, utf16.RuneLen(r))
-		if unicode.IsLetter(r) || unicode.IsNumber(r) {
-			if r = unicode.ToLower(r); r == 'ſ' {
-				r = 's'
-			}
-			size, _ := t.WriteRune(r)
-			for range size {
-				c.at = append(c.at, spot{i, at, at + n})
-			}
+		if counts(r) {
+			c.text = append(c.text, low(r))
+			c.at = append(c.at, spot{i, at, at + n})
 		}
 		at += n
 	}
-	c.text += t.String()
+}
+
+func counts(r rune) bool { return unicode.IsLetter(r) || unicode.IsNumber(r) }
+
+func low(r rune) rune {
+	if r == 'ſ' {
+		return 's'
+	}
+	return unicode.ToLower(r)
 }
 
 func (f finder) in(part int) []column {
@@ -181,20 +183,97 @@ func (c *column) index(block, from int) int {
 }
 
 // nearest er den staden q stend som er næmast want, eller -1.
-func (c *column) nearest(q string, want int) int {
-	best := -1
-	for i := 0; i <= len(c.text)-len(q); i++ {
-		j := strings.Index(c.text[i:], q)
-		if j < 0 {
-			break
-		}
-		i += j
-		if best >= 0 && i-want >= want-best {
-			break // herifraa vert det berre lenger undan
-		}
-		best = i
+func (c *column) nearest(q []rune, want int) int {
+	is := func(i int) bool {
+		return i >= 0 && i+len(q) <= len(c.text) &&
+			slices.Equal(c.text[i:i+len(q)], q)
 	}
-	return best
+	for d := range len(c.text) + 1 {
+		if is(want - d) {
+			return want - d
+		}
+		if is(want + d) {
+			return want + d
+		}
+	}
+	return -1
+}
+
+// some er kor mange av n bokstavar ei retting kann ha skift: éin, og éin
+// til for kvar tiande.
+func some(n int) int { return 1 + n/10 }
+
+// near er kor langt rettingar framfyre kann ha flutt n bokstavar.
+func near(n int) int { return some(n) + min(n, 20) }
+
+func distance(a, b int) int { return max(a-b, b-a) }
+
+// cut er 1 naar eit ord held fram yver bokstav i, og 0 millom tvo ord.
+func (c *column) cut(i int) int {
+	if i > 0 && i < len(c.at) && c.at[i].block == c.at[i-1].block &&
+		c.at[i].from == c.at[i-1].to {
+		return 1
+	}
+	return 0
+}
+
+// like er dei heile ordi nær want som er likast q, fraa og til; usant
+// naar meir er annleis enn ei retting skifter (some). Er q so stutt at
+// éin bokstav er meir enn ein tridjepart, lyt ordet byrja der det stod.
+// Telefonen hev same regelen (Marks.kt i svar).
+func (c *column) like(q []rune, want int) (int, int, bool) {
+	n := len(q)
+	most := some(n)
+	start := max(0, want-near(n))
+	// Heller millom tvo ord, og so næmast.
+	off := func(x int) [2]int {
+		return [2]int{c.cut(x), distance(x, want)}
+	}
+	less := func(a, b [2]int) bool { return slices.Compare(a[:], b[:]) < 0 }
+	// d[i]: kor ulike dei fyrste i bokstavane i q er det som endar her,
+	// paa det beste. s[i]: kvar det byrjar.
+	d, s := make([]int, n+1), make([]int, n+1)
+	for i := range d {
+		d[i], s[i] = i, start
+	}
+	from, to, found := 0, 0, false
+	var least [4]int
+	for j := start; j < min(len(c.text), want+n+near(n)); j++ {
+		dWas, sWas := d[0], s[0]
+		d[0], s[0] = 0, j+1
+		for i := 1; i <= n; i++ {
+			e, x := dWas, sWas
+			if q[i-1] != c.text[j] {
+				e++
+			}
+			// Boki hev ein bokstav meir her, eller ein mindre.
+			for _, k := range [2]int{i, i - 1} {
+				if d[k]+1 < e ||
+					d[k]+1 == e && less(off(s[k]), off(x)) {
+					e, x = d[k]+1, s[k]
+				}
+			}
+			dWas, sWas = d[i], s[i]
+			d[i], s[i] = e, x
+		}
+		x := s[n]
+		if d[n] > most || d[n] >= n || x > j ||
+			3*d[n] > n && x != want {
+			continue
+		}
+		key := [4]int{d[n], c.cut(x) + c.cut(j+1), distance(x, want),
+			distance(j+1-x, n)}
+		if !found || slices.Compare(key[:], least[:]) < 0 {
+			from, to, found, least = x, j+1, true, key
+		}
+	}
+	for found && c.cut(from) > 0 {
+		from--
+	}
+	for found && c.cut(to) > 0 {
+		to++
+	}
+	return from, to, found
 }
 
 func (f finder) blockAt(id string) (part, block int) {
@@ -224,7 +303,7 @@ func (f finder) place(m *mark) int {
 	}
 	for _, i := range parts {
 		for _, c := range f.in(i) {
-			if q.text != "" && f.placeIn(m, &c, q.text, i, block) {
+			if len(q.text) > 0 && f.placeIn(m, &c, q.text, i, block) {
 				_, block = f.blockAt(m.Block)
 				return block
 			}
@@ -237,7 +316,10 @@ func (f finder) place(m *mark) int {
 	return block
 }
 
-func (f finder) placeIn(m *mark, c *column, q string,
+// placeIn finn orda i kolonna. Er dei ikkje der dei stod, vert det som er
+// likast deim der, teke fyre same ordi ein annan stad: daa er det ordi
+// sjølve som er retta. Loggen vert aldri skift.
+func (f finder) placeIn(m *mark, c *column, q []rune,
 	part, block int) bool {
 	blocks := f.boki.Delar[part].Blokker
 	if block >= 0 && blocks[block].Par != "" &&
@@ -246,20 +328,60 @@ func (f finder) placeIn(m *mark, c *column, q string,
 	}
 	want := c.index(block, m.From)
 	i := c.nearest(q, want)
+	if block >= 0 && (i < 0 || distance(i, want) > near(len(q))) {
+		if x, z, ok := c.like(q, want); ok &&
+			(i < 0 || distance(x, want) <= some(len(q))) {
+			m.Part = part
+			c.set(m, blocks, x, z)
+			return true
+		}
+	}
 	if i < 0 {
 		return false
 	}
 	m.Part = part
-	// Stend alt som det stod, gjeld plassane i loggen: dei hev med
-	// teiknsetjingi i endane.
-	if _, last := f.blockAt(m.Last); i == want && block >= 0 &&
-		c.index(last, m.To) == i+len(q) {
+	// Stend alt som det stod, gjeld plassane i loggen. Er noko sett inn
+	// framfyre, kann bokstavane høva medan endane ikkje gjer det.
+	text := utf16.Encode([]rune(m.Text))
+	same := func(b, at int, sign uint16) bool {
+		if b < 0 {
+			return false
+		}
+		t := utf16.Encode([]rune(blocks[b].Tekst()))
+		return at >= 0 && at < len(t) &&
+			low(rune(t[at])) == low(rune(sign))
+	}
+	if p, last := f.blockAt(m.Last); i == want && p == part &&
+		c.index(last, m.To) == i+len(q) &&
+		same(block, m.From, text[0]) &&
+		same(last, m.To-1, text[len(text)-1]) {
 		return true
 	}
-	a, z := c.at[i], c.at[i+len(q)-1]
-	m.Block, m.From = blocks[a.block].Id, a.from
-	m.Last, m.To = blocks[z.block].Id, z.to
+	c.set(m, blocks, i, i+len(q))
 	return true
+}
+
+// set legg merket paa bokstavane fraa i til z, og paa dei teikni det hev i
+// endane, um boki hev deim der.
+func (c *column) set(m *mark, blocks []*bok.Blokk, i, z int) {
+	a, e := c.at[i], c.at[z-1]
+	from, to := a.from, e.to
+	sign := func(r rune) bool { return !counts(r) }
+	before := utf16.Encode([]rune(m.Text[:len(m.Text)-
+		len(strings.TrimLeftFunc(m.Text, sign))]))
+	after := utf16.Encode([]rune(
+		m.Text[len(strings.TrimRightFunc(m.Text, sign)):]))
+	t := utf16.Encode([]rune(blocks[a.block].Tekst()))
+	if n := from - len(before); n >= 0 &&
+		slices.Equal(t[n:from], before) {
+		from = n
+	}
+	t = utf16.Encode([]rune(blocks[e.block].Tekst()))
+	if n := to + len(after); n <= len(t) && slices.Equal(t[to:n], after) {
+		to = n
+	}
+	m.Block, m.From = blocks[a.block].Id, from
+	m.Last, m.To = blocks[e.block].Id, to
 }
 
 // ---- Korti ----------------------------------------------------------

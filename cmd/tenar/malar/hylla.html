@@ -66,7 +66,8 @@
              {{- if .Vald}} aria-current="true"{{end}}>{{.Namn}}</a>
           {{- end}}
         </div>
-        <ul class="index-list papir" id="shelf-list">
+        <div class="index-sheet papir">
+        <ul class="index-list" id="shelf-list">
           {{- $liste := .Val.Liste}}
           {{- range .Index}}
           <li><a href="{{veg .Lenkja}}"{{if $liste}} data-byt{{end}}
@@ -74,7 +75,7 @@
               <span>{{.Namn}}</span>
               <span class="tal">{{.Tal}}</span></a></li>
           {{- end}}
-        </ul>
+        </ul></div>
         <div class="byte" id="visingar" role="group" aria-label="Vising">
           {{- range .Visingar}}
           <a class="knapp" href="{{veg .Lenkja}}" data-byt data-vis="{{.Verdi}}"

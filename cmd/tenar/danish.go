@@ -171,6 +171,49 @@ func (b *Bibliotek) lookUpDanish(ctx context.Context, side *Ordside,
 	return true
 }
 
+// danishWiktionary spyr Wiktionary um dei danske ordi, naar alle dei andre
+// ordbøkene svara og ingi hadde ei tyding: «uden». Han svarar paa faa
+// spursmaal i minuttet, so me stoggar ved det fyrste ordet han kjenner.
+func (b *Bibliotek) danishWiktionary(ctx context.Context, side *Ordside,
+	lemmas []danishLemma, late *atomic.Bool) {
+	asked := map[string]bool{}
+	for _, l := range lemmas {
+		if asked[l.Lemma] || !slices.Contains(side.Lemmas, l.Lemma) {
+			continue
+		}
+		asked[l.Lemma] = true
+		k, _, err := b.foreignEntry(ctx, l.Lemma, "da")
+		if err != nil {
+			late.Store(true) // ordet stend i køen no
+			return
+		}
+		var u []Uppslag
+		for _, e := range k.Uppslag {
+			if c := danishClasses[e.Klassa]; c != "" {
+				e.Klassa = c
+			}
+			fits := func(x danishLemma) bool {
+				return x.Lemma == l.Lemma &&
+					classFits(e.Klassa, x.Class)
+			}
+			if slices.ContainsFunc(lemmas, fits) {
+				u = append(u, e)
+			}
+		}
+		if len(u) > 0 {
+			k.Uppslag = u
+			side.Kjelder = append(side.Kjelder,
+				ordna([]Ordkjelda{k}, nil)...)
+			return
+		}
+	}
+}
+
+// danishClasses er namni slaaupp hev paa klassone, der wordClasses hev eit
+// anna.
+var danishClasses = map[string]string{"konjunksjon": "bindeord",
+	"utropsord": "interjeksjon"}
+
 // bestNorwegian er uppslagi for det fyrste av dei norske ordi som ei
 // ordbok forklaarar. Fyrst gjeld det NAOB forklaarar, av di NAOB er
 // ordboki yver maalet til Ibsen.

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 )
@@ -89,6 +90,9 @@ func tydingVeg(tid time.Duration) http.HandlerFunc {
 	}
 }
 
+// numbered segjer um lina er den fyrste tydingi i ein bolk.
+func numbered(line string) bool { return strings.HasPrefix(line, "1. ") }
+
 // tydingKjeld gjer eitt Svar um; ok er false naar kjelda ikkje fann
 // noko.
 func tydingKjeld(s Svar) (TydingKjeld, bool) {
@@ -114,9 +118,14 @@ func tydingKjeld(s Svar) (TydingKjeld, bool) {
 			k.Uppslag = append(k.Uppslag, tu)
 		}
 	}
-	if len(k.Uppslag) == 0 {
+	// Wiktionary gjev upphavet som eit uppslag og tydingi berre som liner.
+	// Hev ingi av uppslagi ei tyding, er linone med ho med attaat.
+	if !slices.ContainsFunc(k.Uppslag, func(u TydingUppslag) bool {
+		return len(u.Tydingar) > 0
+	}) {
 		for _, b := range s.Bolkar {
-			if b.Nemner {
+			if b.Nemner || len(k.Uppslag) > 0 &&
+				!slices.ContainsFunc(b.Linor, numbered) {
 				continue
 			}
 			if b.Yverskrift != "" {

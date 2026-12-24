@@ -299,7 +299,47 @@ func vegar(tid time.Duration) (*http.ServeMux, error) {
 		}()
 
 		knippen, _ := finnKnippe(ord, jamfor)
-		svar := spyrAlleMed(ctx, raske, ord, naar)
+
+		// teikn sender sida. Ho kjem fleire gonger, og skriptet let
+		// kortet lesaren ser paa, standa.
+		teikn := func(hending string, svar []Svar, matriser []Matrise,
+			upphav []Etymologi, ventar bool) bool {
+			var jamningar []Jamning
+			for i := range svar {
+				jamningar = append(jamningar, svar[i].Jamningar...)
+			}
+			sitat := sankaSitat(svar)
+			var bygg strings.Builder
+			feil := mal.ExecuteTemplate(&bygg, "svar.html", sidedata{
+				Ord: ord,
+				Bolkar: byggKlassebolkar(upphav, matriser, sitat,
+					jamningar),
+				Matriser: matriser,
+				Upphav:   upphav,
+				Sitat:    sitat,
+				Svar:     svar,
+				Ventar:   ventar,
+			})
+			if feil != nil {
+				log.Println("mal:", feil)
+				send("steg", "det gjekk gale: "+feil.Error())
+				return false
+			}
+			send(hending, bygg.String())
+			return true
+		}
+
+		fyrst := nyFyrst(ctx, raske, ord, func(svar []Svar) {
+			matriser := byggMatriser(ord, jamfor, sankaUppslag(svar),
+				knippen)
+			if hevKort(matriser) {
+				teikn("early", svar, matriser, nil, true)
+			}
+		})
+		svar := spyrAlleMed(ctx, raske, ord, func(s Svar) {
+			naar(s)
+			fyrst.svara(s)
+		})
 		grunnformer <- alleGrunnformer(svar)
 
 		send("steg", "slær upp att under grunnformerne")
@@ -311,36 +351,7 @@ func vegar(tid time.Duration) (*http.ServeMux, error) {
 		send("steg", "set saman sida")
 		matriser := byggMatriser(ord, jamfor, sankaUppslag(svar), knippen)
 		upphav := byggEtymologiar(ctx, ord, svar)
-		var jamningar []Jamning
-		for i := range svar {
-			jamningar = append(jamningar, svar[i].Jamningar...)
-		}
-		// teikn sender sida. Med ventar kjem ho ein gong til, og daa er
-		// det berre sitati og svari fraa kjeldone som er nye.
-		teikn := func(hending string, svar []Svar, ventar bool) bool {
-			sitat := sankaSitat(svar)
-			bolkar := byggKlassebolkar(upphav, matriser, sitat,
-				jamningar)
-			var bygg strings.Builder
-			data := sidedata{
-				Ord:      ord,
-				Bolkar:   bolkar,
-				Matriser: matriser,
-				Upphav:   upphav,
-				Sitat:    sitat,
-				Svar:     svar,
-				Ventar:   ventar,
-			}
-			feil := mal.ExecuteTemplate(&bygg, "svar.html", data)
-			if feil != nil {
-				log.Println("mal:", feil)
-				send("steg", "det gjekk gale: "+feil.Error())
-				return false
-			}
-			send(hending, bygg.String())
-			return true
-		}
-		gjekk := teikn("ferdig", svar, len(attpaa) > 0)
+		gjekk := teikn("ferdig", svar, matriser, upphav, len(attpaa) > 0)
 		if !gjekk {
 			stogg()
 		}
@@ -348,7 +359,8 @@ func vegar(tid time.Duration) (*http.ServeMux, error) {
 		sist := <-seinare
 		if gjekk && len(attpaa) > 0 {
 			alle := append(slices.Clone(svar), sist...)
-			teikn("quotes", iRekkja(valde, alle...), false)
+			teikn("quotes", iRekkja(valde, alle...), matriser, upphav,
+				false)
 		}
 	})
 	return mux, nil
@@ -361,7 +373,7 @@ func køyrTenar(adresse, grunnSti string, tid time.Duration) error {
 	}
 	tenar := &http.Server{
 		Addr:              adresse,
-		Handler:           grunn.Handler(grunnSti, mux),
+		Handler:           grunn.Handler(grunnSti, markPrefetch(mux)),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	log.Println("ordbank:", ordbankMelding())

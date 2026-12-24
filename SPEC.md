@@ -268,8 +268,13 @@ the whole copyright page.
 ### Lookups
 
     {"dict":"ibsen", "form":"iaften", "hit":"aften",
-     "entries":[{src, lemma, class, gender, senses[], origin[], lines[]}],
-     "chain":[{lang, word, sense}]}
+     "entries":[{src, lemma, class, gender, senses[], count, origin[],
+                 lines[]}],
+     "chain":[{lang, word, sense}],
+     "origins":[{class, gender, word,
+                 "chain":[{lang, word, sense, time, weak}]}],
+     "endings":[{class, gender, lang, text, forms[]}],
+     "late":true}
     {"dict":"ibsen", "form":"xyz", "miss":true}
 
 `form` is the word as it stands, with ſ as s, and a capital first letter
@@ -277,18 +282,95 @@ made small when the rest is small. A word with no line has not been
 looked up. `dict` is `non` for blocks in Old Norse, and the language
 itself (`en`) for articles that are neither Norwegian nor Danish.
 
+`senses` has at most three; `count` is how many the dictionary has in that
+entry, for «NAOB · 1 av 4». Without it, count `senses`. When no entry from
+a source has `senses`, the meaning is in the `lines` of another entry with
+the same `src`, if it is known: Wiktionary has the origin in one and the
+meaning in the other. The meaning is the line that begins with `1. `.
+
+`origins` is the origin of each word class, and `endings` how it is
+inflected. `class` is as in `entries`; `gender` is there when the class is
+split by it, and then an entry with the same gender fits best. A chain goes
+from the youngest step to the oldest, as `chain` does; `word` beside it is
+the word today, `time` when the language was spoken, and `weak` a step that
+only Wiktionary has. `text` is the short way dictionaries write it, `-en,
+-ar, -ane`, and `forms` the whole words, the base form first, in the
+language `lang`.
+
+`late` is there when a dictionary did not answer, or was not asked. What the
+line says is good, but there may be more: ask for the word again when
+someone touches it. A `miss` that is `late` is not certain. It means the
+same as `X-Late`, except when only the origin is on its way.
+
+An origin without a `class` is for the word whatever its class. Otherwise a
+class that has entries and no origin has an unknown one: show none, and
+never that of another class. `endings` work the same way.
+
+`origins` and `endings` are left out when they are not known: for a word
+looked up before they were kept, or taken along but never touched. Asking
+for the word fills them in. Show `chain` when there are no `origins`.
+
 A word that has not been looked up, a reader can ask for:
 
     POST /api/v1/lookup  {book, lang, form}   the line, as above
 
 `lang` is the block's, or empty. The answer is remembered, and is in the
-next package. `X-Late: 1`: a dictionary did not answer in time, so ask
-again another day. 502: none of them answered. The word is sent in the
-body, so that it does not end up in a request log.
+next package. 502: none of the dictionaries answered. The word is sent in
+the body, so that it does not end up in a request log.
+
+The answer comes as soon as one dictionary has a meaning, and the rest is
+fetched meanwhile. `X-Late: 1` says that something is still missing: the
+origin, or a slower dictionary. Show the line, and ask again after a second
+or two, then a few times more with longer pauses. The next line takes the
+place of the first: `hit` and the order of `entries` may have changed, since
+a better dictionary may give another base form. A word can stay late for
+minutes, or longer when a dictionary is down. If so, ask again when someone
+touches it.
 
 Each 200 has an `ETag` made from that one answer. Send it back as
 `If-None-Match` with the same body, and an unchanged answer is a 304 with
 nothing in it. A 304 carries `X-Late` too.
+
+`X-Prefetch: 1` on the request says that nobody has touched the word yet:
+the reader is only fetching it in case. Wiktionary answers about ten
+questions a minute, so words it refused wait in a queue, two or three a
+minute. Touched words come before the prefetched ones there. A request
+without the header is a touch, so ask again without it when someone touches
+a word that is `late`, and it moves to the front. A prefetched word waits
+for every dictionary but not for the origin, so its answer is slower and
+more often whole.
+
+### Taking a book along
+
+A reader can have the rest of a book's words looked up while the phone is
+put away. It is slow on purpose, a word or two a second at most, and a long
+book takes many hours.
+
+    POST   /api/v1/books/{id}/lookups   look them up   {left, ready}
+    DELETE /api/v1/books/{id}/lookups   stop           {left, ready}
+    GET    /api/v1/books/{id}/lookups   what has come so far
+
+`left` is how many words have not been asked about, and `ready` how many
+answers are waiting to be fetched or have been. 404: the reader does not
+have the book.
+
+**The queue is in memory only.** When the server is started again it is
+gone until the next `POST`, so send one each time the book is opened and
+now and then while it is wanted. A `POST` for a book that is in the queue
+changes nothing, and the answers that have come are kept. The queue is the
+reader's: a `DELETE` stops the same book on the web too.
+
+`GET` gives lines as in `lookup.jsonl`, with only the answers that are not
+in the package. They are kept out of it so that the book does not get a new
+`rev` every night. It has an `ETag`; send it back as `If-None-Match`, and
+304 means nothing new has come. It is sent with gzip to those who accept
+it. When someone touches one of the words, its line moves to the package,
+so keep the lines from both, and let the package win.
+
+The lines have no origin, and Wiktionary has not been asked, so they are
+all `late`. A word that no
+dictionary knew has no line here, and can still be asked for with
+`POST /api/v1/lookup`.
 
 ## The log
 
@@ -348,6 +430,22 @@ When a book has been corrected, the words decide: a reader compares letters
 and digits only, capitals as small letters and ſ as s, and takes the place
 nearest the offsets. If the block is gone, it looks through the whole book.
 A mark whose words are gone is kept, and shown in the list only.
+
+A letter in the words themselves may be what was corrected. Let `n` be how
+many letters the mark has, `some` = 1 + n/10 rounded down, and `near` =
+`some` + the smaller of n and 20. If the block is there, but the exact words
+are not within `near` letters of the old place:
+
+- The mark goes on the words there most like them, where at most `some`
+  letters are changed, missing or added. Of equals, whole words come first,
+  then the nearest. The mark always covers whole words then.
+- When one letter is more than a third of the mark, it must begin exactly
+  where it did.
+- If the exact words are farther off in the part, the likeness must begin
+  within `some` letters of the old place. Otherwise the mark goes to them.
+
+Signs at the ends of `text`, such as a comma or a quotation mark, are in the
+mark if the book has them there too. The log is never changed.
 
 ## Cards
 

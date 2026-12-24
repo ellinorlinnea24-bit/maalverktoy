@@ -435,7 +435,7 @@ func wiktionaryParse(ctx context.Context, ord string) (*wiktionarySida, error) {
 	req.Header.Set("User-Agent", nettNamn)
 
 	resp, err := wiktionaryKlient.Do(req)
-	later.refused(ctx, laterWord{ord, true})
+	later.refused(ctx, laterWord{word: ord, page: true})
 	if err != nil {
 		return nil, err
 	}
@@ -462,7 +462,7 @@ func wiktionaryParse(ctx context.Context, ord string) (*wiktionarySida, error) {
 		if m := merketI(ctx); m != nil {
 			m.skort.Store(true)
 		}
-		later.refused(ctx, laterWord{ord, true})
+		later.refused(ctx, laterWord{word: ord, page: true})
 		return nil, fmt.Errorf("wiktionary svara %s", s.Error.Code)
 	}
 	if stig != "" {

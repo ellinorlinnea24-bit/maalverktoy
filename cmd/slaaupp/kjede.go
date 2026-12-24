@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"net/http"
@@ -109,16 +110,6 @@ func malFelt(innhald string) (string, []string, map[string]string) {
 	return namn, pos, nemnde
 }
 
-// fyrst gjev det fyrste ikkje-tomme Feltet.
-func fyrst(v ...string) string {
-	for _, s := range v {
-		if s != "" {
-			return s
-		}
-	}
-	return ""
-}
-
 // felt gjev pos[i] eller "".
 func felt(pos []string, i int) string {
 	if i < len(pos) {
@@ -138,18 +129,18 @@ func lesKjede(bolk string) Kjede {
 			vedPluss := strings.HasSuffix(
 				strings.TrimSpace(a[:ix[0]]), "+") ||
 				strings.HasPrefix(strings.TrimSpace(a[ix[1]:]), "+")
-			gloss := fyrst(n["t"], n["gloss"])
+			gloss := cmp.Or(n["t"], n["gloss"])
 			switch {
 			case i == 0 && kjedeSlag[namn] != "":
 				// {{bor|en|la-med|diaphanus|alt|t}}
 				kode := felt(pos, 1)
-				o := fyrst(felt(pos, 2), felt(pos, 3))
+				o := cmp.Or(felt(pos, 2), felt(pos, 3))
 				if o == "" || o == "-" {
 					o = ""
 				}
 				k.Steg = append(k.Steg, Steg{Maal: kodeNamn(kode),
 					Kode: kode, Ord: o,
-					Tyding: fyrst(gloss, felt(pos, 4)),
+					Tyding: cmp.Or(gloss, felt(pos, 4)),
 					Slag:   kjedeSlag[namn]})
 			case i == 0 && leddMal[namn]:
 				// {{prefix|de|ver|haften|t2=…}}
@@ -177,7 +168,7 @@ func lesKjede(bolk string) Kjede {
 				kode := felt(pos, 0)
 				k.Ledd = append(k.Ledd, Steg{Maal: kodeNamn(kode),
 					Kode: kode, Ord: felt(pos, 1),
-					Tyding: fyrst(gloss, felt(pos, 3)), Slag: "ledd"})
+					Tyding: cmp.Or(gloss, felt(pos, 3)), Slag: "ledd"})
 			case namn == "cog":
 				kode := felt(pos, 0)
 				k.Skyld = append(k.Skyld, Steg{Maal: kodeNamn(kode),
@@ -204,7 +195,7 @@ func wiktionaryKjeder(sida *wiktionarySida) []Kjede {
 		if inni && len(bolk) > 0 {
 			k := lesKjede(strings.Join(bolk, "\n"))
 			if len(k.Steg)+len(k.Ledd) > 0 {
-				k.Maal = fyrst(sidemaal[maal], maal)
+				k.Maal = cmp.Or(sidemaal[maal], maal)
 				k.Nr = nr
 				ut = append(ut, k)
 			}

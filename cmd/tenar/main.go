@@ -232,6 +232,7 @@ func main() {
 	if grunnSti != "" {
 		log.Printf("alle vegar under %s/", grunnSti)
 	}
+	writeOnStop()
 	låst := login.lock(b, owner, mal, *kortmappe)
 	err = http.ListenAndServe(*adr, grunn.Handler(grunnSti,
 		logRequests(compress(låst), newAPILog(

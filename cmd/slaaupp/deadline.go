@@ -175,7 +175,7 @@ func (k kjelde) spyr(ctx context.Context, ord string) (Svar, error) {
 			return svar, nil
 		})
 	if k.namn == "wiktionary" && erSein(feil) {
-		later.add(laterWord{word: ord}) // han kann kvila, òg
+		later.add(ctx, laterWord{word: ord}) // han kann kvila, òg
 	}
 	return svar, feil
 }

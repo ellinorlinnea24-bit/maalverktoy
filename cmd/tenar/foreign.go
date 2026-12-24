@@ -151,6 +151,7 @@ func (b *Bibliotek) wiktionary(ctx context.Context, word,
 	if err != nil {
 		return nil, err
 	}
+	passPrefetch(r)
 	res, err := b.klient.Do(r)
 	if err != nil {
 		return nil, err

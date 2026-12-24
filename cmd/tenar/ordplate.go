@@ -65,6 +65,11 @@ func (k Ordkjelda) Namn() string {
 // sida nokre faner bak «+2» (bibliotek.js).
 func (s Ordside) Plator() []Ordplate {
 	pl := s.alleKlassor()
+	if !slices.ContainsFunc(pl, func(p Ordplate) bool {
+		return p.Tyding != ""
+	}) {
+		pl = s.meaningInLines(pl)
+	}
 	ordnaPlator(pl, s.Rekkja)
 	// Ei plata utan tyding hev lite aa segja; ho kjem sist.
 	slices.SortStableFunc(pl, func(a, b Ordplate) int {
@@ -180,10 +185,39 @@ func (s Ordside) utanKlassa() Ordplate {
 			_, klassa, _ := strings.Cut(k.Linor[0], "  ")
 			p.Klassa, _, _ = strings.Cut(strings.TrimSpace(klassa),
 				",")
+			if c := lineClasses[p.Klassa]; c != "" {
+				p.Klassa = c
+			}
 			return p
 		}
 	}
 	return p
+}
+
+// lineClasses er ordklassone slik Wiktionary skriv deim i linone.
+var lineClasses = map[string]string{
+	"noun": "namnord", "verb": "gjerningord", "adjective": "kjenneord",
+	"adverb": "biord", "pronoun": "pronomen", "preposition": "preposisjon",
+	"conjunction": "bindeord", "interjection": "interjeksjon",
+	"determiner": "determinativ", "numeral": "talord",
+}
+
+func numbered(line string) bool { return strings.HasPrefix(line, "1. ") }
+
+// meaningInLines set tydingi or linone paa plata med same ordklassa, eller
+// paa ei ny. Wiktionary gjev upphavet som uppslag, og tydingi som liner.
+func (s Ordside) meaningInLines(pl []Ordplate) []Ordplate {
+	p := s.utanKlassa()
+	if len(pl) == 0 || p.Tyding == "" {
+		return pl
+	}
+	for i := range pl {
+		if pl[i].Klassa == p.Klassa {
+			pl[i].Tyding, pl[i].Kjelda = p.Tyding, p.Kjelda
+			return pl
+		}
+	}
+	return append(pl, p)
 }
 
 // kjedesteg gjev ordet i eska til det næraste steget attende. Kjeda
