@@ -3,7 +3,8 @@ package main
 // Lookup in languages the Norwegian dictionaries do not know: an article
 // in English must not be read as Bokmål. The word goes to the English
 // Wiktionary, which explains words of any language in English, and to
-// /kjede for the origin. Nothing Norwegian is asked.
+// /kjede for the origin. Nothing Norwegian is asked. Wiktionary is asked
+// by slaaupp, which keeps every answer and waits when it is told to.
 
 import (
 	"context"
@@ -20,10 +21,6 @@ import (
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
 )
-
-// wiktionaryAPI gives the senses of a word, by language code.
-var wiktionaryAPI = "https://en.wiktionary.org" +
-	"/api/rest_v1/page/definition/"
 
 const wiktionaryPage = "https://en.wiktionary.org/wiki/"
 
@@ -150,11 +147,10 @@ func (b *Bibliotek) foreignChain(ctx context.Context, word,
 func (b *Bibliotek) wiktionary(ctx context.Context, word,
 	lang string) ([]wiktionaryEntry, error) {
 	r, err := http.NewRequestWithContext(ctx, http.MethodGet,
-		wiktionaryAPI+url.PathEscape(word), nil)
+		b.ordbok+"/wiktionary?word="+url.QueryEscape(word), nil)
 	if err != nil {
 		return nil, err
 	}
-	r.Header.Set("User-Agent", "reading-list/1.0")
 	res, err := b.klient.Do(r)
 	if err != nil {
 		return nil, err
@@ -162,13 +158,13 @@ func (b *Bibliotek) wiktionary(ctx context.Context, word,
 	defer res.Body.Close()
 	switch res.StatusCode {
 	case http.StatusOK:
-	case http.StatusNotFound:
+	case http.StatusNoContent:
 		return nil, nil
 	default:
 		return nil, errors.New("wiktionary: " + res.Status)
 	}
 	var all map[string]json.RawMessage
-	body := io.LimitReader(res.Body, 4<<20)
+	body := io.LimitReader(res.Body, 16<<20)
 	if err := json.NewDecoder(body).Decode(&all); err != nil {
 		return nil, fmt.Errorf("wiktionary: %w", err)
 	}
