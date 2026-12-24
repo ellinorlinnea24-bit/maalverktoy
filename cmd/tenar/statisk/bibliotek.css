@@ -748,6 +748,7 @@ p.anvisning { padding-left: 2em; }
 }
 .bokark .tekst.opening {
   --number: 1em; --title: 1.6em; --rule: 4.5em;
+  --rule-color: color-mix(in srgb, var(--blekk-mjuk) 45%, transparent);
   margin: 0 0 var(--heil);
 }
 .bokark .tekst.opening-part {
@@ -780,9 +781,8 @@ p.anvisning { padding-left: 2em; }
 :is(.opening-over, .akttittel,
   .opening:not(.opening-number + *) .opening-title:only-child)::after {
   content: ""; flex: 1; max-width: var(--rule); height: 1px;
-  background: color-mix(in srgb, var(--blekk-mjuk) 45%, transparent);
+  background: var(--rule-color, var(--linje));
 }
-.akttittel::before, .akttittel::after { background: var(--linje); }
 /* Tittelbladet og sida med rettane. Kvar blokk er eitt barn av arket, og
    lufti er i margane, so rifta kann skjera her òg. */
 .bokark p[class*="title-"], .bokark p.rights {
