@@ -38,6 +38,8 @@ var (
 	punctOnly  = regexp.MustCompile(`^[\p{P}\p{S}\s]+$`)
 	yearLine   = regexp.MustCompile(`^1[89]\d\d\b`)
 	listLine   = regexp.MustCompile(`^[A-Z]?\s?\d+\s[^:]{2,30}:`)
+	// «-Men»: no printed line starts with a hyphen, so it is a dash.
+	gluedDash  = regexp.MustCompile(`^[-–—](\p{L})`)
 	spacedDash = regexp.MustCompile(` -([ ,.:;!?)»])`)
 	signature  = regexp.MustCompile(`^\d+\.\s`) // "3. Sol-huset"
 	stamps     = regexp.MustCompile(
@@ -287,6 +289,7 @@ func clean(rows []row, top float64) []row {
 	for i, r := range rows {
 		t := strings.TrimSpace(r.text)
 		t = strings.ReplaceAll(t, "ı", "i") // no dotless i in Norwegian
+		t = gluedDash.ReplaceAllString(t, "– $1")
 		edge := r.top < 0.1 || r.top > 0.85
 		last := i == len(rows)-1
 		short := utf8.RuneCountInString(t) < 25

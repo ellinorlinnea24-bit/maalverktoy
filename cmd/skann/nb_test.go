@@ -386,3 +386,17 @@ func TestFetchTiles(t *testing.T) {
 		t.Errorf("%d files, asked %v", len(left), asked)
 	}
 }
+
+func TestGluedDash(t *testing.T) {
+	for in, want := range map[string]string{
+		"-Kom inn, sa ho.":      "– Kom inn, sa ho.",
+		"–Åleine?":              "– Åleine?",
+		"- Kom inn, sa ho.":     "- Kom inn, sa ho.",
+		"båt-turen var i går -": "båt-turen var i går -",
+	} {
+		got := clean([]row{{0.1, 0.4, 0.42, 0.02, in}}, 0.08)
+		if len(got) != 1 || got[0].text != want {
+			t.Errorf("%q: got %+v", in, got)
+		}
+	}
+}
