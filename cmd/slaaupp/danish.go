@@ -233,25 +233,32 @@ func danishLemmas(ctx context.Context, word string) ([]danishLemma,
 		want[strings.TrimSuffix(s.head, "s")] = true
 	}
 	found := map[string][]danishLemma{}
-	err = lesRadar(ddo, 5, func(f []string) {
+	forms, err := ddoTable(ddo)
+	if err != nil {
+		return nil, err
+	}
+	var rows []int32
+	for s := range want {
+		rows = append(rows, forms.find(0, s)...)
+	}
+	slices.Sort(rows) // rekkja i fila
+	for _, i := range rows {
+		f := forms.row(i)
 		form := strings.ToLower(f[0])
-		if !want[form] || strings.HasPrefix(f[1], "-") ||
+		if strings.HasPrefix(f[1], "-") ||
 			strings.HasSuffix(f[1], "-") {
-			return
+			continue
 		}
 		c := danishClass(f[3])
 		// «VAR» er ei stytting, og ikkje «var».
 		if c == klasseUkjend || utf8.RuneCountInString(f[1]) > 1 &&
 			f[1] == strings.ToUpper(f[1]) {
-			return
+			continue
 		}
 		l := danishLemma{Lemma: f[1], Class: c.namn(), class: c}
 		if !slices.ContainsFunc(found[form], l.same) {
 			found[form] = append(found[form], l)
 		}
-	})
-	if err != nil {
-		return nil, err
 	}
 	best := -1
 	var ut []danishLemma
@@ -363,21 +370,29 @@ func odsLemmas(ctx context.Context, guess map[string]int) ([]danishLemma,
 	if err != nil {
 		return nil, err
 	}
-	var ut []danishLemma
-	err = lesRadar(ods, 4, func(f []string) {
-		s := strings.ToLower(f[0])
-		n, ok := guess[s]
-		if !ok || n >= 5 {
-			return
+	t, err := odsTable(ods)
+	if err != nil {
+		return nil, err
+	}
+	var rows []int32
+	for s, n := range guess {
+		if n < 5 {
+			rows = append(rows, t.find(0, s)...)
 		}
+	}
+	slices.Sort(rows)
+	var ut []danishLemma
+	for _, i := range rows {
+		f := t.row(i)
+		s := strings.ToLower(f[0])
 		c := danishClass(f[2])
 		l := danishLemma{Lemma: strings.ReplaceAll(s, "aa", "å"),
 			Class: c.namn(), class: c}
 		if c != klasseUkjend && !slices.ContainsFunc(ut, l.same) {
 			ut = append(ut, l)
 		}
-	})
-	return ut, err
+	}
+	return ut, nil
 }
 
 // ---- Aasen som nykel ----

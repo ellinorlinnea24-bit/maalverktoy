@@ -365,6 +365,7 @@ func køyrTenar(adresse, grunnSti string, tid time.Duration) error {
 	log.Println("aasen:", aasenMelding())
 	fmt.Printf("slaaupp lyder paa http://%s\n", adresse)
 	go varmZoega()
+	go warmDanish()
 	return tenar.ListenAndServe()
 }
 

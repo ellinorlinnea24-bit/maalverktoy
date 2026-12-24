@@ -5,6 +5,8 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"strconv"
+	"sync"
 	"sync/atomic"
 	"time"
 )
@@ -27,7 +29,7 @@ func klientMed(kopla koplar) *http.Client {
 	t := http.DefaultTransport.(*http.Transport).Clone()
 	t.DialContext = kopla
 	t.TLSHandshakeTimeout = samband
-	return &http.Client{Transport: sambandsvakt{t}}
+	return &http.Client{Transport: &sambandsvakt{RoundTripper: t}}
 }
 
 // nettmerke er det klienten melder til spyrNett. Kjeldone set gjerne feilen
@@ -55,11 +57,56 @@ func (m *nettmerke) mellombels() bool {
 //
 // Eit samband som ryk med ein gong, held ingen att, og vert ikkje meldt:
 // ei maskin som nett hev vakna, skal ikkje missa alle ordbøkene.
-type sambandsvakt struct{ http.RoundTripper }
+//
+// Han held òg fred so lenge ein tenar hev bede um det. Wiktionary svarar
+// 429 og «Retry-After: 36» etter eit titals ord paa rad, og spyr me i eitt
+// kjøyr likevel, slepp han oss aldri til att.
+type sambandsvakt struct {
+	http.RoundTripper
+	quiet sync.Map // vert -> time.Time: ingen spurnad fyrr
+}
 
-func (s sambandsvakt) RoundTrip(r *http.Request) (*http.Response, error) {
-	svar, err := s.RoundTripper.RoundTrip(r)
+var errQuiet = errors.New("kjelda hev bede oss um aa venta")
+
+// Kor lenge me tegjer naar tenaren ikkje segjer det, og det lengste me
+// tek han paa ordet.
+const (
+	usualQuiet = 30 * time.Second
+	mostQuiet  = 15 * time.Minute
+)
+
+// retryAfter les hovudet: sekund, eller eit klokkeslett.
+func retryAfter(h http.Header) time.Duration {
+	v := h.Get("Retry-After")
+	d := usualQuiet
+	if n, err := strconv.Atoi(v); err == nil {
+		d = time.Duration(n) * time.Second
+	} else if t, err := http.ParseTime(v); err == nil {
+		d = time.Until(t)
+	}
+	switch {
+	case d < time.Second:
+		return time.Second
+	case d > mostQuiet:
+		return mostQuiet
+	}
+	return d
+}
+
+func (s *sambandsvakt) RoundTrip(r *http.Request) (*http.Response, error) {
 	m := merketI(r.Context())
+	until, ok := s.quiet.Load(r.URL.Host)
+	if ok && time.Now().Before(until.(time.Time)) {
+		if m != nil {
+			m.skort.Store(true)
+		}
+		return nil, errQuiet
+	}
+	svar, err := s.RoundTripper.RoundTrip(r)
+	if err == nil && svar.StatusCode == http.StatusTooManyRequests {
+		s.quiet.Store(r.URL.Host,
+			time.Now().Add(retryAfter(svar.Header)))
+	}
 	if m == nil {
 		return svar, err
 	}
