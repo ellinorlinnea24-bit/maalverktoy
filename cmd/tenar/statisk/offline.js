@@ -97,6 +97,7 @@ window.Fraakopla = (function () {
         console.warn("hendingi vart ikkje teki imot", no[0], await r.text());
         endra((t) => { t.ut.shift(); talUm(t, no[0].seq - 1); });
       } else {
+        utlogga(r);
         throw new Error(r.status); // utlogga, eller tenaren er sjuk
       }
     }
@@ -108,6 +109,18 @@ window.Fraakopla = (function () {
     t.ut.forEach((h) => { h.dev = t.dev; h.seq = ++t.seq; });
   }
 
+  // utlogga lastar sida paa nytt naar innloggingi er ute. Er ein framleis
+  // inne hjaa Nøklar, kjem ein rett attende utan aa trykkja paa noko.
+  function utlogga(r) {
+    if (r.status !== 401 || document.querySelector("[data-accounts]")) return;
+    try {
+      const sist = +sessionStorage.getItem("innatt") || 0;
+      if (Date.now() - sist < 60e3) return; // aldri i ring
+      sessionStorage.setItem("innatt", Date.now());
+    } catch (e) { return; }
+    location.reload();
+  }
+
   // ---- Bunken --------------------------------------------------------
 
   // frisk hentar korti som snart fell til. Svaret segjer òg kven som er
@@ -116,6 +129,7 @@ window.Fraakopla = (function () {
   async function frisk() {
     const r = await fetch(GRUNN + "/cards/deck",
       { signal: AbortSignal.timeout(8000) });
+    utlogga(r);
     if (!r.ok || r.redirected) throw new Error(r.status);
     const b = await r.json();
     if (les().lesar && les().lesar !== b.lesar) {
@@ -234,6 +248,43 @@ window.Fraakopla = (function () {
     melding();
   }
 
+  // ---- Naar biblioteket flyttar --------------------------------------
+
+  // flush sender alt som berre finst i denne nettlesaren, og segjer kva
+  // som stend i vegen: "" er ingen ting, "signed out" at ein lyt logga
+  // inn fyrst, "trouble" alt anna. Det som høyrer ein annan lesar til,
+  // vert liggjande urørt.
+  async function flush() {
+    const ord = kanMinnast && await caches.has("vantar") &&
+      (await (await caches.open("vantar")).keys()).length;
+    if (!ventande().length && !ord) return "";
+    const r = await fetch(GRUNN + "/cards/deck",
+      { signal: AbortSignal.timeout(8000) });
+    if (r.status === 401) return "signed out";
+    if (!r.ok) return "trouble";
+    const lesar = (await r.json()).lesar;
+    if (les().lesar && les().lesar !== lesar) return "";
+    await send();
+    if (ventande().length) return "trouble";
+    await vanta().catch(() => {}); // eit ord kann ein slaa upp att
+    return "";
+  }
+
+  // leave tek burt arbeidaren og sidone paa den gamle adressa, so ingen
+  // vert sitjande att med gamle sidor der. Berre det som er vaart: andre
+  // tenester kann hava sitt paa same adressa.
+  async function leave() {
+    if (!kanMinnast) return;
+    for (const a of await navigator.serviceWorker.getRegistrations()) {
+      if (a.scope === full(GRUNN + "/")) await a.unregister();
+    }
+    for (const n of await caches.keys()) {
+      if (n === "sett" || n.startsWith("fast:") || n.startsWith(MED)) {
+        await caches.delete(n);
+      }
+    }
+  }
+
   // ---- Sida ----------------------------------------------------------
 
   // knappar set upp «Ta med»; same knappen legg boki att.
@@ -327,6 +378,10 @@ window.Fraakopla = (function () {
       });
     }
     addEventListener("online", start);
+    // Ei fane som hev lege lenge, kann vera utlogga.
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") start();
+    });
     addEventListener("offline", () => nett(false));
     const bib = document.querySelector(".bib");
     if (bib) { // hylla.js byter ut hylla naar ein sorterar og leitar
@@ -346,5 +401,5 @@ window.Fraakopla = (function () {
     start();
   }
 
-  return { hending, ventande, nesteKort, svara };
+  return { hending, ventande, nesteKort, svara, utlogga, flush, leave };
 })();

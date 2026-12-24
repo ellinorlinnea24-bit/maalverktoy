@@ -207,7 +207,8 @@ func TestTurnedAwayToLogin(t *testing.T) {
 	}
 	w = x.do("GET", "/del/3", "", "", "HX-Request", "true")
 	x.want(w, 401)
-	if w.Header().Get("HX-Redirect") != "/bibliotek/login" {
+	if w.Header().Get("HX-Redirect") !=
+		"/bibliotek/login?to=%2Fdel%2F3" {
 		t.Error("htmx is not sent on")
 	}
 	x.want(x.do("GET", "/api/v1/library", "", "",

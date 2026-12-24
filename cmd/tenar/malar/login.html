@@ -64,6 +64,28 @@
 </html>
 {{end}}
 
+{{/* The old address, after the library moved: moving.js. */}}
+{{define "moving.html"}}<!doctype html>
+<html lang="nn">
+<head>
+{{template "hovud"}}
+<link rel="stylesheet" href="{{veg "/statisk/login.css"}}">
+<title>Bibliotek</title>
+</head>
+<body>
+<main class="ark-flate papir login" data-accounts data-to="{{.To}}"
+      data-login="{{.Login}}">
+  <h1>Bibliotek</h1>
+  <p id="message" role="status"></p>
+  <button class="knapp" id="again" type="button" hidden>Prøv att</button>
+  <a class="knapp" id="onward" href="{{.To}}" hidden>Hald fram</a>
+  <noscript><a class="knapp" href="{{.To}}">Hald fram</a></noscript>
+</main>
+<script src="{{veg "/statisk/moving.js"}}" defer></script>
+</body>
+</html>
+{{end}}
+
 {{define "readers.html"}}<!doctype html>
 <html lang="nn">
 <head>

@@ -168,7 +168,7 @@ func (g *gate) readerOfPhone(ctx context.Context,
 	if !errors.Is(err, os.ErrNotExist) {
 		return reader{}, err
 	}
-	if g.noklar == nil {
+	if g.noklar == nil && g.own == nil {
 		return reader{}, errSignedOut
 	}
 	return g.readerAtNoklar(ctx, "Authorization", "Bearer "+token)
@@ -189,7 +189,11 @@ func (g *gate) readerOfBrowser(r *http.Request) (reader, error) {
 // first time becomes a reader here, but never the owner.
 func (g *gate) readerAtNoklar(ctx context.Context,
 	header, value string) (reader, error) {
-	a, err := g.noklar.check(ctx, header, value)
+	n := g.noklar
+	if n == nil { // browsers use Gehør, but a phone may come from Nøklar
+		n = g.own.noklar
+	}
+	a, err := n.check(ctx, header, value)
 	if err != nil {
 		return reader{}, err
 	}

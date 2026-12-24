@@ -57,6 +57,17 @@ nothing else is. So someone signed out at Nøklar, or whose access is taken
 away there, is out after 10 seconds at most, also when Nøklar goes down right
 after.
 
+**An address of its own.** With `-own-address` the library is at another
+host too, where Nøklar's cookie never comes. There `/login` sends the browser
+to Nøklar's `authorize`, and `/login/done` trades the code it comes back with
+for the account. The library then has a session of its own, for a day. A page
+opened in the second half of it makes the trip again, unseen. The API is the
+same at both addresses, and a phone may use either.
+
+With `moved` in that file, a page at the old address answers 410 with a page
+that sends the events the browser still holds, and then goes on to the same
+place at the new one. All else there answers as before.
+
 Without `-noklar`, `-accounts` signs browsers in with Gehør's accounts. It
 goes away once Nøklar has taken over.
 

@@ -48,6 +48,9 @@ type ownAddress struct {
 	Noklar string `json:"noklar"` // https://matrix.example/noklar
 	Socket string `json:"socket"` // Nøklar's, as for -noklar
 	Secret string `json:"secret"` // from «noklar new-secret»
+	// Moved sends whoever opens a page at the other address on to
+	// this one. False: the library is at both.
+	Moved bool `json:"moved"`
 
 	host   string
 	noklar *noklar
@@ -93,6 +96,27 @@ func (o *ownAddress) check() error {
 // here tells whether the request came to the library's own address.
 func (o *ownAddress) here(r *http.Request) bool {
 	return o != nil && strings.EqualFold(r.Host, o.host)
+}
+
+// movedFrom tells whether it came to the address the library has left.
+func (o *ownAddress) movedFrom(r *http.Request) bool {
+	return o != nil && o.Moved && !strings.EqualFold(r.Host, o.host)
+}
+
+// moving answers for a page at the address the library has left. What was
+// done offline lies in the browser's storage for that address, where the
+// new one can't get at it, so moving.js sends it before it goes on. All
+// that is not a page works as before: the phones, and pages left open.
+//
+// The status keeps the service worker from storing this as the page.
+func (g *gate) moving(w http.ResponseWriter, r *http.Request) {
+	path := r.URL.RequestURI()
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(http.StatusGone)
+	g.show(w, "moving.html", map[string]string{
+		"To":    g.own.URL + path,
+		"Login": veg("/login") + "?to=" + url.QueryEscape(path)})
 }
 
 // useOwnAddress opens the library at o as well. It comes after useNoklar

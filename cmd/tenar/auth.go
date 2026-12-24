@@ -247,6 +247,11 @@ func (g *gate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.ServeHTTP(w, r)
 		return
 	}
+	if g.own.movedFrom(r) && wantsPage(r) {
+		r.Pattern = "GET moved"
+		g.moving(w, r)
+		return
+	}
 	w.Header().Set("Cache-Control", "private, no-cache")
 	who, err := g.whoIs(r)
 	if err != nil {
@@ -375,7 +380,10 @@ func turnAway(w http.ResponseWriter, r *http.Request) {
 	to := veg("/login") + "?to=" + url.QueryEscape(r.URL.RequestURI())
 	switch {
 	case r.Header.Get("HX-Request") == "true":
-		w.Header().Set("HX-Redirect", veg("/login"))
+		if r.Method != http.MethodGet {
+			to = veg("/login")
+		}
+		w.Header().Set("HX-Redirect", to)
 		w.WriteHeader(http.StatusUnauthorized)
 	case wantsPage(r):
 		http.Redirect(w, r, to, http.StatusSeeOther)

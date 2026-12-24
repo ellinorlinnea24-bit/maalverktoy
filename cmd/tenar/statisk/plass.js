@@ -136,6 +136,7 @@
       navigator.sendBeacon(GRUNN + "/leseplass", s);
     } else {
       fetch(GRUNN + "/leseplass", { method: "POST", body: s })
+        .then(function (r) { if (r.status === 401) throw new Error(401); })
         .catch(function () { seinare(s, ago); });
     }
   }
