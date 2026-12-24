@@ -14,6 +14,8 @@ import (
 	"time"
 )
 
+var maallekkenKlient = nettklient()
+
 // Mållekken er høgnorskwikien paa ivaraasen.no. Aasen er domar, men han
 // døydde i 1896 og hev ikkje ord for «compiler». Rørsla hev fyllt det holet
 // i hundrad aar, og listorne deira stend her.
@@ -40,7 +42,8 @@ var maallekkenListor = []ordlista{
 
 // sokMaallekken leitar gjenom alle tri ordlistorne etter linor som nemna
 // ordet — anten som norsk avløysar eller som det framande ordet som skal
-// avløysast.
+// avløysast. Linone um ordet sjølv kjem fyrst; dei som berre nemner det,
+// stend i ein bolk for seg.
 func sokMaallekken(ctx context.Context, ord string) (Svar, error) {
 	mynster, err := regexp.Compile(`(?i)(^|[^\p{L}\p{N}])` + regexp.QuoteMeta(ord) + `([^\p{L}\p{N}]|$)`)
 	if err != nil {
@@ -48,8 +51,8 @@ func sokMaallekken(ctx context.Context, ord string) (Svar, error) {
 	}
 
 	type utfall struct {
-		bolk Bolk
-		feil error
+		bolk, nemner Bolk
+		feil         error
 	}
 	utfall_ := make([]utfall, len(maallekkenListor))
 
@@ -63,7 +66,7 @@ func sokMaallekken(ctx context.Context, ord string) (Svar, error) {
 				utfall_[i].feil = fmt.Errorf("%s: %w", l.namn, err)
 				return
 			}
-			var linor []string
+			var linor, nemner []string
 			for _, raa := range strings.Split(tekst, "\n") {
 				rein := reinsWiki(raa)
 				if rein == "" || strings.HasPrefix(rein, "=") {
@@ -72,14 +75,28 @@ func sokMaallekken(ctx context.Context, ord string) (Svar, error) {
 				if !mynster.MatchString(rein) {
 					continue
 				}
-				if len(linor) >= maallekkenMaksTreff {
-					linor = append(linor, dim("… fleire treff i lista"))
-					break
+				til := &nemner
+				if finstLikt(maallekkenOrd(raa), ord) {
+					til = &linor
 				}
-				linor = append(linor, avkort(rein, 200))
+				switch n := len(*til); {
+				case n < maallekkenMaksTreff:
+					*til = append(*til, avkort(rein, 200))
+				case n == maallekkenMaksTreff:
+					*til = append(*til,
+						dim("… fleire treff i lista"))
+				}
 			}
 			if len(linor) > 0 {
 				utfall_[i].bolk = Bolk{Yverskrift: l.namn, Linor: linor}
+			}
+			if len(nemner) > 0 {
+				namn := l.namn + dim("  nemner ordet")
+				utfall_[i].nemner = Bolk{
+					Yverskrift: namn,
+					Linor:      nemner,
+					Nemner:     true,
+				}
 			}
 		}(i, l)
 	}
@@ -94,6 +111,11 @@ func sokMaallekken(ctx context.Context, ord string) (Svar, error) {
 		}
 		if u.bolk.Yverskrift != "" {
 			svar.Bolkar = append(svar.Bolkar, u.bolk)
+		}
+	}
+	for _, u := range utfall_ {
+		if u.nemner.Yverskrift != "" {
+			svar.Bolkar = append(svar.Bolkar, u.nemner)
 		}
 	}
 	// Ei lista som ikkje svarar skal ikkje kverva dei hine: gjekk noko
@@ -111,6 +133,30 @@ func sokMaallekken(ctx context.Context, ord string) (Svar, error) {
 		svar.Merknad = "ikkje funne i nokor av dei tri listorne"
 	}
 	return svar, nil
+}
+
+// maallekkenHovud er uppslagsordet paa ei lina: det fyrste som er feitt
+// eller skeivt, beint etter stjerna.
+var maallekkenHovud = regexp.MustCompile(`^\*+\s*'{2,5}(.+?)'{2,5}`)
+
+// maallekkenOrd gjev ordi lina er ein artikkel um, med og utan det som
+// stend i parentes.
+func maallekkenOrd(raa string) []string {
+	m := maallekkenHovud.FindStringSubmatch(strings.TrimSpace(raa))
+	if m == nil {
+		return nil
+	}
+	var ut []string
+	for _, o := range strings.Split(reinsWiki(m[1]), ",") {
+		o = strings.Trim(strings.TrimSpace(o), ":.")
+		ut = append(ut, o)
+		if i := strings.IndexByte(o, '('); i > 0 {
+			utan := strings.NewReplacer("(", "", ")", "")
+			ut = append(ut, strings.TrimSpace(o[:i]),
+				utan.Replace(o))
+		}
+	}
+	return ut
 }
 
 // maallekkenHent gjev wikiteksten til ei lista, or buffermappa naar han er
@@ -140,10 +186,13 @@ func maallekkenHent(ctx context.Context, l ordlista) (string, error) {
 	}
 	req.Header.Set("User-Agent", "slaaupp (skrivc; ordboksuppslag)")
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := maallekkenKlient.Do(req)
 	if err != nil {
 		// Er nettet nede, men me hava ei gamal utgaava, so er ho betre enn inkje.
 		if b, lesFeil := os.ReadFile(stig); lesFeil == nil && len(b) > 0 {
+			// Og so ventar me litt fyrr me spyr wikien att.
+			naar := time.Now().Add(kviletid - maallekkenFersk)
+			os.Chtimes(stig, naar, naar)
 			return string(b), nil
 		}
 		return "", err
