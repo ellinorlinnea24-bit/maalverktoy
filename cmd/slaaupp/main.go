@@ -30,6 +30,8 @@ import (
 	"time"
 	"unicode"
 	"unicode/utf8"
+
+	"aasen/internal/grunn"
 )
 
 // Bolk er eitt uppslag innanfor ei kjelda: ei yverskrift og linorne under.
@@ -111,6 +113,12 @@ var kjeldor = []kjelde{
 	// og bruksdøme. ISLEX gav oss ordet; Sprotin gjev oss artikkelen.
 	{namn: "sprotin", tittel: "Føroysk orðabók (Sprotin)", nett: true, sok: sokSprotin},
 	{namn: "wiktionary", tittel: "Wiktionary", nett: true, sok: sokWiktionary},
+	// Zoëga svarar paa norrønt og paa engelsk. I eit uppslag paa eit
+	// norsk ord vert han støy; lesaren kallar honom naar teksten er
+	// norrøn.
+	{namn: "zoega", tittel: "Zoëga 1910", nett: false,
+		kviler: "kvilar — norrønt til engelsk; -berre zoega",
+		sok:    sokZoega},
 }
 
 func main() {
@@ -126,11 +134,17 @@ func main() {
 	ddoMot := flag.String("ddo-mottak", "", "tak imot DDO-sidor fraa nettlesaren paa denne adressa, t.d. :8123")
 	jamfor := flag.String("jamfor", "Aasen", "kva maal samanlikningi er ankra i — spaltor med anna upphav vert merkte")
 	tid := flag.Duration("tid", 20*time.Second, "tidsgrense for nettkjeldorne")
+	// Bak framdøra ligg ordboki under ein stig, t.d. /ordbok. Tom
+	// grunn er det same som før. Adressa (-t, -tenar) kann bindast til
+	// 127.0.0.1, t.d. -t=127.0.0.1:8091, so berre framdøra naar henne.
+	grunnFlagg := flag.String("grunn", "",
+		"stigen tenaren ligg under bak framdøra, t.d. /ordbok")
 	flag.Usage = bruk
 	flag.Parse()
+	grunnSti := grunn.Rein(*grunnFlagg)
 
 	if *ddoMot != "" {
-		if err := ddoMottak(*ddoMot); err != nil {
+		if err := ddoMottak(*ddoMot, grunnSti); err != nil {
 			fmt.Fprintln(os.Stderr, "slaaupp:", err)
 			os.Exit(1)
 		}
@@ -144,7 +158,7 @@ func main() {
 		adresse = *tenar
 	}
 	if adresse != "" {
-		if err := køyrTenar(adresse, *tid); err != nil {
+		if err := køyrTenar(adresse, grunnSti, *tid); err != nil {
 			fmt.Fprintln(os.Stderr, "slaaupp:", err)
 			os.Exit(1)
 		}

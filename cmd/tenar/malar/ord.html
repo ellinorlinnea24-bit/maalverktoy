@@ -1,0 +1,137 @@
+{{/* Uppslaget. ord.html er platone i rifta og ordbokflisa; soga.html,
+     som kjem litt seinare, er dei andre flisene. Kvart <template> hev
+     namnet paa modulen han er for (bibliotek.js). Platone ligg oppaa
+     kvarandre i same ruta, so ei fane ikkje endrar høgdi paa rifta. */}}
+
+{{define "esker"}}
+{{- range .}}<div class="eske {{.Slag}}"><p><span class="teikn"
+  aria-hidden="true">{{.Teikn}}</span><span class="maal">{{.Maal}}</span>
+  <b>{{.Ord}}</b>{{with .Tid}}<span class="tid">{{.}}</span>{{end}}</p>
+  {{- with .Glose}}<p class="glose">{{.}}</p>{{end}}{{end}}
+{{- range .}}</div>{{end}}
+{{- end}}
+
+{{define "ord.html"}}
+{{- $pl := .Plator}}
+<div class="plator">
+{{- range $i, $p := $pl}}
+<div class="ordet" data-klassa="{{.Klassa}}
+  {{- with .Kjoen}} · {{.}}{{end}}"{{if $i}} data-gøymd{{end}}>
+  <div class="hode">
+    <span class="o" data-kjoen="{{.Kjoen}}">{{.Lemma}}</span>
+    <span class="endingar"></span>
+    {{- if .Klassa}}
+    <span class="faner" role="group" aria-label="Ordklassa">
+      {{- range $j, $q := $pl}}
+      <button type="button" class="fane" data-fane="{{$j}}"
+              aria-current="{{eq $i $j}}">{{$q.Klassa}}</button>
+      {{- end}}
+    </span>
+    {{- end}}
+  </div>
+  <div class="midt">
+    <div class="plata">
+      {{- if .Tyding}}{{.Tyding}}
+      <cite>{{.Kjelda}}{{if gt .Tal 1}} · 1 av {{.Tal}}{{end}}</cite>
+      {{- else if $.Feil}}{{$.Feil}}
+      {{- else}}–{{end}}
+    </div>
+    <div class="steg">{{template "esker" .Steg}}</div>
+  </div>
+</div>
+{{- end}}
+</div>
+{{- if .Kjelder}}
+<template data-modul="ordbok" data-tal="{{len .Kjelder}}">
+<h4>Ordbøker</h4>
+<div class="kjelder">
+{{- range .Kjelder}}
+<section class="kjelda">
+  <h5>{{if .Lenkja}}<a class="merke" href="{{.Lenkja}}" rel="noreferrer"
+      target="_blank" title="{{.Namn}}">{{.Merke}}</a>
+      {{- else}}<span class="merke" title="{{.Namn}}">{{.Merke}}</span>
+      {{- end}}</h5>
+  {{- range .Uppslag}}
+  <div class="uppslag" data-klassa="{{.Klassa}}">
+    <p class="lemma">{{.Lemma}}
+      {{- with .Kjoen}} <span class="klassa">{{.}}</span>{{end}}</p>
+    {{- if .Tydingar}}
+    <ol class="tydingar">{{range .Tydingar}}<li>{{.}}</li>{{end}}</ol>
+    {{- end}}
+    {{- range .Upphav}}<p class="upphav">{{.}}</p>{{end}}
+  </div>
+  {{- end}}
+  {{- range .Linor}}<p class="lina">{{.}}</p>{{end}}
+</section>
+{{- end}}
+</div>
+</template>
+{{- end}}
+{{end}}
+
+{{define "soga.html"}}
+{{- range .Upphav}}
+<template data-steg="{{.Klassa}}">{{template "esker" .Steg}}</template>
+{{- end}}
+{{- range .Boygning}}
+<template data-endingar="{{.Klassa}}">{{.Endingar}}</template>
+{{- end}}
+{{- if .Upphav}}
+<template data-modul="upphav">
+<h4>Upphav</h4>
+{{- range .Upphav}}
+<div class="klassedel" data-klassa="{{.Klassa}}">
+  {{template "esker" .Esker}}
+  {{- range .Notar}}
+  <p class="note"><span class="merk">{{.Kjelda}}</span>{{.Tekst}}</p>
+  {{- end}}
+</div>
+{{- end}}
+</template>
+{{- end}}
+{{- if .Boygning}}
+<template data-modul="boygning">
+<h4>Bøygning <span class="maalnamn"></span></h4>
+{{- range .Boygning}}
+<div class="klassedel" data-klassa="{{.Klassa}}">
+  {{- range .Paradigme}}
+  <dl class="boy" data-maal="{{.Maal}}">
+    {{- range .Radar}}
+    <dt{{if .Ny}} class="ny"{{end}}>{{.Vis}}</dt>
+    <dd{{if .Ny}} class="ny"{{end}}>{{.Form}}
+      {{- with .Andre}} <span class="andre">{{.}}</span>{{end}}</dd>
+    {{- end}}
+  </dl>
+  {{- end}}
+  {{- with .Kasus}}
+  <table class="kasus" data-maal="norrønt">
+    <caption>{{.Ord}}</caption>
+    <thead><tr><th></th><th>eint.</th><th>bunde</th><th>fleirt.</th>
+      <th>bunde</th></tr></thead><tbody>
+    {{- range .Radar}}
+    <tr><th>{{.Vis}}</th>{{range .Ruter}}<td>{{join . " · "}}</td>{{end}}</tr>
+    {{- end}}
+  </tbody></table>
+  {{- end}}
+  <p class="maalval" role="group" aria-label="Mål"></p>
+</div>
+{{- end}}
+</template>
+{{- end}}
+{{- if .Fram}}
+<template data-modul="sitat" data-tal="{{.SitatTal}}">
+<h4>Sitat</h4>
+<div class="sitata">
+  {{- range .Alle}}
+  <figure data-klassa="{{.Klassa}}" data-aar="{{.Aar}}">
+    <blockquote>{{.Tekst}}</blockquote>
+    <figcaption>{{.Forfattar}}{{with .Verk}}, {{.}}{{end}}
+      {{- with .Aar}} ({{.}}){{end}}
+      {{- with .Maal}} · {{.}}{{end}}</figcaption>
+  </figure>
+  {{- end}}
+</div>
+<div class="prikkar" role="group" aria-label="Sitat etter år"></div>
+</template>
+{{- end}}
+{{end}}
