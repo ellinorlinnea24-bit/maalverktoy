@@ -1,8 +1,8 @@
 package bok
 
 // Yverskrifti slik ho skal lesast. I prenten stend «I» paa eit blad for
-// seg og «1» øvst paa det neste; paa ein skjerm vert det «Del 1, kapittel
-// 1». Teksten i blokkene er urørd, so merki held plassen sin.
+// seg og «1» øvst paa det neste; paa ein skjerm vert det «Del 1» og
+// «Kapittel 1». Teksten i blokkene er urørd, so merki held plassen sin.
 
 import (
 	"fmt"
@@ -85,44 +85,37 @@ func withName(label, name string) string {
 	return label + ": " + name
 }
 
-// headingLabel er heile yverskrifti til eit kapittel, eller "" naar ho
-// skal standa som i boki, og linone i henne. first: bolken byrjar her.
-func headingLabel(part, chapter string, first bool) (string, *Opening) {
+// partHeading er yverskrifti til ein bolk. Hev han ikkje namn, er
+// nummeret tittelen hans.
+func partHeading(s string) (string, *Opening) {
+	label, name := partLabel(s)
+	if name == "" {
+		return label, &Opening{Part: true, Title: label}
+	}
+	return withName(label, name),
+		&Opening{Part: true, Over: label, Title: name}
+}
+
+// chapterHeading er yverskrifti til eit kapittel, eller "" naar ho skal
+// standa som i boki. first: bolken byrjar her.
+func chapterHeading(part, chapter string, first bool) (string, *Opening) {
 	n, name := numbered(chapter)
-	onlyNumber := n > 0 && name == ""
 	if chapter == "" || chapter[0] > '9' {
 		n = 0 // romartal paa kapittel stend som i boki
 	}
-	if part == "" {
-		if n > 0 && onlyNumber {
-			label := fmt.Sprintf("Kapittel %d", n)
+	switch {
+	case part == "" && (n == 0 || name != ""):
+		return "", nil
+	case n > 0:
+		label := fmt.Sprintf("Kapittel %d", n)
+		if name == "" {
 			return label, &Opening{Title: label}
 		}
-		return "", nil
+		return withName(label, name), &Opening{Over: label, Title: name}
+	case first || reChapterWord.MatchString(chapter):
+		return chapter, &Opening{Title: chapter}
 	}
-	number := fmt.Sprintf("apittel %d", n)
-	if n > 0 {
-		chapter = withName("K"+number, name)
-	} else if !first && !reChapterWord.MatchString(chapter) {
-		return "", nil
-	}
-	label, title := partLabel(part)
-	if first && title != "" {
-		return label + ": " + title + "\n" + chapter,
-			&Opening{Over: label, Title: title, Section: chapter}
-	}
-	// Bolken stend berre der han byrjar. Hev han ikkje namn, er
-	// nummeret tittelen hans.
-	o := &Opening{Title: chapter}
-	if first {
-		o = &Opening{Title: label, Section: chapter}
-	} else if name != "" {
-		o = &Opening{Over: "K" + number, Title: name}
-	}
-	if n > 0 {
-		chapter = withName("k"+number, name)
-	}
-	return label + ", " + chapter, o
+	return "", nil
 }
 
 // isPartHeading segjer um s er namnet paa ein bolk og next eit kapittel.
@@ -161,18 +154,15 @@ func (d *Del) labelHeadings(section string) {
 		next := strings.TrimSpace(bb[1].Tekst())
 		if h.Nivaa == 1 || isPartHeading(text, next) {
 			h.Nivaa, first, section = 1, true, text
+			h.Label, h.Opening = partHeading(text)
 			h, text, bb = bb[1], next, bb[1:]
 		}
 	} else if h.Nivaa == 1 {
-		label, name := partLabel(text)
-		h.Label, h.Opening = withName(label, name), &Opening{Title: label}
-		if name != "" {
-			h.Opening = &Opening{Over: label, Title: name}
-		}
+		h.Label, h.Opening = partHeading(text)
 		return
 	}
-	h.Label, h.Opening = headingLabel(section, text, first)
-	if !first || h.Label == "" {
+	h.Label, h.Opening = chapterHeading(section, text, first)
+	if !first {
 		return
 	}
 	// Sume filer hev alle kapitli i bolken.
@@ -180,7 +170,7 @@ func (d *Del) labelHeadings(section string) {
 		t := strings.TrimSpace(x.Tekst())
 		if n, name := numbered(t); x.heading() &&
 			x.Nivaa == h.Nivaa && n > 0 && name == "" {
-			x.Label, x.Opening = headingLabel(section, t, false)
+			x.Label, x.Opening = chapterHeading(section, t, false)
 		}
 	}
 }
