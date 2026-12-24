@@ -186,15 +186,15 @@ func vegar(grunnSti string, tid time.Duration) (*http.ServeMux, error) {
 		}
 	})
 
+	// Rotkjeda som JSON for Ordsoga og lesaren (kjede.go).
+	mux.HandleFunc("GET /kjede", kjedeVeg)
+
 	// Straumen segjer kva me ventar paa medan me ventar.
 	//
 	// Eit uppslag tek tvo til tri sekund, og eit hjul som snurrar fortel
 	// ikkje kvifor. Her fær sida ei melding for kvar kjelda som svarar,
 	// med tidi henne tok, og ei til naar andre umgangen tek til. Daa ser
 	// ein med ein gong kven som held dei hine att.
-	// Rotkjeda som JSON for Ordsoga og lesaren (kjede.go).
-	mux.HandleFunc("GET /kjede", kjedeVeg)
-
 	mux.HandleFunc("GET /strom", func(w http.ResponseWriter, r *http.Request) {
 		ord := strings.TrimSpace(r.URL.Query().Get("ord"))
 		if ord == "" {
