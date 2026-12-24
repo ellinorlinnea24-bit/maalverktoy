@@ -243,7 +243,7 @@ func (b *Bibliotek) lookUp(ctx context.Context, ord, slag string,
 			if st == wholeStage && !late.Load() && !side.answers() {
 				b.danishWiktionary(ctx, &side, lemmas, &late)
 			}
-			side.Late = late.Load() || st == firstStage
+			side.Late = late.Load() || quick
 			side.Missing = late.Load()
 			return b.keep(nykel, side, st)
 		}
@@ -252,7 +252,7 @@ func (b *Bibliotek) lookUp(ctx context.Context, ord, slag string,
 		bylgjor = bylgjor[:1]
 	}
 	var vent sync.WaitGroup
-	if !st.ahead {
+	if st.chain {
 		vent.Add(1)
 		go func() {
 			defer vent.Done()
@@ -292,7 +292,7 @@ func (b *Bibliotek) lookUp(ctx context.Context, ord, slag string,
 		da := Ordside{Ord: side.Ord, Utg: side.Utg}
 		if b.lookUpDanish(ctx, &da, lemmas, st, &late) &&
 			explained(da.Kjelder, "") {
-			da.Late = late.Load() || st == firstStage
+			da.Late = late.Load() || quick
 			da.Missing = late.Load()
 			return b.keep(nykel, da, st)
 		}
@@ -300,7 +300,7 @@ func (b *Bibliotek) lookUp(ctx context.Context, ord, slag string,
 	side.Kjelder = ordna(k, kjeldeRekkje[slag])
 	if form != ord {
 		side.Form = form
-		if len(side.Kjede) == 0 && !st.ahead {
+		if len(side.Kjede) == 0 && st.chain {
 			side.Kjede = b.kjede(ctx, form, kjedeMaal[slag])
 		}
 	}

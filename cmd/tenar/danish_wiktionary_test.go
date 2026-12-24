@@ -73,6 +73,13 @@ func TestWiktionaryForDanishWithoutMeaning(t *testing.T) {
 		pl[0].Kjelda != "Wiktionary" {
 		t.Errorf("spurde %d: %+v", n, page)
 	}
+	// Trykkjer nokon paa ordet, kjem han med naar telefonen spyr att.
+	b.minne.ord = map[string]Ordside{}
+	_, l := askWhole(t, b, `{"book":"peer","form":"gvuden"}`)
+	if e := l.Entries[len(l.Entries)-1]; e.Src != "wiktionary" ||
+		e.Senses[0] != "without" {
+		t.Errorf("trykt: %+v", l)
+	}
 	// Segjer han nei, er svaret seint, og merket fylgjer med.
 	refuse.Store(1)
 	b.minne.ord = map[string]Ordside{}
