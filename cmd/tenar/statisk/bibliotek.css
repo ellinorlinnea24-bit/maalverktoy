@@ -968,9 +968,12 @@ p.anvisning { padding-left: 2em; }
   box-sizing: border-box; min-height: 7.4rem; margin: 0;
   padding: 1rem 1.4rem; align-content: start;
 }
-.riftinnhald:has(> .plator)::before { content: none; }
-/* Knappen som let att, stend i hyrna paa skuffa. */
-.riftpakke:has(> .riftinnhald > .plator:first-child) .rift-rail {
+/* Ei note og eit rollekort: eit blad av same papiret som boki. */
+.rift-leaf { padding: 1.4rem 1.4rem 1.3rem; }
+.riftinnhald:has(> .plator, > .rift-leaf)::before { content: none; }
+/* Knappen som let att, stend i hyrna paa skuffa eller bladet. */
+.riftpakke:has(> .riftinnhald > :is(.plator, .rift-leaf):first-child)
+  .rift-rail {
   top: calc(var(--luft) + 0.75rem);
 }
 [data-kjoen="hankjøn"], [data-kjoen="samkjøn"] { color: var(--kj-han); }
