@@ -135,6 +135,10 @@ in two are joined, and each chapter is a part. Its parts then get other
 numbers, so look a place up by its block. A line that ends or opens nearly
 every part of a book (`Prepared for …`) is kept only the first time.
 
+A chapter the book only gives a number, has the title «Kapittel 4»; the
+heading itself is still `4`. A heading with `level: 1` is the number or
+name of a part of the book, and stood on a leaf of its own in the print.
+
 Text is NFC, with white space collapsed as a browser does it, but not in
 `code`. `\n` in a
 run is a line break. **Offsets count UTF-16 units** in the runs of a
@@ -244,6 +248,15 @@ the whole copyright page.
 made small when the rest is small. A word with no line has not been
 looked up. `dict` is `non` for blocks in Old Norse, and the language
 itself (`en`) for articles that are neither Norwegian nor Danish.
+
+A word that has not been looked up, a reader can ask for:
+
+    POST /api/v1/lookup  {book, lang, form}   the line, as above
+
+`lang` is the block's, or empty. The answer is remembered, and is in the
+next package. `X-Late: 1`: a dictionary did not answer in time, so ask
+again another day. 502: none of them answered. The word is sent in the
+body, so that it does not end up in a request log.
 
 ## The log
 
