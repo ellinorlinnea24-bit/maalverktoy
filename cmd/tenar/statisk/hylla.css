@@ -20,9 +20,11 @@
     rgb(14 5 0 / var(--dim)) 109%);
 }
 .bib { position: relative; }
+/* Glansen lyt vera borte ved kanten av ruta: ho er smalare enn ein breid
+   skjerm, og daa syner det som ei rand ned treet. */
 .bib::before {
   content: ""; position: absolute; z-index: -1; inset: -80px 0 auto;
-  height: 620px; background: radial-gradient(56% 100% at 50% 0,
+  height: 620px; background: radial-gradient(50% 100% at 50% 0,
     rgb(255 206 128 / var(--pool)), transparent);
 }
 .hylletopp form { margin: 0; }
