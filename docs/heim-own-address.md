@@ -7,6 +7,10 @@ What goes up, all built from one commit:
 - **#38**: «Del 1, kapittel 1» in one heading, the lookup drawer's fixes,
   fonts and scripts fetched once, and an `api.log` with only time, route and
   status.
+- **#38's later part**: a lookup answers at once and the slow dictionaries
+  after, and one steps through the quotes: ‹ 2 / 5 ›, a swipe, or ← →.
+  The next chapter is fetched before the press, and a book scrolls
+  evenly in Safari. The new icons are left out until they are approved.
 - **Scan errors put right** in six books and the grammar. The books are read
   once, for this and for #38 together.
 - **The dictionary** (#39, #42): `/kjede` no longer falls on an empty
@@ -38,8 +42,8 @@ The bundle, with the programs, the files and the lists of sums, is
 `ok`, 200 and 401. `try` changes nothing. If it names a file, someone has
 been there since: stop, and find out who. The programs' sums:
 
-    tenar        2eb40a8748ae501fc91c831605965bbd344748055dbda63eb8e66040c1948408
-    slaaupp-bin  fe3e94e4b2960c52b1d0bbf1af8f6675c67be4f5de86b6724753a6a68663eb5d
+    tenar        637db1ed7aae11ff7c3be3bc0e4d2768ab05410931cc4cf42b4595688845cd7e
+    slaaupp-bin  28110a9ccecf2a42b7cd4b53a135375ab564df63d26d2994e34c61659912eaf4
 
 To build them again, with go1.24.1:
 
@@ -79,7 +83,8 @@ again before step 4 is done.
 **Back**, after framfor's: `ssh heim 'bash ~/stop-root/heim-root.sh
 library-back'`. The program, the books, the grammar, their ids and the
 address file as they were. Newer marks, cards and reading places stay. The
-catalogue comes back too, so the books need not be read again. To try once
+catalogue comes back too, so the books need not be read again, and so do
+the lookups remembered before the stop. To try once
 more, move `~/rollback/reader-before.root` out of the way first.
 
 ## 3. framfor (Nøklar's worker), straight after
@@ -116,7 +121,8 @@ Then the user, in the browser they read in:
 
 - opens `$B/` and sees their books and cards;
 - opens an old link, `$M/bibliotek/…`, and lands on that page at the root;
-- sees that the marks in the books that were put right sit on their words.
+- sees that the marks in the books that were put right sit on their words;
+- presses a word, opens «Sitat», and steps with ‹ › and ← →.
 
 And the phone: open Svar and let it fetch, and look at `tail -2 api.log`
 again. The six books come anew to it, and the grammar.
@@ -129,10 +135,6 @@ Signed out, `$M/bibliotek/sw.js` still sends to the login (401 to a browser's
 worker), and that is fine. The worker a browser has asks the net first, so it
 lets the 410 page through, and that page takes the worker and its pages away.
 On a net slower than four seconds it may show its old copy that once.
-
-**Only with a yes from the user:** delete `~/.local/share/tenar/api.log`, and
-`api.log.1` if it is there. The old lines hold book ids and a mark of each
-login. The script does not touch them.
 
 ## 5. The dictionary
 
@@ -147,6 +149,8 @@ Any time after 0, and before framfor puts it at the root of its address.
     curl -s $O/ | grep -c "'strom?ord='"             # 1
     curl -s -m 5 "$O/strom?ord=hest" | head -1       # event: byrja
     curl -s "$O/kjede?ord=hus" | head -c 60          # {"ord":"hus",…
+
+And the user looks up `godt` there and steps through the quotes.
 
 **Back:** `ssh heim 'bash ~/stop-root/heim-root.sh dictionary-back'`
 
