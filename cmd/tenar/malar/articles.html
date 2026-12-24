@@ -23,7 +23,17 @@
     <button class="knapp">Lagra</button>
   </form>
   {{- with .Failed}}
-  <p class="article-failed" role="alert">{{.}}</p>
+  <div class="article-failed" role="alert">
+    <p>{{.Message}}</p>
+    {{- if .Page}}
+    <ol class="article-paste" data-url="{{.Page}}">
+      <li><a class="i-tekst" href="{{.Page}}" target="_blank"
+        rel="noreferrer">Opna {{.Site}}</a></li>
+      <li>Kopier heile sida: <kbd>⌘A</kbd> <kbd>⌘C</kbd></li>
+      <li>Lim inn her: <kbd>⌘V</kbd></li>
+    </ol>
+    {{- end}}
+  </div>
   {{- end}}
   <nav class="article-tabs" aria-label="{{listName}}">
     {{- range .Tabs}}

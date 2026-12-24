@@ -68,9 +68,9 @@ func (b *Bibliotek) saveFromOutside(w http.ResponseWriter,
 		findAddress(in.URL), in.HTML)
 	if err != nil {
 		log.Printf("article: %v", err)
-		text, status := saveFailure(err)
-		answer(w, status, savedAnswer{Error: err.Error(),
-			Message: text})
+		f := saveFailure(findAddress(in.URL), err)
+		answer(w, f.status, savedAnswer{Error: err.Error(),
+			Message: f.Message})
 		return
 	}
 	answer(w, http.StatusOK, savedAnswer{Id: e.Id(),
@@ -100,16 +100,53 @@ func savedMessage(e *article.Entry, isNew bool) string {
 		e.Minutes())
 }
 
-// saveFailure says why an article was not saved, in the reader's words.
-func saveFailure(err error) (string, int) {
+// failure says why an article was not saved, in the reader's words.
+type failure struct {
+	Message string
+	status  int
+	// Page is set when the reader's own browser can get the page, and
+	// the reader can copy it from there and paste it (articles.js).
+	Page, Site string
+}
+
+func saveFailure(link string, err error) failure {
+	if errors.Is(err, article.ErrAddress) {
+		return failure{Message: "Dette er inga nettadresse.",
+			status: http.StatusBadRequest}
+	}
+	site := "Sida"
+	u, e := article.CleanURL(link)
+	if e == nil {
+		site = strings.TrimPrefix(u.Hostname(), "www.")
+	}
+	f := failure{status: http.StatusBadGateway, Site: site}
+	byBrowser := func() {
+		if e == nil {
+			f.Page = u.String()
+		}
+	}
+	var got *article.StatusError
+	var slow interface{ Timeout() bool }
 	switch {
 	case errors.Is(err, article.ErrNoText):
-		return "Fann ingen artikkel på sida.",
-			http.StatusUnprocessableEntity
-	case errors.Is(err, article.ErrAddress):
-		return "Dette er inga nettadresse.", http.StatusBadRequest
+		f.Message = "Fann ingen artikkel på sida."
+		f.status = http.StatusUnprocessableEntity
+		byBrowser()
+	case errors.As(err, &got) && got.Browsers:
+		f.Message = site + " slepper berre inn nettlesarar."
+		byBrowser()
+	case errors.As(err, &got) && (got.Code == http.StatusNotFound ||
+		got.Code == http.StatusGone):
+		f.Message = site + " har inga slik side."
+	case errors.As(err, &got):
+		f.Message = fmt.Sprintf("%s svara med feil %d.", site,
+			got.Code)
+	case errors.As(err, &slow) && slow.Timeout():
+		f.Message = site + " svara ikkje i tide."
+	default:
+		f.Message = "Fekk ikkje kontakt med " + site + "."
 	}
-	return "Fekk ikkje tak i sida.", http.StatusBadGateway
+	return f
 }
 
 var addressRE = regexp.MustCompile(`https?://[^\s<>"]+`)

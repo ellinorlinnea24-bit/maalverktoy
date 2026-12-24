@@ -10,6 +10,10 @@ text.
 ## Saving
 
 - Paste a link on the page `/articles`.
+- Some sites let in browsers only: they answer the server with 403, or
+  with Cloudflare's check. The list says so. Open the page in the
+  browser, copy all of it, and paste it on `/articles`. The reader does
+  not dress up as a browser to get past.
 - From outside: `POST /api/v1/articles`.
 
 The endpoint takes JSON, or a form with the same fields:
@@ -30,7 +34,8 @@ The answer:
 `message` is ready to show. `extent` is `whole`, `opening` or `unsure`.
 `new` is false when the article was there already. A failure has `error`
 and `message`, with status 400 (no address), 422 (no article on the
-page) or 502 (the page did not answer).
+page) or 502 (no page came: refused, not found, an error or no
+answer; `message` says which).
 
 When the reader runs with login (`-accounts`), send the header
 `Authorization: Bearer <phone token>`. The owner makes the token under

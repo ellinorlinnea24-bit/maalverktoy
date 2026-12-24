@@ -33,6 +33,7 @@ type draft struct {
 // the reader's own browser, where they may be logged in to the paper.
 func read(doc *html.Node, page *url.URL, loggedIn bool) (*draft, error) {
 	f := readFacts(doc, page)
+	head := heading(doc, page)
 	clean(doc, page)
 	art, err := readability.FromDocument(doc, page)
 	if err != nil || art.Node == nil {
@@ -42,7 +43,8 @@ func read(doc *html.Node, page *url.URL, loggedIn bool) (*draft, error) {
 
 	site := first(f.site, art.SiteName(),
 		strings.TrimPrefix(page.Hostname(), "www."))
-	title := cleanTitle(first(f.title, art.Title(), site), site)
+	title := cleanTitle(first(f.title, art.Title(), head,
+		site), site)
 	blocks = trimStart(blocks, title)
 	author := first(f.author,
 		authorLine([]string{art.Byline()}, site))
@@ -72,6 +74,18 @@ func read(doc *html.Node, page *url.URL, loggedIn bool) (*draft, error) {
 	return &draft{feed: f.feed, blocks: blocks, book: book,
 		meta: Meta{Site: site, Published: f.published, Words: n,
 			Stated: f.words}}, nil
+}
+
+// heading is the first big heading. What is copied from a page and
+// pasted has no title but that one.
+func heading(doc *html.Node, page *url.URL) string {
+	for _, h := range findAll(doc, atom.H1) {
+		b := bok.Blokk{Bitar: lineOf(h, page)}
+		if t := oneLine(b.Tekst()); t != "" {
+			return t
+		}
+	}
+	return ""
 }
 
 // stubText in words: less than this is no article, only a page that

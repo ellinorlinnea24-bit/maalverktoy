@@ -35,6 +35,31 @@ const (
 
 var errPrivate = errors.New("address is not on the open web")
 
+// StatusError is a site that answered, but without the page.
+type StatusError struct {
+	Code int
+	// Browsers says that the site lets browsers in, and nobody else:
+	// it answered with a check of who is asking, or plainly refused.
+	Browsers bool
+}
+
+func (e *StatusError) Error() string {
+	return fmt.Sprintf("answered %d %s", e.Code,
+		http.StatusText(e.Code))
+}
+
+func statusError(res *http.Response) *StatusError {
+	e := &StatusError{Code: res.StatusCode}
+	switch e.Code {
+	case http.StatusUnauthorized, http.StatusForbidden,
+		http.StatusNotAcceptable, http.StatusTooManyRequests:
+		e.Browsers = true
+	default: // Cloudflare says so itself, whatever the code
+		e.Browsers = res.Header.Get("Cf-Mitigated") == "challenge"
+	}
+	return e
+}
+
 // The addresses come from whoever saves an article, and the pages they
 // lead to can point anywhere. The server stands on a private network,
 // so it only goes to addresses on the open web. This is checked when
@@ -104,7 +129,7 @@ func (s *Store) get(ctx context.Context, addr, accept string,
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
-		return nil, "", nil, fmt.Errorf("answered %s", res.Status)
+		return nil, "", nil, statusError(res)
 	}
 	data, err := io.ReadAll(io.LimitReader(res.Body, limit+1))
 	if err == nil && int64(len(data)) > limit {

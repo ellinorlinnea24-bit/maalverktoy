@@ -153,7 +153,7 @@ type articleList struct {
 	Tabs    []articleTab
 	Status  string
 	Entries []articleRow
-	Failed  string      // why the last link was not saved
+	Failed  *failure    // why the last link was not saved
 	Address string      // that link
 	Due     int         // cards due
 	Home    []*hyllebok // homeSpines
@@ -225,12 +225,13 @@ func (b *Bibliotek) articleRoutes(mux *http.ServeMux,
 	mux.HandleFunc("POST /articles", ownPages(func(
 		w http.ResponseWriter, r *http.Request) {
 		addr := r.FormValue("url")
-		_, _, err := b.articles.Save(r.Context(), findAddress(addr), "")
+		link, page := findAddress(addr), r.FormValue("html")
+		_, _, err := b.articles.Save(r.Context(), link, page)
 		if err != nil {
 			log.Printf("article: %v", err)
 			l := b.articleList(article.Unread)
-			l.Failed, _ = saveFailure(err)
-			l.Address = addr
+			f := saveFailure(link, err)
+			l.Failed, l.Address = &f, addr
 			show(w, "articles.html", l)
 			return
 		}

@@ -19,7 +19,15 @@ h1.her { font: inherit; }
 .article-list button, .article-head button, .article-foot button {
   font-family: var(--antiqua); font-size: 0.95rem; border-radius: 999px;
 }
-.article-failed { margin: 0 0 var(--halv); color: var(--feil); }
+.article-failed { margin: 0 0 var(--halv); }
+.article-failed p { margin: 0; color: var(--feil); }
+.article-paste { margin: 0.4rem 0 0; padding-left: 1.4em; }
+.article-paste li { padding: 0.15rem 0; }
+.article-paste kbd {
+  padding: 0.1em 0.45em; border: 1px solid var(--knappekant);
+  border-radius: 6px; font: inherit; font-size: 0.9em;
+}
+@media (hover: none) { .article-paste kbd { display: none; } }
 
 .article-tabs { display: flex; gap: 0.3rem; margin-inline: -0.8rem; }
 .article-tabs a {

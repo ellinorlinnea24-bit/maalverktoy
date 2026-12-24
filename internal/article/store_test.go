@@ -3,6 +3,7 @@ package article
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"image"
 	"image/png"
@@ -194,6 +195,34 @@ func TestSaveFails(t *testing.T) {
 	left, _ := os.ReadDir(s.dir)
 	if len(left) != 0 {
 		t.Errorf("left behind: %v", left)
+	}
+}
+
+// Some sites let in browsers only, and the reader is told so.
+func TestSiteForBrowsersOnly(t *testing.T) {
+	for _, p := range []struct {
+		code      int
+		mitigated string
+		browsers  bool
+	}{
+		{http.StatusForbidden, "", true},
+		{http.StatusForbidden, "challenge", true},
+		{http.StatusServiceUnavailable, "challenge", true},
+		{http.StatusServiceUnavailable, "", false},
+		{http.StatusNotFound, "", false},
+	} {
+		s := testStore(t, func(w http.ResponseWriter,
+			_ *http.Request) {
+			w.Header().Set("Cf-Mitigated", p.mitigated)
+			w.WriteHeader(p.code)
+		})
+		_, _, err := s.Save(context.Background(),
+			"http://avisa.example/x", "")
+		var got *StatusError
+		if !errors.As(err, &got) || got.Code != p.code ||
+			got.Browsers != p.browsers {
+			t.Errorf("%+v: %v", p, err)
+		}
 	}
 }
 

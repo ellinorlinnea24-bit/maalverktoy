@@ -142,6 +142,70 @@ func TestSaveFromOutside(t *testing.T) {
 	}
 }
 
+// pasted is the invented page as a browser copies it: no head, and what
+// stands around the article is with it.
+const pasted = `<meta charset="utf-8"><span>Shop</span>
+<a href="/about">About</a><h1><span>The Pasted Kettle</span></h1>
+<p>The kettle was roiling when the houses woke, and nobody in the
+street could say who had put it on the stove that morning.</p>
+<p>It had been there for as long as they could remember, and it was
+always warm, which is more than can be said for most neighbours.</p>
+<p>When the lid finally came off they found a letter, and the letter
+said that the tea was for everyone who had the time to sit down.</p>`
+
+func TestSavePasted(t *testing.T) {
+	b, mux := testReader(t)
+	form := url.Values{"url": {kettle}, "html": {pasted}}
+	w := post(mux, "/articles", form.Encode(), "same-origin")
+	if w.Code != http.StatusSeeOther {
+		t.Fatalf("%d %s", w.Code, w.Body)
+	}
+	all := b.articles.List(article.Unread)
+	if len(all) != 1 || all[0].Title() != "The Pasted Kettle" ||
+		all[0].URL() != kettle ||
+		!strings.Contains(all[0].Text(), "the tea was for everyone") {
+		t.Errorf("%+v", all)
+	}
+}
+
+type late struct{ error }
+
+func (late) Timeout() bool { return true }
+
+func TestSaveFailure(t *testing.T) {
+	const link = "https://www.teapot.example/x"
+	status := func(code int, browsers bool) error {
+		return fmt.Errorf("get: %w", &article.StatusError{
+			Code: code, Browsers: browsers})
+	}
+	for _, p := range []struct {
+		err    error
+		text   string
+		page   string
+		status int
+	}{
+		{article.ErrAddress, "Dette er inga nettadresse.", "", 400},
+		{article.ErrNoText, "Fann ingen artikkel på sida.", link, 422},
+		{status(403, true),
+			"teapot.example slepper berre inn nettlesarar.",
+			link, 502},
+		{status(404, false), "teapot.example har inga slik side.",
+			"", 502},
+		{status(500, false), "teapot.example svara med feil 500.",
+			"", 502},
+		{late{context.DeadlineExceeded},
+			"teapot.example svara ikkje i tide.", "", 502},
+		{fmt.Errorf("no route"),
+			"Fekk ikkje kontakt med teapot.example.", "", 502},
+	} {
+		f := saveFailure(link, p.err)
+		if f.Message != p.text || f.Page != p.page ||
+			f.status != p.status {
+			t.Errorf("%v: %+v", p.err, f)
+		}
+	}
+}
+
 func TestChangeArticle(t *testing.T) {
 	b, mux := testReader(t)
 	id := saveKettle(t, mux).Id
