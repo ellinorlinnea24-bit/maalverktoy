@@ -28,7 +28,8 @@ type inflection struct {
 	// loose: endingi kann byrja med ein konsonant («leve -de»). Elles er
 	// det stomnen som skifter: «øyne» er ikkje «øy» med «-ne».
 	loose bool
-	whole bool // pronomen er ikkje stomn og ending: «de, dem»
+	// whole: smaaordi er ikkje stomn og ending: «de, dem», «min, mi».
+	whole bool
 }
 
 // inflect finn stomnen. forms er alle formene i paradigmet, for det er dei
@@ -37,7 +38,7 @@ func inflect(class, base string, forms []string) inflection {
 	class, _ = splitClass(class)
 	base = bareForm(base)
 	in := inflection{base: base, stem: base, loose: true,
-		whole: class == "pronomen"}
+		whole: smallWord(class)}
 	last, n := utf8.DecodeLastRuneInString(base)
 	cut := base[:len(base)-n]
 	if !strings.ContainsAny(strings.ToLower(cut), vowels) {
@@ -61,8 +62,10 @@ func inflect(class, base string, forms []string) inflection {
 			return in
 		}
 	case 'r', 'n', 'l', 's':
-		// «hestr, hest» og «steinn, stein»: nominativen hev ending.
-		if !slices.Contains(forms, cut) {
+		// «hestr, hest» og «steinn, stein»: nominativen hev ending. Det
+		// hev berre namnordi: «open» er ikkje «ope» med «-n».
+		if class != "" && class != "namnord" ||
+			!slices.Contains(forms, cut) {
 			return in
 		}
 		in.stem = cut

@@ -341,7 +341,8 @@ only Wiktionary has. `text` is the short way dictionaries write it, `-en,
 -ar, -ane`, and `forms` the whole words, the base form first, in the
 language `lang`. A final `-e` gives way to the ending: `kvinne` has `-a, -er,
 -ene`. A form is whole in `text` only when the stem changes, as in `-a,
-bøker, bøkene`, and `–` is a form like the base. Pronouns are always whole.
+bøker, bøkene`, and `–` is a form like the base. Pronouns and
+determiners are always whole: `min` has `mi, mitt, mine`.
 Show `text`, not `forms`, beside the word.
 
 `late` is there when a dictionary did not answer, or was not asked. What the
