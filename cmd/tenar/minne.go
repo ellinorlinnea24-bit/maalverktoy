@@ -51,13 +51,18 @@ func misstBokstav(nykel string, s Ordside) bool {
 		strings.ContainsAny(nykel, "òóôÒÓÔ")
 }
 
-// liftEdition: utgaava 6 er berre ny for dei danske bøkene, og 7 berre for
-// ord i Grammatikken som ingi norsk ordbok forklaarar.
+// liftEdition: utgaava 6 er berre ny for dei danske bøkene, 7 berre for
+// ord i Grammatikken som ingi norsk ordbok forklaarar, og 8 berre for ord
+// utan tyding som hev ein annan stavemaate.
 func liftEdition(nykel string, s Ordside) int {
-	slag, _, _ := strings.Cut(nykel, "|")
+	slag, ord, _ := strings.Cut(nykel, "|")
 	switch {
 	case s.Utg < 5, s.Utg == 5 && slag == "ibsen",
-		slag == "aasen" && !explainedNorwegian(s.Kjelder):
+		s.Utg < 7 && slag == "aasen" &&
+			!explainedNorwegian(s.Kjelder),
+		s.Utg < 8 && slag != "non" && !isForeign(slag) &&
+			!explained(s.Kjelder, "") &&
+			len(kandidatar(ord)[0]) > 1:
 		return s.Utg
 	}
 	return ordutgaave
