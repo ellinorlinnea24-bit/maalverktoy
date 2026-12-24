@@ -2,23 +2,28 @@ package main
 
 // Det som stend ikring teksten. Ei bok ligg open: hyrno er vegen heim og
 // korti, namnet øvst paa sida slepper innhaldslista ned, og nedst stend
-// kor langt ein er komen. Grammatikken hev reiskap ein lyt hava for
-// handi, so der er det ei stong med bokryggen midt paa
-// (malar/topp.html, plass.js).
+// kor langt ein er komen (malar/topp.html, plass.js).
 
-import "strings"
+import (
+	"strings"
+
+	"aasen/internal/tekst"
+)
 
 type toppdata struct {
 	Bok      *hyllebok
 	Del      int // indeks i Bok.Delar; -1 paa tittelbladet
 	Stad     *lesestad
 	Forfalne int
-	Oob      bool        // htmx byter ut ryggen for seg
-	Reiskap  string      // siste § i Grammatikken, som hev stonga
 	Kjelde   string      // ein artikkel syner kvar han kjem ifraa
 	Lang     string      // maalet i namnet paa artikkelen
 	Cover    bool        // sida med umslaget, fyre fyrste delen
-	Home     []*hyllebok // homeSpines; i Grammatikken ingi
+	Home     []*hyllebok // homeSpines
+
+	// Berre i Grammatikken (grammar.go): den siste §, og yverskriftene i
+	// delen ein er i.
+	LastParagraph string
+	Headings      []tekst.Peikar
 }
 
 // topp er stonga paa ei side i boki id.
@@ -28,21 +33,8 @@ func (b *Bibliotek) topp(id string, del int) toppdata {
 		Home: b.homeSpines()}
 }
 
-// Topp er stonga i Grammatikken. Sidone der er dei same for alle
-// lesarar, so ho veit korkje um kort eller bokmerke.
-func (d sidedata) Topp() toppdata {
-	return toppdata{Bok: d.Verk.Bok, Del: d.Aktiv.Id, Oob: d.Oob,
-		Reiskap: d.Verk.SisteP}
-}
-
 // Merkt: eit merkeband ligg i boki naar ein er inne i henne.
 func (t toppdata) Merkt() bool { return t.Del >= 0 || t.Stad != nil }
-
-// Innhald: namnet er ein knapp. Paa tittelbladet stend lista alt paa
-// sida, og ein artikkel hev ingi.
-func (t toppdata) Innhald() bool {
-	return (t.Del >= 0 || t.Cover) && t.Kjelde == ""
-}
 
 // brote er ein tekst med det siste ordet for seg, so pili etter det
 // aldri vert ståande aaleine paa ei line.
@@ -59,22 +51,6 @@ func (t toppdata) Namn() brote {
 		return brjot(t.Kjelde)
 	}
 	return brjot(ryggtittel(t.Bok.Rund()))
-}
-
-// Delnamn er delen ein er i. Heiter han det same som boki, vert det
-// ikkje sagt tvo gonger.
-func (t toppdata) Delnamn() brote {
-	if t.Cover {
-		return brote{Siste: "Omslag"}
-	}
-	if t.Del < 0 || t.Del >= len(t.Bok.Delar) {
-		return brote{}
-	}
-	n := t.Bok.Delar[t.Del].Namn
-	if n == t.Bok.Rund() && t.Kjelde == "" {
-		return brote{}
-	}
-	return brjot(n)
 }
 
 // ordFyre er talet paa ord fyre del i.
@@ -105,34 +81,8 @@ func (t toppdata) Prosent() int {
 	return t.Bok.Prosent(&lesestad{Del: t.Del})
 }
 
-// Syner: paa tittelbladet stend det ingen prosent fyrr ein hev byrja.
-func (t toppdata) Syner() bool { return t.Del >= 0 || t.Stad != nil }
-
-const (
-	faaDelar  = 8   // so faa delar er store kvar for seg
-	minstHakk = 1.5 // prosent millom tvo hakk, og ut til endane
-)
-
-// Hakk er kvar dei store delane byrjar, i prosent: bolkane i boki, eller
-// aktene naar det er faa av deim. Elles er framgangslina heil.
-func (t toppdata) Hakk() (ut []float64) {
-	delar, alt := t.Bok.Delar, float64(t.Bok.Ord)
-	if alt == 0 {
-		return nil
-	}
-	sist, iBolk := 0.0, false
-	for i, d := range delar {
-		stor := len(delar) <= faaDelar ||
-			iBolk && d.Bolk != delar[i-1].Bolk
-		iBolk = iBolk || d.Bolk != ""
-		p := 100 * float64(t.Bok.ordFyre(i)) / alt
-		if stor && p-sist >= minstHakk && 100-p >= minstHakk {
-			ut = append(ut, p)
-			sist = p
-		}
-	}
-	return ut
-}
+// faaDelar: so faa delar stend i éi spalta.
+const faaDelar = 8
 
 // toppbit er ei rad i innhaldslista.
 type toppbit struct {

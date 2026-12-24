@@ -1,9 +1,6 @@
 {{define "stumpar"}}{{range .}}{{if .Kursiv}}<em>{{rom .Tekst}}</em>{{else if .Feit}}<strong>{{rom .Tekst}}</strong>{{else}}{{rom .Tekst}}{{end}}{{end}}{{end}}
 
 {{define "del.html"}}
-{{if .Oob}}{{template "register.html" .}}
-{{- template "spine" .Topp}}{{end}}
-<section class="bolk papir{{if not .Aktiv.HarTekst}} deltittel{{end}}" data-del="{{.Aktiv.Id}}" data-tittel="{{.Aktiv.Tittel}}">
 {{- if .Tittelblad}}
 <div class="tittelark">
   <p class="forfattar">Ivar Aaſen</p>
@@ -14,7 +11,7 @@
   <p class="stad">Chriſtiania<br>P. T. Mallings Forlagsboghandel<br>1864</p>
 </div>
 <div class="tittelark-fot">
-  <p>Elektroniſk utgåve · Det Norſke Samlaget · Oslo 1997</p>
+  <p>Elektronisk utgåve · Det Norske Samlaget · Oslo 1997</p>
 </div>
 {{- end}}
 {{- range .Vis}}
@@ -68,29 +65,24 @@
   <p id="{{.Id}}">{{template "stumpar" .Stumpar}}</p>
   {{- end}}
 {{- end}}
-</section>
-{{/* Vegen vidare. Ligg utanfor arket - det er ikkje noko boka har, men
-     noko lesaren treng, og daa høyrer det til skrivebordet. */}}
-{{- if or .Førre .Neste}}
-<nav class="delnav apparat" aria-label="Bla i verket">
-  {{- with .Førre}}
-  <a class="delnav-lenkje papir knapp forrige" href="{{veg "/del/%d" .Id}}"
-     hx-get="{{veg "/del/%d" .Id}}" hx-target="#innhald"
-     hx-swap="innerHTML scroll:top"
-     hx-push-url="true" hx-indicator="#lastar">
-    <span class="delnav-merke">Førre</span>
-    <span class="delnav-tittel">{{.Tittel}}</span>
-  </a>
-  {{- else}}<span></span>{{end}}
-  {{- with .Neste}}
-  <a class="delnav-lenkje papir knapp neste" href="{{veg "/del/%d" .Id}}"
-     hx-get="{{veg "/del/%d" .Id}}" hx-target="#innhald"
-     hx-swap="innerHTML scroll:top"
-     hx-push-url="true" hx-indicator="#lastar">
-    <span class="delnav-merke">Neste</span>
-    <span class="delnav-tittel">{{.Tittel}}</span>
-  </a>
-  {{- end}}
-</nav>
-{{- end}}
+{{- if .Tittelblad}}{{template "colophon"}}{{end}}
 {{end}}
+
+{{/* Um utgaava. Vaare ord, og ikkje boki sine: dei vert ikkje slegne upp. */}}
+{{define "colophon"}}
+<footer class="colophon apparat" lang="nn">
+  <p><strong>Om denne utgåva.</strong> Teksten er 1864-utgåva, henta frå Det
+  Norske Samlagets elektroniske transkripsjon (1997). Den lange s-en er sett
+  attende inn etter korleis kvart einskilt ord faktisk står i førstetrykket,
+  lese av ei 400 ppi-skanning frå Nasjonalbiblioteket. Ord som ikkje fanst i
+  trykken fylgjer trykkregelen: rund s i slutten av eit ordledd, lang ſ
+  elles.</p>
+  <p>Aasen tek sjølv opp dette i § 384, og skyv det med vilje ut av
+  grammatikken: skriftteikn høyrer til «det ydre eller det, som er for
+  Øiet», og der skal ein «fylgje Brugen i Danſk og Tydſk». Same staden slår
+  han fast at det er «tjenligſt at beholde Frakturſkriften».</p>
+  <p>Setningsavstanden er målt på faksimilen: 1,75 gonger vanleg
+  ordmellomrom, men ikkje etter forkortingar.</p>
+  <p>Skriftene er UnifrakturMaguntia og EB Garamond (SIL OFL).</p>
+</footer>
+{{- end}}

@@ -1,10 +1,10 @@
 // Trykk paa eit ord: uppslag. Trykk paa eit namn: rollekort. Fraa
 // uppslaget: eit kort av ordet eller av replikken.
 //
-// Gjeld i grammatikken (#innhald .bolk) og i Ibsen-stykka
-// (.stykkeark). Svaret opnar seg i ei rift under lina (rift.js). Ordet
-// som er trykt, vert merkt gult medan rifta er open, med CSS Custom
-// Highlight naar nettlesaren kann det.
+// Gjeld i Grammatikken (.bolk) og i dei andre bøkene (.stykkeark). Der
+// er ei forkorting òg eit ord (abbreviations.js). Svaret opnar
+// seg i ei rift under lina (rift.js). Ordet som er trykt, vert merkt gult
+// medan rifta er open, med CSS Custom Highlight naar nettlesaren kann det.
 (function () {
   "use strict";
 
@@ -159,9 +159,18 @@
     return { ord: t.slice(a, b), range: range };
   }
 
+  // under er det som stend under fingeren: eit ord, eller ei forkorting
+  // boki forklaarar sjølv, med forklaaringi i full.
+  function under(flate, x, y) {
+    var funne = ordVed(x, y);
+    return funne && !stykke && window.Abbreviations &&
+      Abbreviations.at(flate, funne.range) || funne;
+  }
+
   // wordAt er ordet under musa, for menyen i highlights.js.
   window.wordAt = function (e) {
-    var funne = tekstflate(e.target) && ordVed(e.clientX, e.clientY);
+    var flate = tekstflate(e.target);
+    var funne = flate && under(flate, e.clientX, e.clientY);
     return funne ? funne.range : null;
   };
 
@@ -175,7 +184,7 @@
     };
     // Ei ruta i ein tabell segjer sjølv kva blokk ho høyrer til.
     var rot = flate.closest(".strofepar .side") || flate.dataset.b &&
-      flate.closest(".tabell, figure") || flate;
+      flate.closest(".tabell, figure") || flate.closest(".oppsett") || flate;
     var p = rot === flate ? [flate]
       : Array.from(rot.querySelectorAll("p, caption, td, th, figcaption"));
     p.slice(0, Math.max(0, p.indexOf(flate))).forEach(function (e) {
@@ -204,6 +213,12 @@
     if (s.length > 320) s = s.slice(Math.max(0, pos - start - 150))
       .slice(0, 300).trim();
     return s;
+  }
+
+  function radtekst(td) {
+    return Array.from(td.parentNode.cells, function (c) {
+      return c.textContent.replace(/\s+/g, " ").trim();
+    }).filter(Boolean).join(" · ");
   }
 
   // strofaAv gjev heile strofa ei versline stend i, med skraastrek
@@ -315,8 +330,8 @@
   function tekstflate(el) {
     if (el.closest(".rift")) return null;
     if (stykke) return el.closest(".stykkeark .tekst");
-    var p = el.closest("#innhald .bolk p");
-    return p && !el.closest(".oppsett") ? p : null;
+    var p = el.closest(".bolk p, .bolk td");
+    return p && !p.closest(".colophon") ? p : null;
   }
 
   // ---- Flisene -------------------------------------------------------
@@ -636,14 +651,14 @@
   var GLID = 260, gliande = [];
   function flyttArk(vil, treng) {
     var alle = Array.prototype.slice.call(document.querySelectorAll(
-      ".volume, #innhald .bolk, .delnav"));
+      ".volume"));
     var fyrr = alle.map(function (e) { return e.getBoundingClientRect(); });
     // Svari kjem i tvo umgangar. Er arket alt paa veg naar den andre
     // kjem, maaler me der det skal enda, og let det so glida vidare.
     var tid = gliande.map(function (a) { return a.currentTime; });
     gliande.forEach(function (a) { a.finish(); });
     var rot = document.documentElement;
-    var ark = document.querySelector(".volume, #innhald .bolk");
+    var ark = document.querySelector(".volume");
     if (!ark) return 0;
     var rom = function () {
       return rot.clientWidth - ark.getBoundingClientRect().right -
@@ -690,7 +705,7 @@
     if (!u || !ope()) return;
     var gap = innhald.querySelector(".fliser.i-gapet");
     var rift = innhald.closest(".rift");
-    var ark = rift && rift.closest("#innhald .bolk, .ark-flate");
+    var ark = rift && rift.closest(".ark-flate");
     var opne = synte();
     var namn = MODULAR.map(function (m) { return m[0]; })
       .filter(function (n) { return opne.indexOf(n) >= 0; });
@@ -828,7 +843,7 @@
 
   // blokkAv er den varige id-en til blokki ordet stend i.
   function blokkAv(flate) {
-    var b = flate.closest("[data-b]") || flate;
+    var b = flate.closest("[data-b]") || flate.closest(".oppsett") || flate;
     return b.dataset.b || b.id;
   }
 
@@ -845,7 +860,9 @@
     } else {
       var bolk = flate.closest(".bolk");
       del = parseInt(bolk ? bolk.dataset.del : "0", 10);
-      tekst = setningAv(flate, funne.range);
+      // Ei ruta i ei tavla segjer lite aaleine; rada gjer det.
+      tekst = flate.matches("td") ? radtekst(flate)
+        : setningAv(flate, funne.range);
     }
     var ord = funne.ord, maal = maalVed(flate);
     var stad = ordstad(flate, funne);
@@ -903,6 +920,22 @@
       });
     };
     soga(false);
+  }
+
+  // Ei forkorting opnar seg som eit ord. Svaret stend i boki sjølv, so
+  // det kjem med ein gong.
+  function trykkForkorting(e, flate, funne) {
+    var r = opna({ range: funne.range },
+      '<div class="plator"><div class="ordet"><div class="hode">' +
+      '<span class="o">' + esc(funne.ord) + '</span></div>' +
+      '<div class="midt"><div class="plata">' + esc(funne.full) +
+      "<cite>Forklaring af nogle Forkortninger</cite></div></div>" +
+      "</div></div>");
+    if (!r) return;
+    tal++;
+    if (window.CSS && CSS.highlights && window.Highlight) {
+      CSS.highlights.set("trykt", new Highlight(r.range || funne.range));
+    }
   }
 
   function trykkNamn(knapp) {
@@ -974,8 +1007,11 @@
     var vald = window.getSelection();
     if (vald && !vald.isCollapsed) return;
     if (flate) {
-      var funne = ordVed(e.clientX, e.clientY);
-      if (funne) { trykkOrd(e, flate, funne); return; }
+      var funne = under(flate, e.clientX, e.clientY);
+      if (funne) {
+        (funne.full ? trykkForkorting : trykkOrd)(e, flate, funne);
+        return;
+      }
     }
     latAtt();
   });
@@ -987,8 +1023,8 @@
         e.target.closest(".rift, a, button")) return;
     var flate = tekstflate(e.target);
     if (!flate) return;
-    var funne = ordVed(e.clientX, e.clientY);
-    if (!funne) return;
+    var funne = under(flate, e.clientX, e.clientY);
+    if (!funne || funne.full) return;
     var maal = maalVed(flate);
     tekstAv(ordAdr(funne.ord, maal, ordstad(flate, funne)))
       .catch(function () {});
@@ -1032,10 +1068,9 @@
   var peikTid = 0, peikHending = null, peikSynt = false;
   function peik() {
     var e = peikHending, funne = null;
-    if (e && e.target.closest &&
-        !e.target.closest(".rift, a, button") && tekstflate(e.target)) {
-      funne = ordVed(e.clientX, e.clientY);
-    }
+    var flate = e && e.target.closest &&
+      !e.target.closest(".rift, a, button") && tekstflate(e.target);
+    if (flate) funne = under(flate, e.clientX, e.clientY);
     if (funne) CSS.highlights.set("peik", new Highlight(funne.range));
     else CSS.highlights.delete("peik");
     peikSynt = !!funne;
@@ -1060,5 +1095,5 @@
     });
   }
 
-  // Escape og htmx-byte tek rift.js seg av.
+  // Escape tek rift.js seg av.
 })();

@@ -46,7 +46,7 @@
 
   let loaded = false;   // tenaren hev svara, eller er ikkje aa naa
 
-  const column = noteColumn(wordAt, light);
+  const column = noteColumn(firstLine, light);
   const ledger = markBook(BOOK, cardEvent);
   const { find, cardId, isWord, sameSpot } = ledger;
   const marks = ledger.all; // alle merki i boki
@@ -365,6 +365,7 @@
   }
 
   function draw() {
+    if (waiting && !find(waiting)) rest();
     clearSigns();
     slips();
     signs();
@@ -381,8 +382,8 @@
 
   // ---- Lappane -------------------------------------------------------
 
-  // wordAt er den fyrste lina av merket som syner.
-  function wordAt(id) {
+  // firstLine er den fyrste lina av merket som syner.
+  function firstLine(id) {
     for (const b of drawn.get(id) || []) {
       for (const r of b.range.getClientRects()) {
         if (r.width && (!window.Rift ||
@@ -435,11 +436,10 @@
   // reveal rullar til ordet naar det er utanfor vindauget: mjukt naar det
   // er nære, og beint dit naar det er langt.
   function reveal(id) {
-    const r = wordAt(id);
+    const r = firstLine(id);
     if (!r) return;
-    const top = barBottom() + 60;
-    if (r.top >= top && r.bottom <= innerHeight - 60) return;
-    const d = r.top - barBottom() - innerHeight / 3;
+    if (r.top >= 60 && r.bottom <= innerHeight - 60) return;
+    const d = r.top - innerHeight / 3;
     const soft = Math.abs(d) < 1.5 * innerHeight &&
       !matchMedia("(prefers-reduced-motion: reduce)").matches;
     document.dispatchEvent(new Event("jump"));
@@ -594,9 +594,11 @@
 
   // act gjer det tasten segjer, og svarar um han galdt noko.
   function act(key) {
+    const waited = rest();
     const c = menu ? held : chosen() || held;
     const on = c ? marks().find((m) => sameSpot(m, c)) : find(picked || fresh);
     if (key === "Escape") {
+      if (waited && !c) return true;
       if (!c && pill.hidden && !column.tied()) { fresh = ""; return false; }
       getSelection().removeAllRanges();
       letGo();
@@ -626,6 +628,7 @@
       const m = on || make(c, n), events = ledger.draw(on, m, n);
       done(find(m.id));
       send(events);
+      if (!on && press && press.touch && isWord(m)) wait(m);
       return true;
     }
     if (key === "n" || key === "k") {
@@ -659,6 +662,62 @@
       e.stopImmediatePropagation(); // rifta under vert ståande
     }
   }, true);
+
+  // ---- Lange merke med fingeren ---------------------------------------
+  // Eit langt utval er tungt aa draga med ein finger. So naar ein strekar
+  // eitt ord, ventar blyanten nedst paa sida, og det neste ordet ein
+  // trykkjer paa, er enden paa merket. Imillom kann ein rulla. Eit trykk
+  // paa blyanten let merket vera som det er.
+
+  let waiting = ""; // merket blyanten ventar paa enden av
+  const pencil = document.createElement("button");
+  pencil.type = "button";
+  pencil.hidden = true;
+  document.body.append(pencil);
+
+  function wait(m) {
+    waiting = m.id;
+    pencil.className = "knapp waiting-pencil n" + m.n;
+    pencil.setAttribute("aria-label", WORDS.mark + " " + m.n);
+    pencil.innerHTML = swatch(m.n);
+    pencil.hidden = false;
+  }
+
+  // rest legg blyanten burt, og segjer um han venta.
+  function rest() {
+    const was = !!waiting;
+    waiting = "";
+    pencil.hidden = true;
+    return was;
+  }
+  pencil.addEventListener("click", rest);
+  addEventListener("pagehide", rest);
+
+  // reach strekar fram eller attende til ordet word. Er det for langt
+  // burte eller paa den andre sida av ei tvimaalt bok, ventar blyanten.
+  function reach(word) {
+    const m = find(waiting);
+    const own = m && (drawn.get(m.id) || []).find((b) => !b.copy);
+    if (!own) { rest(); return; }
+    const to = window.Rift ? Rift.original(word) : word;
+    const end = blocks().find((e) => to.intersectsNode(e));
+    if (!end || sideOf(end) !== sideOf(own.el)) return;
+    const range = own.range.cloneRange();
+    if (to.compareBoundaryPoints(Range.START_TO_START, range) < 0) {
+      range.setStart(to.startContainer, to.startOffset);
+    }
+    if (to.compareBoundaryPoints(Range.END_TO_END, range) > 0) {
+      range.setEnd(to.endContainer, to.endOffset);
+    }
+    const c = spot(range);
+    if (!c) return;
+    rest();
+    if (sameSpot(m, c)) return;
+    // Eit nytt merke, for kortet til ordet høyrer ikkje til det lange.
+    const long = { ...make(c, m.n), note: m.note };
+    fresh = long.id;
+    send(ledger.change([[m, null], [null, long]]));
+  }
 
   // ---- Knappane -------------------------------------------------------
 
@@ -717,12 +776,6 @@
     return best;
   }
 
-  // barBottom er kvar stonga i Grammatikken endar.
-  const barBottom = () => {
-    const bar = document.querySelector(".bokstong");
-    return bar ? Math.max(0, bar.getBoundingClientRect().bottom) : 0;
-  };
-
   // show syner knappane. Paa ein fingerskjerm hev systemet sin eigen
   // meny yver det valde, so der stend dei under.
   function show() {
@@ -730,7 +783,7 @@
     const r = anchor();
     if (!r) { pill.hidden = true; return; }
     under = !!held && coarse.matches ||
-      r.top - pill.offsetHeight - 12 < (menu ? 0 : barBottom());
+      r.top - pill.offsetHeight - 12 < 0;
     follow();
   }
 
@@ -893,6 +946,15 @@
   // Kvar trykket var, lyt finnast fyrr bibliotek.js opnar rifta.
   let hit = "";
   document.addEventListener("click", (e) => {
+    const word = waiting && sheet && sheet.contains(e.target) &&
+      !e.target.closest("a, button, .rift, .note-slip, .fliser") &&
+      window.wordAt && window.wordAt(e);
+    if (word) {
+      e.stopPropagation();
+      e.preventDefault();
+      reach(word);
+      return;
+    }
     hit = pill.contains(e.target) ? "" : markAt(e);
     // Trykket som let menyen att, gjer inkje anna, og ikkje heller
     // Ctrl-klikket som opna honom.
@@ -917,7 +979,7 @@
       ".rift, .fliser, input, textarea, .hylletopp, a")) return false;
     const now = chosen(), sel = now && within(now, e) ? now : null;
     const id = sel ? "" : markAt(e);
-    const word = !sel && !id && window.wordAt && wordAt(e);
+    const word = !sel && !id && window.wordAt && window.wordAt(e);
     const c = sel || word && spot(word);
     if (!c && !id) return false;
     hide();
@@ -1120,7 +1182,7 @@
     const r = drawn.get(id)[0].range.getClientRects()[0];
     if (!r) return; // det andre maalet er framme
     document.dispatchEvent(new Event("jump"));
-    scrollBy(0, r.top - barBottom() - innerHeight / 4);
+    scrollBy(0, r.top - innerHeight / 4);
     near = null;
     pick(id);
   }
@@ -1159,7 +1221,7 @@
 
   function start() {
     column.clean();
-    sheet = document.querySelector("#innhald .bolk, .stykkeark[data-del]");
+    sheet = document.querySelector(".bolk, .stykkeark[data-del]");
     part = sheet ? +sheet.dataset.del : 0;
     draw();
   }
@@ -1179,11 +1241,6 @@
     paint();
     column.lay();
   });
-  document.addEventListener("htmx:beforeSwap", letGo);
-  document.addEventListener("htmx:beforeHistorySave", () =>
-    column.release(true));
-  document.addEventListener("htmx:afterSettle", start);
-  document.addEventListener("htmx:historyRestore", start);
   addEventListener("pageshow", (e) => { if (e.persisted) load(); });
   // Merki fraa telefonen kjem naar sida vert synleg att, og elles kvart
   // minutt.
@@ -1202,13 +1259,11 @@
     resized = setTimeout(draw, 150);
   });
   // lesar.js byter ſ og s i tekstnodane han fann, so dei lyt vera heile.
-  const looks = document.getElementById("stilling");
-  if (looks) {
-    looks.addEventListener("click", () => {
-      clearSigns();
-      setTimeout(draw, 0);
-    }, true);
-  }
+  document.addEventListener("letters", () => {
+    letGo();
+    clearSigns();
+    setTimeout(draw, 0);
+  });
 
   start();
   load().then(async () => {

@@ -1,9 +1,6 @@
 // Leseplassen: prosenten fylgjer rullingi, staden vert lagra hjaa
 // tenaren, og innhaldslista fell ned fraa namnet paa boki.
 //
-// I ei open bok rullar alt med sida. Berre Grammatikken hev ei stong som
-// fylgjer med, og daa tel alt nedanfor henne.
-//
 // Medan ein rullar, vert berre eitt maal lese (arket) og eitt sett
 // (lengdi paa lina). Staden vert funnen fyrst naar ein stoggar, og berre
 // naar lesaren sjølv hev rulla: ei side som berre er opna, segjer ikkje at
@@ -20,23 +17,11 @@
 
   function linja() { return document.getElementById("linja"); }
   function arket() {
-    return document.querySelector("#innhald .bolk, .stykkeark[data-del]");
+    return document.querySelector(".bolk, .stykkeark[data-del]");
   }
   var volume = document.querySelector(".volume");
-  function bar() { return document.querySelector(".bokstong"); }
-  function barHeight() { return bar() ? bar().offsetHeight : 0; }
-  // stong er kvar stonga endar no; ho kann vera burte.
-  function stong() {
-    return bar() ? Math.max(0, bar().getBoundingClientRect().bottom) : 0;
-  }
-
-  // les tek boki og delen or stonga; htmx byter henne i Grammatikken.
   function les() {
     var l = linja();
-    clearTimeout(timar);
-    rulla = 0;
-    jumping = Date.now() + 600; // htmx rullar til toppen
-    bok = null;
     if (!l || !arket() || +l.dataset.del < 0) return;
     bok = l.dataset.bok;
     del = +l.dataset.del;
@@ -48,13 +33,12 @@
   }
 
   // brok er kor mykje av arket som er lese: 0 naar toppen syner, 1 naar
-  // botnen gjer det. Høgdi paa stonga tel same um ho er framme eller
-  // ikkje, so talet stend still naar ho kjem og gjeng.
+  // botnen gjer det.
   function brok() {
-    var r = arket().getBoundingClientRect(), t = barHeight();
-    var veg = r.height - (innerHeight - t);
+    var r = arket().getBoundingClientRect();
+    var veg = r.height - innerHeight;
     if (veg <= 0) return 1;
-    return Math.max(0, Math.min(1, (t - r.top) / veg));
+    return Math.max(0, Math.min(1, -r.top / veg));
   }
 
   function riftOpen() { return !!window.Rift && Rift.open(); }
@@ -62,8 +46,6 @@
   function teikn() {
     if (!bok || riftOpen()) return;
     var p = 100 * (fyre + ord * brok()) / alt;
-    var rail = document.querySelector(".rail i");
-    if (rail) rail.style.width = p.toFixed(2) + "%";
     var t = Math.round(p) + " %";
     [document.getElementById("prosent"),
       document.querySelector(".contents [aria-current=page] .merk")]
@@ -77,11 +59,10 @@
     return arket().querySelectorAll(":scope > :not(.note-strip)");
   }
 
-  // fyrsteSynt er nummeret paa den fyrste blokka med ei heil line under
-  // stonga. Blokkene stend i rekkja, so ein kann halvera seg fram.
+  // fyrsteSynt er nummeret paa den fyrste blokka med ei heil line i
+  // vindauget. Blokkene stend i rekkja, so ein kann halvera seg fram.
   function fyrsteSynt(blokker) {
-    var grense = stong() +
-      (parseFloat(getComputedStyle(arket()).lineHeight) || 30);
+    var grense = parseFloat(getComputedStyle(arket()).lineHeight) || 30;
     var a = 0, b = blokker.length - 1;
     while (a < b) {
       var m = (a + b) >> 1;
@@ -96,7 +77,7 @@
   function nummer(blokker, i) {
     var sider = arket().querySelectorAll(".sidetal");
     if (sider.length) {
-      var t = stong() + 40, nr = +sider[0].dataset.side - 1;
+      var t = 40, nr = +sider[0].dataset.side - 1;
       for (var j = 0; j < sider.length; j++) {
         if (sider[j].getBoundingClientRect().top > t && j) break;
         nr = +sider[j].dataset.side;
@@ -170,61 +151,21 @@
     if (document.visibilityState === "hidden" && rulla) lagra(true);
   });
 
-  // ---- Stonga gjeng undan --------------------------------------------
-  // Rullar ein nedyver, gjeng stonga upp or vindauget, og ho kjem att
-  // naar ein rullar uppyver, er øvst paa sida eller tek i henne med
-  // tastaturet. Berre det lesaren sjølv rullar, tel: skript som flyttar
-  // sida, sender «jump» fyrst, og daa stend stonga som ho stod.
-  var DOWN = 24, UP = 12; // pikslar i same leidi fyrr noko hender
-  var from = scrollY, at = scrollY, touched = false, jumping = 0;
-
-  function show() { if (bar()) bar().classList.remove("away"); }
-
-  function slide() {
-    var end = document.documentElement.scrollHeight - innerHeight;
-    // Safari let sida sprette utyver endane; det er ikkje rulling.
-    var y = Math.max(0, Math.min(end, scrollY));
-    if (!eigi()) {
-      from = at = y;
-      return;
-    }
-    if ((y > at) !== (at > from)) from = at; // ein snudde
-    at = y;
-    if (y < bar().offsetHeight || from - y > UP) show();
-    else if (y - from > DOWN && !open() && !bar().matches(
-      ":has(:focus-visible)")) bar().classList.add("away");
-  }
-
+  // Berre det lesaren sjølv rullar, tel: skript som flyttar sida, sender
+  // «jump» fyrst.
+  var touched = false, jumping = 0;
   function riftMoves() { return !!document.querySelector(".rift:not(.open)"); }
 
   ["wheel", "touchstart", "keydown", "pointerdown"].forEach(function (n) {
     addEventListener(n, function () { touched = true; },
       { passive: true, capture: true });
   });
-  if (bar()) addEventListener("scroll", slide, { passive: true });
   document.addEventListener("jump", function () {
     jumping = Date.now() + 600;
   });
-  // Tabulatoren kann gaa til stonga. Er ho ikkje framme med ein gong,
-  // rullar nettlesaren sida for aa finna knappen.
-  document.addEventListener("keydown", function (e) {
-    var b = bar();
-    if (e.key !== "Tab" || !b || !b.classList.contains("away")) return;
-    b.style.transition = "none";
-    show();
-    void b.offsetHeight;
-    b.style.transition = "";
-  }, true);
-  document.addEventListener("htmx:afterSettle", show);
 
-  // Stilarket kann ikkje vita kor høg stonga er: ho kjem av namnet paa
-  // delen, av skrifti lesaren vel, og av kor mange linor knappane i
-  // Grammatikken tek. Alt som skal liggja klårt av henne, reknar fraa
-  // --toppline, so ho vert maald fyrr noko hoppar. I ei open bok er det
-  // same med det som stend i margen: arket lyt vita kor høgt det er.
+  // Arket lyt vita kor høgt det som stend i margen hans, er.
   function measure() {
-    document.documentElement.style.setProperty("--toppline",
-      barHeight() + "px");
     if (!volume) return;
     [["--head", ".running summary"], ["--foot", ".folio"]]
       .forEach(function (p) {
@@ -234,7 +175,7 @@
   }
   measure();
   var measured = document.querySelectorAll(
-    ".bokstong, .volume > .running, .volume > .folio");
+    ".volume > .running, .volume > .folio");
   if (window.ResizeObserver) {
     var watcher = new ResizeObserver(measure);
     measured.forEach(function (e) { watcher.observe(e); });
@@ -263,7 +204,7 @@
 
   // ---- Innhaldslista -------------------------------------------------
   // <details> opnar og let att sjølv. Her er det som gjer henne til ei
-  // luke: ho fyller rommet under ryggen, syner staden ein er paa, og vert
+  // luke: ho fyller rommet under namnet, syner staden ein er paa, og vert
   // att naar ein trykkjer attmed, gjeng ut or henne eller trykkjer Escape.
   function open() { return document.querySelector(".spine[open]"); }
   function latAtt() {
@@ -279,13 +220,15 @@
       innerHeight - c.getBoundingClientRect().top - 12) + "px");
   }
 
-  // toggle bobler ikkje, og ryggen vert bytt ut i Grammatikken.
+  // toggle bobler ikkje.
   document.addEventListener("toggle", function (e) {
     if (!e.target.matches(".spine") || !e.target.open) return;
     maalRommet();
     var c = e.target.querySelector(".contents");
     var no = c.querySelector("[aria-current=page]");
-    if (!no) return;
+    // Fær rada rom utan aa rulla, stend lista frå toppen.
+    if (!no || no.getBoundingClientRect().bottom <
+        c.getBoundingClientRect().bottom) return;
     c.scrollTop += no.getBoundingClientRect().top -
       c.getBoundingClientRect().top - c.clientHeight / 3;
   }, true);
@@ -314,9 +257,6 @@
   });
   // Kjem ein attende til sida, stend lista att.
   addEventListener("pagehide", latAtt);
-  document.addEventListener("htmx:beforeHistorySave", latAtt);
 
-  document.addEventListener("htmx:afterSettle", les);
-  document.addEventListener("htmx:historyRestore", les);
   les();
 })();

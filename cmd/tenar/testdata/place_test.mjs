@@ -21,7 +21,7 @@ function page() {
   const document = { documentElement: { scrollHeight: 5000,
     style: { setProperty() {} } }, visibilityState: "visible",
   getElementById: (id) => id === "linja" ? line : null,
-  querySelector: (q) => q.startsWith("#innhald .bolk") ? sheet
+  querySelector: (q) => q.startsWith(".bolk") ? sheet
     : q === ".rift:not(.open)" ? win.moving : null,
   querySelectorAll: () => [], addEventListener: listen };
   const win = { document, scrollY: 0, innerHeight: 800, moving: null,
@@ -82,15 +82,6 @@ function page() {
   p.wait(60000);
   p.hide();
   assert.equal(p.sent.length, 1);
-}
-{ // ein ny del byrjar paa nytt
-  const p = page();
-  p.wait(5000);
-  p.fire("wheel");
-  p.fire("htmx:afterSettle");
-  p.scroll(0);
-  p.wait(5000);
-  assert.equal(p.sent.length, 0);
 }
 { // utan nett kjem tidi med i utboksen
   const p = page();

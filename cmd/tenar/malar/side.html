@@ -1,128 +1,37 @@
+{{/* Ein del av Grammatikken (grammar.go). */}}
 {{define "side.html"}}<!doctype html>
 <html lang="nn">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+{{template "hovud"}}
 <title>{{.Verk.Tittel}} — Ivar Aasen 1864</title>
-<meta name="grunn" content="{{veg ""}}">
-<link rel="stylesheet" href="{{veg "/statisk/stil.css"}}">
-<link rel="stylesheet" href="{{veg "/statisk/bibliotek.css"}}">
-<link rel="stylesheet" href="{{veg "/statisk/highlights.css"}}">
-{{template "fraakopla"}}
-<script src="{{veg "/statisk/htmx.min.js"}}" defer></script>
 </head>
-<body>
-
-<a class="hopp apparat" href="#innhald">Hopp til teksten</a>
-
-<div class="rute">
-
-  <nav class="register apparat" aria-label="Innhald">
-    {{template "home" .Topp.Home}}
-    <a class="register-topp knapp{{if eq .Aktiv.Id 0}} aktiv{{end}}"
-       href="{{veg "/del/0"}}"
-       hx-get="{{veg "/del/0"}}" hx-target="#innhald"
-       hx-swap="innerHTML scroll:top"
-       hx-push-url="true" hx-indicator="#lastar">
-      <span class="verk">{{.Verk.Tittel}}</span>
-      <span class="undertitl">{{.Verk.Undertitl}}</span>
-    </a>
-    {{template "register.html" .}}
-  </nav>
-
-  <div class="lesefelt">
-    {{template "topp" .Topp}}
-
-    <div id="stilling" class="stilling apparat" hidden>
-      <div class="stillingsrad">
-        <span class="stillingsnamn">Skrift</span>
-        <div class="val" role="radiogroup" aria-label="Skrift">
-          <button type="button" data-skrift="maguntia" aria-pressed="true">Maguntia</button>
-          <button type="button" data-skrift="cook" aria-pressed="false">Cook</button>
-          <button type="button" data-skrift="grenze" aria-pressed="false">Grenze</button>
-          <button type="button" data-skrift="antiqua" aria-pressed="false">Antiqua</button>
-        </div>
-        <p class="stillingshjelp">Maguntia er tettast på 1860-talssatsen. Antiqua gjev latinske bokstavar og rund s.</p>
-        <p class="stillingshjelp meme" id="meme" hidden><em>Et tu, Antiqua?</em> — Aasen ville halde på frakturen (§ 384).</p>
-      </div>
-
-      <div class="stillingsrad">
-        <span class="stillingsnamn">Grenſeſnitt</span>
-        <div class="val" role="radiogroup" aria-label="Skrift i grensesnittet">
-          <button type="button" data-ui="antiqua" aria-pressed="true">Antiqua</button>
-          <button type="button" data-ui="grotesk" aria-pressed="false">Grotesk</button>
-          <button type="button" data-ui="fraktur" aria-pressed="false">Fraktur</button>
-        </div>
-        <p class="stillingshjelp">Skrifta i menyar og register, ikkje i teksten.</p>
-      </div>
-
-      <div class="stillingsrad">
-        <span class="stillingsnamn">Storleik</span>
-        <div class="val" role="radiogroup" aria-label="Skriftstorleik">
-          <button type="button" data-storleik="liten" aria-pressed="false">Liten</button>
-          <button type="button" data-storleik="vanleg" aria-pressed="true">Vanleg</button>
-          <button type="button" data-storleik="stor" aria-pressed="false">Stor</button>
-        </div>
-      </div>
-
-      <div class="stillingsrad" id="ligaturrad">
-        <span class="stillingsnamn">Ligaturar</span>
-        <div class="val" role="radiogroup" aria-label="Ligaturar">
-          <button type="button" data-ligatur="trykk" aria-pressed="true">Som i trykket</button>
-          <button type="button" data-ligatur="alle" aria-pressed="false">Alle</button>
-        </div>
-        <p class="stillingshjelp">«Alle» tek med dei historiske: mm og nn blir m og n med strek over.</p>
-      </div>
-
-      <div class="stillingsrad">
-        <span class="stillingsnamn">Drakt</span>
-        <div class="val" role="radiogroup" aria-label="Drakt">
-          <button type="button" data-tema="light" aria-pressed="true">Ljos</button>
-          <button type="button" data-tema="ivory"
-                  aria-pressed="false">Elfenbein</button>
-          <button type="button" data-tema="dark" aria-pressed="false">Mørk</button>
-        </div>
-      </div>
-    </div>
-
-    <div id="stutt" class="luke apparat" hidden>
-      <table class="stuttliste">
-        <tbody>
-        {{- range .Verk.Stutt}}
-          <tr><th scope="row">{{.Stikkord}}</th><td>{{.Tyding}}</td></tr>
-        {{- end}}
-        </tbody>
-      </table>
-    </div>
-
-    <div id="om" class="luke apparat" hidden>
-      <p><strong>Om denne utgåva.</strong> Teksten er 1864-utgåva, henta frå Det Norske
-      Samlagets elektroniske transkripsjon (1997). Den lange s-en er sett attende inn etter
-      korleis kvart einskilt ord faktisk står i førstetrykket, lese av ei 400 ppi-skanning
-      frå Nasjonalbiblioteket. Ord som ikkje fanst i trykken fylgjer trykkregelen: rund s i
-      slutten av eit ordledd, lang ſ elles.</p>
-      <p>Aasen tek sjølv opp dette i § 384, og skyv det med vilje ut av grammatikken:
-      skriftteikn høyrer til «det ydre eller det, som er for Øiet», og der skal ein «fylgje
-      Brugen i Danſk og Tydſk». Same staden slår han fast at det er «tjenligſt at beholde
-      Frakturſkriften».</p>
-      <p>Sideforma er målt på faksimilen: tekstblokka tek 71,2 % av breidda og 77,1 % av
-      høgda på ei 5∶8-side. Setningsavstanden er òg målt — 1,75 gonger vanleg ordmellomrom,
-      men ikkje etter forkortingar.</p>
-      <p>Skriftene er UnifrakturMaguntia, UnifrakturCook, Grenze Gotisch og EB Garamond
-      (SIL OFL).</p>
-    </div>
-
-    <main id="innhald" lang="da">
-      {{- template "del.html" .}}
-    </main>
-
-  </div>
-
+<body class="stykke-sida">
+{{template "topp" .Topp}}
+{{template "volume" .Topp}}
+{{template "running" .Topp}}
+<main class="ark-flate papir bolk{{if not .Aktiv.HarTekst}} deltittel{{end}}"
+      id="innhald" lang="da" data-del="{{.Aktiv.Id}}"
+      data-tittel="{{.Aktiv.Tittel}}">
+{{template "del.html" .}}
+</main>
+<nav class="folio apparat" aria-label="Del">
+  {{- with .Førre}}
+  <a class="knapp turn" rel="prev" href="{{veg "/del/%d" .Id}}">
+    {{- template "before"}}{{rund .Tittel}}</a>
+  {{- end}}
+  {{template "share" .Topp}}
+  {{- with .Neste}}
+  <a class="knapp turn" rel="next" href="{{veg "/del/%d" .Id}}">
+    {{- template "after"}}{{rund .Tittel}}</a>
+  {{- end}}
+</nav>
 </div>
-
+<script type="application/json" id="abbreviations">{{.Verk.Stutt}}</script>
 <script src="{{veg "/statisk/rift.js"}}" defer></script>
 <script src="{{veg "/statisk/plass.js"}}" defer></script>
 <script src="{{veg "/statisk/lesar.js"}}" defer></script>
+<script src="{{veg "/statisk/sound.js"}}" defer></script>
+<script src="{{veg "/statisk/abbreviations.js"}}" defer></script>
 <script src="{{veg "/statisk/bibliotek.js"}}" defer></script>
 <script src="{{veg "/statisk/marks.js"}}" defer></script>
 <script src="{{veg "/statisk/notes.js"}}" defer></script>

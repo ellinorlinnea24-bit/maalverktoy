@@ -201,6 +201,7 @@ var bibliotekFunc = template.FuncMap{
 		return s.Akter[n-1].Tittel
 	},
 	"partName": bok.PartName,
+	"rund":     rundS,
 	// kapitteltittel gjev tittelen paa kapittel nr n (fraa 1).
 	"kapitteltittel": func(b *lesiBok, n int) string {
 		if n < 1 || n > len(b.Kapittel) {
@@ -335,6 +336,9 @@ func (b *Bibliotek) ruter(mux *http.ServeMux, mal *template.Template,
 		vis(w, "ord.html", side)
 	})
 
+	if b.verk != nil {
+		b.grammarRoutes(mux, vis, g)
+	}
 	b.hylleruter(mux, vis)
 	b.articleRoutes(mux, vis, g)
 	b.epubruter(mux, vis, g)

@@ -165,15 +165,8 @@ button.note-slip { transition: translate 0.2s, box-shadow 0.2s; }
 /* Boki vik til høgre for spalta. Medan flisene ligg paa hi sida, fær
    spalta berre det ho treng. */
 .with-notes.med-fliser { --notes-at: var(--notes-wide) !important; }
-.with-notes .volume, .with-notes #innhald .bolk,
-.with-notes #innhald .delnav {
+.with-notes .volume {
   margin-left: var(--notes-at); margin-right: auto;
-}
-.with-notes #innhald .bolk { position: relative; isolation: isolate; }
-#innhald > .notes { top: calc(var(--toppline) + 12px); }
-#innhald > .notes > .note-panel {
-  right: auto; left: calc(var(--notes-at) - var(--notes-wide));
-  max-height: calc(100vh - var(--toppline) - 24px);
 }
 
 /* Remsa ligg paa arket, under skrifti. */
@@ -238,6 +231,19 @@ button.note-slip { transition: translate 0.2s, box-shadow 0.2s; }
   .mark-pill:not(.menu, .writing) { flex-direction: column; }
 }
 .mark-pill .note-slip { width: min(22rem, 100vw - 16px); }
+
+/* Blyanten som ventar paa det siste ordet, nedst til høgre. */
+.waiting-pencil {
+  position: fixed; z-index: 20; right: max(16px, env(safe-area-inset-right));
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  min-width: 64px; min-height: 46px; padding: 0 1rem; border-radius: 23px;
+  font-size: 1.15rem; color: var(--papir);
+}
+.waiting-pencil.n1 { background-color: var(--pencil-1); }
+.waiting-pencil.n2 { background-color: var(--pencil-2); }
+.waiting-pencil.n3 { background-color: var(--pencil-3); }
+.waiting-pencil.n4 { background-color: var(--pencil-4); }
+.waiting-pencil .stroke { text-decoration-color: currentColor; }
 
 /* -- Lista ---------------------------------------------------------- */
 .mark-tabs {

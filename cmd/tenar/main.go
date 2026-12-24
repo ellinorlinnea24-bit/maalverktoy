@@ -1,6 +1,5 @@
 // tenar er ein lokal lesetenar for verket: heile teksten blir tolka ein
-// gong ved oppstart, og htmx hentar inn ein og ein del utan at sida blir
-// lasta på nytt.
+// gong ved oppstart, og kvar del er ei side.
 package main
 
 import (
@@ -29,73 +28,12 @@ var malar embed.FS
 //go:embed statisk
 var statisk embed.FS
 
-// Forkorting er ei oppføring frå «Forklaring af nogle Forkortninger».
-type Forkorting struct {
-	Stikkord string
-	Tyding   string
-}
-
-// Bolk er eit av dei tre laga verket ligg i. Boka deler seg sjølv slik:
-// framstykket ber ingen §§, verket ber §§ 1-399 i ei samanhengande
-// rekkje - Indledning med §§ 1-6 og dei to Tillæga med §§ 351-399 er
-// altso med i det - og bakstykket ber ingen att.
-type Bolk struct {
-	Delar []tekst.Del
-}
-
 type Verk struct {
-	Tittel    string
-	Undertitl string
-	Delar     []tekst.Del
-	Bolkar    []Bolk         // dei same delane, lagde i tre
-	Paragraf  map[string]int // §-nummer -> del
-	SisteP    string
-	Stutt     []Forkorting // forkortingane boka forklarar
-	Bok       *hyllebok    // det stonga og innhaldslista treng
-}
-
-// bolkar deler delane i framstykke, verk og bakstykke etter om dei ber
-// §§. Tittelbladet høyrer ikkje heime i registeret - ein kjem dit ved
-// aa klikke tittelen øvst paa ryggen - so det blir haldt utanfor.
-func bolkar(delar []tekst.Del) []Bolk {
-	ut := make([]Bolk, 3)
-	sett := false // har vi passert fyrste delen med §§?
-	for _, d := range delar {
-		if d.Id == 0 {
-			continue
-		}
-		i := 0
-		switch {
-		case len(d.Paragr) > 0:
-			i, sett = 1, true
-		case sett:
-			i = 2
-		}
-		ut[i].Delar = append(ut[i].Delar, d)
-	}
-	return ut
-}
-
-type sidedata struct {
-	Verk  Verk
-	Aktiv tekst.Del
-	Oob   bool // registeret blir bytt ut for seg naar htmx hentar ein del
-}
-
-// Førre og Neste gjev delen før og etter den aktive, og nil i endane.
-// Registeret er den eine vegen gjennom verket, men han krev at ein finn
-// fram i lista - og paa telefon ligg han øvst paa sida, so ein maa rulle
-// heile kapitlet attende berre for aa koma til neste. Ei lenkje i foten
-// gjer det ein faktisk vil: lesa vidare.
-func (d sidedata) Førre() *tekst.Del { return d.granne(-1) }
-func (d sidedata) Neste() *tekst.Del { return d.granne(1) }
-
-func (d sidedata) granne(steg int) *tekst.Del {
-	i := d.Aktiv.Id + steg
-	if i < 0 || i >= len(d.Verk.Delar) {
-		return nil
-	}
-	return &d.Verk.Delar[i]
+	Tittel   string
+	Delar    []tekst.Del
+	Paragraf map[string]int // §-nummer -> del
+	SisteP   string
+	Stutt    []Forkorting // forkortingane boka forklarar
 }
 
 func main() {
@@ -140,15 +78,12 @@ func main() {
 	delar := tekst.DelOpp(tekst.Klassifiser(blokker))
 	indeks := tekst.ParagrafIndeks(delar)
 	verk := Verk{
-		Tittel:    "Norſk Grammatik",
-		Undertitl: "Ivar Aasen · Chriſtiania 1864",
-		Delar:     delar,
-		Bolkar:    bolkar(delar),
-		Paragraf:  indeks,
-		SisteP:    høgste(indeks),
-		Stutt:     forkortingar(delar),
+		Tittel:   "Norſk Grammatik",
+		Delar:    delar,
+		Paragraf: indeks,
+		SisteP:   høgste(indeks),
+		Stutt:    forkortingar(delar),
 	}
-	verk.Bok = grammatikkbok(&verk)
 	log.Printf("%d delar, %d paragrafar tolka frå %s", len(verk.Delar), len(indeks), *inn)
 
 	mal := perBase(func(g base) *template.Template {
@@ -194,35 +129,7 @@ func main() {
 	owner := perBase(func(g base) http.Handler {
 		mux := http.NewServeMux()
 		mux.HandleFunc("GET /statisk/", serveAsset)
-
 		b.ruter(mux, mal(g), g)
-
-		mux.HandleFunc("GET /del/{id}", func(w http.ResponseWriter,
-			r *http.Request) {
-			id, err := strconv.Atoi(r.PathValue("id"))
-			if err != nil || id < 0 || id >= len(verk.Delar) {
-				http.NotFound(w, r)
-				return
-			}
-			// htmx ber om berre brotstykket; ein vanleg lenkeklikk
-			// eller eit bokmerke skal framleis gje heile sida.
-			berreDel := r.Header.Get("HX-Request") == "true"
-			vis(w, mal(g), verk, id, berreDel)
-		})
-
-		// Hopp til ein paragraf utan å vite kva bolk han står i.
-		mux.HandleFunc("GET /paragraf/{nr}", func(w http.ResponseWriter,
-			r *http.Request) {
-			nr := r.PathValue("nr")
-			id, finst := verk.Paragraf[nr]
-			if !finst {
-				http.Error(w, "fann ingen § "+nr,
-					http.StatusNotFound)
-				return
-			}
-			http.Redirect(w, r, g.veg("/del/%d#p%s", id, nr),
-				http.StatusSeeOther)
-		})
 		return mux
 	})
 
@@ -296,22 +203,6 @@ func sats(g base, indeks map[string]int) func(string) template.HTML {
 		}
 		b.WriteString(template.HTMLEscapeString(s[slutt:]))
 		return template.HTML(b.String())
-	}
-}
-
-func vis(w http.ResponseWriter, mal *template.Template, verk Verk, id int, berreDel bool) {
-	data := sidedata{
-		Verk:  verk,
-		Aktiv: verk.Delar[id],
-		Oob:   berreDel,
-	}
-	namn := "side.html"
-	if berreDel {
-		namn = "del.html"
-	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if err := mal.ExecuteTemplate(w, namn, data); err != nil {
-		log.Printf("mal %s: %v", namn, err)
 	}
 }
 
@@ -394,18 +285,4 @@ func (d sidedata) Vis() []tekst.Blokk {
 		hopp++
 	}
 	return b[hopp:]
-}
-
-// forkortingar plukkar ut lista boka sjølv gjev i «Forklaring af nogle
-// Forkortninger», so ho kan slaaast opp utan aa bla dit.
-func forkortingar(delar []tekst.Del) []Forkorting {
-	var ut []Forkorting
-	for _, d := range delar {
-		for _, b := range d.Blokker {
-			if b.Slag == tekst.Oppslag {
-				ut = append(ut, Forkorting{Stikkord: b.Nummer, Tyding: b.Tekst()})
-			}
-		}
-	}
-	return ut
 }

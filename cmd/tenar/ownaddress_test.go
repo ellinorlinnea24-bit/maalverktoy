@@ -376,6 +376,7 @@ func TestLinksAtEachAddress(t *testing.T) {
 	links := 0
 	for _, p := range []string{"/", "/?vis=liste&q=bok", "/kort",
 		"/bok/eiga", "/bok/eiga/1", "/readers", "/offline/eiga",
+		"/del/0", "/del/1",
 		"/offline/grammatik", "/marks/eiga", "/sw.js", "/cards/deck",
 		"/api/v1/library", "/ord?ord=", "/no-such-page"} {
 		for _, c := range []struct {
@@ -421,6 +422,15 @@ func TestRedirectsAtEachAddress(t *testing.T) {
 	if l := x.at("POST", vising, own).Header().
 		Get("Location"); l != "/bok/eiga/1" {
 		t.Errorf("own: %q", l)
+	}
+	x.b.verk.SisteP, x.b.verk.Paragraf = "9", map[string]int{"7": 1}
+	if l := x.do("GET", "/paragraf/7", shared, "").Header().
+		Get("Location"); l != "/bibliotek/del/1#p7" {
+		t.Errorf("§ shared: %q", l)
+	}
+	if l := x.at("GET", "/paragraf?nr=7", own).Header().
+		Get("Location"); l != "/del/1#p7" {
+		t.Errorf("§ own: %q", l)
 	}
 }
 

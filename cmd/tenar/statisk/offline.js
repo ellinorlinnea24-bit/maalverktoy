@@ -232,15 +232,12 @@ window.Fraakopla = (function () {
     putBack.delete(id);
     const liste = await hent(stod(id)), m = await liste.clone().json();
     const c = await caches.open(MED + id);
-    const alt = m.sidor.map((s) => [full(s), s, {}])
-      .concat((m.hx || []).map((s) =>
-        [full(s) + "?_=hx", s, { "HX-Request": "true" }]))
-      .concat([[full(stod(id) + "/lookups"), stod(id) + "/lookups", {}]]);
+    const alt = m.sidor.concat(stod(id) + "/lookups");
     let ferdige = 0;
     const kø = alt.slice();
     await Promise.all([1, 2, 3, 4].map(async () => {
       for (let n; (n = kø.shift());) {
-        await c.put(n[0], await hent(n[1], n[2]));
+        await c.put(full(n), await hent(n));
         framdrift(++ferdige / alt.length);
       }
     }));
@@ -491,7 +488,6 @@ window.Fraakopla = (function () {
       new MutationObserver(hylla).observe(bib,
         { childList: true, subtree: true });
     }
-    document.addEventListener("htmx:afterSettle", knappar);
     // Den som loggar ut, tek med seg sitt: det som ikkje er sendt, vert
     // sendt, og so vert alt rudt burt.
     document.addEventListener("submit", async (e) => {
