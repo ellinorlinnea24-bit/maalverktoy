@@ -394,15 +394,29 @@
     if (!innhald || !u.soga) return;
     innhald.querySelectorAll(".ordet").forEach(function (p) {
       var k = p.dataset.klassa;
-      var e = medFormer(u.soga.endingar, k, "endingar");
+      var ord = p.querySelector(".o").textContent.trim();
       var s = medUpphav(u.soga.steg, k, "steg");
+      var t = endingarFor(ord, k);
       // «meg» treng ikkje standa attmed «meg».
-      var t = e ? e.content.textContent.trim() : "";
-      if (e) p.querySelector(".endingar").textContent =
-        t === p.querySelector(".o").textContent.trim() ? "" : t;
+      if (t !== null) p.querySelector(".endingar").textContent =
+        t === ord ? "" : t;
       if (s) p.querySelector(".steg").replaceChildren(
         s.content.cloneNode(true));
     });
+  }
+
+  // endingarFor er bøygningi attmed ordet i yverskrifti, etter regelen i
+  // SPEC.md: endingane gjeld berre ordet dei er laga av, so ei rad med det
+  // ordet fremst vinn. Hev ingi rad det («snig», men «snik» paa norsk),
+  // stend formene heile.
+  function endingarFor(ord, klassa) {
+    var eigne = u.soga.endingar.filter(function (e) {
+      return e.dataset.base.toLowerCase() === ord.toLowerCase();
+    });
+    var e = medFormer(eigne, klassa, "endingar");
+    if (e) return e.content.textContent.trim();
+    e = medFormer(u.soga.endingar, klassa, "endingar");
+    return e && e.dataset.whole;
   }
 
   // ordnaFaner syner so mange faner som fær plass, og set resten bak «+2».

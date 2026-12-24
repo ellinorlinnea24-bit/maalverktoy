@@ -348,7 +348,16 @@ language `lang`. A final `-e` gives way to the ending: `kvinne` has `-a, -er,
 -ene`. A form is whole in `text` only when the stem changes, as in `-a,
 bøker, bøkene`, and `–` is a form like the base. Pronouns and
 determiners are always whole: `min` has `mi, mitt, mine`.
-Show `text`, not `forms`, beside the word.
+
+`text` only makes sense beside its own `forms[0]`: `-en` of `snik` is wrong
+beside `snig`, and a Danish book may have `snig` on the card and only the
+Norwegian row. So, for the class on the card:
+
+1. Take the row whose `forms[0]` is the word on the card, and show its
+   `text`. Capital and small letters are the same, and a leading `å`, `at` or
+   `att` in `forms[0]` doesn't count.
+2. If no row has it, take the row that fits the class and gender best, and show
+   its first four `forms` whole, `forms[0]` too: `snik, sniken, sniker`.
 
 `late` is there when a dictionary did not answer, or was not asked. What the
 line says is good, but there may be more: ask for the word again when

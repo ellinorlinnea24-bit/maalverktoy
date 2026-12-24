@@ -120,6 +120,28 @@ func (t SogaTabell) Endingar() string {
 	return shortForms(t.Klassa, t.Former)
 }
 
+// Base er ordet endingane høyrer til. Dei gjev berre meining attmed det:
+// «-en» av «snik» er ikkje «snig-en».
+func (t SogaTabell) Base() string {
+	if len(t.Former) == 0 {
+		return ""
+	}
+	return bareForm(t.Former[0])
+}
+
+// Whole er dei same formene heile, med grunnforma, til eit kort som hev eit
+// anna ord øvst.
+func (t SogaTabell) Whole() string {
+	if len(t.Former) < 2 {
+		return ""
+	}
+	var ut []string
+	for _, f := range t.Former[:min(4, len(t.Former))] {
+		ut = append(ut, bareForm(f))
+	}
+	return strings.Join(ut, ", ")
+}
+
 // hasBase segjer um rada er grunnforma. Vantar ho i ei spalta, stend
 // formene heile der: «-i» segjer ingen ting utan «bok».
 func (r SogaRad) hasBase() bool {

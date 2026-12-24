@@ -87,7 +87,8 @@
 <template data-steg="{{.Klassa}}">{{template "esker" .Steg}}</template>
 {{- end}}
 {{- range .Boygning}}
-<template data-endingar="{{.Klassa}}">{{.Endingar}}</template>
+<template data-endingar="{{.Klassa}}" data-base="{{.Base}}"
+  data-whole="{{.Whole}}">{{.Endingar}}</template>
 {{- end}}
 {{- if .Upphav}}
 <template data-modul="upphav">
