@@ -135,6 +135,8 @@ func vegar(tid time.Duration) (*http.ServeMux, error) {
 	mux.HandleFunc("GET /tyding", tydingVeg(tid))
 	// Kva ord eit gamalt dansk ord er. Sjaa danish.go.
 	mux.HandleFunc("GET /danish", danishRoute(tid))
+	// Engelske ord og andre, for lesaren. Sjaa wiktionary_cache.go.
+	mux.HandleFunc("GET /wiktionary", wiktionaryRoute(tid))
 	// Upphav, bøygning og sitat som JSON, for lesaren. Sjaa sogasvar.go.
 	mux.HandleFunc("GET /soga", sogaVeg(tid))
 	// Sitati som kjem etterpaa. Sjaa quotes.go.

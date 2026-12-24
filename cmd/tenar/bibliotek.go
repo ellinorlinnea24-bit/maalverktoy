@@ -89,7 +89,8 @@ type Bibliotek struct {
 	quick  flights // lookup_now.go
 	whole  flights
 	first  flights
-	vising *visingar // korleis kvar tvimaalt bok vert synt
+	ahead  *aheadWords // ordi i bøkene ein tek med (ahead.go)
+	vising *visingar   // korleis kvar tvimaalt bok vert synt
 	plass  *leseplassar
 	pakkar *pakkar // bokpakkone til /api/v1 (package.go)
 	hyllebygg
@@ -142,6 +143,7 @@ func nyttBibliotek(verk *Verk, ibsen, ordbok, upphav,
 	log.Printf("%d Ibsen-stykke frå %s", len(stykke), ibsen)
 	b.loadOwn(kortmappe) // kort, vising: det kvar lesar hev for seg
 	b.minne = lesMinne(kortmappe)
+	b.ahead = newAhead(kortmappe)
 	log.Printf("%d ord i uppslagsminnet", len(b.minne.ord))
 	b.kort.Look(func(s *drill.State) {
 		log.Printf("%d kort i %s", len(s.Info), kortmappe)

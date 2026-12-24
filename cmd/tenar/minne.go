@@ -115,10 +115,13 @@ func (m *uppslagsminne) summen(former []byte) (sum uint64, n int) {
 }
 
 func lesMinne(mappe string) *uppslagsminne {
-	m := &uppslagsminne{
-		sti: filepath.Join(mappe, "uppslag.json"),
-		ord: map[string]Ordside{},
-	}
+	return readStore(filepath.Join(mappe, "uppslag.json"), time.Second)
+}
+
+// readStore les eit minne. every er tidi millom kvar gong fili vert
+// skrivi: ho vert skrivi heil.
+func readStore(path string, every time.Duration) *uppslagsminne {
+	m := &uppslagsminne{sti: path, ord: map[string]Ordside{}}
 	raatt, err := os.ReadFile(m.sti)
 	if err == nil {
 		if err := json.Unmarshal(raatt, &m.ord); err != nil {
@@ -133,7 +136,7 @@ func lesMinne(mappe string) *uppslagsminne {
 		s.Utg = liftEdition(nykel, s)
 		m.ord[nykel] = utanMistenkte(s)
 	}
-	go m.skrivJamt()
+	go m.skrivJamt(every)
 	return m
 }
 
@@ -161,9 +164,9 @@ func (m *uppslagsminne) legg(nykel string, s Ordside) {
 	m.merke = nil
 }
 
-// skrivJamt skriv fila naar noko er nytt, høgst eingong i sekundet.
-func (m *uppslagsminne) skrivJamt() {
-	for range time.Tick(time.Second) {
+// skrivJamt skriv fila naar noko er nytt.
+func (m *uppslagsminne) skrivJamt(every time.Duration) {
+	for range time.Tick(every) {
 		m.Lock()
 		if !m.skitt {
 			m.Unlock()

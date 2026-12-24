@@ -493,9 +493,10 @@ summary .spine-name:not(:has(~ .spine-part)) .last::after {
   background-size: 10px 100%, 0 0;
 }
 .bound .riftperm.under::after { inset-block: 0 5px; }
-/* Bandet kjem ut or falsen og ligg paa sida, fraa kanten av arket. */
+/* Bandet kjem yver kanten av arket og ligg paa sida. Streken kring arket
+   er 1px utanfor det, so bandet byrjar der, og ikkje under streken. */
 .ribbon {
-  position: absolute; z-index: 3; top: var(--top);
+  position: absolute; z-index: 3; top: calc(var(--top) - 1px);
   right: calc(var(--right) + var(--pad) * 0.6); width: 15px; height: 56px;
   background: linear-gradient(rgb(0 0 0 / 0.4), transparent 6px),
     linear-gradient(90deg, #8E2E1E, #BE4A33 50%, #8E2E1E);

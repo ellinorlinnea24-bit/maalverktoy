@@ -227,7 +227,9 @@ window.Fraakopla = (function () {
 
   // taMed hentar heile boki. Lista vert lagd inn sist, so ei bok er med
   // fyrst naar alt er det.
+  const putBack = new Set(); // lagde att medan dei vart henta
   async function taMed(id, framdrift) {
+    putBack.delete(id);
     const liste = await hent(stod(id)), m = await liste.clone().json();
     const c = await caches.open(MED + id);
     const alt = m.sidor.map((s) => [full(s), s, {}])
@@ -242,7 +244,12 @@ window.Fraakopla = (function () {
         framdrift(++ferdige / alt.length);
       }
     }));
+    if (putBack.has(id)) {
+      await caches.delete(MED + id);
+      return;
+    }
     await c.put(full(stod(id)), liste);
+    wordsAhead(id, true).catch(() => {});
     const sett = await caches.open("sett");
     await Promise.all([GRUNN + "/", GRUNN + "/kort"].map(async (s) =>
       sett.put(full(s), await hent(s, {}))));
@@ -253,8 +260,41 @@ window.Fraakopla = (function () {
   }
 
   async function leggAtt(id) {
+    putBack.add(id);
     await caches.delete(MED + id);
     melding();
+    endra((t) => { if (t.ahead) delete t.ahead[id]; });
+    fetch(stod(id) + "/lookups", { method: "DELETE" }).catch(() => {});
+  }
+
+  // wordsAhead bed tenaren slaa upp alle ordi i ei bok som er med. Det
+  // tek timar, so me spyr att sidan, og hentar uppslagi éin gong naar
+  // han er ferdig. just: uppslagi er nett henta.
+  async function wordsAhead(id, just) {
+    const old = (les().ahead || {})[id] || { ready: 0, asked: 0 };
+    if (!just && Date.now() - old.asked < FRISK) return;
+    const r = await fetch(stod(id) + "/lookups", { method: "POST" });
+    if (!r.ok || r.redirected) return;
+    const now = await r.json();
+    if (putBack.has(id)) return;
+    let ready = just ? 0 : old.ready;
+    if (!now.left && now.ready !== ready) {
+      if (!just) {
+        const c = await caches.open(MED + id), s = stod(id) + "/lookups";
+        await c.put(full(s), await hent(s));
+        melding();
+      }
+      ready = now.ready;
+    }
+    endra((t) => {
+      t.ahead = t.ahead || {};
+      t.ahead[id] = { ready, asked: Date.now() };
+    });
+  }
+
+  async function allAhead() {
+    if (!navigator.onLine) return;
+    for (const id of (await med()).keys()) await wordsAhead(id);
   }
 
   function melding() {
@@ -359,7 +399,9 @@ window.Fraakopla = (function () {
     syn(har ? "Med" : "Ta med", !!har);
     if (har && navigator.onLine) { // er boki endra, tak henne paa nytt
       const m = await hent(stod(id)).then((r) => r.json(), () => null);
-      if (m && m.rev !== har) taMed(id, () => {}).catch(() => {});
+      if (m && m.rev !== har && !putBack.has(id)) {
+        taMed(id, () => {}).catch(() => {});
+      }
     }
   }
 
@@ -405,6 +447,7 @@ window.Fraakopla = (function () {
   async function start() {
     hylla();
     knappar();
+    allAhead().catch(() => {});
     const t = les();
     if (!(t.ut && t.ut.length) && t.friskt > Date.now() - FRISK &&
       navigator.onLine && !document.querySelector(".bib")) return;
