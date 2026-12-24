@@ -14,12 +14,22 @@ package main
 // paa nytt heile natti.
 
 import (
+	"bytes"
+	"compress/gzip"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"io"
 	"log"
+	"net/http"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 	"time"
+
+	"aasen/internal/bok"
 )
 
 var aheadStage = stage{sources: quickStage.sources,
@@ -80,6 +90,28 @@ func (b *Bibliotek) takeAhead(id string) *aheadState {
 	if m == nil || b.ahead == nil {
 		return nil
 	}
+	s, words := b.aheadState(m)
+	a := b.ahead
+	a.Lock()
+	defer a.Unlock()
+	i := a.index(b, id)
+	switch {
+	case i >= 0:
+		s.Left = max(1, len(a.books[i].words)+len(a.books[i].again))
+	case len(words) > 0:
+		a.books = append(a.books, &aheadBook{b: b, id: id, words: words})
+		log.Printf("%d ord aa slaa upp paa fyrehand", len(words))
+		if !a.running {
+			a.running = true
+			go a.walk()
+		}
+	}
+	return s
+}
+
+// aheadState er kor langt boki m er komi, og ordi som vantar.
+func (b *Bibliotek) aheadState(m *bok.Bok) (*aheadState, []ordform) {
+	id := m.Id
 	var words []ordform
 	s := &aheadState{}
 	for _, f := range former(m, func(lang string) string {
@@ -100,22 +132,83 @@ func (b *Bibliotek) takeAhead(id string) *aheadState {
 		words = append(words, f)
 	}
 	s.Left = len(words)
-	a := b.ahead
-	a.Lock()
-	defer a.Unlock()
-	i := a.index(b, id)
-	switch {
-	case i >= 0:
-		s.Left = max(1, len(a.books[i].words)+len(a.books[i].again))
-	case len(words) > 0:
-		a.books = append(a.books, &aheadBook{b: b, id: id, words: words})
-		log.Printf("%d ord aa slaa upp paa fyrehand", len(words))
-		if !a.running {
-			a.running = true
-			go a.walk()
+	return s, words
+}
+
+// aheadLines er svari som ikkje er med i bokpakka, som lookup.jsonl. Dei
+// kjem for seg, so boki ikkje fær ny rev kvar natt. Eit tomt svar er ikkje
+// med: Wiktionary er ikkje spurd endaa.
+func (b *Bibliotek) aheadLines(m *bok.Bok) []byte {
+	var out bytes.Buffer
+	to := json.NewEncoder(&out)
+	to.SetEscapeHTML(false)
+	for _, f := range b.former(m) {
+		if s, ok := b.minne.hent(f.nykel()); ok && s.Utg == ordutgaave {
+			continue
+		}
+		if s, ok := b.ahead.has(f.nykel()); ok && s.answers() {
+			to.Encode(f.line(s))
 		}
 	}
-	return s
+	return out.Bytes()
+}
+
+// aheadRoutes er «Ta med» for telefonen (SPEC.md, Taking a book along).
+// Vevlesaren hev det same under /offline/.
+func (b *Bibliotek) aheadRoutes(mux *http.ServeMux) {
+	const path = " /api/v1/books/{id}/lookups"
+	mux.HandleFunc("POST"+path, func(w http.ResponseWriter,
+		r *http.Request) {
+		if s := b.takeAhead(r.PathValue("id")); s != nil {
+			svarJSON(w, s)
+			return
+		}
+		http.NotFound(w, r)
+	})
+	mux.HandleFunc("DELETE"+path, func(w http.ResponseWriter,
+		r *http.Request) {
+		id := r.PathValue("id")
+		m := b.model(id)
+		if m == nil {
+			http.NotFound(w, r)
+			return
+		}
+		b.leaveAhead(id)
+		s, _ := b.aheadState(m)
+		svarJSON(w, s)
+	})
+	mux.HandleFunc("GET"+path, func(w http.ResponseWriter,
+		r *http.Request) {
+		m := b.model(r.PathValue("id"))
+		if m == nil {
+			http.NotFound(w, r)
+			return
+		}
+		body := b.aheadLines(m)
+		// Merket er veikt: det er det same um svaret er pakka eller ei.
+		sum := sha256.Sum256(body)
+		tag := `"` + hex.EncodeToString(sum[:12]) + `"`
+		h := w.Header()
+		h.Set("ETag", "W/"+tag)
+		h.Set("Vary", "Accept-Encoding")
+		if strings.TrimPrefix(r.Header.Get("If-None-Match"),
+			"W/") == tag {
+			w.WriteHeader(http.StatusNotModified)
+			return
+		}
+		h.Set("Content-Type", "application/x-ndjson; charset=utf-8")
+		if !acceptsGzip(r) {
+			w.Write(body)
+			return
+		}
+		h.Set("Content-Encoding", "gzip")
+		z := zippers.Get().(*gzip.Writer)
+		z.Reset(w)
+		z.Write(body)
+		z.Close()
+		z.Reset(io.Discard)
+		zippers.Put(z)
+	})
 }
 
 // leaveAhead tek boki or køen naar lesaren legg henne att.

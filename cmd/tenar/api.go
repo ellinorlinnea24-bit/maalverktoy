@@ -130,6 +130,7 @@ func (b *Bibliotek) apiruter(mux *http.ServeMux) {
 
 	mux.HandleFunc("POST /api/v1/log", b.taImotLogg)
 	mux.HandleFunc("POST /api/v1/lookup", b.lookUpWord)
+	b.aheadRoutes(mux)
 }
 
 // lookUpWord slær upp eit ord for telefonen, som paa vevsida, og svarar

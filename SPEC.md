@@ -311,6 +311,37 @@ Each 200 has an `ETag` made from that one answer. Send it back as
 `If-None-Match` with the same body, and an unchanged answer is a 304 with
 nothing in it. A 304 carries `X-Late` too.
 
+### Taking a book along
+
+A reader can have the rest of a book's words looked up while the phone is
+put away. It is slow on purpose, a word or two a second at most, and a long
+book takes many hours.
+
+    POST   /api/v1/books/{id}/lookups   look them up   {left, ready}
+    DELETE /api/v1/books/{id}/lookups   stop           {left, ready}
+    GET    /api/v1/books/{id}/lookups   what has come so far
+
+`left` is how many words have not been asked about, and `ready` how many
+answers are waiting to be fetched or have been. 404: the reader does not
+have the book.
+
+**The queue is in memory only.** When the server is started again it is
+gone until the next `POST`, so send one each time the book is opened and
+now and then while it is wanted. A `POST` for a book that is in the queue
+changes nothing, and the answers that have come are kept. The queue is the
+reader's: a `DELETE` stops the same book on the web too.
+
+`GET` gives lines as in `lookup.jsonl`, with only the answers that are not
+in the package. They are kept out of it so that the book does not get a new
+`rev` every night. It has an `ETag`; send it back as `If-None-Match`, and
+304 means nothing new has come. It is sent with gzip to those who accept
+it. When someone touches one of the words, its line moves to the package,
+so keep the lines from both, and let the package win.
+
+The lines have no origin, and Wiktionary has not been asked. A word that no
+dictionary knew has no line here, and can still be asked for with
+`POST /api/v1/lookup`.
+
 ## The log
 
 The log is the truth: cards, schedules, stars, streak and places are
