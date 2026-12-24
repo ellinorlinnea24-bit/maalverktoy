@@ -90,9 +90,13 @@ function bokAv(url) {
 async function minnet(req, url) {
   // Eitt og eitt med namn: leitar ein i alt, finn ein òg lappane i
   // VANTAR. (cacheName lagar ikkje boki, slik open gjer.)
-  for (const cacheName of [MED + bokAv(url), SETT, FAST]) {
+  for (const cacheName of [MED + bokAv(url), SETT]) {
     const c = await caches.match(nykel(req), { cacheName });
     if (c) return c;
+  }
+  // Ei gøymd sida kann spyrja etter ei fil med eit gamalt merke.
+  if (stig(url).startsWith("/statisk/")) {
+    return caches.match(req.url, { cacheName: FAST, ignoreSearch: true });
   }
 }
 
@@ -123,9 +127,12 @@ addEventListener("fetch", (e) => {
 
 async function svar(e, url) {
   const req = gamaltSkript(e.request, url);
+  // Ei fil med merke i adressa skifter aldri (assets.go).
+  if (stig(url).startsWith("/statisk/") && url.searchParams.has("v")) {
+    const fast = await caches.match(req.url, { cacheName: FAST });
+    if (fast) return fast;
+  }
   const eige = await minnet(req, url);
-  // Skriftene er store og skifter aldri utan at UTG gjer det.
-  if (eige && url.pathname.endsWith(".ttf")) return eige;
   if (eige && Date.now() < nedeTil) return eige;
   try {
     const nett = fetch(req);

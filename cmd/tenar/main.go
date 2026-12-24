@@ -178,7 +178,7 @@ func main() {
 	}).Funcs(bibliotekFunc).ParseFS(malar, "malar/*.html"))
 
 	mux := http.NewServeMux()
-	mux.Handle("GET /statisk/", http.FileServer(http.FS(statisk)))
+	mux.HandleFunc("GET /statisk/", serveAsset)
 
 	// Biblioteket er framsida no; tittelbladet til grammatikken
 	// ligg paa /del/0, som før.
@@ -222,7 +222,7 @@ func main() {
 	}
 	låst := login.lock(b, mux, mal, *kortmappe)
 	err = http.ListenAndServe(*adr, grunn.Handler(grunnSti,
-		logRequests(låst, newAPILog(
+		logRequests(compress(låst), newAPILog(
 			filepath.Join(*kortmappe, "api.log")))))
 	if err != nil {
 		log.Fatal(err)

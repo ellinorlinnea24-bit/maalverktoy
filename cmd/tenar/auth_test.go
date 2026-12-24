@@ -85,7 +85,7 @@ func newRig(t *testing.T) rig {
 	b.account = accountOwner
 
 	mux := http.NewServeMux()
-	mux.Handle("GET /statisk/", http.FileServer(http.FS(statisk)))
+	mux.HandleFunc("GET /statisk/", serveAsset)
 	b.ruter(mux, mal)
 	ok := func(w http.ResponseWriter, r *http.Request) {
 		io.WriteString(w, "secret")

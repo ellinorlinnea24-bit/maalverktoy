@@ -36,7 +36,7 @@ func veg(format string, a ...any) string {
 	if len(a) > 0 {
 		sti = fmt.Sprintf(format, a...)
 	}
-	return grunn.Veg(grunnSti, sti)
+	return grunn.Veg(grunnSti, versioned(sti))
 }
 
 // Bibliotek held bøkene og det som høyrer til lesaren.
