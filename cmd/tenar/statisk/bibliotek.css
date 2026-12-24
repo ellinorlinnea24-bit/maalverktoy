@@ -1048,10 +1048,11 @@ p.anvisning { padding-left: 2em; }
 /* Ei note og eit rollekort: eit blad av same papiret som boki. */
 .rift-leaf { padding: 1.4rem 1.4rem 1.3rem; }
 .riftinnhald:has(> .plator, > .rift-leaf)::before { content: none; }
-/* Knappen som let att, stend i hyrna paa skuffa eller bladet. */
+/* Midten av knappen som let att, stend paa hyrna av skuffa eller bladet:
+   innhaldet byrjar 1.6rem under lufti, og knappen er 2.25rem. */
 .riftpakke:has(> .riftinnhald > :is(.plator, .rift-leaf):first-child)
   .rift-rail {
-  top: calc(var(--luft) + 0.75rem);
+  top: calc(var(--luft) + 1.6rem - 1.125rem); translate: 50%;
 }
 [data-kjoen="hankjøn"], [data-kjoen="samkjøn"] { color: var(--kj-han); }
 [data-kjoen="hokjøn"] { color: var(--kj-ho); }
