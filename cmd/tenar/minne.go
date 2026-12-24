@@ -56,7 +56,8 @@ func misstBokstav(nykel string, s Ordside) bool {
 
 // liftEdition: utgaava 6 er berre ny for dei danske bøkene, 7 berre for
 // ord i Grammatikken som ingi norsk ordbok forklaarar, og 8 berre for ord
-// utan tyding som hev ein annan stavemaate.
+// utan tyding som hev ein annan stavemaate. 9 er berre ny for ord som fekk
+// upphavet or Wiktionary, men ikkje tydingi.
 func liftEdition(nykel string, s Ordside) int {
 	slag, ord, _ := strings.Cut(nykel, "|")
 	switch {
@@ -65,7 +66,12 @@ func liftEdition(nykel string, s Ordside) int {
 			!explainedNorwegian(s.Kjelder),
 		s.Utg < 8 && slag != "non" && !isForeign(slag) &&
 			!explained(s.Kjelder, "") &&
-			len(kandidatar(ord)[0]) > 1:
+			len(kandidatar(ord)[0]) > 1,
+		s.Utg < 9 && !s.answers() && slices.ContainsFunc(s.Kjelder,
+			func(k Ordkjelda) bool {
+				return k.Kjelde == "wiktionary" &&
+					len(k.Uppslag) > 0
+			}):
 		return s.Utg
 	}
 	return ordutgaave
@@ -194,16 +200,20 @@ func (m *uppslagsminne) hent(nykel string) (Ordside, bool) {
 
 // legg tek vare paa eit svar. Ein feil vert ikkje gøymd: neste gong
 // spør me ordbøkene att. Eit svar der ei ordbok vantar, tek ikkje plassen
-// til eit heilt.
-func (m *uppslagsminne) legg(nykel string, s Ordside) {
+// til eit heilt, og eit nytt svar veit aldri mindre enn det seine som laag
+// her. Svaret er det som gjeld no.
+func (m *uppslagsminne) legg(nykel string, s Ordside) Ordside {
 	if s.Feil != "" {
-		return
+		return s
 	}
 	m.Lock()
 	defer m.Unlock()
 	old, ok := m.ord[nykel]
 	if ok && s.Late && !old.Late {
-		return
+		return s
+	}
+	if ok && old.Utg == s.Utg && old.answers() && !s.answers() {
+		s = s.withMeaning(old)
 	}
 	if s.History == nil && old.grunnform() == s.grunnform() {
 		s.History = old.History
@@ -211,6 +221,32 @@ func (m *uppslagsminne) legg(nykel string, s Ordside) {
 	m.ord[nykel] = s
 	m.skitt = true
 	m.merke = nil
+	return s
+}
+
+// withMeaning legg det old visste um tydingi attaat s, som ingi hev.
+func (s Ordside) withMeaning(old Ordside) Ordside {
+	s.Form, s.Kjelder = old.Form, slices.Clone(s.Kjelder)
+	for _, k := range old.Kjelder {
+		k.Uppslag = slices.DeleteFunc(slices.Clone(k.Uppslag),
+			func(u Uppslag) bool { return len(u.Tydingar) == 0 })
+		if !slices.ContainsFunc(k.Linor, numbered) {
+			k.Linor = nil
+		}
+		if len(k.Uppslag)+len(k.Linor) == 0 {
+			continue
+		}
+		i := slices.IndexFunc(s.Kjelder, func(x Ordkjelda) bool {
+			return x.Kjelde == k.Kjelde
+		})
+		if i < 0 {
+			s.Kjelder = append(s.Kjelder, k)
+			continue
+		}
+		k.Uppslag = append(k.Uppslag, s.Kjelder[i].Uppslag...)
+		s.Kjelder[i] = k
+	}
+	return s
 }
 
 // addHistory legg upphavet og endingane attaat eit ord som alt stend her.
