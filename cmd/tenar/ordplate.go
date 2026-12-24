@@ -159,7 +159,7 @@ func (s Ordside) alleKlassor() []Ordplate {
 				}
 				if r.p.Tyding == "" && len(u.Tydingar) > 0 {
 					m := u.Meanings()[0]
-					r.p.Tyding = stuttTyding(m.Text)
+					r.p.Tyding = strings.TrimSpace(m.Text)
 					r.p.Examples = m.Examples
 					r.p.Kjelda, r.p.Tal = k.Namn(), u.Tal
 				}

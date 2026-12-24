@@ -112,6 +112,18 @@ func platone(t *testing.T, kjelder string) []Ordplate {
 	return s.Plator()
 }
 
+// Tydingi stend heil paa framsida, òg etter eit semikolon.
+func TestWholeMeaningOnTheCard(t *testing.T) {
+	const whole = "bølgjerørsle som verkar på høyreorgana, og som breier " +
+		"seg i luft og vatn; høyrselsinntrykk; tone eller klang"
+	p := platone(t, `[{"kjelde":"ordbokapi","uppslag":[
+		{"lemma":"ljod","klassa":"namnord",
+		 "tydingar":["`+whole+`"],"tal":1}]}]`)
+	if len(p) != 1 || p[0].Tyding != whole {
+		t.Errorf("%+v", p)
+	}
+}
+
 // Ei plata per ordklassa, og den som hev tyding, fyrst.
 func TestPlator(t *testing.T) {
 	p := platone(t, `[{"kjelde":"naob","uppslag":[

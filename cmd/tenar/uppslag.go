@@ -157,21 +157,6 @@ type Kjedeledd struct {
 	Maal, Ord, Tyding string
 }
 
-// stuttTyding kortar ei tyding ved eit semikolon, so ho fær plass paa
-// ei line: «bølgjerørsle som verkar på høyreorgana; høyrselsinntrykk».
-func stuttTyding(t string) string {
-	delar := strings.Split(t, ";")
-	ut := strings.TrimSpace(delar[0])
-	for _, d := range delar[1:] {
-		d = strings.TrimSpace(d)
-		if len([]rune(ut))+len([]rune(d)) > 64 {
-			break
-		}
-		ut += "; " + d
-	}
-	return ut
-}
-
 // Rekkjefylgja paa kjeldone: maalet boki er skrivi paa, fyrst. «ibsen» er
 // alle utgaavor paa dansk. Der er dei norske til hjelp, og dei hine sist.
 // Aasen skreiv dansk um norsk: hans eigi Ordbog fyrst, og so dei danske.
