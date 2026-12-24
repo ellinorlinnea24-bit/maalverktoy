@@ -240,6 +240,9 @@ func (b *Bibliotek) lookUp(ctx context.Context, ord, slag string,
 			bylgjor = bylgjor[:1]
 		}
 		if b.lookUpDanish(ctx, &side, lemmas, st, &late) {
+			if st == wholeStage && !late.Load() && !side.answers() {
+				b.danishWiktionary(ctx, &side, lemmas, &late)
+			}
 			side.Late = late.Load() || st == firstStage
 			side.Missing = late.Load()
 			return b.keep(nykel, side, st)

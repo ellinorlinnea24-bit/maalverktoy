@@ -57,7 +57,8 @@ func misstBokstav(nykel string, s Ordside) bool {
 // liftEdition: utgaava 6 er berre ny for dei danske bøkene, 7 berre for
 // ord i Grammatikken som ingi norsk ordbok forklaarar, og 8 berre for ord
 // utan tyding som hev ein annan stavemaate. 9 er berre ny for ord som fekk
-// upphavet or Wiktionary, men ikkje tydingi.
+// upphavet or Wiktionary, men ikkje tydingi, og for danske ord utan tyding:
+// daa vert Wiktionary spurd.
 func liftEdition(nykel string, s Ordside) int {
 	slag, ord, _ := strings.Cut(nykel, "|")
 	switch {
@@ -67,11 +68,12 @@ func liftEdition(nykel string, s Ordside) int {
 		s.Utg < 8 && slag != "non" && !isForeign(slag) &&
 			!explained(s.Kjelder, "") &&
 			len(kandidatar(ord)[0]) > 1,
-		s.Utg < 9 && !s.answers() && slices.ContainsFunc(s.Kjelder,
+		s.Utg < 9 && !s.answers() && (slag == "ibsen" &&
+			len(s.Lemmas) > 0 || slices.ContainsFunc(s.Kjelder,
 			func(k Ordkjelda) bool {
 				return k.Kjelde == "wiktionary" &&
 					len(k.Uppslag) > 0
-			}):
+			})):
 		return s.Utg
 	}
 	return ordutgaave
