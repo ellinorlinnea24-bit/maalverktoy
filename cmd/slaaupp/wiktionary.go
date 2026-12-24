@@ -208,6 +208,7 @@ func wiktionaryTydingar(ctx context.Context, ord string) ([]byte, error) {
 	req.Header.Set("Accept", "application/json")
 
 	resp, err := wiktionaryKlient.Do(req)
+	later.refused(ctx, laterWord{word: ord})
 	if err != nil {
 		return nil, fmt.Errorf("nettfeil: %w", err)
 	}
@@ -434,6 +435,7 @@ func wiktionaryParse(ctx context.Context, ord string) (*wiktionarySida, error) {
 	req.Header.Set("User-Agent", nettNamn)
 
 	resp, err := wiktionaryKlient.Do(req)
+	later.refused(ctx, laterWord{ord, true})
 	if err != nil {
 		return nil, err
 	}
