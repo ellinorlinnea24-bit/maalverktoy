@@ -206,3 +206,84 @@ func TestCatalogue(t *testing.T) {
 		t.Errorf("got %+v", md)
 	}
 }
+
+// page sets invented lines on a page: 0.02 high, 0.02 apart.
+func page(top float64, lines ...string) []row {
+	var rows []row
+	for _, l := range lines {
+		if l != "" {
+			rows = append(rows, row{0.1, top, top + 0.02, 0.02, l})
+		}
+		top += 0.02
+	}
+	return rows
+}
+
+const long = "Det regnet lenge den høsten, og veien var borte"
+
+func prose(n int) []string {
+	return strings.Split(strings.Repeat(long+"\n", n-1)+long, "\n")
+}
+
+// Prose about a school or a library is no stamp, and a short first
+// line is no pencil note when the text starts that high.
+func TestCleanKeepsProse(t *testing.T) {
+	rows := page(0.056, "og så var han hjemme.",
+		"Hun gikk på skolen og siden til biblioteket hver dag")
+	if got := clean(rows, 0.056); len(got) != 2 {
+		t.Errorf("got %d lines, want 2: %+v", len(got), got)
+	}
+	rows = page(0.05, "Merk:", "Fjordby folkebibliotek")
+	if got := clean(rows, 0.1); len(got) != 0 {
+		t.Errorf("notes and stamps left: %+v", got)
+	}
+}
+
+func TestTitledPartsAndBlankLines(t *testing.T) {
+	big := func(text string, top float64) row {
+		return row{0.3, top, top + 0.03, 0.03, text}
+	}
+	num := func(text string, top float64) row {
+		return row{0.45, top, top + 0.016, 0.016, text}
+	}
+	body := prose(9)
+	first := append([]row{big("Den gamle brua", 0.05),
+		num("1", 0.18)}, page(0.22, body...)...)
+	first[len(first)-1].text = "og så ble det stille."
+	// A blank line at the page turn, one on the page, and a number.
+	second := page(0.056, append(append(prose(3), "",
+		"Mandag. "+long), body...)...)
+	second = append(second, num("2", 0.4))
+	second = append(second, page(0.44, body...)...)
+	// The number is lost, but not the room for it.
+	third := page(0.1, body...)
+	fourth := append([]row{big("Det nye huset", 0.05)},
+		page(0.2, body...)...)
+	fifth := append(page(0.056, body...), num("2", 0.4))
+	fifth = append(fifth, page(0.44, body...)...)
+	pages := map[string][]row{"1": first, "2": second, "3": third,
+		"4": fourth, "5": fifth}
+	order := []string{"1", "2", "3", "4", "5"}
+	got := assemble(pages, order, nil, newJoiner(pages),
+		layout{0.056, 0.6})
+	var marks []string
+	for _, l := range strings.Split(got, "\n") {
+		if strings.HasPrefix(l, "#") || strings.HasPrefix(l, "* *") {
+			marks = append(marks, l)
+		}
+	}
+	want := "# Den gamle brua|## 1|* * *|* * *|## 2|## 3|" +
+		"# Det nye huset|## 1|## 2"
+	if s := strings.Join(marks, "|"); s != want {
+		t.Errorf("got  %s\nwant %s", s, want)
+	}
+}
+
+func TestSameLine(t *testing.T) {
+	rows := []row{{0.5, 0.2, 0.22, 0.02, "sa hun."},
+		{0.1, 0.201, 0.221, 0.02, "Kom inn,"}}
+	got := sameLine(rows)
+	if len(got) != 1 || got[0].text != "Kom inn, sa hun." {
+		t.Errorf("got %+v", got)
+	}
+}

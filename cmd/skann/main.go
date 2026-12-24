@@ -43,6 +43,8 @@ func main() {
 	flag.IntVar(&nb.jobs, "jobs", 4, "OCR runs at once")
 	flag.DurationVar(&nb.pause, "pause", time.Second,
 		"pause between requests to nb.no")
+	flag.Float64Var(&nb.blank, "blank", breakGap,
+		"gap that counts as a blank line, in line heights")
 	words := flag.String("words", "",
 		"extra word lists for check, comma-separated")
 	flag.BoolVar(&nb.lookup, "lookup", false,

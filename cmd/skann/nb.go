@@ -41,6 +41,7 @@ type nbOptions struct {
 	id, slug    string
 	shelf, work string
 	lang        language
+	blank       float64
 	jobs        int
 	pause       time.Duration
 	words       []string

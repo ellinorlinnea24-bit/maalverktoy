@@ -43,13 +43,37 @@ var (
 	stamps     = regexp.MustCompile(
 		`(?i)skole|lesesal|bibliotek|trykkeri|depot|NB Rana`)
 	wordRE = regexp.MustCompile(`[\p{L}]+(?:-[\p{L}]+)*`)
+	reStop = regexp.MustCompile(`[.!?…][»)]*$`)
 )
 
 // Gaps between lines, in line heights.
 const (
-	breakGap   = 1.2 // a blank line in the text: "* * *"
+	breakGap   = 1.2 // a blank line in the text: "* * *"; see -blank
 	sectionGap = 3.5 // room for a lost section number
+	lowGap     = 1.8 // a page starting this low lost its number
+	titleSize  = 1.2 // a part title is set this much larger
 )
+
+// layout is what assembly must know about the whole book's pages.
+type layout struct {
+	top   float64 // where the first line usually stands
+	blank float64 // gap that counts as a blank line, in line heights
+}
+
+// usualTop is the median place of the first line on pages of prose.
+func usualTop(pages map[string][]row) float64 {
+	var tops []float64
+	for _, rows := range pages {
+		if m, _ := measure(rows); m >= 0 && len(rows) >= 8 {
+			tops = append(tops, rows[0].top)
+		}
+	}
+	if len(tops) == 0 {
+		return 0.1
+	}
+	sort.Float64s(tops)
+	return tops[len(tops)/2]
+}
 
 // markOpen and markClose fence a page mark while lines are joined, so
 // a word split over two pages is joined before the mark is placed.
@@ -64,11 +88,12 @@ func assembleBook(o nbOptions, pages []nbPage, md nbMeta) error {
 	for _, p := range pages {
 		labels[p.num+".jpg"] = p.label
 	}
+	top := usualTop(byName)
 	for name, rows := range byName {
-		byName[name] = clean(rows)
+		byName[name] = clean(rows, top)
 	}
 	j := newJoiner(byName)
-	body := assemble(byName, order, labels, j)
+	body := assemble(byName, order, labels, j, layout{top, o.blank})
 	head := frontMatter(md, o.urn(), o.lang)
 	text := head + body
 	if err := os.WriteFile(o.book(), []byte(text), 0o644); err != nil {
@@ -104,7 +129,7 @@ func frontMatter(md nbMeta, urn string, lang language) string {
 }
 
 func assemble(pages map[string][]row, order []string,
-	labels map[string]string, j *joiner) string {
+	labels map[string]string, j *joiner, lay layout) string {
 	bare, titled := countNumerals(pages)
 	numbered := bare >= 3 && bare > titled // sections "1", "2", …
 	var b strings.Builder
@@ -145,7 +170,17 @@ func assemble(pages map[string][]row, order []string,
 			b.WriteString(unfence(pageMark) + verse)
 			continue
 		}
-		if numbered && sunk(rows) {
+		title := partTitle(rows, lineH)
+		lost := numbered &&
+			(sunk(rows) || startsLow(rows, lineH, lay))
+		if len(title) > 0 {
+			rows = rows[len(title):]
+			flush()
+			n.titledPart()
+			b.WriteString("# " + j.join(title) + "\n\n")
+			lost = !digitsOnly.MatchString(rows[0].text)
+		}
+		if lost {
 			heading("##", nil) // its number was lost
 		}
 		var heads []string
@@ -167,7 +202,9 @@ func assemble(pages map[string][]row, order []string,
 				heads = nil
 			case numbered && gap > sectionGap:
 				heading("##", nil) // its number was lost
-			case gap > breakGap:
+			case gap > lay.blank,
+				!body && lay.blank < 1 && paraEnded(para) &&
+					r.x-margin < 0.02:
 				flush()
 				b.WriteString("* * *\n\n")
 			case r.x-margin > 0.02: // indent: a new paragraph
@@ -190,6 +227,49 @@ func assemble(pages map[string][]row, order []string,
 	return text
 }
 
+// partTitle gives the lines of a title set large on top of a page of
+// prose, over the chapter number: a part that starts on the same page
+// as its first chapter. The number, or room for a lost one, follows.
+func partTitle(rows []row, lineH float64) []string {
+	var title []string
+	for i, r := range rows {
+		number := digitsOnly.MatchString(r.text)
+		large := r.bottom-r.top > titleSize*lineH
+		if !large || number || roman.MatchString(r.text) ||
+			utf8.RuneCountInString(r.text) >= 40 {
+			if i == 0 || len(rows)-i < 8 {
+				return nil // no title, or no prose below it
+			}
+			gap := (r.top - rows[i-1].bottom) / lineH
+			if !number && gap < sectionGap {
+				return nil
+			}
+			return title
+		}
+		title = append(title, r.text)
+	}
+	return nil
+}
+
+// paraEnded: the page before ended with a short last line and a stop.
+// Paragraphs are indented, so a new page that then starts at the
+// margin has a blank line in front of it. Only for a book with -blank
+// under 1, one that sets off its sections by a single blank line.
+func paraEnded(para []string) bool {
+	if len(para) < 2 {
+		return false
+	}
+	last := para[len(para)-1]
+	return utf8.RuneCountInString(last) < 45 &&
+		reStop.MatchString(last)
+}
+
+// startsLow: prose that starts a number's height below the usual top.
+func startsLow(rows []row, lineH float64, lay layout) bool {
+	return len(rows) >= 8 && !digitsOnly.MatchString(rows[0].text) &&
+		rows[0].top-lay.top > lowGap*lineH
+}
+
 func unfence(mark string) string {
 	if mark == "" {
 		return ""
@@ -198,8 +278,11 @@ func unfence(mark string) string {
 }
 
 // clean drops page numbers, lone marks and library stamps in the top
-// or bottom margin.
-func clean(rows []row) []row {
+// or bottom margin. A stamp is a short line; a full line of prose may
+// well speak of a school or a library. top is where the text usually
+// starts.
+func clean(rows []row, top float64) []row {
+	noteTop := min(0.06, top-0.015)
 	var keep []row
 	for i, r := range rows {
 		t := strings.TrimSpace(r.text)
@@ -213,9 +296,10 @@ func clean(rows []row) []row {
 		case r.top > 0.83 && short && signature.MatchString(t):
 		case short && strings.Contains(t, "×"): // printer's mark
 		case punctOnly.MatchString(t):
-		case edge && stamps.MatchString(t):
+		case edge && utf8.RuneCountInString(t) < 32 &&
+			stamps.MatchString(t):
 		// Pencil notes above the text («Merk:»).
-		case r.top < 0.06 && !digitsOnly.MatchString(t) &&
+		case r.top < noteTop && !digitsOnly.MatchString(t) &&
 			utf8.RuneCountInString(t) < 40:
 		default:
 			r.text = t
@@ -311,6 +395,12 @@ type numbering struct {
 	newPart       bool // a part heading came, no chapter yet
 	runOn         bool // chapters run on across parts
 	lostFirstPart bool // the first part page OCR read is II
+}
+
+// titledPart: a part with a name and no number begins.
+func (n *numbering) titledPart() {
+	n.part++
+	n.newPart = n.chapter > 0
 }
 
 func (n *numbering) fix(mark string, heads []string) []string {
@@ -501,6 +591,25 @@ func tripled(a, b string) bool {
 	return false
 }
 
+// sameLine puts together a line Vision gave as two rows, right part
+// first: rows at the same height, the second further left.
+func sameLine(rows []row) []row {
+	var out []row
+	for _, r := range rows {
+		if len(out) > 0 {
+			p := &out[len(out)-1]
+			if r.top-p.top < 0.3*p.h && r.x < p.x-0.1 &&
+				!digitsOnly.MatchString(p.text) {
+				p.text = r.text + " " + p.text
+				p.x = r.x
+				continue
+			}
+		}
+		out = append(out, r)
+	}
+	return out
+}
+
 // readRows loads ocr.tsv grouped by page, each page sorted top-down.
 func readRows(path string) (map[string][]row, []string, error) {
 	f, err := os.Open(path)
@@ -530,6 +639,9 @@ func readRows(path string) (map[string][]row, []string, error) {
 		sort.SliceStable(rows, func(i, j int) bool {
 			return rows[i].top < rows[j].top
 		})
+	}
+	for name, rows := range pages {
+		pages[name] = sameLine(rows)
 	}
 	sort.Strings(order)
 	return pages, order, sc.Err()
