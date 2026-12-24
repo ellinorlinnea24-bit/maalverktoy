@@ -5,6 +5,7 @@
 // Tastane verkar berre naar ord er valde, naar eit merke er teke, eller
 // rett etter at det vart gjort. Kvar ting ein gjer, er ei hending i
 // loggen (SPEC.md) og gjeng gjenom offline.js, so alt verkar utan nett.
+// Kva ei hending gjer med merki og korti, stend i marks.js.
 //
 // Strekane er teikna med CSS Custom Highlight, so teksten i sida er den
 // same med og utan. Berre noti og korttikni er spenn, utan tekst i seg.
@@ -30,11 +31,9 @@
   const EDGE = 6;         // px millom noti og kanten av arket
   const ID = /^a\d+\.b\d+$/;
   const LETTER = /[\p{L}\p{N}]/u;
-  const WORD = /^[\p{L}ſ]+(?:[-'’][\p{L}ſ]+)*$/u; // som reOrd i kort.go
   const coarse = matchMedia("(pointer: coarse)");
 
   let sheet = null, part = 0;
-  let marks = [];       // alle merki i boki; eit merke vert aldri endra
   let parts = [];       // adressone til delane
   let drawn = new Map(); // merke -> bitane det er teikna i
   let picked = "";      // merket ein hev trykt paa
@@ -42,11 +41,12 @@
   let held = null;      // det valde, medan knappane syner
   let near = null;      // der ein trykte sist, i sida
   let writing = null;   // merket ein skriv note til
-  let undo = [];
   let only = 0;         // lista syner berre dette slaget
   let edits = 0;        // kor mange hendingar sida hev gjort
 
-  const find = (id) => marks.find((m) => m.id === id);
+  const ledger = markBook(BOOK, cardEvent);
+  const { find, cardId, isWord, sameSpot } = ledger;
+  const marks = ledger.all; // alle merki i boki
 
   // ---- Teksten i ei blokk -------------------------------------------
 
@@ -247,7 +247,7 @@
   function signs() {
     clearSigns();
     const all = blocks();
-    marks.forEach((m) => {
+    marks().forEach((m) => {
       if (!m.note && !m.card) return;
       const bits = locate(m, all);
       if (!bits.length) return;
@@ -328,7 +328,7 @@
     drawn = new Map();
     const groups = new Map(KINDS.map((k) => [k, []]));
     const all = blocks(), taken = [];
-    marks.forEach((m) => {
+    marks().forEach((m) => {
       const out = [];
       locate(m, all).forEach((b) => {
         const copy = twin(nameOf(b.el));
@@ -403,88 +403,27 @@
       range: range.cloneRange(), live: live.cloneRange() } : null;
   }
 
-  const sameSpot = (a, b) => a.block === b.block && a.from === b.from &&
-    a.last === b.last && a.to === b.to;
-
   // touching er merki som ligg heilt eller delvis i det valde.
   function touching(c) {
-    return marks.filter((m) => (drawn.get(m.id) || []).some((b) => !b.copy &&
+    return marks().filter((m) => (drawn.get(m.id) || []).some((b) => !b.copy &&
       c.range.compareBoundaryPoints(Range.START_TO_END, b.range) > 0 &&
       c.range.compareBoundaryPoints(Range.END_TO_START, b.range) < 0));
   }
 
   // ---- Endringar ------------------------------------------------------
 
-  const isWord = (m) => WORD.test(m.text);
-  const cardId = (m) => isWord(m)
-    ? "word:" + BOOK + ":" + m.text.toLowerCase()
-    : "passage:" + BOOK + ":" + m.id;
-
   function newId() {
     return "m-" + Array.from(crypto.getRandomValues(new Uint8Array(6)),
       (b) => b.toString(16).padStart(2, "0")).join("");
   }
 
-  // between er hendingane som gjer merket was til want. null er inkje
-  // merke. Eit ordkort stend naar merket fer, for det kann vera eldre;
-  // berre naar ein angrar at det vart gjort, gjeng det med.
-  function between(was, want, undoing) {
-    const m = want || was, out = [];
-    const event = (type, more) =>
-      out.push({ type, book: BOOK, mark: m.id, ...more });
-    const drop = () => out.push({ type: "card.remove", card: cardId(was) });
-    if (!want) {
-      if (was.card && (undoing || !isWord(was))) drop();
-      event("mark.delete");
-      return out;
-    }
-    if (!was || was.n !== want.n || !sameSpot(was, want)) {
-      event("mark.set", { part: "a" + (m.part + 1), block: m.block,
-        from: m.from, ...(m.last !== m.block && { last: m.last }), to: m.to,
-        n: m.n, text: m.text });
-    }
-    if ((was ? was.note : "") !== want.note) {
-      event("note.set", { text: want.note });
-    }
-    if (want.card && !(was && was.card)) out.push(cardEvent(want));
-    else if (!want.card && was && was.card) drop();
-    return out;
-  }
-
-  // change gjer kvart par [was, want] til hendingar.
-  function change(pairs, undoing = false) {
-    if (!undoing) undo.push(pairs.map(([was, want]) => [want, was]));
-    const events = pairs.flatMap(([was, want]) =>
-      between(was, want, undoing));
-    events.forEach(replay);
+  // send legg hendingane i loggen, og teiknar det som vart av deim.
+  function send(events) {
     edits++;
     events.forEach((e) => Fraakopla.hending(e).then((sent) => {
       if (sent) refresh();
     }));
     draw();
-  }
-
-  // replay flyttar merki eitt steg fram, som State.Apply i drill.
-  function replay(e) {
-    const old = find(e.mark);
-    const put = (id, more) => {
-      marks = marks.map((m) => m.id === id ? { ...m, ...more } : m);
-    };
-    if (e.type === "mark.set") {
-      const m = { id: e.mark, n: e.n, part: parseInt(e.part.slice(1), 10) - 1,
-        block: e.block, from: e.from || 0, last: e.last || e.block, to: e.to,
-        text: e.text, note: "", card: false, ...(old && { note: old.note,
-          card: old.card }) };
-      if (old) put(e.mark, m);
-      else marks = marks.concat(m);
-    } else if (e.type === "mark.delete") {
-      marks = marks.filter((m) => m.id !== e.mark);
-    } else if (e.type === "note.set" && old) {
-      put(e.mark, { note: e.text });
-    } else if (e.type === "card.add" || e.type === "card.remove") {
-      marks.filter((m) => cardId(m) === e.card).forEach((m) =>
-        put(m.id, { card: e.type === "card.add" }));
-    }
   }
 
   // cardEvent er kortet av merket: setningi eller strofa ikring, og kvar
@@ -571,7 +510,7 @@
   // act gjer det tasten segjer, og svarar um han galdt noko.
   function act(key) {
     const c = menu ? held : chosen() || held;
-    const on = c ? marks.find((m) => sameSpot(m, c)) : find(picked || fresh);
+    const on = c ? marks().find((m) => sameSpot(m, c)) : find(picked || fresh);
     if (key === "Escape") {
       if (!c && pill.hidden) { fresh = ""; return false; }
       getSelection().removeAllRanges();
@@ -579,11 +518,11 @@
       return true;
     }
     if (key === "z") {
-      const pairs = undo.pop();
-      if (!pairs) return false;
+      const events = ledger.back();
+      if (!events) return false;
       hide();
       fresh = "";
-      change(pairs, true);
+      send(events);
       return true;
     }
     if (!c && !on) return false;
@@ -599,18 +538,18 @@
     if (/^[1-4]$/.test(key)) {
       const n = +key;
       try { localStorage.setItem("pencil", n); } catch (e) { /* inkje */ }
-      const want = !on ? make(c, n) : on.n === n ? null : { ...on, n };
-      done(want);
-      change([[on || null, want]]);
+      const m = on || make(c, n), events = ledger.draw(on, m, n);
+      done(find(m.id));
+      send(events);
       return true;
     }
     if (key === "n" || key === "k") {
       const m = on || make(c, lastKind());
       done(m);
       if (key === "k") {
-        change([[on || null, { ...m, card: !m.card }]]);
+        send(ledger.card(on, m));
       } else {
-        if (!on) change([[null, m]]);
+        if (!on) send(ledger.draw(null, m, m.n));
         write(m.id);
       }
       return true;
@@ -619,7 +558,7 @@
       const gone = c ? touching(c) : [on];
       if (!gone.length) return false;
       done(null);
-      change(gone.map((m) => [m, null]));
+      send(ledger.change(gone.map((m) => [m, null])));
       return true;
     }
     return false;
@@ -660,6 +599,7 @@
     '">' + "\u00a0".repeat(6) + "</span>";
 
   function buttons(m) {
+    ledger.see(m);
     const word = (key, name, on) => button(key, name, name, on);
     pill.classList.remove("writing");
     pill.classList.toggle("menu", menu);
@@ -783,8 +723,11 @@
     writing = null; // blur kjem att hit naar feltet vert gøymt
     hide();
     const note = t.value.trim().slice(0, LONGEST);
-    if (save && m && note !== m.note) change([[m, { ...m, note }]]);
-    else paint();
+    if (save && m && note !== m.note) {
+      send(ledger.change([[m, { ...m, note }]]));
+    } else {
+      paint();
+    }
   }
 
   // inRift syner noti i rifta naar margen er for smal: yver uppslaget um
@@ -814,7 +757,7 @@
     if (note) return note.dataset.mark;
     if (!sheet || !sheet.contains(e.target) ||
       e.target.closest("a, button, .rift")) return "";
-    const hits = marks.filter((m) => (drawn.get(m.id) || []).some((b) =>
+    const hits = marks().filter((m) => (drawn.get(m.id) || []).some((b) =>
       b.el.contains(e.target) &&
       Array.from(b.range.getClientRects()).some((r) =>
         e.clientX >= r.left - 2 && e.clientX <= r.right + 2 &&
@@ -869,7 +812,7 @@
     held = c || null;
     picked = fresh = id;
     paint();
-    buttons(id ? find(id) : marks.find((m) => sameSpot(m, c)));
+    buttons(id ? find(id) : marks().find((m) => sameSpot(m, c)));
     show();
     return true;
   }
@@ -921,7 +864,7 @@
     fresh = "";
     held = c;
     paint();
-    buttons(marks.find((m) => sameSpot(m, c)));
+    buttons(marks().find((m) => sameSpot(m, c)));
     show();
   }
   document.addEventListener("pointerup", (e) => {
@@ -953,7 +896,7 @@
     const here = new Map(blocks().map((e, i) => [nameOf(e), i]));
     const at = (m) => here.has(m.block) ? here.get(m.block)
       : blockNr(m.block);
-    return marks.slice().sort((a, b) => a.part - b.part ||
+    return marks().slice().sort((a, b) => a.part - b.part ||
       !!a.loose - !!b.loose || at(a) - at(b) || a.from - b.from);
   }
 
@@ -986,7 +929,7 @@
     if (!c) return;
     let tabs = c.querySelector(".mark-tabs");
     let rows = c.querySelector(".mark-rows");
-    if (!marks.length) {
+    if (!marks().length) {
       if (tabs) { tabs.remove(); rows.remove(); }
       delete c.dataset.tab;
       return;
@@ -997,7 +940,7 @@
       c.prepend(tabs, rows);
     }
     const on = c.dataset.tab === "marks";
-    const kinds = KINDS.filter((k) => marks.some((m) => m.n === k));
+    const kinds = KINDS.filter((k) => marks().some((m) => m.n === k));
     if (!kinds.includes(only)) only = 0;
     const tab = (name, label, is) => '<button type="button" class="knapp"' +
       ' data-tab="' + name + '"' + (is ? ' aria-current="true"' : "") + ">" +
@@ -1069,13 +1012,8 @@
       if (r.ok && !r.redirected) got = await r.json();
     } catch (e) { /* utan nett: berre det som ligg i utboksen */ }
     if (before !== edits) return;
-    if (got) {
-      parts = got.parts;
-      marks = got.marks;
-    }
-    Fraakopla.ventande().forEach((e) => {
-      if (e.book === BOOK || e.type === "card.remove") replay(e);
-    });
+    if (got) parts = got.parts;
+    ledger.load(got, Fraakopla.ventande());
     if (picked && !find(picked)) hide();
     draw();
   }
@@ -1092,6 +1030,12 @@
     draw();
   }
 
+  // Knappen i ordboki laga eit kort (bibliotek.js).
+  document.addEventListener("card", (e) => {
+    ledger.replay({ type: "card.add", card: e.detail });
+    draw();
+    refresh();
+  });
   document.addEventListener("rift", () => {
     stack();
     paint();

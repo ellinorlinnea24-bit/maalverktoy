@@ -295,7 +295,8 @@ the log instead.
     GET /offline/{id}          the pages of a book, and its rev
     GET /offline/{id}/lookups  the words looked up in it
     GET /cards/deck            the cards due within two days
-    GET /marks/{id}            the marks in a book, where they are now
+    GET /marks/{id}            the marks in a book, where they are now,
+                               and which of its words have cards
 
 What is done offline goes to `POST /api/v1/log` like everything else.
 

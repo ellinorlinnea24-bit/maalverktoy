@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"math/rand"
+	"os/exec"
 	"strings"
 	"testing"
 
@@ -139,6 +140,11 @@ func TestMarksOnThePage(t *testing.T) {
 	if m := l.Marks[1]; m.Id != "m-2" || !m.Card {
 		t.Errorf("the word has a card already: %+v", m)
 	}
+	// the word card is older than the mark, and the page is told so
+	made, ok := l.Cards["word:grammatik:hest"]
+	if len(l.Cards) != 1 || !ok || made != "" {
+		t.Errorf("cards %v", l.Cards)
+	}
 
 	w = x.do("GET", "/marks/grammatik", friend, "")
 	if strings.Contains(w.Body.String(), "m-1") {
@@ -151,6 +157,20 @@ func TestMarksOnThePage(t *testing.T) {
 		`"type":"card.add","card":"passage:grammatik:m-9",`+
 			`"kind":"passage","book":"grammatik","mark":"m-1",`+
 			`"form":"a","text":"a b","answer":"yes"`))), 400)
+}
+
+// The page's own bookkeeping: K and Z never take a card the reader did
+// not see.
+func TestMarkBook(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("no node to run marks.js in")
+	}
+	out, err := exec.Command(node, "testdata/marks_test.mjs").
+		CombinedOutput()
+	if err != nil {
+		t.Errorf("%v\n%s", err, out)
+	}
 }
 
 func TestPassageQuestion(t *testing.T) {

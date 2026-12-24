@@ -35,6 +35,8 @@ type mark struct {
 type marklist struct {
 	Parts []string `json:"parts"` // adressone til delane
 	Marks []mark   `json:"marks"`
+	// Ordkorti i boki, og merket kvart av deim kom av (marks.js).
+	Cards map[string]string `json:"cards"`
 }
 
 func (b *Bibliotek) markRoutes(mux *http.ServeMux) {
@@ -66,11 +68,16 @@ func (b *Bibliotek) marks(id string) *marklist {
 	if boki == nil || bk == nil {
 		return nil
 	}
-	l := &marklist{Parts: []string{}, Marks: []mark{}}
+	l := &marklist{[]string{}, []mark{}, map[string]string{}}
 	for _, d := range bk.Delar {
 		l.Parts = append(l.Parts, d.Lenkja)
 	}
 	b.kort.Look(func(s *drill.State) {
+		for card, e := range s.Info {
+			if e.Book == id && e.Kind == drill.Word {
+				l.Cards[card] = e.Mark
+			}
+		}
 		for _, m := range s.Marks {
 			if m.Book == id {
 				_, card := s.Info[markCardId(m)]

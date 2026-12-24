@@ -214,6 +214,7 @@
       }).then(function (j) {
         knapp.classList.add("lagra");
         knapp.textContent = "✓ " + knapp.textContent;
+        tellKort(data);
         var f = document.querySelector(".kortlenkje .forfalne");
         if (j.forfalne && !f) {
           var l = document.querySelector(".kortlenkje");
@@ -230,8 +231,16 @@
         kortUtanNett(data).then(function () {
           knapp.classList.add("lagra");
           knapp.textContent = "✓ " + knapp.textContent;
+          tellKort(data);
         }).catch(function () { knapp.disabled = false; });
       });
+  }
+
+  // tellKort segjer fraa til merki (highlights.js) at ordet hev kort.
+  function tellKort(d) {
+    if (d.slag !== "ord") return;
+    document.dispatchEvent(new CustomEvent("card",
+      { detail: "word:" + d.bok + ":" + d.ord.toLowerCase() }));
   }
 
   // kortUtanNett legg kortet i utboksen (fraakopla.js), slik tenaren
