@@ -22,15 +22,7 @@ func Sats(bb []*bok.Blokk) template.HTML { return teikn(bb) }
 
 func teikn(bb []*bok.Blokk) template.HTML {
 	var s strings.Builder
-	for i, b := range bb {
-		if b.Slag == bok.Yverskrift && b.Nivaa == 1 && i+1 < len(bb) &&
-			bb[i+1].Label != "" {
-			// Bolken stend i yverskrifti under; her er berre staden.
-			s.WriteString("<span")
-			attributt(&s, "id", b.Id)
-			s.WriteString("></span>\n")
-			continue
-		}
+	for _, b := range bb {
 		teiknBlokk(&s, b)
 	}
 	return template.HTML(s.String())
@@ -78,6 +70,12 @@ func teiknBlokk(s *strings.Builder, b *bok.Blokk) {
 	}
 	if b.Opening != nil {
 		klasse += " opening"
+		if b.Opening.Part {
+			klasse += " opening-part"
+		}
+		if b.Opening.Title == "" {
+			klasse += " opening-number" // namnet er den neste blokki
+		}
 	}
 	s.WriteString("<" + tag)
 	attributt(s, "class", klasse+ramma(b))
@@ -94,7 +92,6 @@ func teiknBlokk(s *strings.Builder, b *bok.Blokk) {
 		s.WriteString(`<span class="heading-label">`)
 		openingLine(s, "over", bok.Bit{T: o.Over})
 		openingLine(s, "title", bok.Bit{T: o.Title})
-		openingLine(s, "section", bok.Bit{T: o.Section})
 		s.WriteString(`</span><span class="visuelt-skjult" ` +
 			`aria-hidden="true">`)
 		teiknBitar(s, b.Bitar)

@@ -739,39 +739,50 @@ p.anvisning { padding-left: 2em; }
 .bokark h2.tekst + h3.tekst { margin-top: calc(var(--kvart) - var(--heil)); }
 .bokark h2.tekst { font-size: 1.4em; line-height: 1.25; }
 .bokark h3.tekst { font-size: 1.1em; }
-/* Slik eit kapittel opnar seg, i alle bøker som i Grammatikken: bolken i
-   smaatt, og namnet millom tvo linor (.afdeling og .seksjon i stil.css). */
+/* Slik ein bolk og eit kapittel opnar seg, i alle bøker: nummeret i smaatt
+   millom tvo linor, og namnet i stort under. Ei line som stend aaleine,
+   er tittelen, og fær linone sjølv. */
 .bokark .tekst.opening, .akttittel {
   font-size: 1em; font-weight: 400; font-style: normal; line-height: 1.2;
   letter-spacing: 0; text-align: center; text-wrap: balance;
 }
-.bokark .tekst.opening { margin: 0 0 var(--heil); }
+.bokark .tekst.opening {
+  --number: 1em; --title: 1.6em; --rule: 4.5em;
+  margin: 0 0 var(--heil);
+}
+.bokark .tekst.opening-part {
+  --number: 1.35em; --title: clamp(2.4em, 1.4em + 5vw, 3.6em); --rule: 100%;
+  margin-bottom: var(--halv);
+}
 .bokark * + .tekst.opening { margin-top: var(--dobbel); }
+.bokark .opening-part:not(.opening-number) + .tekst:not(.opening) {
+  margin-top: var(--heil);
+}
 .akttittel { margin: 0 0 var(--dobbel); }
-.opening-over, .opening-title, .opening-section { display: block; }
-.opening-over {
-  margin-bottom: var(--kvart); font-size: 1.143em; line-height: 1.6;
-  color: var(--blekk-mjuk);
-}
-/* Boki hev lina yver namnet som ei yverskrift for seg. */
-.bokark .tekst.opening:has(> .opening-over:last-child) { margin-bottom: 0; }
-.opening:has(> .opening-over:last-child) + .tekst.opening { margin-top: 0; }
+.opening-over { font-size: var(--number); color: var(--blekk-mjuk); }
+.opening-title { display: block; font-size: var(--title); }
+.opening-over + .opening-title { margin-top: 0.25em; }
+/* Boki hev nummeret og namnet i kvar si yverskrift. */
+.bokark .tekst.opening-number { margin-bottom: 0; }
+.bokark .opening-number + .tekst.opening { margin-top: var(--kvart); }
 .opening strong { font-weight: inherit; }
-.opening-title, .opening-section, .akttittel {
+.akttittel { font-size: 1.829em; }
+.opening-over, .akttittel,
+.opening:not(.opening-number + *) .opening-title:only-child {
   display: flex; align-items: center; justify-content: center;
-  gap: 1.4rem;
+  gap: 1.1rem;
 }
-.opening-title, .akttittel { font-size: 1.829em; }
-.opening-section {
-  gap: 1.1rem; margin-top: var(--dobbel); font-size: 1.143em;
-}
-:is(.opening-title, .opening-section) > span {
+.opening-over > span, .opening-title > span {
   min-width: 0; overflow-wrap: break-word;
 }
-:is(.opening-title, .opening-section, .akttittel)::before,
-:is(.opening-title, .opening-section, .akttittel)::after {
-  content: ""; flex: 1; height: 1px; background: var(--linje);
+:is(.opening-over, .akttittel,
+  .opening:not(.opening-number + *) .opening-title:only-child)::before,
+:is(.opening-over, .akttittel,
+  .opening:not(.opening-number + *) .opening-title:only-child)::after {
+  content: ""; flex: 1; max-width: var(--rule); height: 1px;
+  background: color-mix(in srgb, var(--blekk-mjuk) 45%, transparent);
 }
+.akttittel::before, .akttittel::after { background: var(--linje); }
 /* Tittelbladet og sida med rettane. Kvar blokk er eitt barn av arket, og
    lufti er i margane, so rifta kann skjera her òg. */
 .bokark p[class*="title-"], .bokark p.rights {

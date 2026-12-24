@@ -5,41 +5,47 @@ import (
 	"testing"
 )
 
-// «over/title/section» for kvar yverskrift; tomt naar ho ikkje opnar noko.
+// «over/title» for kvar yverskrift, med «P:» fyre ein bolk; tomt naar ho
+// ikkje opnar noko.
 func TestOpenings(t *testing.T) {
 	for _, v := range []struct{ section, heads, want string }{
-		{"I", "# I|1", "|/Del 1/Kapittel 1"},
-		{"II", "18", "/Kapittel 18/"},
-		{"", "4", "/Kapittel 4/"},
+		{"I", "# I|1", "P:/Del 1|/Kapittel 1"},
+		{"II", "18", "/Kapittel 18"},
+		{"", "4", "/Kapittel 4"},
 		{"I. Kari og Ola", "# I. Kari og Ola|1. Kari",
-			"|Del 1/Kari og Ola/Kapittel 1: Kari"},
-		{"I. Kari og Ola", "2. Ola", "Kapittel 2/Ola/"},
-		{"III", "# III|Etterord", "|/Del 3/Etterord"},
-		{"I fjøsen", "# I fjøsen|1", "|/I fjøsen/Kapittel 1"},
-		{"Part Two", "Chapter Ten", "/Chapter Ten/"},
-		{"", "# I. I skogen", "Del 1/I skogen/"},
-		{"I", "# I", "/Del 1/"},
-		{"", "Anden del|1|2", "|/Del 2/Kapittel 1|/Kapittel 2/"},
-		{"", "3|Fjøset", "Kapittel 3//|/Fjøset/"},
-		{"I", "3|Fjøset", "Kapittel 3//|/Fjøset/"},
-		{"", "Chapter 1|The Barn", "Chapter 1//|/The Barn/"},
-		{"", "Chapter 1\nThe Barn", "Chapter 1/The Barn/"},
-		{"", "Part I|The Barn", "Part I//|/The Barn/"},
-		{"", "# Part I|The Barn", "|/Part I/The Barn"},
-		{"", "Fjøset", "/Fjøset/"},
-		{"", "4. Fjøset", "/4. Fjøset/"},
-		{"", "Fjøset\nog kua", "/Fjøset\nog kua/"},
-		{"", "Fjøset|Um kua", "/Fjøset/|"},
-		{"", "### Um dyr|Kua", "Um dyr//|/Kua/"},
-		{"", "Fjøset|### Um kua", "/Fjøset/|"},
-		{"", "Chapter 1|### Um kua", "/Chapter 1/|"},
+			"P:Del 1/Kari og Ola|Kapittel 1/Kari"},
+		{"I. Kari og Ola", "2. Ola", "Kapittel 2/Ola"},
+		{"III", "# III|Etterord", "P:/Del 3|/Etterord"},
+		{"I fjøsen", "# I fjøsen|1", "P:/I fjøsen|/Kapittel 1"},
+		{"Part Two", "Chapter Ten", "/Chapter Ten"},
+		{"", "# I. I skogen", "P:Del 1/I skogen"},
+		{"I", "# I", "P:/Del 1"},
+		{"", "Anden del|1|2", "P:/Del 2|/Kapittel 1|/Kapittel 2"},
+		{"", "3|Fjøset", "Kapittel 3/|/Fjøset"},
+		{"I", "3|Fjøset", "Kapittel 3/|/Fjøset"},
+		{"I", "# I|3|Fjøset", "P:/Del 1|Kapittel 3/|/Fjøset"},
+		{"", "Chapter 1|The Barn", "Chapter 1/|/The Barn"},
+		{"", "Chapter 1\nThe Barn", "Chapter 1/The Barn"},
+		{"", "Part I|The Barn", "P:Part I/|P:/The Barn"},
+		{"", "Part I\nThe Barn", "P:Part I/The Barn"},
+		{"", "# Part I|The Barn", "P:/Part I|/The Barn"},
+		{"", "Fjøset", "/Fjøset"},
+		{"", "4. Fjøset", "/4. Fjøset"},
+		{"", "Fjøset\nog kua", "/Fjøset\nog kua"},
+		{"", "Fjøset|Um kua", "/Fjøset|"},
+		{"", "### Um dyr|Kua", "Um dyr/|/Kua"},
+		{"", "Fjøset|### Um kua", "/Fjøset|"},
+		{"", "Chapter 1|### Um kua", "/Chapter 1|"},
 	} {
 		d := heads(v.section, strings.Split(v.heads, "|")...)
 		var got []string
 		for _, b := range d.Blokker[:len(d.Blokker)-1] {
 			s := ""
 			if o := b.Opening; o != nil {
-				s = o.Over + "/" + o.Title + "/" + o.Section
+				s = o.Over + "/" + o.Title
+				if o.Part {
+					s = "P:" + s
+				}
 			}
 			got = append(got, s)
 		}

@@ -164,29 +164,31 @@ A chapter the book only gives a number, has the title «Kapittel 4»; the
 heading itself is still `4`. A heading with `level: 1` is the number or
 name of a part of the book, and stood on a leaf of its own in the print.
 A heading with a `label` is shown as the label, in place of its runs:
-«Del 1, kapittel 1», «Kapittel 4». `\n` in it is a line break. The label
-names the part too, so a heading with `level: 1` right before it is not
-shown. Runs, levels and offsets are as in the book.
+«Del 1: Siss og Unn», «Kapittel 4». Runs, levels and offsets are as in the
+book. The part and its first chapter are two headings, each shown by
+itself.
 
-A heading that opens a chapter has an `opening`: the same words in up to
-three lines, set as in Norsk Grammatik. It goes before the `label`. All
-other headings are without one, and are set smaller.
+A heading that opens a part or a chapter has an `opening`, the same words
+in up to two lines. It goes before the `label`. All other headings are
+without one.
 
-| Line | In `Is-slottet` | How it is set |
+| Field | Part | Chapter | How it is set |
+|---|---|---|---|
+| `part` | true | not there | which of the two sizes |
+| `over` | Del 1 | Kapittel 2 | small, soft ink, a rule on each side |
+| `title` | Siss og Unn | Unn | large, under it |
+
+| Size, times the text | Part | Chapter |
 |---|---|---|
-| `over` | Del 1 | 1.143 of the text, in the soft ink |
-| `title` | Siss og Unn | 1.829 of the text, a thin line on each side |
-| `section` | Kapittel 1: Siss | 1.143 of the text, lines as the title |
-
-`title` is the large line. A part shows only where it begins: its next
-chapters have `over` «Kapittel 2» and `title` «Unn», or only `title`
-«Kapittel 2» when the chapter has no name. When the part has no name, its
-number is the title: `title` «Del 1», `section` «Kapittel 1». The `label`
-still names the part in every chapter.
+| `over` | 1.35 | 1 |
+| `title` | 3.6, on a narrow screen 2.4 | 1.6 |
+| rules | the whole line | short |
 
 All are centred, in the ordinary weight. A line that is not there is not
-in the data. When the book has «Chapter 3» and the name as two headings,
-the first has only `over` and the next only `title`; they stand close.
+in the data. A part or chapter with only a number has it as the `title`,
+with the rules beside it; so has a chapter with only a name. When the book
+has «Chapter 3» and the name as two headings, the first has only `over`
+and the next only `title`; they stand close, and the title has no rules.
 A `\n` in a line is a line break. The act of a play has no heading block;
 the web sets the title of the part as a `title`.
 

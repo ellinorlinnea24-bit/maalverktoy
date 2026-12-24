@@ -1,16 +1,16 @@
 package bok
 
-// Korleis eit kapittel opnar seg paa sida. Grammatikken set bolken i
-// smaatt («Første Afdeling») yver namnet, og namnet millom tvo linor;
-// alle bøker fær det same. Nettlesaren og telefonen teiknar etter dette.
+// Korleis ein bolk og eit kapittel opnar seg paa sida: nummeret i smaatt
+// millom tvo linor, og namnet i stort under. Bolken er mykje større enn
+// kapitlet. Nettlesaren og telefonen teiknar etter dette.
 
 import "strings"
 
 // Opening er linone ei yverskrift vert vist som. Tome linor er burte.
 type Opening struct {
-	Over    string `json:"over,omitempty"`    // «Del 1»
-	Title   string `json:"title,omitempty"`   // «Siss og Unn»
-	Section string `json:"section,omitempty"` // «Kapittel 1: Siss»
+	Part  bool   `json:"part,omitempty"`  // ein bolk
+	Over  string `json:"over,omitempty"`  // «Del 1», «Kapittel 2»
+	Title string `json:"title,omitempty"` // «Siss og Unn», «Unn»
 }
 
 // setOpenings set Opening paa yverskriftene som opnar eit kapittel: dei
@@ -29,14 +29,12 @@ func (d *Del) setOpenings() {
 		if i+1 < len(bb) && bb[i+1].heading() && !bb[i+1].Boks {
 			next = bb[i+1]
 		}
-		if x.Nivaa == 1 && next != nil && next.Label != "" {
-			continue // han stend i yverskrifti under
-		}
 		if x.Opening == nil {
 			if !opens {
 				continue
 			}
 			x.Opening = openingOf(text)
+			x.Opening.Part = x.Nivaa == 1 || isPartLine(firstLine(text))
 		}
 		if next == nil || next.Label != "" || !x.isOver(next) {
 			continue
@@ -45,15 +43,17 @@ func (d *Del) setOpenings() {
 		if x.Label != "" {
 			text = x.Opening.Title
 		}
-		x.Opening = &Opening{Over: text}
-		next.Opening = &Opening{Title: strings.TrimSpace(next.Tekst())}
+		part := x.Opening.Part
+		x.Opening = &Opening{Part: part, Over: text}
+		next.Opening = &Opening{Part: part,
+			Title: strings.TrimSpace(next.Tekst())}
 	}
 }
 
 // isOver segjer um x er lina yver namnet, og next er namnet.
 func (x *Blokk) isOver(next *Blokk) bool {
 	t := x.Opening.Title
-	if x.Opening.Section != "" || next.Nivaa > max(x.Nivaa, 2) ||
+	if next.Nivaa > max(x.Nivaa, 2) ||
 		isLineOver(strings.TrimSpace(next.Tekst())) {
 		return false
 	}
@@ -84,5 +84,7 @@ func isLineOver(s string) bool {
 }
 
 func isChapterLine(s string) bool {
-	return reChapterWord.MatchString(s) || rePartWord.MatchString(s)
+	return reChapterWord.MatchString(s) || isPartLine(s)
 }
+
+func isPartLine(s string) bool { return rePartWord.MatchString(s) }

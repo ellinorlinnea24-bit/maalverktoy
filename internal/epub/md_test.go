@@ -81,13 +81,19 @@ func TestMd(t *testing.T) {
 		}
 	}
 	bb := b.Kapittel[0].Blokker
-	bb[0].Id, bb[1].Id, bb[1].Label = "a1.b1", "a1.b2", "Del 1, kapittel 1"
-	bb[1].Opening = &bok.Opening{Over: "Del 1", Title: "Kapittel 1"}
+	bb[0].Id, bb[0].Label = "a1.b1", "Del 1: Kua"
+	bb[0].Opening = &bok.Opening{Part: true, Over: "Del 1", Title: "Kua"}
+	bb[1].Id, bb[1].Label = "a1.b2", "Kapittel 1"
+	bb[1].Opening = &bok.Opening{Title: "Kapittel 1"}
 	if s := string(b.Kapittel[0].Sats()); !strings.HasPrefix(s,
-		`<span id="a1.b1"></span>`+"\n"+
-			`<h2 class="tekst opening" id="a1.b2">`+
+		`<h2 class="tekst opening opening-part" id="a1.b1">`+
 			`<span class="heading-label">`+
 			`<span class="opening-over"><span>Del 1</span></span>`+
+			`<span class="opening-title"><span>Kua</span></span></span>`+
+			`<span class="visuelt-skjult" aria-hidden="true">I</span>`+
+			"</h2>\n"+
+			`<h2 class="tekst opening" id="a1.b2">`+
+			`<span class="heading-label">`+
 			`<span class="opening-title"><span>Kapittel 1</span></span></span>`+
 			`<span class="visuelt-skjult" aria-hidden="true">1</span>`) {
 		t.Errorf("éi yverskrift: %s", s)
