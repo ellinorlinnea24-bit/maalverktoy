@@ -268,8 +268,8 @@ the whole copyright page.
 ### Lookups
 
     {"dict":"ibsen", "form":"iaften", "hit":"aften",
-     "entries":[{src, lemma, class, gender, senses[], count, origin[],
-                 lines[]}],
+     "entries":[{src, dictionary, lemma, class, gender, senses[],
+                 examples[][], count, origin[], lines[]}],
      "chain":[{lang, word, sense}],
      "origins":[{class, gender, word,
                  "chain":[{lang, word, sense, time, weak}]}],
@@ -282,11 +282,21 @@ made small when the rest is small. A word with no line has not been
 looked up. `dict` is `non` for blocks in Old Norse, and the language
 itself (`en`) for articles that are neither Norwegian nor Danish.
 
-`senses` has at most three; `count` is how many the dictionary has in that
-entry, for «NAOB · 1 av 4». Without it, count `senses`. When no entry from
-a source has `senses`, the meaning is in the `lines` of another entry with
-the same `src`, if it is known: Wiktionary has the origin in one and the
-meaning in the other. The meaning is the line that begins with `1. `.
+`dictionary` is the dictionary's own name. `src` says who answered, and
+`ordbokapi` answers for three: Nynorskordboka, Bokmålsordboka and Norsk
+Ordbok. It is left out for `wiktionary` in languages other than Norwegian.
+
+`senses` has every meaning in the entry, and `count` is how many there
+are, for «NAOB · 1 av 4». `examples` shows the word in use: `examples[i]`
+is a list for `senses[i]`, `[]` when that meaning has none. The field is
+left out when no meaning in the entry has any. A word looked up before the
+examples came has at most three `senses` and no `dictionary`. It is `late`,
+so asking for it again when someone touches it brings the rest.
+
+When no entry from a source has `senses`, the meaning is in the `lines` of
+another entry with the same `src`, if it is known: Wiktionary has the origin
+in one and the meaning in the other. The meaning is the line that begins
+with `1. `.
 
 `origins` is the origin of each word class, and `endings` how it is
 inflected. `class` is as in `entries`; `gender` is there when the class is

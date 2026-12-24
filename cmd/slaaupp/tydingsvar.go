@@ -48,8 +48,12 @@ type TydingUppslag struct {
 	Klassa   string   `json:"klassa,omitempty"`
 	Kjoen    string   `json:"kjoen,omitempty"`
 	Tydingar []string `json:"tydingar,omitempty"`
-	Upphav   []string `json:"upphav,omitempty"`
-	Lenkja   string   `json:"lenkja,omitempty"`
+	// Doeme er dømi til kvar tyding, i same rekkja. Tom naar ingi hev.
+	Doeme  [][]string `json:"doeme,omitempty"`
+	Upphav []string   `json:"upphav,omitempty"`
+	Lenkja string     `json:"lenkja,omitempty"`
+	// Ordbok er namnet paa boki sjølv: ordbokapi er tri av deim.
+	Ordbok string `json:"ordbok,omitempty"`
 }
 
 const jsonSlag = "application/json; charset=utf-8"
@@ -100,14 +104,21 @@ func tydingKjeld(s Svar) (TydingKjeld, bool) {
 		Lenkja: s.Lenkja, Ms: s.Millisekund}
 	for _, u := range s.Uppslag {
 		tu := TydingUppslag{Lemma: u.Lemma, Kjoen: normkjoen(u.Kjoen),
-			Lenkja: u.Lenkja}
+			Lenkja: u.Lenkja, Ordbok: u.Kjelde}
 		if u.Klassa != klasseUkjend {
 			tu.Klassa = u.Klassa.namn()
 		}
+		var some bool
 		for _, t := range u.Tydingar {
 			if t.Tekst != "" {
 				tu.Tydingar = append(tu.Tydingar, t.Tekst)
+				tu.Doeme = append(tu.Doeme,
+					append([]string{}, t.Doeme...))
+				some = some || len(t.Doeme) > 0
 			}
+		}
+		if !some {
+			tu.Doeme = nil
 		}
 		for _, up := range u.Upphav {
 			if up.Tekst != "" {

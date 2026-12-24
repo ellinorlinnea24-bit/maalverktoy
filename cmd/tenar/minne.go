@@ -87,6 +87,18 @@ func chainMayHaveFailed(nykel string, s Ordside) bool {
 		(kjedeMaal[slag] != nil || foreignChains[slag] != nil)
 }
 
+// withoutExamples segjer um svaret er fraa fyrr dømi kom med: daa hadde
+// ingi tyding namnet paa ordboki si. Framande ord hev berre Wiktionary,
+// og han hev ingi døme her.
+func (s Ordside) withoutExamples() bool {
+	return slices.ContainsFunc(s.Kjelder, func(k Ordkjelda) bool {
+		return k.Kjelde != "wiktionary" && slices.ContainsFunc(k.Uppslag,
+			func(u Uppslag) bool {
+				return len(u.Tydingar) > 0 && u.Ordbok == ""
+			})
+	})
+}
+
 type uppslagsminne struct {
 	sync.Mutex
 	sti   string
@@ -191,9 +203,10 @@ func readStore(path string, every time.Duration) *uppslagsminne {
 			delete(m.ord, nykel)
 			continue
 		}
-		// Lesaren ser det gamle svaret med ein gong, og upphavet vert
-		// henta attum naar nokon trykkjer paa ordet.
-		s.Late = s.Late || chainMayHaveFailed(nykel, s)
+		// Lesaren ser det gamle svaret med ein gong, og upphavet og
+		// dømi vert henta attum naar nokon trykkjer paa ordet.
+		s.Late = s.Late || chainMayHaveFailed(nykel, s) ||
+			s.withoutExamples()
 		s.Utg = liftEdition(nykel, s)
 		m.ord[nykel] = utanMistenkte(s)
 	}

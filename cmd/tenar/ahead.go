@@ -51,6 +51,7 @@ type aheadWords struct {
 	sync.Mutex
 	books   []*aheadBook
 	running bool
+	old     map[string]bool // svar utan døme (isOld)
 }
 
 // aheadBook er ei bok i køen. again er ordi der ei ordbok vanta; dei fær
@@ -63,8 +64,29 @@ type aheadBook struct {
 }
 
 func newAhead(dir string) *aheadWords {
-	return &aheadWords{rest: aheadRest, pause: aheadPause,
+	a := &aheadWords{rest: aheadRest, pause: aheadPause,
+		old:   map[string]bool{},
 		store: readStore(filepath.Join(dir, "ahead.json"), storeWrite)}
+	for key, s := range a.store.ord {
+		if s.withoutExamples() {
+			a.old[key] = true
+		}
+	}
+	return a
+}
+
+// isOld segjer um svaret er fraa fyrr dømi kom med. Det gjeld til boki
+// vert teki med paa nytt, og daa vert ordet spurt um éin gong til.
+func (a *aheadWords) isOld(key string) bool {
+	a.Lock()
+	defer a.Unlock()
+	return a.old[key]
+}
+
+func (a *aheadWords) renewed(key string) {
+	a.Lock()
+	defer a.Unlock()
+	delete(a.old, key)
 }
 
 // has er svaret paa ei form, um ho er spurd um. Det er tomt naar ingi
@@ -123,6 +145,9 @@ func (b *Bibliotek) aheadState(m *bok.Bok) (*aheadState, []ordform) {
 		if x, ok := b.ahead.has(f.nykel()); ok {
 			if x.answers() {
 				s.Ready++
+			}
+			if b.ahead.isOld(f.nykel()) {
+				words = append(words, f)
 			}
 			continue
 		}
@@ -295,10 +320,11 @@ func (a *aheadWords) giveUp() {
 // Tvo bøker kann ha same ordet, og lesaren kann ha trykt paa det.
 func (b *Bibliotek) lookUpAhead(f ordform, again bool) Ordside {
 	key := f.nykel()
-	if s, ok := b.ahead.has(key); ok && !again {
+	if s, ok := b.ahead.has(key); ok && !again && !b.ahead.isOld(key) {
 		return s
 	}
 	if s, ok := b.minne.hent(key); ok && s.Utg == ordutgaave {
+		b.ahead.renewed(key)
 		return s
 	}
 	ctx, stop := context.WithTimeout(context.Background(), lookupLimit)
@@ -315,6 +341,7 @@ func (b *Bibliotek) lookUpAhead(f ordform, again bool) Ordside {
 	if s.Feil == "" {
 		s.Late = true // Wiktionary og upphavet vantar
 		b.ahead.store.legg(key, s)
+		b.ahead.renewed(key)
 	}
 	return s
 }

@@ -396,8 +396,10 @@
       var k = p.dataset.klassa;
       var e = medFormer(u.soga.endingar, k, "endingar");
       var s = medUpphav(u.soga.steg, k, "steg");
+      // «meg» treng ikkje standa attmed «meg».
+      var t = e ? e.content.textContent.trim() : "";
       if (e) p.querySelector(".endingar").textContent =
-        e.content.textContent;
+        t === p.querySelector(".o").textContent.trim() ? "" : t;
       if (s) p.querySelector(".steg").replaceChildren(
         s.content.cloneNode(true));
     });

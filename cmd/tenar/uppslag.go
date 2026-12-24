@@ -64,7 +64,8 @@ type Ordside struct {
 // 8: ei tyding under den nye stavemaaten vinn yver eit tomt treff paa den
 // gamle: «saaledes» fær det som stend under «således».
 // 9: tydingi hjaa Wiktionary er med òg naar upphavet er det.
-// 10: eit upphav som ikkje kom, er ikkje det same som inkje upphav.
+// 10: eit upphav som ikkje kom, er ikkje det same som inkje upphav, og
+// kvar tyding er med, med dømi sine og namnet paa ordboki.
 const ordutgaave = 10
 
 // heil segjer um me kann bruka svaret utan aa spyrja att.
@@ -85,8 +86,63 @@ type Uppslag struct {
 	Klassa   string   `json:"klassa"`
 	Kjoen    string   `json:"kjoen"`
 	Tydingar []string `json:"tydingar"`
-	Upphav   []string `json:"upphav"`
-	Tal      int      `json:"tal"` // tydingar i alt, fyre kutt
+	// Doeme er bruksdømi til kvar tyding, i same rekkja.
+	Doeme  [][]string `json:"doeme,omitempty"`
+	Upphav []string   `json:"upphav"`
+	Tal    int        `json:"tal"` // tydingar i alt
+	// Ordbok er «Nynorskordboka», der Kjelde berre er «ordbokapi».
+	Ordbok string `json:"ordbok,omitempty"`
+}
+
+// Meaning er ei tyding med dømi lappen syner.
+type Meaning struct {
+	Text     string
+	Examples []string
+}
+
+func (u Uppslag) Meanings() []Meaning {
+	var ut []Meaning
+	for i, t := range u.Tydingar[:min(len(u.Tydingar), fleireTydingar)] {
+		m := Meaning{Text: t}
+		if i < len(u.Doeme) {
+			d := u.Doeme[i]
+			m.Examples = d[:min(len(d), shownExamples)]
+		}
+		ut = append(ut, m)
+	}
+	return ut
+}
+
+// distinct er eitt uppslag per ordklassa, grunnform og kjøn, og høgst
+// fleireUppslag av deim, men alltid eitt av kvar ordklassa. perBook gjeld
+// det for kvar bok, og elles for heile kjelda: lappen hev lite rom.
+func distinct(u []Uppslag, perBook bool) []Uppslag {
+	var ut []Uppslag
+	sett, tal := map[string]bool{}, map[string]int{}
+	for _, x := range u {
+		book := ""
+		if perBook {
+			book = x.Ordbok
+		}
+		class := book + "|" + x.Klassa
+		n := class + "|" + x.Lemma + "|" + x.Kjoen
+		if !sett[n] && (tal[book] < fleireUppslag || !sett[class]) {
+			sett[n], sett[class] = true, true
+			tal[book]++
+			ut = append(ut, x)
+		}
+	}
+	return ut
+}
+
+// Shown er uppslagi lappen syner.
+func (k Ordkjelda) Shown() []Uppslag { return distinct(k.Uppslag, false) }
+
+// Several segjer um uppslagi er or fleire bøker, so kvart lyt ha namn.
+func (k Ordkjelda) Several() bool {
+	return slices.ContainsFunc(k.Uppslag, func(u Uppslag) bool {
+		return u.Ordbok != k.Uppslag[0].Ordbok
+	})
 }
 
 // Kjedeledd er eitt steg i upphavet: maal og ord.
@@ -143,6 +199,7 @@ var kjedeMaal = map[string][]string{
 const (
 	fleireUppslag  = 4 // og alltid minst eitt av kvar ordklassa
 	fleireTydingar = 3
+	shownExamples  = 2
 	fleireLinor    = 3
 )
 
@@ -305,6 +362,9 @@ func (b *Bibliotek) lookUp(ctx context.Context, ord, slag string,
 			da.Missing = late.Load()
 			return b.keep(nykel, da, st)
 		}
+	}
+	if slag == "ibsen" || slag == "nb" {
+		k = bokmaalEntriesFirst(k)
 	}
 	side.Kjelder = ordna(k, kjeldeRekkje[slag])
 	if form != ord {
@@ -475,7 +535,8 @@ func (b *Bibliotek) tydingar(ctx context.Context, ord, kjelder string,
 	return svar.Kjelder, nil
 }
 
-// ordna set kjeldone i rekkjefylgja for boki og kortar kvar av deim.
+// ordna set kjeldone i rekkjefylgja for boki. Alle tydingane er med;
+// lappen vel sjølv kva han syner (Shown).
 func ordna(k []Ordkjelda, rekkje []string) []Ordkjelda {
 	plass := map[string]int{}
 	for i, n := range rekkje {
@@ -491,23 +552,9 @@ func ordna(k []Ordkjelda, rekkje []string) []Ordkjelda {
 		return rang(k[i].Kjelde) < rang(k[j].Kjelde)
 	})
 	for i := range k {
-		// Eitt uppslag per ordklassa, grunnform og kjøn; ei ordbok kann
-		// ha same ordet fraa fleire bøker.
-		u := k[i].Uppslag[:0:0]
-		sett, klassor := map[string]bool{}, map[string]bool{}
-		for _, x := range k[i].Uppslag {
-			n := x.Klassa + "|" + x.Lemma + "|" + x.Kjoen
-			if !sett[n] && (len(u) < fleireUppslag ||
-				!klassor[x.Klassa]) {
-				sett[n], klassor[x.Klassa] = true, true
-				u = append(u, x)
-			}
-		}
+		u := distinct(k[i].Uppslag, true)
 		for j := range u {
 			u[j].Tal = len(u[j].Tydingar)
-			if len(u[j].Tydingar) > fleireTydingar {
-				u[j].Tydingar = u[j].Tydingar[:fleireTydingar]
-			}
 		}
 		k[i].Uppslag = u
 		k[i].Linor = reineLinor(k[i].Linor)

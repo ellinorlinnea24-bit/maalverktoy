@@ -1039,7 +1039,8 @@ func lesRotord(tekst string, frå int) (ord string, slutt int) {
 // bøygningsmerke er forkortingane Norsk Ordbok set framfyre formene: i
 // «norrøn(t) nom. sg m minn, f mín» er ordet «minn».
 var bøygningsmerke = regexp.MustCompile(
-	`^(?:nom|akk|dat|gen)\.\s*(?:(?:sg|pl|eint|fl|[mfn])\.?\s+)*`)
+	`^(?:(?:(?:nom|akk|dat|gen)\.|(?:nominativ|akkusativ|dativ|genitiv)\s)` +
+		`\s*(?:og\s+)?(?:(?:sg|pl|eint|fl|[mfn])\.?\s+)*)+`)
 
 // stoppord er dei ordi som kann standa rett etter eit maalnamn utan aa
 // vera ordet der. Bokmaalsordboka skriv «fra lavtysk beslektet med glans»

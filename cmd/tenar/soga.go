@@ -22,28 +22,32 @@ import (
 type sogaSvar struct {
 	Ord    string `json:"ord"`
 	Upphav []struct {
-		Klassa string  `json:"klassa"`
-		Rot    sogaRot `json:"rot"`
-		Linor  []struct {
-			Maal    string `json:"maal"`
-			Kjelda  string `json:"kjelda"`
-			Tekst   string `json:"tekst"`
-			TilRoti bool   `json:"til_roti"`
-		} `json:"linor"`
+		Klassa string      `json:"klassa"`
+		Rot    sogaRot     `json:"rot"`
+		Linor  []sogaLinor `json:"linor"`
 	} `json:"upphav"`
 	Matriser []sogaMatrise `json:"matriser"`
 	Sitat    []Sitat       `json:"sitat"`
 	Late     []string      `json:"late"` // ordbøker som ikkje rakk det
 }
 
+type sogaLinor struct {
+	Maal    string `json:"maal"`
+	Kjelda  string `json:"kjelda"`
+	Tekst   string `json:"tekst"`
+	TilRoti bool   `json:"til_roti"`
+}
+
+type sogaKolonna struct {
+	Maal  string `json:"maal"`
+	Vis   string `json:"vis"`
+	Lemma string `json:"lemma"`
+}
+
 type sogaMatrise struct {
-	Klassa   string `json:"klassa"`
-	Kolonnor []struct {
-		Maal  string `json:"maal"`
-		Vis   string `json:"vis"`
-		Lemma string `json:"lemma"`
-	} `json:"kolonnor"`
-	Radar []struct {
+	Klassa   string        `json:"klassa"`
+	Kolonnor []sogaKolonna `json:"kolonnor"`
+	Radar    []struct {
 		Namn  string `json:"namn"`
 		Bolk  string `json:"bolk"`
 		Ruter []struct {
@@ -207,7 +211,7 @@ func (m *sogaMinne) legg(ord string, p *sogaPost, late []string) {
 // soga hentar upphavet, bøygningi og sitati. Sitati fraa Wikiquote tek
 // lengst tid; utan quotes ventar me ikkje paa deim, og Pending segjer at
 // det kjem fleire.
-func (b *Bibliotek) soga(ctx context.Context, ord string,
+func (b *Bibliotek) soga(ctx context.Context, ord, dict string,
 	quotes bool) (Soga, bool) {
 	sporsmaal := "?quotes=0&frist=" + sogaFrist + "&ord=" +
 		url.QueryEscape(ord)
@@ -233,7 +237,7 @@ func (b *Bibliotek) soga(ctx context.Context, ord string,
 				p.svar.Late...))
 		}
 	}
-	s := byggSoga(p.svar)
+	s := byggSoga(p.svar.forBook(dict))
 	s.Pending = !quotes && !p.sitat
 	s.Late = !p.til.IsZero()
 	return s, true
@@ -252,6 +256,115 @@ func medSitat(alle, nye []Sitat) []Sitat {
 		}
 	}
 	return ut
+}
+
+// smallWord er klassone der same ordet kann vera tvo ulike i nynorsk og i
+// bokmaal: «de» er «dykk» i det eine og «dei» i det andre.
+func smallWord(class string) bool {
+	return class == "pronomen" || class == "determinativ"
+}
+
+// forBook lèt smaaordi i danske og bokmaalsbøker fylgja bokmaalet: baade
+// formene og upphavet. svar er i minnet, so det vert ikkje rørt.
+func (svar sogaSvar) forBook(dict string) sogaSvar {
+	if dict != "ibsen" && dict != "nb" {
+		return svar
+	}
+	svar.Matriser = slices.Clone(svar.Matriser)
+	for i, m := range svar.Matriser {
+		if smallWord(m.Klassa) {
+			svar.Matriser[i] = m.bokmaalFirst()
+		}
+	}
+	all := svar.Upphav
+	svar.Upphav = slices.Clone(all)
+	for i := range svar.Upphav {
+		u := &svar.Upphav[i]
+		norse := ""
+		lines := slices.DeleteFunc(slices.Clone(u.Linor),
+			func(l sogaLinor) bool {
+				return l.Maal == "nynorsk" || l.Maal == "Aasen"
+			})
+		for _, l := range lines {
+			m := norseIn.FindStringSubmatch(l.Tekst)
+			if m != nil && norse == "" {
+				norse = m[1]
+			}
+		}
+		if !smallWord(u.Klassa) || u.Rot.Maal != "norrønt" ||
+			foldNorse(norse) == foldNorse(u.Rot.Ord) {
+			continue
+		}
+		if norse == "" {
+			// Berre nynorsken hev svara: me ventar paa dei hine.
+			if len(svar.Late) > 0 && len(lines) < len(u.Linor) {
+				u.Rot = sogaRot{}
+			}
+			continue
+		}
+		// Ordboki segjer ei onnor rot enn nynorsken. Kanskje ei onnor
+		// klassa veit meir um henne.
+		u.Linor, u.Rot = lines, sogaRot{Maal: "norrønt", Ord: norse}
+		for _, x := range all {
+			if x.Rot.Maal == "norrønt" &&
+				foldNorse(x.Rot.Ord) == foldNorse(norse) {
+				u.Rot = x.Rot
+				break
+			}
+		}
+	}
+	return svar
+}
+
+// bokmaalEntriesFirst gjer det same med uppslagi: Bokmålsordboka svarar
+// fyrst for smaaordi. Dei hine uppslagi stend der dei stod.
+func bokmaalEntriesFirst(k []Ordkjelda) []Ordkjelda {
+	for i := range k {
+		u := slices.Clone(k[i].Uppslag)
+		for _, class := range []string{"pronomen", "determinativ"} {
+			var at []int
+			var first, rest []Uppslag
+			for j, x := range u {
+				if x.Klassa != class {
+					continue
+				}
+				at = append(at, j)
+				if x.Ordbok == "Bokmålsordboka" {
+					first = append(first, x)
+				} else {
+					rest = append(rest, x)
+				}
+			}
+			for n, x := range append(first, rest...) {
+				u[at[n]] = x
+			}
+		}
+		k[i].Uppslag = u
+	}
+	return k
+}
+
+// bokmaalFirst flyter spalta med bokmaalet fremst.
+func (m sogaMatrise) bokmaalFirst() sogaMatrise {
+	at := slices.IndexFunc(m.Kolonnor, func(k sogaKolonna) bool {
+		return k.Maal == "bokmål"
+	})
+	if at < 1 {
+		return m
+	}
+	m.Kolonnor = toFront(m.Kolonnor, at)
+	m.Radar = slices.Clone(m.Radar)
+	for i := range m.Radar {
+		m.Radar[i].Ruter = toFront(m.Radar[i].Ruter, at)
+	}
+	return m
+}
+
+func toFront[T any](l []T, at int) []T {
+	if at >= len(l) {
+		return l
+	}
+	return slices.Concat(l[at:at+1], l[:at], l[at+1:])
 }
 
 func byggSoga(svar sogaSvar) Soga {

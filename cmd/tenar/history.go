@@ -141,14 +141,14 @@ func (b *Bibliotek) sogaOf(ctx context.Context, side Ordside, dict string,
 			more <- nil
 			return
 		}
-		more <- b.otherClasses(ctx, side, word)
+		more <- b.otherClasses(ctx, side, word, dict)
 	}()
-	s, ok := b.soga(ctx, word, quotes)
+	s, ok := b.soga(ctx, word, dict, quotes)
 	if dict == "non" {
 		s = berreNorrønt(s, word)
 	}
 	if other := <-more; ok {
-		s = s.withClasses(other, side.Form != "")
+		s = s.withClasses(other)
 	}
 	now, there := b.minne.hent(dict + "|" + side.Ord)
 	if ok && there && len(side.Kjelder) > 0 &&
@@ -163,6 +163,9 @@ type classStory struct {
 	class string
 	soga  Soga
 	ok    bool
+	// other: grunnordet er eit anna ord enn det som stend i boki. «han»
+	// er det for «hans», men «meg» er berre «mig» i ny stavemaate.
+	other bool
 }
 
 // mostStories er so mange grunnord me spyr um attaat det vanlegaste.
@@ -172,7 +175,7 @@ const mostStories = 2
 // enn word: «mig» er «meg» som pronomen, og «lever» er baade «leve» og
 // leveri. Soga til word veit ingen ting um deim.
 func (b *Bibliotek) otherClasses(ctx context.Context, side Ordside,
-	word string) []classStory {
+	word, dict string) []classStory {
 	var ut []classStory
 	at := map[string][]int{} // etter grunnordet
 	for _, p := range side.Plator() {
@@ -182,14 +185,15 @@ func (b *Bibliotek) otherClasses(ctx context.Context, side Ordside,
 			continue
 		}
 		at[w] = append(at[w], len(ut))
-		ut = append(ut, classStory{class: p.Klassa})
+		ut = append(ut, classStory{class: p.Klassa,
+			other: side.Form != "" || slices.Contains(side.Lemmas, w)})
 	}
 	var wait sync.WaitGroup
 	for w, places := range at {
 		wait.Add(1)
 		go func() {
 			defer wait.Done()
-			s, ok := b.soga(ctx, w, false)
+			s, ok := b.soga(ctx, w, dict, false)
 			for _, i := range places {
 				ut[i].soga, ut[i].ok = s, ok
 			}
@@ -200,10 +204,9 @@ func (b *Bibliotek) otherClasses(ctx context.Context, side Ordside,
 }
 
 // withClasses byter ut upphavet og bøygningi i dei ordklassone som hev sitt
-// eige grunnord. foreign: s er um eit anna ord enn det som stend i boki, so
-// det han segjer um desse klassone, gjeld ikkje. Elles gjeld upphavet til
-// ordet sjølv fyrst: «mig» er av «mik».
-func (s Soga) withClasses(other []classStory, foreign bool) Soga {
+// eige grunnord. Er det eit anna ord, gjeld ikkje det s segjer um klassa.
+// Elles gjeld upphavet til ordet sjølv fyrst: «mig» er av «mik».
+func (s Soga) withClasses(other []classStory) Soga {
 	s.Upphav, s.Boygning = slices.Clone(s.Upphav), slices.Clone(s.Boygning)
 	for _, o := range other {
 		s.Late = s.Late || !o.ok || o.soga.Late
@@ -213,7 +216,7 @@ func (s Soga) withClasses(other []classStory, foreign bool) Soga {
 		}
 		origin := func(u SogaUpphav) bool { return is(u.Klassa) }
 		table := func(t SogaTabell) bool { return is(t.Klassa) }
-		if foreign {
+		if o.other {
 			s.Upphav = slices.DeleteFunc(s.Upphav, origin)
 		}
 		if !slices.ContainsFunc(s.Upphav, origin) {
@@ -223,7 +226,7 @@ func (s Soga) withClasses(other []classStory, foreign bool) Soga {
 				}
 			}
 		}
-		if foreign || slices.ContainsFunc(o.soga.Boygning, table) {
+		if o.other || slices.ContainsFunc(o.soga.Boygning, table) {
 			s.Boygning = slices.DeleteFunc(s.Boygning, table)
 		}
 		for _, t := range o.soga.Boygning {
