@@ -7,9 +7,13 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
+	"sync"
 )
+
+var naobKlient = nettklient()
 
 // NAOB — Det Norske Akademis ordbok — er det store historiske verket for
 // bokmaal og riksmaal, motstykket til SAOB og ODS. Han gjev tydingar med
@@ -32,7 +36,8 @@ const (
 type naobArtikkel struct {
 	Ord       string
 	Ordklasse string
-	Norm      string // «MODERAT BOKMÅL» og liknande
+	Klassor   []ordklassa // alle artikkelen fører, den fyrste er Ordklasse
+	Norm      string      // «MODERAT BOKMÅL» og liknande
 	Kjoen     string
 	Uttale    string
 	Etymologi string
@@ -55,27 +60,21 @@ func sokNaob(ctx context.Context, ord string) (Svar, error) {
 		return Svar{Merknad: "ikkje funne"}, nil
 	}
 
-	artiklar := []naobArtikkel{naobTolk(raatt, ord)}
+	var artiklar []naobArtikkel
+	// Ei trefflista hev inkje uppslagsord; henne tek me nedanfor.
+	if lemma, _ := naobNamn(raatt); lemma != "" {
+		if !naobSvarar(raatt, ord) {
+			return Svar{Merknad: "ikkje funne"}, nil
+		}
+		artiklar = append(artiklar, naobTolk(raatt, lemma))
+	}
 
 	// Hev ordet fleire homografar, gjev naob.no ei trefflista i staden
 	// for ein artikkel, og dei ekte artiklarne ligg under «dag_1»,
 	// «dag_2». Daa lyt me fylgja lenkjone.
-	if len(artiklar[0].Tydingar) == 0 && artiklar[0].Etymologi == "" {
-		artiklar = artiklar[:0]
-		for i, sti := range naobHomografar(raatt, ord) {
-			if i >= 3 {
-				break
-			}
-			h, funne, err := naobHent(ctx, sti)
-			if err != nil || !funne {
-				continue
-			}
-			del := naobTolk(h, ord)
-			del.Homograf = i + 1
-			if len(del.Tydingar) > 0 || del.Etymologi != "" {
-				artiklar = append(artiklar, del)
-			}
-		}
+	if len(artiklar) == 0 || (len(artiklar[0].Tydingar) == 0 &&
+		artiklar[0].Etymologi == "") {
+		artiklar = naobHentAlle(ctx, naobHomografar(raatt, ord), ord)
 	}
 	if len(artiklar) == 0 {
 		return Svar{Merknad: "ikkje funne"}, nil
@@ -84,12 +83,49 @@ func sokNaob(ctx context.Context, ord string) (Svar, error) {
 	var svar Svar
 	for _, a := range artiklar {
 		svar.Bolkar = append(svar.Bolkar, naobBolk(a))
-		if u := naobUppslag(a); u != nil {
-			u.Homograf = a.Homograf
-			svar.Uppslag = append(svar.Uppslag, *u)
+		for _, del := range naobKlassedelar(a) {
+			if u := naobUppslag(del); u != nil {
+				u.Homograf = a.Homograf
+				svar.Uppslag = append(svar.Uppslag, *u)
+			}
 		}
 	}
 	return svar, nil
+}
+
+// naobMaksHomografar er eit tak mot ei sida som er tolka gale. «bakke» hev
+// flest av dei me veit um, og han hev ti.
+const naobMaksHomografar = 16
+
+// naobHentAlle hentar kvar homograf, fire um gongen. Alle lyt vera med:
+// ordklassa lesaren er ute etter, kann vera den siste.
+func naobHentAlle(ctx context.Context, stigar []string,
+	ord string) (ut []naobArtikkel) {
+	stigar = stigar[:min(len(stigar), naobMaksHomografar)]
+	alle := make([]naobArtikkel, len(stigar))
+	plass := make(chan struct{}, 4)
+	var vent sync.WaitGroup
+	for i, sti := range stigar {
+		vent.Add(1)
+		go func() {
+			defer vent.Done()
+			plass <- struct{}{}
+			defer func() { <-plass }()
+			h, funne, err := naobHent(ctx, sti)
+			if err != nil || !funne {
+				return
+			}
+			alle[i] = naobTolk(h, ord)
+			alle[i].Homograf = i + 1
+		}()
+	}
+	vent.Wait()
+	for _, a := range alle {
+		if len(a.Tydingar) > 0 || a.Etymologi != "" {
+			ut = append(ut, a)
+		}
+	}
+	return ut
 }
 
 // naobHomografar finn lenkjone til dei nummererte artiklarne paa ei
@@ -104,7 +140,13 @@ func naobHomografar(h, ord string) []string {
 			ut = append(ut, m[1])
 		}
 	}
-	sort.Strings(ut)
+	// «bakke_10» kjem etter «bakke_9».
+	sort.Slice(ut, func(i, j int) bool {
+		if len(ut[i]) != len(ut[j]) {
+			return len(ut[i]) < len(ut[j])
+		}
+		return ut[i] < ut[j]
+	})
 	return ut
 }
 
@@ -169,20 +211,70 @@ func naobBolk(a naobArtikkel) Bolk {
 	return b
 }
 
+// naobKlassorAv les klassone i eska «preposisjon, adverb». Det som stend
+// etter «tradisjonelt:», er eit eldre namn paa same klassa.
+func naobKlassorAv(ledd string) (ut []ordklassa) {
+	ledd = naobTradisjon.ReplaceAllString(ledd, "")
+	for _, namn := range naobOrdklasse.FindAllString(ledd, -1) {
+		if k := lesKlassa(namn); !slices.Contains(ut, k) {
+			ut = append(ut, k)
+		}
+	}
+	return ut
+}
+
+// naobKlassedelar deler ein artikkel um fleire ordklassor, so kvar klassa
+// fær tydingane sine. NAOB merkjer tydingi med klassa, og ei undertyding
+// («2.1») høyrer til same klassa som «2». Ei klassa ingi tyding er merkt
+// med, fær dei umerkte.
+func naobKlassedelar(a naobArtikkel) []naobArtikkel {
+	if len(a.Klassor) < 2 {
+		return []naobArtikkel{a}
+	}
+	merkt := map[string][]ordklassa{} // nummeret -> klassone
+	av := make([][]ordklassa, len(a.Tydingar))
+	for i, t := range a.Tydingar {
+		for _, k := range naobKlassorAv(
+			strings.Join(t.Kvalifikator, ", ")) {
+			if slices.Contains(a.Klassor, k) {
+				av[i] = append(av[i], k)
+			}
+		}
+		for nr := t.Nr; len(av[i]) == 0 && nr != ""; {
+			nr = nr[:max(0, strings.LastIndex(nr, "."))]
+			av[i] = merkt[nr]
+		}
+		merkt[t.Nr] = av[i]
+	}
+	var ut []naobArtikkel
+	for i, k := range a.Klassor {
+		del := a
+		del.Ordklasse, del.Tydingar = k.namn(), nil
+		if i > 0 {
+			// Formene og dei lause sitati høyrer til den fyrste.
+			del.Boyingar, del.Sitat = nil, nil
+		}
+		for _, umerkte := range []bool{false, true} {
+			for j, t := range a.Tydingar {
+				if slices.Contains(av[j], k) ||
+					umerkte && len(av[j]) == 0 {
+					del.Tydingar = append(del.Tydingar, t)
+				}
+			}
+			if len(del.Tydingar) > 0 {
+				break
+			}
+		}
+		ut = append(ut, del)
+	}
+	return ut
+}
+
 // naobUppslag legg NAOB inn i bokmaalskolonna. Han deler kolonna med
 // Bokmaalsordboka: ho gjev formerne, han gjev tydingsdjupna og sitati.
 func naobUppslag(a naobArtikkel) *Uppslag {
-	var klassa ordklassa
-	switch {
-	case strings.HasPrefix(a.Ordklasse, "substantiv"):
-		klassa = klasseNamnord
-	case strings.HasPrefix(a.Ordklasse, "verb"):
-		klassa = klasseGjerningord
-	case strings.HasPrefix(a.Ordklasse, "adjektiv"):
-		klassa = klasseKjenneord
-	case strings.HasPrefix(a.Ordklasse, "adverb"):
-		klassa = klasseBiord
-	default:
+	klassa := lesKlassa(a.Ordklasse)
+	if klassa == klasseUkjend {
 		return nil
 	}
 
@@ -223,11 +315,20 @@ func naobUppslag(a naobArtikkel) *Uppslag {
 	return u
 }
 
+// naobFeilLista segjer um sida er ei trefflista endaa ordet hev sin eigen
+// artikkel. Buffermappa skil ikkje «For» fraa «for», og naob.no svarar med
+// lista paa det fyrste.
+func naobFeilLista(h, ord string) bool {
+	lemma, _ := naobNamn(h)
+	return lemma == "" && strings.Contains(h, `href="/ordbok/`+ord+`"`)
+}
+
 // naobHent hentar sida, or buffermappa naar ho ligg der.
 func naobHent(ctx context.Context, ord string) (string, bool, error) {
 	stig, err := bufferFil("naob", ord)
 	if err == nil {
-		if b, lesFeil := osLes(stig); lesFeil == nil {
+		b, lesFeil := osLes(stig)
+		if lesFeil == nil && !naobFeilLista(string(b), ord) {
 			return string(b), len(b) > 0, nil
 		}
 	}
@@ -239,7 +340,7 @@ func naobHent(ctx context.Context, ord string) (string, bool, error) {
 	req.Header.Set("User-Agent", nettNamn)
 	req.Header.Set("Accept", "text/html")
 
-	resp, nettFeil := http.DefaultClient.Do(req)
+	resp, nettFeil := naobKlient.Do(req)
 	if nettFeil != nil {
 		return "", false, fmt.Errorf("nettfeil: %w", nettFeil)
 	}
@@ -273,7 +374,14 @@ var (
 	// Ordklassa som heilt ord. Utan ordgrensone slær «substantiv» til
 	// inne i «verbalsubstantiv». Fyrste treffet i teksti vinn, so
 	// rekkjefylgdi her er likegyld.
-	naobOrdklasse = regexp.MustCompile(`\b(substantiv|verb|adjektiv|adverb|pronomen|preposisjon)\b`)
+	naobOrdklasse = regexp.MustCompile(`\b(substantiv|verb|adjektiv|` +
+		`adverb|pronomen|preposisjon|determinativ|konjunksjon|` +
+		`subjunksjon|interjeksjon)\b`)
+	// Ordklassa stend i si eigi eska. Artiklane um «pronomen» og
+	// «verb» hev klassenamnet i uppslagsordet òg.
+	naobKlasseledd = regexp.MustCompile(
+		`(?is)class="ordklasseledd[^"]*"[^>]*>(.*?)</div>`)
+	naobTradisjon = regexp.MustCompile(`tradisjonelt:[^)]*`)
 	naobKlasseRe  = func(k string) *regexp.Regexp {
 		return regexp.MustCompile(`(?is)<(div|span|p)[^>]*class="[^"]*\b` + k + `\b[^"]*"[^>]*>`)
 	}
@@ -302,9 +410,12 @@ func naobTolk(h, ord string) naobArtikkel {
 	// «verbalsubstantiv» inneheld «substantiv», so verbet «gange» — det
 	// ein gjer naar ein gongar tvo tal — vart lagt inn som eit namnord,
 	// og NAOB sine tvo verb vart til eitt.
-	if m := naobOrdklasse.FindString(flat); m != "" {
-		a.Ordklasse = m
+	ledd := flat
+	if m := naobKlasseledd.FindStringSubmatch(hovud); m != nil {
+		ledd = reinsHTML(m[1])
+		a.Klassor = naobKlassorAv(ledd)
 	}
+	a.Ordklasse = naobOrdklasse.FindString(ledd)
 	// Kjønnet lyt heita det same som hjaa dei hine kjeldorne, elles stend
 	// «inkjekjøn · nøytrum» i cella og segjer det same tvo gonger.
 	for raatt, vaart := range map[string]string{

@@ -1,0 +1,453 @@
+{
+ "book": {
+  "lang": "nn",
+  "blocks": [
+   {
+    "kind": "para",
+    "text": "Då såg Guro heim, og Nord-Noreg låg der."
+   },
+   {
+    "kind": "para",
+    "text": "Der stod Mai og venta."
+   },
+   {
+    "kind": "heading",
+    "text": "Huset Ved Vatnet"
+   },
+   {
+    "kind": "para",
+    "text": "Han sa: Vatnet stig. Fjorden òg."
+   },
+   {
+    "kind": "para",
+    "text": "Der stod Sol og venta. Ei sol. Ei sol. Ei sol. Ei sol. Ei sol. Ei sol. Ei sol. Ei sol. Ei sol. Ei sol."
+   },
+   {
+    "kind": "para",
+    "text": "Der stod Vår og venta. Ein vår. Ein vår. Ein vår. Ein vår. Ein vår. Ein vår. Ein vår. Ein vår. Ein vår."
+   },
+   {
+    "kind": "para",
+    "text": "Der låg Nes, og Nes sov. Eit nes. Eit nes. Eit nes. Eit nes. Eit nes. Eit nes. Eit nes. Eit nes. Eit nes. Eit nes. Eit nes. Eit nes. Eit nes. Eit nes. Eit nes. Eit nes. Eit nes. Eit nes. Eit nes."
+   },
+   {
+    "kind": "para",
+    "text": "Ho fekk ei PDF-fil og sende ein PDF heim."
+   },
+   {
+    "kind": "para",
+    "text": "Fila var i JSON, og han las JSON att."
+   },
+   {
+    "kind": "para",
+    "text": "Ho teikna i 3D, og han såg det i 3D. Ho ropa STOGG ein gong."
+   },
+   {
+    "kind": "para",
+    "text": "Ho ropa INN, og han ropa INN. Han gjekk inn. Ho kom inn."
+   },
+   {
+    "kind": "para",
+    "text": "MERK DØRA: Ho er stengd."
+   },
+   {
+    "kind": "para",
+    "text": "MERK DØRA: Ho er open."
+   },
+   {
+    "kind": "para",
+    "text": "Ho bad um LYS. Han bad um LYS. Ho fekk lys."
+   },
+   {
+    "kind": "note",
+    "text": "Der budde Ola fyrr."
+   },
+   {
+    "kind": "speaker",
+    "text": "Den Gamle"
+   }
+  ]
+ },
+ "cases": [
+  {
+   "in": "KAPITTEL 1: HEIMKOMA",
+   "out": "Kapittel 1: Heimkoma"
+  },
+  {
+   "in": "KAPITTEL II\nHEIMKOMA",
+   "out": "Kapittel II\nHeimkoma"
+  },
+  {
+   "in": "1. HEIMKOMA",
+   "out": "1. Heimkoma"
+  },
+  {
+   "in": "HUSET: EI SOGE",
+   "out": "Huset: ei soge"
+  },
+  {
+   "in": "HUSET I\nSKOGEN",
+   "out": "Huset i\nskogen"
+  },
+  {
+   "in": "HEIM. OG UT ATT",
+   "out": "Heim. Og ut att"
+  },
+  {
+   "in": "HEIM ... OG UT ATT",
+   "out": "Heim ... og ut att"
+  },
+  {
+   "in": "DEI 3 BRØRNE",
+   "out": "Dei 3 brørne"
+  },
+  {
+   "in": "AKT I: STOVA",
+   "out": "Akt I: Stova"
+  },
+  {
+   "in": "I SKOGEN",
+   "out": "I skogen"
+  },
+  {
+   "in": "VI REISER",
+   "out": "Vi reiser"
+  },
+  {
+   "in": "HAAKON VI",
+   "out": "Haakon VI"
+  },
+  {
+   "in": "KAPITTEL I\nHEIMKOMA",
+   "out": "Kapittel I\nHeimkoma"
+  },
+  {
+   "in": "EIT LIV",
+   "out": "Eit liv"
+  },
+  {
+   "in": "BREV TIL J. K. LIE",
+   "out": "Brev til J. K. Lie"
+  },
+  {
+   "in": "FYRSTE KAPITLET",
+   "out": "Fyrste kapitlet"
+  },
+  {
+   "in": "HEIM TIL GURO",
+   "out": "Heim til Guro"
+  },
+  {
+   "in": "VIND FRÅ NORD-NOREG",
+   "out": "Vind frå Nord-Noreg"
+  },
+  {
+   "in": "UNDER VATNET VED FJORDEN",
+   "out": "Under vatnet ved fjorden"
+  },
+  {
+   "in": "KAPITTEL XLII",
+   "out": "Kapittel XLII"
+  },
+  {
+   "in": "KAPITTEL LIV",
+   "out": "Kapittel LIV"
+  },
+  {
+   "in": "17. MAI",
+   "out": "17. mai"
+  },
+  {
+   "in": "DEN 17. MAI 1905",
+   "out": "Den 17. mai 1905"
+  },
+  {
+   "in": "17 MAJ",
+   "out": "17 maj"
+  },
+  {
+   "in": "17. MAI-FEIRING",
+   "out": "17. mai-feiring"
+  },
+  {
+   "in": "17. MAI-GURO",
+   "out": "17. mai-Guro"
+  },
+  {
+   "in": "HEIM TIL MAI",
+   "out": "Heim til Mai"
+  },
+  {
+   "in": "MAI",
+   "out": "Mai"
+  },
+  {
+   "in": "17. MAI. HEIMKOMA",
+   "out": "17. mai. Heimkoma"
+  },
+  {
+   "in": "KAPITTEL II. MAI",
+   "out": "Kapittel II. Mai"
+  },
+  {
+   "in": "3. DESEMBER",
+   "out": "3. desember"
+  },
+  {
+   "in": "5 AUGUSTI",
+   "out": "5 augusti"
+  },
+  {
+   "in": "HEIM TIL NES",
+   "out": "Heim til Nes"
+  },
+  {
+   "in": "HEIM TIL SOL",
+   "out": "Heim til sol"
+  },
+  {
+   "in": "HEIM TIL VÅR",
+   "out": "Heim til Vår"
+  },
+  {
+   "in": "HEIM ATT",
+   "source": "Heim Att",
+   "out": "Heim Att"
+  },
+  {
+   "in": "HUSET",
+   "source": "Huset: ei soge frå Voss",
+   "out": "Huset"
+  },
+  {
+   "in": "Heim Til Voss",
+   "out": "Heim Til Voss"
+  },
+  {
+   "in": "DET GAMLA HUSET",
+   "lang": "sv",
+   "out": "Det gamla huset"
+  },
+  {
+   "in": "THE OLD HOUSE",
+   "lang": "en",
+   "out": "The Old House"
+  },
+  {
+   "in": "KING'S ROAD",
+   "lang": "en-GB",
+   "out": "King's Road"
+  },
+  {
+   "in": "ÅSE ØDEGÅRD-ÆSK",
+   "name": true,
+   "out": "Åse Ødegård-Æsk"
+  },
+  {
+   "in": "J.K. DIKTAR",
+   "name": true,
+   "out": "J.K. Diktar"
+  },
+  {
+   "in": "PDF OG JSON",
+   "out": "PDF og JSON"
+  },
+  {
+   "in": "PDF-FILER",
+   "out": "PDF-filer"
+  },
+  {
+   "in": "READING PDF AND JSON FILES",
+   "lang": "en",
+   "out": "Reading PDF And JSON Files"
+  },
+  {
+   "in": "CSV",
+   "out": "Csv"
+  },
+  {
+   "in": "PDF",
+   "source": "Pdf og meir",
+   "out": "Pdf"
+  },
+  {
+   "in": "STOGG NO",
+   "out": "Stogg no"
+  },
+  {
+   "in": "INN I HUSET",
+   "out": "Inn i huset"
+  },
+  {
+   "in": "MERK",
+   "out": "Merk"
+  },
+  {
+   "in": "DØRA",
+   "out": "Døra"
+  },
+  {
+   "in": "HUS I 3D",
+   "out": "Hus i 3D"
+  },
+  {
+   "in": "2ND EDITION",
+   "lang": "en",
+   "out": "2nd Edition"
+  },
+  {
+   "in": "THE 1960S",
+   "lang": "en",
+   "out": "The 1960s"
+  },
+  {
+   "in": "2ND EDITION",
+   "out": "2nd edition"
+  },
+  {
+   "in": "HUSET 4B",
+   "out": "Huset 4b"
+  },
+  {
+   "in": "HUSET 2X",
+   "out": "Huset 2x"
+  },
+  {
+   "in": "STUDIO 4B",
+   "name": true,
+   "out": "Studio 4b"
+  },
+  {
+   "in": "LYS I HUSET",
+   "out": "LYS i huset"
+  },
+  {
+   "in": "3D",
+   "out": "3D"
+  },
+  {
+   "in": "2ND",
+   "out": "2nd"
+  },
+  {
+   "in": "1800-TALET",
+   "out": "1800-talet"
+  },
+  {
+   "in": "DET NYE 1800-TALET",
+   "out": "Det nye 1800-talet"
+  },
+  {
+   "in": "1800-TALET: HUSET",
+   "out": "1800-talet: huset"
+  },
+  {
+   "in": "KAPITTEL 1 - HUSET",
+   "out": "Kapittel 1 - Huset"
+  },
+  {
+   "in": "PÅ 1800-TALET",
+   "out": "På 1800-talet"
+  },
+  {
+   "in": "80-ÅRA",
+   "out": "80-åra"
+  },
+  {
+   "in": "KAPITTEL 1 – HEIMKOMA",
+   "out": "Kapittel 1 – Heimkoma"
+  },
+  {
+   "in": "80-ÅRA OG GURO",
+   "out": "80-åra og Guro"
+  },
+  {
+   "in": "DEI 3-GURO",
+   "out": "Dei 3-Guro"
+  },
+  {
+   "in": "KAPITTEL 1-HEIMKOMA",
+   "out": "Kapittel 1-heimkoma"
+  },
+  {
+   "in": "KAPITTEL 1 - HEIMKOMA",
+   "out": "Kapittel 1 - Heimkoma"
+  },
+  {
+   "in": "1- HEIMKOMA",
+   "out": "1- Heimkoma"
+  },
+  {
+   "in": "1–HEIMKOMA",
+   "out": "1–Heimkoma"
+  },
+  {
+   "in": "KAPITTEL 1–HEIMKOMA",
+   "out": "Kapittel 1–Heimkoma"
+  },
+  {
+   "in": "KAPITTEL 1- HEIMKOMA",
+   "out": "Kapittel 1- Heimkoma"
+  },
+  {
+   "in": "17. MAI-NORD-NOREG",
+   "out": "17. mai-Nord-Noreg"
+  },
+  {
+   "in": "MAI-FEIRING",
+   "out": "Mai-feiring"
+  },
+  {
+   "in": "AKT II SCENE 1",
+   "out": "Akt II scene 1"
+  },
+  {
+   "in": "BERGEN MCMXCIX",
+   "out": "Bergen MCMXCIX"
+  },
+  {
+   "in": "MI DIM MIX",
+   "out": "Mi dim mix"
+  },
+  {
+   "in": "ΟΔΥΣΣΕΥΣ",
+   "out": "Οδυσσευς"
+  },
+  {
+   "in": "E\u0301COLE",
+   "out": "E\u0301cole"
+  },
+  {
+   "in": "HUSET VED\nVATNET",
+   "source": "Huset ved vatnet",
+   "out": "Huset ved\nvatnet"
+  },
+  {
+   "in": "LIV",
+   "out": "LIV"
+  },
+  {
+   "in": "LIV",
+   "source": "Liv",
+   "out": "Liv"
+  },
+  {
+   "in": "HEIM TIL OLA",
+   "out": "Heim til Ola"
+  },
+  {
+   "in": "DEN GAMLE",
+   "out": "Den gamle"
+  },
+  {
+   "in": "80-YEAR",
+   "lang": "en",
+   "out": "80-Year"
+  },
+  {
+   "in": "THE 20-YEAR HOUSE",
+   "lang": "en",
+   "out": "The 20-Year House"
+  }
+ ]
+}

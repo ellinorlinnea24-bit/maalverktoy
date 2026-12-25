@@ -1,0 +1,612 @@
+# The reader's shared format, v1
+
+Two readers follow this: tenar (Go, web) and the one on the phone
+(Kotlin). When they disagree, this file and `vectors/` decide. All JSON
+is UTF-8; a field that is missing is empty, zero or false. Fields a
+reader does not know are kept and passed on.
+
+## Signing in
+
+    Authorization: Bearer <token>
+
+goes with every request to `/api/v1/`. A token is 43 characters of
+`A-Z a-z 0-9 _ -`, with nothing to read in it. It opens `/api/v1/` and no
+other page. There are two kinds, and a phone need not know which it has:
+
+- one the library made, on the owner's page `/readers`;
+- one from Nøklar, the house's own sign-in. How an app gets it is in
+  `docs/apps.md` there.
+
+| Answer | Meaning | The phone |
+|---|---|---|
+| 401 | the token is unknown, or has been ended | signs in again |
+| 403 | signed in, but may not use the library | says so |
+| 500, 502 | trouble in the library or Nøklar | stays in, tries later |
+
+None of them is a reason to throw away books, or events not sent yet. After
+a new sign-in, `lesar` in the log tells whether it is the same reader.
+
+**The library's side.** It looks for the token's SHA-256 in
+`access/sessions/` first, and Nøklar is not asked about one that is there. A
+file that can't be read is a 500. For any other token it asks
+
+    GET /noklar/check?service=bibliotek
+
+on Nøklar's socket, given with `-noklar`; without that flag it is a 401.
+Nøklar's 401 and 403 are passed on. Any other answer than a 200 with an
+account in it, or none within 3 seconds, is a 502.
+
+**A browser** is asked about in the same way, with Nøklar's cookie
+`__Host-noklar` and no other. Signed out, a page goes to `/login`, which
+sends it on to `/noklar/login?to=…` and so back to the page it wanted. A 403
+and a 502 are told on a page: they never lead to the login, and sign nobody
+out. `/logout` sends the browser's form on to `/noklar/logout`.
+
+**Who is a reader.** With `-noklar`, Nøklar's owner says who may use the
+library, on «Tilgang» there. The account ids are the same in both. `account`
+in the answer is the file in `access/readers/`, and the cards and the log
+stay in that reader's folder. If it has no file, but one of the `former` ids
+has, that is the reader. With no file at all, one is made: a new reader, with
+the plays and the grammar. The file says who the library's owner is; Nøklar's
+`owner` does not count, and a file made this way never does. The library
+can't put two readers' cards together yet, so it must not have `joins` in
+Nøklar's settings.
+
+A 200 is remembered for 10 seconds, counted from before it was asked for, and
+nothing else is. So someone signed out at Nøklar, or whose access is taken
+away there, is out after 10 seconds at most, also when Nøklar goes down right
+after.
+
+**An address of its own.** With `-own-address` the library is at another
+host too, where Nøklar's cookie never comes. There `/login` sends the browser
+to Nøklar's `authorize`, and `/login/done` trades the code it comes back with
+for the account. The library then has a session of its own, for a day. A page
+opened in the second half of it makes the trip again, unseen. The API is the
+same at both addresses, and a phone may use either.
+
+With `moved` in that file, a page at the old address answers 410 with a page
+that sends the events the browser still holds, and then goes on to the same
+place at the new one. All else there answers as before.
+
+Without `-noklar`, `-accounts` signs browsers in with Gehør's accounts. It
+goes away once Nøklar has taken over.
+
+## Books
+
+    GET /api/v1/library        [{id, kind, title, author, lang, year,
+                                 collection, genre, work, edition,
+                                 rev, bytes}]
+    GET /api/v1/books/{id}.zip ETag = rev
+        book.json              the book, with parts:[{id, title, kind}]
+        parts/a1.json          {id, title, kind, blocks:[…]}
+        lookup.jsonl           the words looked up so far
+    GET /api/v1/books/{id}/img/{src}  a picture in a book or article
+
+`collection` is the shelf the book stands on on the web, named as it should
+read, and `genre` is what the book calls itself: `Roman`. The genre is often
+missing, and an article has neither. The books come in the order of the
+shelves, so show the collections in the order they first turn up, and don't
+keep a list of them. Two editions of the same work have the same collection.
+
+`work` is the same for every edition of a work, and is there for every book
+but an article. It is only for comparing: don't read anything out of it, and
+don't show it. `edition` is what to call this edition beside the others, as
+the web does: `1. versjon, 1850`, or `Bokmål, 2013`. It is left out when the
+work has only one edition here. The list is not in the order of the versions;
+the web shows the numbered ones first, by number, and then the others. Each
+edition is still a book of its own, with its own `id`, place, marks and cards.
+From a server that sends no `work`, every book is a work of its own.
+
+`bytes` is about how big the package is. The zip has no pictures.
+
+`rev` changes whenever anything in the zip or in this list does, so a reader
+fetches a book again only when its `rev` is new. That goes for the format
+too: when the server starts to send a new field, as with `kind` on parts, or
+decides it in another way, every book it touches gets a new `rev`.
+
+A book is parts, a part is blocks, a block is runs. One model for plays,
+the grammar, the reader's own books and saved web articles. An article
+has one part; those in the archive are left out of the library.
+
+| Field | On | Meaning |
+|---|---|---|
+| `kind` | book | `play`, `grammar`, `book`, `article` |
+| `source` | book | where the text is from; an article's web address |
+| `extent` | article | `opening`: only the start is here; `unsure`: maybe |
+| `lang` | book | `da` `nn` `nb` `non`, or an EPUB's own: `en`, `sv` |
+| `lang` | block | the same, where it differs from the book's |
+| `lang` | article | any language: `en`, `sv` |
+| `hyph` | book | the hyphenation pattern: `da`, `nn`, `nb` |
+| `cast` | play | `{id, name, desc, speeches, words}` |
+| `kind` | part | `cover`, `title`, `copyright`; see below |
+| `id` | block | `a3.b17`; see below |
+| `kind` | block | one of the kinds below |
+| `level` | heading | 1 is the highest; 4 in a poem is the stanza number |
+| `label` | heading | what to show in place of the runs; see below |
+| `n` | block | the number as printed: `§ 112`, `a)`, `•`; a speech's place |
+| `who`, `speaker` | speech | ids from `cast`; the name, in ordinary letters |
+| `pair` | block | the stanza this belongs to in a bilingual poem |
+| `start` | block | the first line of a stanza, of a box, of code |
+| `box` | block | stands in a box beside the text |
+| `quote` | block | indented |
+| `runs` | block | `{t, dir, em, b, sc, sup, sub, href}`, or a mark: |
+| `page` | run | `84`: a printed page begins here |
+| `picture` | run | a small picture in the line, as in a figure |
+| `code` | run | a word of code in the line |
+| `note` | run | `{part, block, mark}`: a note mark, and its note |
+| `rows` | table | rows of cells, `{span, down, head, runs}` |
+| `picture` | figure | `{src, alt, width, height}`; may be missing |
+
+The kinds of blocks are `heading`, `speech`, `direction`, `para`,
+`verse`, `speaker`, `remark`, `table`, `figure`, `note`, `break` and
+`code`. The runs of a figure are its caption. A `note` has its mark in
+`n`, and stands last in the chapter, or where the book has its notes.
+
+A block of `code` is set in a fixed width and never justified, hyphenated
+or wrapped: a long line scrolls sideways. Its spaces and `\n` stand as in
+the book, and a tab is four spaces. Some books make each line its own
+block; `start` is on the first of those that belong together. A run with
+`code` is a word of code in the line. A reader that knows neither shows
+them as text.
+
+A part with a `kind` is a page before or after the text, which a reader
+sets by itself; all other parts are without one.
+
+- `cover`: the picture of the cover, and at most its name. Only the first
+  part can be it. The picture is the first figure in the part.
+- `title`: a title page. A book may have more than one, as a half title
+  comes before the full one.
+- `copyright`: the page with the rights and the ISBN, near the front
+  or the back.
+
+The server decides this when a book is read in, and a reader takes it as
+it is. Only when no part of a book has a `kind` may a reader look for
+itself, for then the book may come from an older server.
+
+A book made from a PDF is put together again when it is read in: the foot
+of each page (title, author, `Page 12`) is taken out, the sentences it cut
+in two are joined, and each chapter is a part. Its parts then get other
+numbers, so look a place up by its block. A line that ends or opens nearly
+every part of a book (`Prepared for …`) is kept only the first time.
+
+A chapter the book only gives a number, has the title «Kapittel 4»; the
+heading itself is still `4`. A heading with `level: 1` is the number or
+name of a part of the book, and stood on a leaf of its own in the print.
+A heading with a `label` is shown as the label, in place of its runs:
+«Del 1, kapittel 1», «Kapittel 4». `\n` in it is a line break. The label
+names the part too, so a heading with `level: 1` right before it is not
+shown. Runs, levels and offsets are as in the book.
+
+Text is NFC, with white space collapsed as a browser does it, but not in
+`code`. `\n` in a
+run is a line break. **Offsets count UTF-16 units** in the runs of a
+block joined together; pages, pictures and note marks have no length.
+
+**Block ids never change.** When a book is read in again, blocks that are
+the same keep their id, so does one whose text was corrected in place,
+and a number is never given twice. The part in an id is where the block
+was first seen; ask the book where it is now. Parts are only numbered:
+their ids may move.
+
+### The reader's own books
+
+The EPUBs lie in a folder. Two hand-made files beside them put right what
+the books say about themselves; both stay out of git, as the books do.
+
+    aar.txt      file name, a space, year
+    books.txt    file name | title | author | year | language | collection
+
+The file name is without its ending. An empty field leaves things as
+they are, and `#` begins a comment. The language is a code; `da` is also
+for Norwegian in the old Danish spelling, which is otherwise found from
+the text (`af`, where later books have `av`). Where the files spell one
+author in two ways, choose a spelling here; initials (`J.K.`) are spaced
+alike without it. The collection is the shelf the book stands on in the
+library, named as it should read; without one, the language decides.
+
+**The language belongs to the edition.** Each file is one edition with a
+`lang` of its own, so a work can stand on the shelf in Danish as it was
+first printed and in a modern Norwegian edition beside it. Looking up a
+word follows the edition it was touched in. A line in `books.txt` is for
+one file, so a correction is for one edition too. The plays from DraCor
+and Aasen's grammar are `da`, and have no line there. A
+book's kind is its subtitle, and is otherwise left unknown. What the
+reader knows about each book is kept in `catalog.json`, among the cards.
+It may be thrown away; the next start makes it again.
+
+### Headings in capitals
+
+Titles, chapter headings and speaker names are shown in ordinary letters.
+The web server does it when a book is read in; a reader does the same
+with a book from an older server. Only the case changes, never the length,
+so offsets hold. A text is in capitals when it has at least two capital
+letters and no small ones; any other text stays as printed, and so does
+the whole copyright page.
+
+1. If the library or the contents has the same words in ordinary letters,
+   they are spelled as there. The source may go on after them.
+2. Else names of people and publishers, and headings in English, get a
+   capital first in each word. The heading's own `lang` wins over the
+   book's.
+3. Else the heading is a sentence: a capital first, the rest small. A
+   number in front does not use up the capital: `1. Heimkoma`.
+   - A word keeps the capital the book gives it inside a sentence: right
+     after another word, with only spaces or commas between. Headings,
+     speaker names and text in capitals do not count. The word loses the
+     capital when the rest of the book has it in small letters, anywhere
+     in a sentence, at least 10 times for each such capital.
+   - A new capital comes after `.`, `!` and `?`, but not after `...`, and
+     after a chapter number followed by a colon, a dash or a new line. A
+     month right after a number in digits stays small, with or without
+     the full stop: `17. mai`, `17 maj`. It does so even when someone in
+     the book is called Mai, who keeps the capital elsewhere:
+     `Heim til Mai`. The months are the Norwegian, Danish and Swedish
+     names. What is joined to one with a hyphen follows the ordinary
+     rule: `17. mai-feiring`, but `17. mai-Guro` when the book has Guro.
+     After `II.` it is a new sentence.
+   - One letter with a full stop after it is an initial: `J. K.`
+   - Letters right after a digit are small, in 2 as well, and they are the
+     first word: `2ND` is `2nd`, `2nd edition`, in English
+     `2nd Edition`. Rule 5 wins: `3D` stays when the book writes it so.
+   - A word joined to a number in digits by `-` with no space follows the
+     ordinary rule for a word inside the sentence, and is the first word:
+     `På 1800-talet`, `80-åra og Guro`, `Dei 3-Guro`, in English
+     `20-Year`. A `-` with a space on either side, and any `–`, is a dash
+     after a chapter number: `Kapittel 1 - Heimkoma`, `1- Heimkoma`,
+     `1–Heimkoma`.
+4. Roman numerals stay in capitals: 1–99, and years of four letters or
+   more, so `MIX` is a word. `I`, `VI`, `LI` and `LIV` are words too.
+   They are numbers only at the end or before `.` `:` `)`, a dash or a
+   new line, and then only when they stand alone or after a word like
+   `kapittel`, `del`, `akt`, `chapter`. So `LIV` alone is chapter 54,
+   unless 1 gives `Liv`.
+   `I` and `VI` are also numbers after any word at the very end or before
+   one of the marks, but not before a new line: `Haakon VI`.
+   Letters right after a digit are never a Roman numeral.
+5. In titles and headings, a word the book mostly writes in capitals keeps
+   them: `PDF-filer`, `Hus i 3D`. This goes before 2, 3 and 4, but not
+   before 1. Names of people and publishers have no such list.
+   - A word here is a run of letters, marks and digits, with ſ as s and
+     compared in small letters. It is in capitals when it has at least two
+     characters, a capital letter and no small ones.
+   - Running text is every block in the book, notes, verse and tables
+     too, but not blocks of kind `heading` or `speaker`, and not a
+     block that is itself in capitals. It is the same text as for names
+     in 3.
+   - In it, count a word, in capitals or not, only when the word before it
+     in the same block has a small letter. So `NOTE:` first in a block
+     does not count, nor the second of two words in capitals.
+   - Of the places counted, `c` are in capitals and `n` are all. The
+     word keeps its capitals when `c` ≥ 2 and 2 × `c` > `n`: 2 of 3 is
+     enough, 2 of 4 and 1 of 1 are not.
+
+`vectors/headings.json` has examples, all invented.
+
+### Lookups
+
+    {"dict":"ibsen", "form":"iaften", "hit":"aften",
+     "heads":[{class, word}],
+     "entries":[{src, dictionary, lemma, class, gender, senses[],
+                 examples[][], count, origin[], lines[]}],
+     "chain":[{lang, word, sense}],
+     "origins":[{class, gender, word,
+                 "chain":[{lang, word, sense, time, weak}]}],
+     "endings":[{class, gender, lang, text, forms[]}],
+     "late":true}
+    {"dict":"ibsen", "form":"xyz", "miss":true}
+
+`form` is the word as it stands, with ſ as s, and a capital first letter
+made small when the rest is small. A word with no line has not been
+looked up. `dict` is `non` for blocks in Old Norse, and the language
+itself (`en`) for articles that are neither Norwegian nor Danish.
+
+`entries` stand in the order to show them, the edition's own language
+first. For `da` (`dict` is `ibsen`) that is the Danish dictionaries, then
+the Norwegian ones as help, then the rest. There `hit` is the Danish base
+word, and the Norwegian entries may have another `lemma`: `kvinde`, and
+`kvinne` from NAOB. In the first of the `endings` for a class, the forms
+are Danish when they are known. A Danish row whose base form is another word
+than the one in `heads` is not sent: `å` is no form of `ås`. Then the first
+row is Norwegian, or the class has none, and step 2 below applies.
+
+`heads` is the word to put at the top for each word class, in the edition's
+own language, as the web does. It is there for `da`, also when no Danish
+dictionary has the word and every `lemma` is Norwegian: `snig`, where NAOB
+has `snik`. For a class that is not in it, and when the field is missing,
+use `lemma` as before. In other editions the `lemma` is already right.
+
+`dictionary` is the dictionary's own name. `src` says who answered, and
+`ordbokapi` answers for three: Nynorskordboka, Bokmålsordboka and Norsk
+Ordbok, and `dansk` for two: Den Danske Ordbog first, and then Ordbog over
+det danske Sprog (1918–56), which explains older Danish in its own spelling.
+It is left out for `wiktionary` in languages other than Norwegian.
+
+`senses` has every meaning in the entry, and `count` is how many there
+are, for «NAOB · 1 av 4». `examples` shows the word in use: `examples[i]`
+is a list for `senses[i]`, `[]` when that meaning has none. The field is
+left out when no meaning in the entry has any. A word looked up before the
+examples came has at most three `senses` and no `dictionary`. It is `late`,
+so asking for it again when someone touches it brings the rest.
+
+No meaning is ever cut. The Danish ones come from the whole article, fetched
+the first time someone touches the word and kept for good. Until then the
+Danish entry may have no `senses`, and the line is `late`. An article in
+Ordbog over det danske Sprog can have hundreds of meanings; `senses` has at
+most the 30 first, without its quotations.
+
+When no entry from a source has `senses`, the meaning is in the `lines` of
+another entry with the same `src`, if it is known: Wiktionary has the origin
+in one and the meaning in the other. The meaning is the line that begins
+with `1. `.
+
+`origins` is the origin of each word class, and `endings` how it is
+inflected. `class` is as in `entries`; `gender` is there when the class is
+split by it, and then an entry with the same gender fits best. A chain goes
+from the youngest step to the oldest, as `chain` does; `word` beside it is
+the word today, `time` when the language was spoken, and `weak` a step that
+only Wiktionary has. `text` is the short way dictionaries write it, `-en,
+-ar, -ane`, and `forms` the whole words, the base form first, in the
+language `lang`. A final `-e` gives way to the ending: `kvinne` has `-a, -er,
+-ene`. A form is whole in `text` only when the stem changes, as in `-a,
+bøker, bøkene`, and `–` is a form like the base. Pronouns and
+determiners are always whole: `min` has `mi, mitt, mine`.
+
+`text` only makes sense beside its own `forms[0]`: `-en` of `snik` is wrong
+beside `snig`, and a Danish book may have `snig` on the card and only the
+Norwegian row. So, for the class on the card:
+
+1. Take the row whose `forms[0]` is the word on the card, and show its
+   `text`. Capital and small letters are the same, and a leading `å`, `at` or
+   `att` in `forms[0]` doesn't count.
+2. If no row has it, take the row that fits the class and gender best, and show
+   its first four `forms` whole, `forms[0]` too: `snik, sniken, sniker`.
+
+`late` is there when a dictionary did not answer, or was not asked. What the
+line says is good, but there may be more: ask for the word again when
+someone touches it. A `miss` that is `late` is not certain. It means the
+same as `X-Late`, except when only the origin is on its way.
+
+An origin without a `class` is for the word whatever its class. Otherwise a
+class that has entries and no origin has an unknown one: show none, and
+never that of another class. `endings` work the same way.
+
+`origins` and `endings` are left out when they are not known: for a word
+looked up before they were kept, or taken along but never touched. Asking
+for the word fills them in. Show `chain` when there are no `origins`.
+
+A word that has not been looked up, a reader can ask for:
+
+    POST /api/v1/lookup  {book, lang, form}   the line, as above
+
+`lang` is the block's, or empty. The answer is remembered, and is in the
+next package. 502: none of the dictionaries answered. The word is sent in
+the body, so that it does not end up in a request log.
+
+The answer comes as soon as one dictionary has a meaning, and the rest is
+fetched meanwhile. `X-Late: 1` says that something is still missing: the
+origin, or a slower dictionary. Show the line, and ask again after a second
+or two, then a few times more with longer pauses. The next line takes the
+place of the first: `hit` and the order of `entries` may have changed, since
+a better dictionary may give another base form. A word can stay late for
+minutes, or longer when a dictionary is down. If so, ask again when someone
+touches it.
+
+Each 200 has an `ETag` made from that one answer. Send it back as
+`If-None-Match` with the same body, and an unchanged answer is a 304 with
+nothing in it. A 304 carries `X-Late` too. JSON answers of 1 kB or more under
+`/api/v1/` are sent with gzip to those who accept it.
+
+`X-Prefetch: 1` on the request says that nobody has touched the word yet:
+the reader is only fetching it in case. Wiktionary answers about ten
+questions a minute, so words it refused wait in a queue, two or three a
+minute. Touched words come before the prefetched ones there. A request
+without the header is a touch, so ask again without it when someone touches
+a word that is `late`, and it moves to the front. A prefetched word waits
+for every dictionary but not for the origin, so its answer is slower and
+more often whole.
+
+### Taking a book along
+
+A reader can have the rest of a book's words looked up while the phone is
+put away. It is slow on purpose, a word or two a second at most, and a long
+book takes many hours.
+
+    POST   /api/v1/books/{id}/lookups   look them up
+    DELETE /api/v1/books/{id}/lookups   stop
+                            both answer {left, ready, waiting}
+    GET    /api/v1/books/{id}/lookups   what has come so far
+    GET    …/lookups?since={cursor}     only what is new since then
+
+`left` is how many words have not been asked about, and `ready` how many
+answers are waiting to be fetched or have been. `waiting` is how many of
+the asked words in a Danish book still lack a Danish article (below). It is 0
+for other books, and an older server leaves it out. 404: the reader does not
+have the book.
+
+**The queue is in memory only.** When the server is started again it is
+gone until the next `POST`, so send one each time the book is opened and
+now and then while it is wanted. A `POST` for a book that is in the queue
+changes nothing, and the answers that have come are kept. The queue is the
+reader's: a `DELETE` stops the same book on the web too.
+
+`GET` gives lines as in `lookup.jsonl`, with only the answers that are not
+in the package. They are kept out of it so that the book does not get a new
+`rev` every night. It has an `ETag`; send it back as `If-None-Match`, and
+304 means nothing new has come. It is sent with gzip to those who accept
+it. When someone touches one of the words, its line moves to the package,
+so keep the lines from both, and let the package win.
+
+**Only the new lines.** Every `GET`, a 304 too, has a cursor in the header
+`X-Since`. Keep it with the lines, and send it as it is in `since` the next
+time: the answer is then only the lines that are new or changed, and a new
+cursor. Put each line in place of the one with the same `dict` and `form`,
+and store the cursor once the lines are stored. Nothing new is a 200 with an
+empty body. The server may send the whole list anyway, when it doesn't know
+the cursor or the book has changed; it is read in the same way. There is no
+`ETag` with `since`. A cursor is for one book, and holds when the server is
+started again. A server that sends no `X-Since` only has the whole list.
+
+The lines have no origin, and Wiktionary has not been asked, so they are
+all `late`. A word that no dictionary knew has no line here, and can still
+be asked for with `POST /api/v1/lookup`.
+
+**Danish articles come last.** The words of a Danish edition (`da`) are first
+looked up in everything else, and their articles in Den Danske Ordbog and
+Ordbog over det danske Sprog wait in the dictionary server's queue: behind
+every touched word and every `X-Prefetch`, on average at most one article a
+second, and each only once. A long book takes many hours. That queue is on
+disk and goes on after a restart. If the source answers with anything but an
+article, it rests for 15 minutes.
+
+So `left` can be 0 while `waiting` is not. A word may have only Norwegian
+meanings until then, or no line at all, and its line comes again when the
+article is there. Fetch with `since` now and then until `waiting` is 0 too,
+and send the `POST` as long as it isn't. Books taken along before this get
+their articles in the same way, after the next `POST`. In other editions no
+Danish articles are fetched ahead; those already fetched are used.
+
+## The log
+
+The log is the truth: cards, schedules, stars, streak and places are
+replayed from it, and any of them can be thrown away.
+
+    GET  /api/v1/log?have=s-1f3a:902,phone:184  {dev, lesar, events:[…]}
+    POST /api/v1/log  {events:[…]}              {have, progress}
+
+`have` is the last `seq` known from each device; what comes back is the
+rest. `lesar` is the reader, the same id as in `/cards/deck`. A device that
+has kept events for another `lesar` belongs to another reader. `dev` only
+names the server. It may change, as when the machine gets a new hostname, and
+the reader is still the same: the device keeps its log and sends what it has
+not sent yet.
+
+    {"dev":"phone", "seq":185, "t":"2026-12-21T08:14:03+01:00",
+     "type":"answer", …}
+
+- `(dev, seq)` names an event. Each device counts its own from 1 with no
+  gaps. Events are never changed. Sending one twice does nothing.
+- 409: events are missing before the ones sent; `have` tells which.
+  400: an event is not valid, and nothing in the request was kept.
+  Up to 1 MB a request and 16 kB an event.
+- `t` has the UTC offset where the reader is.
+- A `type`, or a `kind` of card, that a reader does not know is no error.
+  It is stored and passed on as it came, and the card is never asked;
+  answers to it count as usual, by `right` if the card has no `answer`.
+- State = replay of all events, sorted by `(t, dev, seq)`.
+
+| `type` | Fields |
+|---|---|
+| `card.add` | `card, kind, book, part, block, form, text, answer, n` |
+| `card.remove` | `card` |
+| `answer` | `card, choices[], chose, right, ms` |
+| `place` | `book, part, block, frac, n` |
+| `mark.set` | `mark, book, part, block, from, last, to, n, text` |
+| `mark.delete` | `mark, book` |
+| `note.set` | `mark, book, text` |
+
+`place`: `block` is the first one in view, `frac` how far into the part
+(0–1), `n` the number the book counts by there. The last one counts.
+
+### Marks
+
+`mark` is a name the device makes up, `m-` and twelve hex digits. The words
+go from the offset `from` in `block` to the offset `to` in `last`; `last` is
+left out when it is the same block. `text` is those words, with `\n` between
+blocks, at most 3000 UTF-16 units. `n` is which of the four marks it is,
+1–4. They have no names; the web draws a solid, a wavy, a dotted and a
+double line. In a bilingual poem a mark is in one language, and passes over
+the blocks in the other.
+
+A second `mark.set` for the same `mark` replaces the first and keeps the
+note. `mark.delete` takes the note too. A `note.set` with no `text` takes the
+note away, and one for a mark that is gone does nothing. A mark without
+`mark`, `book` or `block` is stored and never shown.
+
+When a book has been corrected, the words decide: a reader compares letters
+and digits only, capitals as small letters and ſ as s, and takes the place
+nearest the offsets. If the block is gone, it looks through the whole book.
+A mark whose words are gone is kept, and shown in the list only.
+
+A letter in the words themselves may be what was corrected. Let `n` be how
+many letters the mark has, `some` = 1 + n/10 rounded down, and `near` =
+`some` + the smaller of n and 20. If the block is there, but the exact words
+are not within `near` letters of the old place:
+
+- The mark goes on the words there most like them, where at most `some`
+  letters are changed, missing or added. Of equals, whole words come first,
+  then the nearest. The mark always covers whole words then.
+- When one letter is more than a third of the mark, it must begin exactly
+  where it did.
+- If the exact words are farther off in the part, the likeness must begin
+  within `some` letters of the old place. Otherwise the mark goes to them.
+
+Signs at the ends of `text`, such as a comma or a quotation mark, are in the
+mark if the book has them there too. The log is never changed.
+
+## Cards
+
+- `word:<book>:<form>`, the form in lower case: which word is missing.
+  One card per form and book; the first sentence stays.
+- `line:<book>:<block>`: who says this. `answer` is the name as in `cast`.
+  Older cards may have it in capitals: show it in ordinary letters, and
+  send `chose` as `answer` stands.
+- Three kinds for Old Norse. `kind` is the first word of the id, `form`
+  is in lower case in it, and a word in `text` is in lower case too.
+  - `sound:<book>:<text>:<n>`: which sound `form` has in the word `text`,
+    where it begins at offset `n`. `answer` is the sound in IPA.
+  - `rhyme:<book>:<block>:<form>`: which word in `text` shares the stave
+    rhyme with `form`. `block` is the stanza, `answer` in lower case.
+  - `aloud:<book>:<form>`: say the word, look, and judge yourself.
+    `answer` is `yes`; the other choice is `no`, and `ms` is left out.
+- `passage:<book>:<mark>`: the words `form` are hidden in `text`, where they
+  begin at offset `n`; say them, look, and judge yourself, as with `aloud`.
+  The note on `mark` is on the back. A mark on a single word makes a `word`
+  card instead, with `mark` in it too.
+- **Right** is `chose == answer`, white space collapsed. `right` in the
+  event is only what the device showed; it is used when the card is gone.
+- A second `card.add` for a card that is there does nothing.
+
+Grade: wrong → Again; right after more than 10 s → Hard; else Good. The
+clock starts when the choices are drawn. FSRS-6 with its default
+weights, 90 % retention, at most 36 500 days, short-term steps on, fuzz
+off, and the answer's own `t`. Next is the card that has been due
+longest; ties by id. The wrong choices are three words from the same
+part, at most two letters longer or shorter.
+
+## Days
+
+- A day is the date in `t`, by its own offset. Days never go backwards:
+  an answer dated before the current day counts for the current one.
+- A right answer gives one star and 10 XP, and counts towards the goal
+  of 20. A new day starts at 3.
+- The first right answer in a day adds a day to the streak. A missed day
+  breaks it. It is repaired by 20 right answers for today and 20 for
+  each day missed, on one day, when at most 3 were missed.
+
+## Offline on the web
+
+The web reader keeps books in the browser through addresses of its own.
+They serve finished HTML and may change; another reader uses the zip and
+the log instead.
+
+    GET /offline/{id}          the pages of a book, and its rev
+    GET /offline/{id}/lookups  the words looked up in it
+    POST                       the book is taken along: look up the rest
+                               of its words, slowly; {left, ready,
+                               waiting}
+    DELETE                     it is put back: stop
+    GET /cards/deck            the cards due within two days, and whose
+                               they are: `lesar` stays the same when
+                               the server's `dev` changes
+    GET /marks/{id}            the marks in a book, where they are now,
+                               and which of its words have cards
+
+What is done offline goes to `POST /api/v1/log` like everything else.
+
+## Vectors
+
+`vectors/log.json`: logs, and the state after every event. Made by
+`go test ./internal/drill -run Vectors -update`.
+
+`vectors/headings.json`: headings and names in capitals, and how they are
+spelled.

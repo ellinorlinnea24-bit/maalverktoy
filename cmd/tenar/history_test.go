@@ -1,0 +1,239 @@
+package main
+
+import (
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+// historyBooks hev ei ordbok med «gvelv» i tvo ordklassor. more vert lagt
+// til i svaret paa /soga, og wait er kor lenge det dryger.
+func historyBooks(t *testing.T, more string,
+	wait time.Duration) (*Bibliotek, *atomic.Int32) {
+	t.Helper()
+	var asked atomic.Int32
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter,
+		r *http.Request) {
+		switch r.URL.Path {
+		case "/tyding":
+			io.WriteString(w, `{"kjelder":[{"kjelde":"naob","uppslag":[`+
+				`{"lemma":"gvelv","klassa":"namnord","tydingar":`+
+				`["ein","to","tre","fire"]}]}]}`)
+		case "/soga":
+			asked.Add(1)
+			time.Sleep(wait)
+			io.WriteString(w, `{"ord":"gvelv","upphav":[{"klassa":`+
+				`"namnord · hankjøn","rot":{"maal":"norrønt",`+
+				`"ord":"gvelfr","eldre":[{"maal":"urgermansk",`+
+				`"ord":"*gwelbaz","berre_wiktionary":true}]},`+
+				`"linor":[{"maal":"nynorsk","kjelda":"x",`+
+				`"tekst":"av norrønt gvelfr ‘tak’"}]}],`+
+				`"matriser":[{"klassa":"namnord · hankjøn",`+
+				`"kolonnor":[{"maal":"landsmål"},{"maal":"nynorsk"}],`+
+				`"radar":[`+
+				`{"namn":"eintal ubunde","bolk":"bøygning","ruter":`+
+				`[{},{"tekst":"gvelv"}]},`+
+				`{"namn":"eintal bunde","bolk":"bøygning","ruter":`+
+				`[{},{"tekst":"gvelven"}]},`+
+				`{"namn":"fleirtal ubunde","bolk":"bøygning","ruter":`+
+				`[{},{"tekst":"gvelvar"}]}]}]`+more+`}`)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(s.Close)
+	return &Bibliotek{ordbok: s.URL, upphav: s.URL, klient: s.Client(),
+		minne: &uppslagsminne{ord: map[string]Ordside{}}}, &asked
+}
+
+const gvelvHistory = `"origins":[{"class":"namnord","gender":"hankjøn",` +
+	`"word":"gvelv","chain":[{"lang":"norrønt","word":"gvelfr",` +
+	`"sense":"‘tak’","time":"800–1350"},{"lang":"urgermansk",` +
+	`"word":"*gwelbaz","time":"ca. 500 f.Kr.–200","weak":true}]}],` +
+	`"endings":[{"class":"namnord","gender":"hankjøn",` +
+	`"lang":"nynorsk","text":"-en, -ar",` +
+	`"forms":["gvelv","gvelven","gvelvar"]}]`
+
+func TestHistoryForThePhone(t *testing.T) {
+	b, asked := historyBooks(t, "", 0)
+	ask := `{"book":"peer","lang":"nn","form":"gvelv"}`
+	for range 2 {
+		r, l := askWhole(t, b, ask)
+		raatt, _ := json.Marshal(l)
+		if r.StatusCode != 200 || r.Header.Get("X-Late") != "" ||
+			!strings.Contains(string(raatt), gvelvHistory) {
+			t.Errorf("%d %s", r.StatusCode, raatt)
+		}
+		if e := l.Entries[0]; e.Count != 4 || len(e.Senses) != 4 {
+			t.Errorf("count: %+v", e)
+		}
+	}
+	if n := asked.Load(); n != 1 {
+		t.Errorf("asked for the origin %d times", n)
+	}
+	line := string(b.uppslagi([]ordform{{"nn", "gvelv"}}))
+	if !strings.Contains(line, gvelvHistory) {
+		t.Errorf("lookup.jsonl: %s", line)
+	}
+	// a new answer about the meanings does not take the origin away
+	s, _ := b.minne.hent("nn|gvelv")
+	s.History = nil
+	b.minne.legg("nn|gvelv", s)
+	if s, _ = b.minne.hent("nn|gvelv"); s.History == nil {
+		t.Error("the origin is gone")
+	}
+}
+
+// A dictionary missing: what there is comes now, and is asked for again.
+func TestHistoryLate(t *testing.T) {
+	b, asked := historyBooks(t, `,"late":["wiktionary"]`, 0)
+	ask := `{"lang":"nn","form":"gvelv"}`
+	for i := range 2 {
+		r, l := askWord(t, b, ask)
+		if r.Header.Get("X-Late") != "1" || len(l.Origins) != 1 {
+			t.Errorf("%d: %v %+v", i, r.Header, l)
+		}
+		b.sogaminne.ord = nil // a minute later
+	}
+	if n := asked.Load(); n != 2 {
+		t.Errorf("asked %d times", n)
+	}
+	b.minne.addHistory("nn|gvelv", &wordHistory{Late: true})
+	if s, _ := b.minne.hent("nn|gvelv"); len(s.History.Origins) != 1 {
+		t.Error("a poorer answer took the place of a better")
+	}
+}
+
+func TestLineSaysWhenItIsLate(t *testing.T) {
+	f := ordform{"nn", "gvelv"}
+	for _, c := range []struct {
+		s    Ordside
+		late bool
+	}{
+		{Ordside{Utg: ordutgaave}, false},
+		{Ordside{Utg: ordutgaave, History: historyOf(Soga{})}, false},
+		{Ordside{Utg: ordutgaave, History: &wordHistory{}}, true},
+		{Ordside{Utg: ordutgaave, Late: true}, true},
+		{Ordside{Utg: ordutgaave, History: &wordHistory{Late: true}},
+			true},
+		{Ordside{Utg: ordutgaave - 1}, true},
+	} {
+		raatt, _ := json.Marshal(f.line(c.s))
+		if strings.Contains(string(raatt), `"late":true`) != c.late {
+			t.Errorf("%+v: %s", c.s, raatt)
+		}
+	}
+}
+
+// The meaning does not wait long for the origin, which is kept when it
+// comes.
+func TestHistorySlow(t *testing.T) {
+	b, _ := historyBooks(t, "", 200*time.Millisecond)
+	r, l := askWord(t, b, `{"lang":"nn","form":"gvelv"}`)
+	if r.StatusCode != 200 || r.Header.Get("X-Late") != "1" ||
+		len(l.Entries) != 1 || l.Origins != nil {
+		t.Errorf("%v %+v", r.Header, l)
+	}
+	for range 100 {
+		if s, _ := b.minne.hent("nn|gvelv"); s.History != nil {
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	t.Error("the origin was not kept")
+}
+
+// A class with a base word of its own is asked for by that word.
+func TestFormsByTheBaseWord(t *testing.T) {
+	var asked sync.Map
+	table := func(class, one, two string) string {
+		return `{"klassa":"` + class + `","kolonnor":[{"maal":"nynorsk"}],` +
+			`"radar":[{"bolk":"bøygning","namn":"nominativ","ruter":` +
+			`[{"tekst":"` + one + `"}]},{"bolk":"bøygning","namn":` +
+			`"akkusativ","ruter":[{"tekst":"` + two + `"}]}]}`
+	}
+	origin := func(class, word string) string {
+		return `{"klassa":"` + class + `","rot":{"maal":"norrønt","ord":"` +
+			word + `"}}`
+	}
+	stories := map[string]string{
+		"mig": `"upphav":[` + origin("pronomen", "mik") + `],"matriser":[` +
+			table("gjerningord", "mige", "meig") + `]`,
+		"meg": `"upphav":[` + origin("pronomen", "ek") + `,` +
+			origin("namnord", "feil") + `],"matriser":[` +
+			table("pronomen", "eg", "meg") + `,` +
+			table("gjerningord", "feil", "feil") + `]`,
+	}
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter,
+		r *http.Request) {
+		word := r.URL.Query().Get("ord")
+		asked.Store(word, true)
+		io.WriteString(w, `{"ord":"`+word+`",`+stories[word]+`}`)
+	}))
+	t.Cleanup(s.Close)
+	b := &Bibliotek{ordbok: s.URL, upphav: s.URL, klient: s.Client(),
+		minne: &uppslagsminne{ord: map[string]Ordside{}}}
+	side := Ordside{Ord: "mig", Kjelder: []Ordkjelda{{Kjelde: "naob",
+		Uppslag: []Uppslag{
+			{Lemma: "meg", Klassa: "pronomen", Tydingar: []string{"x"}},
+			{Lemma: "mig", Klassa: "gjerningord", Tydingar: []string{"y"}},
+		}}}}
+	x, ok := b.sogaOf(t.Context(), side, "ibsen", false)
+	h := historyOf(x)
+	var got []string
+	for _, o := range h.Origins {
+		got = append(got, o.Class+" "+o.Chain[0].Word)
+	}
+	for _, e := range h.Endings {
+		got = append(got, e.Class+" "+strings.Join(e.Forms, " "))
+	}
+	if s := strings.Join(got, "; "); !ok || s != "pronomen mik; "+
+		"gjerningord mige meig; pronomen eg meg" {
+		t.Errorf("%v %q", ok, s)
+	}
+	// When the main answer is about another word than the one in the book,
+	// what it says about this class does not hold, even with nothing better.
+	x = Soga{Upphav: []SogaUpphav{{Klassa: "namnord · hankjøn"}},
+		Boygning: []SogaTabell{{Klassa: "namnord"}, {Klassa: "pronomen"}}}
+	y := x.withClasses([]classStory{{class: "namnord", ok: true,
+		other: true}})
+	if len(y.Upphav) != 0 || len(y.Boygning) != 1 || len(x.Boygning) != 2 {
+		t.Errorf("%+v\n%+v", y, x)
+	}
+}
+
+// In the Danish books the lookup knows the origin of each class already.
+func TestOriginsOfADanishWord(t *testing.T) {
+	l := ordform{"ibsen", "snig"}.line(Ordside{Ord: "snig",
+		Chains: map[string][]Kjedeledd{
+			"namnord":     {{"norrønt", "sník", "fals"}},
+			"gjerningord": {{"norrønt", "sníkja", ""}},
+			"biord":       nil}})
+	raatt, _ := json.Marshal(l.Origins)
+	if string(raatt) != `[{"class":"gjerningord","chain":[{"lang":`+
+		`"norrønt","word":"sníkja","time":"800–1350"}]},{"class":`+
+		`"namnord","chain":[{"lang":"norrønt","word":"sník",`+
+		`"sense":"fals","time":"800–1350"}]}]` {
+		t.Errorf("%s", raatt)
+	}
+}
+
+// Soga er um det vanlegaste ordet. Dei andre klassone held sitt upphav.
+func TestOriginsOfTheOtherClasses(t *testing.T) {
+	s := Ordside{History: &wordHistory{Origins: []lineOrigin{
+		{Class: "gjerningord", Word: "å gvelve"}}},
+		Chains: map[string][]Kjedeledd{
+			"gjerningord": {{"norrønt", "gvelfa", ""}},
+			"namnord":     {{"norrønt", "gvelfr", ""}}}}
+	o := s.origins()
+	if len(o) != 2 || o[0].Word != "å gvelve" || o[1].Class != "namnord" ||
+		o[1].Chain[0].Word != "gvelfr" || len(s.History.Origins) != 1 {
+		t.Errorf("%+v", o)
+	}
+}
