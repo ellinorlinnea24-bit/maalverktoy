@@ -1,0 +1,213 @@
+{{/* Biblioteksida (hylleside.go): eit register og eit bokskaap. Bitane
+     med id byter hylla.js ut naar lesaren vel noko; leitefeltet stend i
+     ro, so ein kann skriva vidare. */}}
+
+{{define "bibliotek.html"}}<!doctype html>
+<html lang="nn">
+<head>
+{{template "hovud"}}
+<link rel="stylesheet" href="{{veg "/statisk/hylla.css"}}">
+<title>Bibliotek</title>
+</head>
+<body class="hylle-sida">
+<nav class="hylletopp apparat" aria-label="Bibliotek">
+  <h1 class="vinstre" id="her">
+    {{template "home-here" .Home}}
+    {{- with .Shelf}}
+    <a class="knapp del smule" href="{{veg .Lenkja}}" data-byt
+       aria-label="Ta burt {{.Namn}}"><span>{{.Namn}}</span></a>
+    {{- end}}
+  </h1>
+  <span class="hogre">
+    <span class="teljing" id="teljing" role="status">
+      {{- if or .Val.Q .Shelf}}{{.Tal}} av {{.Alle}} bøker{{end}}</span>
+    {{template "account" .Account}}
+    {{- if .Articles}}
+    <a class="knapp" href="{{veg "/articles"}}">{{listName}}</a>
+    {{- end}}
+    {{template "kortlenkje" .Forfalne}}
+  </span>
+</nav>
+<main class="bib apparat">
+  {{- if .Siste}}
+  <section class="siste" aria-label="Sist lese">
+    <div class="ledge">
+      {{- range .Siste}}
+      <a href="{{veg (.Attende .Stad)}}">
+        {{template "cover-small" .}}
+        <span class="ledge-text">
+          <b>{{.Short}}</b>
+          <span>{{.Forfattar}}</span>
+          <span>{{.Prosent .Stad}} %</span>
+        </span>
+      </a>
+      {{- end}}
+    </div>
+  </section>
+  {{- end}}
+
+  <div class="library">
+    <div class="index-rail" id="rail">
+      <form id="leit" role="search" action="{{veg "/"}}">
+        <input type="search" name="q" value="{{.Val.Q}}"
+               placeholder="Leit i biblioteket" aria-label="Leit"
+               autocomplete="off" spellcheck="false">
+      </form>
+      <div class="index" id="index">
+        {{- with .Val}}
+        <input form="leit" type="hidden" name="by" value="{{.By}}">
+        <input form="leit" type="hidden" name="shelf" value="{{.Shelf}}">
+        <input form="leit" type="hidden" name="sort" value="{{.Sort}}">
+        <input form="leit" type="hidden" name="vis" value="{{.Vis}}">
+        {{- end}}
+        <div class="index-tabs" id="by" role="group" aria-label="Hyllor">
+          {{- range .By}}
+          <a href="{{veg .Lenkja}}" data-byt data-by="{{.Verdi}}"
+             {{- if .Vald}} aria-current="true"{{end}}>{{.Namn}}</a>
+          {{- end}}
+        </div>
+        <div class="index-sheet papir">
+        <ul class="index-list" id="shelf-list">
+          {{- $liste := .Val.Liste}}
+          {{- range .Index}}
+          <li><a href="{{veg .Lenkja}}"{{if $liste}} data-byt{{end}}
+              {{- if .Vald}} aria-current="true"{{end}}>
+              <span>{{.Namn}}</span>
+              <span class="tal">{{.Tal}}</span></a></li>
+          {{- end}}
+        </ul></div>
+        <div class="byte" id="visingar" role="group" aria-label="Vising">
+          {{- range .Visingar}}
+          <a class="knapp" href="{{veg .Lenkja}}" data-byt data-vis="{{.Verdi}}"
+             {{- if .Vald}} aria-current="true"{{end}}>{{.Namn}}</a>
+          {{- end}}
+        </div>
+        <div class="byte" id="modes" role="group" aria-label="Drakt">
+          <button class="knapp" type="button" data-tema="light">Ljos</button>
+          <button class="knapp" type="button"
+                  data-tema="ivory">Elfenbein</button>
+          <button class="knapp" type="button" data-tema="dark">Mørk</button>
+        </div>
+        <button class="knapp" id="sound" type="button"
+                aria-pressed="false">Lyd</button>
+      </div>
+    </div>
+
+    <div id="samling">
+      {{- if not .Tal}}
+      <p class="inkje">Ingen bøker.
+        <a class="knapp" href="{{veg .Val.Alt}}" data-byt>Syn alle</a></p>
+      {{- else if .Val.Liste}}{{template "hylleliste" .}}
+      {{- else}}{{template "bookcase" .}}{{end}}
+    </div>
+    <button class="knapp index-pull" id="pull" type="button"
+            aria-expanded="false" aria-controls="index">
+      {{- with .Index}}{{(index . 0).Namn}}{{end}}</button>
+  </div>
+</main>
+<script src="{{veg "/statisk/sound.js"}}" defer></script>
+<script src="{{veg "/statisk/hylla.js"}}" defer></script>
+</body>
+</html>
+{{end}}
+
+{{define "bookcase"}}
+<div class="bookcase" data-view="{{.Val.Vis}}">
+  {{- range .Grupper}}
+  <section class="shelf" id="{{.Id}}">
+    <h2><span class="plate">{{.Namn}}
+      <span>{{len .Bøker}}</span></span></h2>
+    <div class="ryggjer">
+      {{- range .Bøker}}
+      {{- if .Framme}}{{template "book-cover" .}}{{else}}
+      <a class="bokrygg{{if .Vist.Pale}} pale{{end}}{{if .Frak}} frak{{end}}"
+         href="{{veg .Lenkja}}"
+         style="{{.Vist.Binding}}--w:{{.Rygg.Breidd}}px;
+         {{- ""}}--grad:{{.Rygg.Grad}}px;--up:{{.Rygg.Up}}px"
+         title="{{.Rund}}{{with .Forfattar}} – {{.}}{{end}}{{with .Treff}}
+{{.}}{{end}}">
+        <span class="paaskrift">
+          {{- range .Rygg.Tittel}}<span>{{.}}</span> {{end}}
+          {{- range .Rygg.Forfattar}}<i>{{.}}</i> {{end}}</span>
+        <span class="aar">{{if .Aar}}{{.Aar}}{{end}}</span>
+        {{- if .Stad}}<span class="merkeband"></span>{{end}}</a>
+      {{- end}}{{end}}
+    </div>
+  </section>
+  {{- end}}
+</div>
+{{end}}
+
+{{/* Ei bok med framsida ut. Utan bilete er umslaget av klæde. */}}
+{{define "book-cover"}}
+{{- $b := .Vist}}
+      <a class="book-cover{{if not $b.Front}} cloth
+        {{- if $b.Pale}} pale{{end}}{{if $b.Frak}} frak{{end}}{{end}}"
+         href="{{veg .Lenkja}}" style="
+         {{- with $b.Front}}--ratio:{{.Ratio}}
+         {{- else}}{{$b.Binding}}{{end}}"
+         title="{{.Rund}}{{with .Forfattar}} – {{.}}{{end}}{{with .Treff}}
+{{.}}{{end}}">
+        {{- with $b.Front}}
+        <img src="{{veg .Src}}" width="{{.Width}}" height="{{.Height}}"
+             alt="{{$b.Rund}}{{with $b.Forfattar}} – {{.}}{{end}}"
+             loading="lazy">
+        {{- else}}{{with $b.Cloth}}
+        <span class="cloth-text" style="--size:{{.Grad}}">
+          <b>{{range .Tittel}}<span>{{.}}</span> {{end}}</b>
+          {{- with $b.Forfattar}}<i>{{.}}</i>{{end}}</span>{{end}}
+        {{- with $b.Aar}}<small>{{.}}</small>{{end}}{{end}}
+        {{- if .Stad}}<span class="merkeband"></span>{{end}}</a>
+{{- end}}
+
+{{define "cover-small"}}
+{{- with .Front}}<span class="book-cover small" aria-hidden="true"
+          style="--ratio:{{.Ratio}}"><img src="{{veg .Src}}" alt=""></span>
+{{- else}}<span class="book-cover small cloth
+          {{- if .Pale}} pale{{end}}{{if .Frak}} frak{{end}}"
+          style="{{.Binding}}" aria-hidden="true">
+          {{- with .ClothSmall}}
+          <span class="cloth-text" style="--size:{{.Grad}}">
+            <b>{{range .Tittel}}<span>{{.}}</span> {{end}}</b></span>
+          {{- end}}</span>{{end}}
+{{- end}}
+
+{{define "listehovud"}}
+<a href="{{veg .Lenkja}}" data-byt data-sort="{{.Verdi}}"
+   {{- if .Vald}} aria-current="true"{{end}}>
+  {{- .Namn}}{{if .Vald}}<span class="pil" aria-hidden="true">
+  {{- if .Snudd}}↑{{else}}↓{{end}}</span>{{end}}</a>
+{{end}}
+
+{{define "hylleliste"}}
+<div class="hylleliste papir">
+  <div class="rad hovud">
+    {{template "listehovud" .Rekkja "tittel"}}
+    {{template "listehovud" .Rekkja "forfattar"}}
+    {{template "listehovud" .Rekkja "collection"}}
+    {{template "listehovud" .Rekkja "aar"}}
+    <span class="maal">Mål</span>
+    {{template "listehovud" .Rekkja "lengd"}}
+    {{template "listehovud" .Rekkja "lesen"}}
+  </div>
+  <ol>
+    {{- range .Bøker}}
+    <li><a class="rad" href="{{veg .Lenkja}}">
+      <span class="tittel"><i class="{{.Vist.Fargeklasse}}"
+        {{- with .Vist.Drakt}} style="{{.}}"{{end}}></i><b>{{.Rund}}</b>
+        {{- with .Treff}}<small>{{.}}</small>
+        {{- else}}{{with .Versjonar}}<small>{{.}}</small>{{end}}
+        {{- end}}</span>
+      <span class="forf">{{.Forfattar}}</span>
+      <span class="samling">{{.Samling}}</span>
+      <span class="aar">{{if .Aar}}{{.Aar}}{{else}}–{{end}}</span>
+      <span class="maal">{{.Maala}}</span>
+      <span class="lengd">{{.Lengd}}</span>
+      <span class="lese">{{if .Stad}}<span class="linja"
+        aria-hidden="true"><i style="--p:{{.Prosent .Stad}}%"></i></span>
+        {{- .Prosent .Stad}} %{{end}}</span>
+    </a></li>
+    {{- end}}
+  </ol>
+</div>
+{{end}}

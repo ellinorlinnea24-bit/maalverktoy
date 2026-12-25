@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"regexp"
 	"sort"
 	"strings"
 )
@@ -262,6 +263,16 @@ func reinsTilvising(tekst string) string {
 // daa fær ein «norrønt ganga» midt inni fuglen. Kvar ordklassa skal difor
 // hava sitt eige upphavsfelt, med si eigi rot.
 func byggEtymologiar(ctx context.Context, ord string, svar []Svar) []Etymologi {
+	// Roti kjem fraa Wiktionary. Er han for sein alt, ventar me ikkje.
+	frist := nettfrist
+	for i := range svar {
+		if svar[i].Kjelde == "wiktionary" && svar[i].Sein {
+			frist = 0
+		}
+	}
+	ctx, stogg := context.WithTimeout(ctx, frist)
+	defer stogg()
+
 	iBolk := bolkinndeling(sankaUppslag(svar))
 
 	// Nykelen er ordklassa *og* lemmaet, ikkje ordklassa aaleine.
@@ -430,8 +441,22 @@ func byggEtymologi(ctx context.Context, ord string, svar []Svar, tak func(Uppsla
 		}
 		e.Rot, rotwiki = Rot{Maal: beste.visesom, Ord: ord}, beste.wiki
 		e.Rot.Aett, e.Rot.Form = aettFor(beste.wiki)
-		e.Rot.Kjoen, e.Rot.Tyding, e.Rot.Vidare, e.Rot.Former =
-			hentRot(ctx, beste.wiki, strings.TrimLeft(ord, "*"))
+		// Svarar han ikkje, er rot tom, og ordet stend aaleine.
+		rot, err := spyrNett(ctx, vakt, "wiktionary", nettfrist,
+			func(ctx context.Context) (r Rot, _ error) {
+				r.Kjoen, r.Tyding, r.Vidare, r.Former =
+					hentRot(ctx, beste.wiki,
+						strings.TrimLeft(ord, "*"))
+				if merketI(ctx).mellombels() {
+					return r, seinFeil{"wiktionary"}
+				}
+				return r, nil
+			})
+		if erSein(err) {
+			merkSein(svar, "wiktionary")
+		}
+		e.Rot.Kjoen, e.Rot.Tyding = rot.Kjoen, rot.Tyding
+		e.Rot.Vidare, e.Rot.Former = rot.Vidare, rot.Former
 	}
 
 	// Steg 3: merk kva linor som peika paa den roti me valde, og lat
@@ -994,7 +1019,13 @@ func lesRotord(tekst string, frå int) (ord string, slutt int) {
 	if j := strings.IndexAny(rest, " \t"); j >= 0 {
 		frå, rest = frå+j, rest[j:]
 	}
-	kutta := len(rest) - len(strings.TrimLeft(rest, " \t«\"'"))
+	kutta := len(rest) - len(strings.TrimLeft(rest, " \t"))
+	frå, rest = frå+kutta, rest[kutta:]
+	if m := bøygningsmerke.FindString(rest); m != "" {
+		o, z := lesRotord(" "+rest[len(m):], 0)
+		return o, frå + len(m) + z - 1
+	}
+	kutta = len(rest) - len(strings.TrimLeft(rest, " \t«\"'"))
 	frå, rest = frå+kutta, rest[kutta:]
 	if k := strings.IndexAny(rest, " «»,;.:()\t\n"); k >= 0 {
 		rest = rest[:k]
@@ -1004,6 +1035,12 @@ func lesRotord(tekst string, frå int) (ord string, slutt int) {
 	}
 	return rest, frå + len(rest)
 }
+
+// bøygningsmerke er forkortingane Norsk Ordbok set framfyre formene: i
+// «norrøn(t) nom. sg m minn, f mín» er ordet «minn».
+var bøygningsmerke = regexp.MustCompile(
+	`^(?:(?:(?:nom|akk|dat|gen)\.|(?:nominativ|akkusativ|dativ|genitiv)\s)` +
+		`\s*(?:og\s+)?(?:(?:sg|pl|eint|fl|[mfn])\.?\s+)*)+`)
 
 // stoppord er dei ordi som kann standa rett etter eit maalnamn utan aa
 // vera ordet der. Bokmaalsordboka skriv «fra lavtysk beslektet med glans»

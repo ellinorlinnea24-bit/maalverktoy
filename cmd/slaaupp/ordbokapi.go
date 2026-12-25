@@ -8,13 +8,19 @@ import (
 	"io"
 	"net/http"
 	"strings"
+
+	"golang.org/x/text/unicode/norm"
 )
+
+var ordbokapiKlient = nettklient()
 
 // ordbokapiEndepunkt er det opne, nykellause GraphQL-APIet paa
 // ordbokapi.org — ei uoffisiell, samfunnsdrivi teneste yver dataene frå
 // ordbokene.no. Ho er ikkje frå Spraakraadet eller UiB, og kann brøyta seg
 // eller kverva utan varsel.
-const ordbokapiEndepunkt = "https://api.ordbokapi.org/graphql"
+//
+// Ein variabel, so prøvone kann setja ein eigen tenar i staden.
+var ordbokapiEndepunkt = "https://api.ordbokapi.org/graphql"
 
 // ordbokapiOrdbøker er alle tri ordbøkerne APIet kjenner. Bokmaalsordboka
 // er med av di ho ofte er den einaste som hev eit nytt ord i det heile —
@@ -25,71 +31,141 @@ var ordbokapiOrdbøker = []string{"Nynorskordboka", "NorskOrdbok", "Bokmaalsordb
 const ordbokapiMaksTydingar = 5
 
 const ordbokapiSpurning = `
-query Uppslag($ord: String!, $ordboker: [Dictionary!]!) {
-	word(word: $ord, dictionaries: $ordboker) {
-		word
-		articles {
-			dictionary
-			wordClass
-			gender
-			etymology { textContent }
-			flatDefinitions {
-				content { textContent }
-				examples { textContent }
-			}
-			lemmas {
-				lemma
-				homographNumber
-				paradigms { inflections { tags wordForm } }
-			}
+query Uppslag($ord: String!, $utan: String!, $aksent: Boolean!,
+	$ordboker: [Dictionary!]!) {
+	word(word: $ord, dictionaries: $ordboker) { ...ordet }
+	utan: word(word: $utan, dictionaries: $ordboker)
+		@include(if: $aksent) { ...ordet }
+}
+fragment ordet on Word {
+	word
+	articles {
+		id
+		dictionary
+		wordClass
+		gender
+		etymology { textContent }
+		flatDefinitions {
+			content { textContent }
+			examples { textContent }
+		}
+		lemmas {
+			lemma
+			homographNumber
+			paradigms { inflections { tags wordForm } }
 		}
 	}
 }`
 
 type ordbokapiSvar struct {
 	Data struct {
-		Word *struct {
-			Word     string `json:"word"`
-			Articles []struct {
-				Dictionary string  `json:"dictionary"`
-				WordClass  string  `json:"wordClass"`
-				Gender     *string `json:"gender"`
-				Etymology  []struct {
-					TextContent string `json:"textContent"`
-				} `json:"etymology"`
-				FlatDefinitions []struct {
-					Content []struct {
-						TextContent string `json:"textContent"`
-					} `json:"content"`
-					Examples []struct {
-						TextContent string `json:"textContent"`
-					} `json:"examples"`
-				} `json:"flatDefinitions"`
-				Lemmas []struct {
-					Lemma           string `json:"lemma"`
-					HomographNumber int    `json:"homographNumber"`
-					Paradigms       []struct {
-						Inflections []struct {
-							Tags     []string `json:"tags"`
-							WordForm string   `json:"wordForm"`
-						} `json:"inflections"`
-					} `json:"paradigms"`
-				} `json:"lemmas"`
-			} `json:"articles"`
-		} `json:"word"`
+		Word *ordbokapiOrd `json:"word"`
+		Utan *ordbokapiOrd `json:"utan"`
 	} `json:"data"`
 	Errors []struct {
 		Message string `json:"message"`
 	} `json:"errors"`
 }
 
+type ordbokapiOrd struct {
+	Word     string             `json:"word"`
+	Articles []ordbokapiArtikel `json:"articles"`
+}
+
+type ordbokapiArtikel struct {
+	Id         int     `json:"id"`
+	Dictionary string  `json:"dictionary"`
+	WordClass  string  `json:"wordClass"`
+	Gender     *string `json:"gender"`
+	Etymology  []struct {
+		TextContent string `json:"textContent"`
+	} `json:"etymology"`
+	FlatDefinitions []struct {
+		Content []struct {
+			TextContent string `json:"textContent"`
+		} `json:"content"`
+		Examples []struct {
+			TextContent string `json:"textContent"`
+		} `json:"examples"`
+	} `json:"flatDefinitions"`
+	Lemmas []struct {
+		Lemma           string `json:"lemma"`
+		HomographNumber int    `json:"homographNumber"`
+		Paradigms       []struct {
+			Inflections []struct {
+				Tags     []string `json:"tags"`
+				WordForm string   `json:"wordForm"`
+			} `json:"inflections"`
+		} `json:"paradigms"`
+	} `json:"lemmas"`
+}
+
+// hev segjer um ordet stend i artikkelen, som grunnform eller bøygt.
+func (a *ordbokapiArtikel) hev(lik func(form string) bool) bool {
+	for _, l := range a.Lemmas {
+		if lik(l.Lemma) {
+			return true
+		}
+		for _, p := range l.Paradigms {
+			for _, i := range p.Inflections {
+				if lik(i.WordForm) {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+// medAksent gjev artiklane som svarar paa eit ord med aksent. APIet kastar
+// bokstavane ò, ó og ô, so «òg» gjev artikkelen um G. Difor er ordet spurt
+// um utan aksent òg, og berre artiklar som sjølve hev ordet, gjeld. Hev
+// ingen det, er aksenten sett for trykket («dét»), og daa gjeld ordet utan.
+func medAksent(ord string, svar ...*ordbokapiOrd) (ut []ordbokapiArtikel) {
+	sett := map[string]bool{}
+	var alle []ordbokapiArtikel
+	for _, s := range svar {
+		if s == nil {
+			continue
+		}
+		for _, a := range s.Articles {
+			n := fmt.Sprint(a.Dictionary, a.Id)
+			if !sett[n] {
+				sett[n] = true
+				alle = append(alle, a)
+			}
+		}
+	}
+	for _, o := range []string{ord, utanAksent(ord)} {
+		for _, a := range alle {
+			if a.hev(func(f string) bool { return likeOrd(f, o) }) {
+				ut = append(ut, a)
+			}
+		}
+		if len(ut) > 0 {
+			break
+		}
+	}
+	return ut
+}
+
 // sokOrdbokapi slær ordet upp i Nynorskordboka, Norsk Ordbok og
 // Bokmaalsordboka paa ein gong.
 func sokOrdbokapi(ctx context.Context, ord string) (Svar, error) {
+	utan := utanAksent(ord)
+	aksent := utan != norm.NFC.String(ord)
+	erOrdet := func(form string) bool { return likeOrd(form, ord) }
+	// Skifter spurningi, lyt bolken faa nytt namn.
+	stig := vaneFil("ordbokapi-1", ord)
+	raatt, err := osLes(stig)
+	hev := err == nil && len(raatt) > 0
+	status, stoda := http.StatusOK, ""
 	kropp, err := json.Marshal(map[string]any{
 		"query": ordbokapiSpurning,
 		"variables": map[string]any{
 			"ord":      ord,
+			"utan":     utan,
+			"aksent":   aksent,
 			"ordboker": ordbokapiOrdbøker,
 		},
 	})
@@ -97,21 +173,23 @@ func sokOrdbokapi(ctx context.Context, ord string) (Svar, error) {
 		return Svar{}, err
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, ordbokapiEndepunkt, bytes.NewReader(kropp))
-	if err != nil {
-		return Svar{}, err
-	}
-	req.Header.Set("Content-Type", "application/json")
+	if !hev {
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost,
+			ordbokapiEndepunkt, bytes.NewReader(kropp))
+		if err != nil {
+			return Svar{}, err
+		}
+		req.Header.Set("Content-Type", "application/json")
 
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return Svar{}, fmt.Errorf("nettfeil: %w", err)
-	}
-	defer resp.Body.Close()
-
-	raatt, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return Svar{}, err
+		resp, err := ordbokapiKlient.Do(req)
+		if err != nil {
+			return Svar{}, fmt.Errorf("nettfeil: %w", err)
+		}
+		defer resp.Body.Close()
+		status, stoda = resp.StatusCode, resp.Status
+		if raatt, err = io.ReadAll(resp.Body); err != nil {
+			return Svar{}, err
+		}
 	}
 	// GraphQL legg gjerne den ekte grunnen i kroppen jamvel naar statusen
 	// er 400, so me tolka fyrst og klaga yver statusen etterpaa.
@@ -120,18 +198,29 @@ func sokOrdbokapi(ctx context.Context, ord string) (Svar, error) {
 	if len(tolka.Errors) > 0 {
 		return Svar{}, fmt.Errorf("ordbokapi.org: %s", tolka.Errors[0].Message)
 	}
-	if resp.StatusCode != http.StatusOK {
-		return Svar{}, fmt.Errorf("ordbokapi.org svara %s: %s", resp.Status, avkort(string(raatt), 200))
+	if status != http.StatusOK {
+		return Svar{}, fmt.Errorf("ordbokapi.org svara %s: %s",
+			stoda, avkort(string(raatt), 200))
 	}
 	if tolkefeil != nil {
 		return Svar{}, fmt.Errorf("tolka svaret: %w", tolkefeil)
 	}
-	if tolka.Data.Word == nil || len(tolka.Data.Word.Articles) == 0 {
+	if !hev && stig != "" {
+		osSkriv(stig, raatt)
+	}
+	var artiklar []ordbokapiArtikel
+	if tolka.Data.Word != nil {
+		artiklar = tolka.Data.Word.Articles
+	}
+	if aksent {
+		artiklar = medAksent(ord, tolka.Data.Word, tolka.Data.Utan)
+	}
+	if len(artiklar) == 0 {
 		return Svar{Merknad: "ikkje funne"}, nil
 	}
 
 	var svar Svar
-	for _, a := range tolka.Data.Word.Articles {
+	for _, a := range artiklar {
 		yver := ordbokNamn(a.Dictionary)
 		var merke []string
 		if a.WordClass != "" {
@@ -142,6 +231,11 @@ func sokOrdbokapi(ctx context.Context, ord string) (Svar, error) {
 		}
 		for _, l := range a.Lemmas {
 			if l.Lemma == "" || jamnt(l.Lemma, ord) {
+				continue
+			}
+			// «og» er eit anna ord enn «òg», um det so er ein
+			// skrivemaate av det.
+			if aksent && jamnt(l.Lemma, utan) && a.hev(erOrdet) {
 				continue
 			}
 			merke = append(merke, "av "+l.Lemma)
@@ -219,8 +313,9 @@ func sokOrdbokapi(ctx context.Context, ord string) (Svar, error) {
 				break
 			}
 		}
-		if u := ordbokapiUppslag(a.Dictionary, ordbokNamn(a.Dictionary), tolka.Data.Word.Word,
-			a.WordClass, a.Gender, homograf, etym, tydingar); u != nil {
+		if u := ordbokapiUppslag(a.Dictionary,
+			ordbokNamn(a.Dictionary), ord, a.WordClass,
+			a.Gender, homograf, etym, tydingar); u != nil {
 			for _, l := range a.Lemmas {
 				for _, pa := range l.Paradigms {
 					for _, inf := range pa.Inflections {
@@ -251,17 +346,8 @@ func ordbokapiUppslag(ordbok, bok, ord, klasse string, kjoen *string, homograf i
 	if !kjend {
 		return nil
 	}
-	var klassa ordklassa
-	switch strings.ToLower(klasse) {
-	case "substantiv":
-		klassa = klasseNamnord
-	case "verb":
-		klassa = klasseGjerningord
-	case "adjektiv":
-		klassa = klasseKjenneord
-	case "adverb":
-		klassa = klasseBiord
-	default:
+	klassa := lesKlassa(klasse)
+	if klassa == klasseUkjend {
 		return nil
 	}
 
@@ -331,7 +417,27 @@ func ordbokapiSlot(klassa ordklassa, merke []string) slot {
 		case har["Superlativ"]:
 			return superlativ
 		case har["Positiv"]:
-			return positiv
+			return samsvar(klassa, har["Hokjoenn"],
+				har["Inkjekjoenn"], har["Bestemt"], har["Fleirtal"])
+		}
+	case klasseDeterminativ:
+		switch {
+		case har["Komparativ"]:
+			return komparativ
+		case har["Superlativ"]:
+			return superlativ
+		case har["Hankjoenn"], har["HankjoennHokjoenn"],
+			har["Hokjoenn"], har["Inkjekjoenn"], har["Bestemt"],
+			har["Fleirtal"]:
+			return samsvar(klassa, har["Hokjoenn"],
+				har["Inkjekjoenn"], har["Bestemt"], har["Fleirtal"])
+		}
+	case klassePronomen:
+		switch {
+		case har["Nominativ"]:
+			return nominativ
+		case har["Akkusativ"]:
+			return akkusativ
 		}
 	}
 	return slotUkjend

@@ -4,26 +4,24 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
-	"encoding/csv"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
+
+var dannetKlient = nettklient()
 
 // DanNet er det danske wordnettet — bygt paa Den Danske Ordbog av DSL og
 // Københavns Universitet, gjeve ut under CC-BY-SA-4.0.
 //
-// Det er DanNet som gjev oss den danske tydingsteksti. Artikkelen paa
-// ordnet.dk sjølv ligg bak ei botsperra, men definisjonarne i DanNet er
-// dei same, med bruksdømi attaat — og dei ligg her paa harddisken.
-//
-// Merk: dette maa vera CSV-pakka frå dei nye utgjevingarne. Den gamle
-// DanNet 2.2 paa clarin.dk hev definisjonarne avkorta etter kring femti
-// teikn («den del af et bogbind der dækker bladenes sammenhæ ...»), og
-// duger difor ikkje til aa lesa.
+// Tydingane i DanNet er dei same som i Den Danske Ordbog, men meir enn
+// helvti er avkorta etter kring femti teikn og endar paa «…». Dei vert
+// aldri synte. Dei heile kjem or artikkelen (ordnet.go), og dei DanNet hev
+// heile, stend der til han er henta.
 const dannetURL = "https://github.com/kuhumcst/DanNet/releases/latest/download/dannet-csv.zip"
 
 // dannetFiler er dei fire filerne me treng. `relations.csv` og
@@ -51,133 +49,111 @@ type dannetTyding struct {
 	synonym   []string
 }
 
-// sokDanNet finn alle tydingarne eit dansk ord hev.
-func sokDanNet(ctx context.Context, ord string) ([]dannetTyding, error) {
+// sokDanNet finn tydingarne eit dansk ord hev, dei som er heile. pending
+// segjer at artikkelen kann koma: er noko avkorta daa, gjev han ingen ting.
+// Elles stod ei bitydning aaleine, og «orm» var berre agn paa ein krok.
+func sokDanNet(ctx context.Context, ord string,
+	pending bool) ([]dannetTyding, error) {
 	stigar, err := dannetKlar(ctx)
 	if err != nil {
 		return nil, err
 	}
-
 	// words.csv:  word-id, form, ordklasse, type
-	vaare := map[string]string{} // word-id -> ordklasse
-	if err := lesCSV(stigar["words.csv"], 3, func(f []string) {
-		if jamnt(f[1], ord) {
-			vaare[f[0]] = f[2]
-		}
-	}); err != nil {
+	words, err := tableOf(stigar["words.csv"], csvRows(2), 0, 1)
+	if err != nil {
 		return nil, err
 	}
-	if len(vaare) == 0 {
-		return nil, nil
+	// senses.csv:  sense-id, synset-id, word-id, …
+	senses, err := tableOf(stigar["senses.csv"], csvRows(3), 1, 2)
+	if err != nil {
+		return nil, err
+	}
+	// examples.csv:  sense-id, døme
+	examples, err := tableOf(stigar["examples.csv"], csvRows(2), 0)
+	if err != nil {
+		return nil, err
+	}
+	// synsets.csv:  synset-id, definisjon, ontologiske typar
+	synsets, err := tableOf(stigar["synsets.csv"], csvRows(2), 0)
+	if err != nil {
+		return nil, err
 	}
 
-	// senses.csv:  sense-id, synset-id, word-id, …
+	vaare := map[string]string{} // word-id -> ordklasse
+	for _, i := range words.find(1, ord) {
+		if f := words.row(i); len(f) > 2 {
+			vaare[f[0]] = f[2]
+		}
+	}
 	// Fyrst: kva synsett høyrer ordet vaart til, og under kva tyding-id.
+	var mine, usage []int32
+	for id := range vaare {
+		mine = append(mine, senses.find(2, id)...)
+	}
+	slices.Sort(mine)             // rekkja i fila
 	klasse := map[string]string{} // synset-id -> ordklasse
 	tydingAv := map[string]string{}
 	var orden []string
-	if err := lesCSV(stigar["senses.csv"], 3, func(f []string) {
-		kl, ja := vaare[f[2]]
-		if !ja {
-			return
-		}
+	for _, i := range mine {
+		f := senses.row(i)
 		if _, sedd := klasse[f[1]]; !sedd {
-			klasse[f[1]] = kl
+			klasse[f[1]] = vaare[f[2]]
 			orden = append(orden, f[1])
 		}
+		if _, sedd := tydingAv[f[0]]; !sedd {
+			usage = append(usage, examples.find(0, f[0])...)
+		}
 		tydingAv[f[0]] = f[1]
-	}); err != nil {
-		return nil, err
 	}
-	if len(klasse) == 0 {
-		return nil, nil
-	}
-
-	// So: kva andre ord ligg i dei same synsetti? Det er synonymi.
-	jamgode := map[string][]string{} // synset-id -> word-id-ar
-	if err := lesCSV(stigar["senses.csv"], 3, func(f []string) {
-		if _, ja := klasse[f[1]]; ja {
-			jamgode[f[1]] = append(jamgode[f[1]], f[2])
-		}
-	}); err != nil {
-		return nil, err
-	}
-	vil := map[string]bool{}
-	for _, idar := range jamgode {
-		for _, id := range idar {
-			vil[id] = true
-		}
-	}
-	formAv := map[string]string{}
-	if err := lesCSV(stigar["words.csv"], 2, func(f []string) {
-		if vil[f[0]] {
-			formAv[f[0]] = f[1]
-		}
-	}); err != nil {
-		return nil, err
-	}
-
-	// examples.csv:  sense-id, døme
+	slices.Sort(usage)
 	døme := map[string][]string{} // synset-id -> døme
-	if err := lesCSV(stigar["examples.csv"], 2, func(f []string) {
-		if s, ja := tydingAv[f[0]]; ja && strings.TrimSpace(f[1]) != "" {
-			døme[s] = append(døme[s], strings.TrimSpace(f[1]))
+	for _, i := range usage {
+		f := examples.row(i)
+		if d := strings.TrimSpace(f[1]); d != "" {
+			s := tydingAv[f[0]]
+			døme[s] = append(døme[s], d)
 		}
-	}); err != nil {
-		return nil, err
 	}
 
-	// synsets.csv:  synset-id, definisjon, ontologiske typar
-	gloss := map[string]string{}
-	if err := lesCSV(stigar["synsets.csv"], 2, func(f []string) {
-		if _, ja := klasse[f[0]]; ja {
-			gloss[f[0]] = strings.TrimSpace(f[1])
-		}
-	}); err != nil {
-		return nil, err
-	}
-
+	cut := false
 	var ut []dannetTyding
 	for _, id := range orden {
-		g := gloss[id]
+		g := ""
+		for _, i := range synsets.find(0, id) {
+			g = strings.TrimSpace(synsets.row(i)[1])
+		}
+		if strings.HasSuffix(g, "…") {
+			g, cut = "", true // den heile stend i artikkelen
+		}
 		d := døme[id]
 		if g == "" && len(d) == 0 {
 			continue
 		}
+		// Dei andre ordi i same synsettet er synonym.
 		var syn []string
-		sedd := map[string]bool{strings.ToLower(ord): true}
-		for _, wid := range jamgode[id] {
-			f := formAv[wid]
-			if f == "" || sedd[strings.ToLower(f)] {
-				continue
+		sedd := map[string]bool{strings.ToLower(ord): true, "": true}
+		for _, i := range senses.find(1, id) {
+			f := ""
+			for _, j := range words.find(0, senses.row(i)[2]) {
+				f = words.row(j)[1]
 			}
-			sedd[strings.ToLower(f)] = true
-			syn = append(syn, f)
+			if !sedd[strings.ToLower(f)] {
+				sedd[strings.ToLower(f)] = true
+				syn = append(syn, f)
+			}
 		}
 		ut = append(ut, dannetTyding{
 			ordklasse: dannetOrdklasse(klasse[id]),
-			klassa:    dannetKlassa(klasse[id]),
+			klassa:    lesKlassa(klasse[id]),
 			gloss:     g,
 			døme:      d,
 			synonym:   syn,
 		})
 	}
-	return ut, nil
-}
-
-func dannetKlassa(s string) ordklassa {
-	switch strings.ToLower(s) {
-	case "noun":
-		return klasseNamnord
-	case "verb":
-		return klasseGjerningord
-	case "adjective":
-		return klasseKjenneord
-	case "adverb":
-		return klasseBiord
-	default:
-		return klasseUkjend
+	if cut && pending {
+		return nil, nil
 	}
+	return ut, nil
 }
 
 func dannetOrdklasse(s string) string {
@@ -192,34 +168,6 @@ func dannetOrdklasse(s string) string {
 		return "bilegg"
 	default:
 		return strings.ToLower(s)
-	}
-}
-
-// lesCSV gjeng gjenom ei komma-skild fil og kallar `paa` for kvar rad som
-// hev minst so mange felt som venta.
-func lesCSV(stig string, minst int, paa func([]string)) error {
-	fil, err := os.Open(stig)
-	if err != nil {
-		return err
-	}
-	defer fil.Close()
-
-	les := csv.NewReader(fil)
-	les.FieldsPerRecord = -1 // radi hev ikkje alltid like mange felt
-	les.LazyQuotes = true
-	for {
-		rad, err := les.Read()
-		if err == io.EOF {
-			return nil
-		}
-		if err != nil {
-			// Ei einskild skakk rad skal ikkje velta heile uppslaget.
-			continue
-		}
-		if len(rad) < minst {
-			continue
-		}
-		paa(rad)
 	}
 }
 
@@ -250,7 +198,7 @@ func dannetKlar(ctx context.Context) (map[string]string, error) {
 	}
 	req.Header.Set("User-Agent", nettNamn)
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := dannetKlient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("henta DanNet: %w", err)
 	}

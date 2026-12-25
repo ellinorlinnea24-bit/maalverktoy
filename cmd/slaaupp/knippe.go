@@ -312,6 +312,12 @@ func knippeUmgangen(ctx context.Context, valde []kjelde, svar []Svar, ord string
 	var laas sync.Mutex
 	var vent sync.WaitGroup
 
+	// Ei kjelda som var for sein i ein tidlegare umgang, spyr me ikkje.
+	sein := make([]bool, len(svar))
+	for i := range svar {
+		sein[i] = svar[i].Sein
+	}
+
 	for _, k := range knippen {
 		if k.Uankra {
 			continue // same strengen — fyrste umgangen tok honom alt.
@@ -322,13 +328,20 @@ func knippeUmgangen(ctx context.Context, valde []kjelde, svar []Svar, ord string
 				continue
 			}
 			for i := range valde {
-				if !finst(knippeKjeldor[maal], valde[i].namn) {
+				namn := valde[i].namn
+				if sein[i] ||
+					!finst(knippeKjeldor[maal], namn) {
 					continue
 				}
 				vent.Add(1)
 				go func(i, flid int, maal, lemma string, kl ordklassa) {
 					defer vent.Done()
-					nytt, err := valde[i].sok(ctx, lemma)
+					nytt, err := valde[i].spyr(ctx, lemma)
+					if nytt.Sein || erSein(err) {
+						laas.Lock()
+						svar[i].Sein = true
+						laas.Unlock()
+					}
 					if err != nil {
 						return
 					}
