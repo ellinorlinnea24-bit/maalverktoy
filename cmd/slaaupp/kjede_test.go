@@ -2,6 +2,7 @@ package main
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -42,6 +43,32 @@ func TestLesKjedeLaan(t *testing.T) {
 	}
 	if !reflect.DeepEqual(k.Ledd, ledd) {
 		t.Errorf("ledd:\nfekk  %+v\nventa %+v", k.Ledd, ledd)
+	}
+}
+
+// The chain ends where the text goes on to another, younger word.
+func TestLesKjedeTurnsBack(t *testing.T) {
+	for text, want := range map[string]string{
+		"From {{der|sv|gmq-osw|gvuk}}, from {{der|sv|gem-pro|*gvukaz}}. " +
+			"Compare the synonym ''{{l|sv|gvek}}'', which is also " +
+			"from *gvukaz, but via {{der|sv|non|gvekr}}.": "gvuk *gvukaz",
+		"From {{inh|da|non|gvuk}}, from {{der|da|gem-pro|*gvukaz}}. " +
+			"The spelling is from {{der|da|gml|gvuck}}, from " +
+			"{{der|da|gem-pro|*gvekaz}}.": "gvuk *gvukaz",
+		"From {{inh|da|non|gvuk}} (akin to {{cog|ang|gvyc}}), from " +
+			"{{der|da|gem-pro|*gvukaz}} (compare {{cog|la|gvux}}), from " +
+			"{{der|da|ine-pro|*gvewk-}}.": "gvuk *gvukaz *gvewk-",
+		"From {{inh|da|gem-pro|*gvukaz}}. Cognate with {{cog|de|Gvuch}}. " +
+			"Ultimately from {{der|da|ine-pro|*gvewk-}}.": "*gvukaz *gvewk-",
+		"From {{der|en|gmw-pro|*gvuk}}, from {{der|en|la|gvucus}}.": "*gvuk gvucus",
+	} {
+		var got []string
+		for _, s := range lesKjede(text).Steg {
+			got = append(got, s.Ord)
+		}
+		if s := strings.Join(got, " "); s != want {
+			t.Errorf("%s\n got %s, want %s", text, s, want)
+		}
 	}
 }
 
