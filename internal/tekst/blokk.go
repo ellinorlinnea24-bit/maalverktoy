@@ -61,6 +61,9 @@ type Blokk struct {
 	Stumpar     []Stump  `json:"p,omitempty"`
 	Tabell      *Tabell  `json:"tab,omitempty"`
 
+	// Id er den varige id-en til blokka (internal/bok).
+	Id string `json:"-"`
+
 	// Ankar blir sett når blokka er ei overskrift ein kan hoppe til.
 	Ankar string `json:"-"`
 	// IMerknad seier at eit oppsett høyrer til merknaden over det, og
