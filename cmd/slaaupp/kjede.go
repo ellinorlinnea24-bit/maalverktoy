@@ -118,9 +118,25 @@ func felt(pos []string, i int) string {
 	return ""
 }
 
+// germanicCodes are the written Germanic languages. When one stands after a
+// reconstructed one, the text has gone on to another word: «Compare the
+// synonym X, … via Old Norse Y». The chain ended before it.
+var germanicCodes = map[string]bool{"non": true, "gmq-osw": true,
+	"gmq-oda": true, "gmq-osw-lat": true, "ang": true, "enm": true,
+	"osx": true, "gml": true, "goh": true, "gmh": true, "odt": true,
+	"dum": true, "ofs": true, "got": true, "en": true, "de": true,
+	"nl": true, "sv": true, "da": true, "no": true, "nb": true,
+	"nn": true, "is": true, "fo": true}
+
+// reconstructed are the languages no one wrote, above the Germanic ones.
+var reconstructed = map[string]bool{"gem-pro": true, "gmw-pro": true,
+	"gmq-pro": true, "ine-pro": true}
+
 // lesKjede les det fyrste Avsnittet i ein Etymologibolk.
 func lesKjede(bolk string) Kjede {
 	var k Kjede
+	var before string // the code of the last step
+	ended := false
 	avsnitt := blankLina.Split(strings.TrimSpace(bolk), -1)
 	for i, a := range avsnitt {
 		for _, ix := range malRe2.FindAllStringSubmatchIndex(a, -1) {
@@ -134,6 +150,12 @@ func lesKjede(bolk string) Kjede {
 			case i == 0 && kjedeSlag[namn] != "":
 				// {{bor|en|la-med|diaphanus|alt|t}}
 				kode := felt(pos, 1)
+				ended = ended || reconstructed[before] &&
+					germanicCodes[kode]
+				if ended {
+					continue
+				}
+				before = kode
 				o := cmp.Or(felt(pos, 2), felt(pos, 3))
 				if o == "" || o == "-" {
 					o = ""
