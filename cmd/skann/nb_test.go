@@ -2,6 +2,7 @@ package main
 
 import (
 	"archive/zip"
+	"bytes"
 	"fmt"
 	"image"
 	"image/color"
@@ -12,6 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -425,5 +427,70 @@ func TestReplaceWordOnce(t *testing.T) {
 	got, n := replaceWord("Ja ja. ja ja jau", "ja", "– ja")
 	if want := "Ja – ja. – ja – ja jau"; got != want || n != 3 {
 		t.Errorf("got %q, %d times", got, n)
+	}
+}
+
+// The title of a part stands over its first chapter, in the same file.
+func TestPartTitlesHaveNoFile(t *testing.T) {
+	if _, err := exec.LookPath("pandoc"); err != nil {
+		t.Skip("no pandoc")
+	}
+	o := nbOptions{slug: "steinbrua", shelf: t.TempDir(),
+		lang: languages["nn"]}
+	text := "---\ntitle: Steinbrua\n---\n\n# Den gamle brua\n\n## 1\n\n" +
+		"[s. 5] Det regnet lenge.\n\n## 2\n\nSo kom sola.\n\n" +
+		"# Det nye huset\n\n## 1\n\nHuset stod der.\n"
+	if err := os.WriteFile(o.book(), []byte(text), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var pic bytes.Buffer
+	err := jpeg.Encode(&pic, image.NewRGBA(image.Rect(0, 0, 200, 300)),
+		nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = os.WriteFile(o.shelfFile(".jpg"), pic.Bytes(), 0o644)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := writeEpub(o); err != nil {
+		t.Fatal(err)
+	}
+	names, files, err := readZip(o.shelfFile(".epub"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if names[0] != "mimetype" {
+		t.Errorf("the first file is %s", names[0])
+	}
+	var got []string
+	heads := regexp.MustCompile("<h[12][^>]*>([^<]*)</h[12]>")
+	for _, name := range names {
+		if !chapterFile.MatchString(name) {
+			continue
+		}
+		var h []string
+		for _, m := range heads.FindAllStringSubmatch(files[name], -1) {
+			h = append(h, m[1])
+		}
+		got = append(got, strings.Join(h, "+"))
+	}
+	if s := strings.Join(got, "|"); s !=
+		"Den gamle brua+1|2|Det nye huset+1" {
+		t.Errorf("chapters: %s", s)
+	}
+	opf := files["EPUB/content.opf"]
+	if !strings.Contains(opf, "cover-image") {
+		t.Errorf("no cover in\n%s", opf)
+	}
+	all := opf + files["EPUB/nav.xhtml"] + files["EPUB/toc.ncx"]
+	for _, m := range regexp.MustCompile(`(text/ch\d+\.xhtml)`).
+		FindAllString(all, -1) {
+		if files["EPUB/"+m] == "" {
+			t.Errorf("a link to %s, which is not there", m)
+		}
+	}
+	if n := strings.Count(opf, "<itemref idref=\"ch"); n != 3 {
+		t.Errorf("%d chapters in the spine", n)
 	}
 }
