@@ -440,13 +440,16 @@ A reader can have the rest of a book's words looked up while the phone is
 put away. It is slow on purpose, a word or two a second at most, and a long
 book takes many hours.
 
-    POST   /api/v1/books/{id}/lookups   look them up   {left, ready}
-    DELETE /api/v1/books/{id}/lookups   stop           {left, ready}
+    POST   /api/v1/books/{id}/lookups   look them up
+    DELETE /api/v1/books/{id}/lookups   stop
+                            both answer {left, ready, waiting}
     GET    /api/v1/books/{id}/lookups   what has come so far
     GET    …/lookups?since={cursor}     only what is new since then
 
 `left` is how many words have not been asked about, and `ready` how many
-answers are waiting to be fetched or have been. 404: the reader does not
+answers are waiting to be fetched or have been. `waiting` is how many of
+the asked words in a Danish book still lack a Danish article (below). It is 0
+for other books, and an older server leaves it out. 404: the reader does not
 have the book.
 
 **The queue is in memory only.** When the server is started again it is
@@ -473,10 +476,23 @@ the cursor or the book has changed; it is read in the same way. There is no
 started again. A server that sends no `X-Since` only has the whole list.
 
 The lines have no origin, and Wiktionary has not been asked, so they are
-all `late`. Danish articles are not fetched for a whole book either: only
-those already fetched for a touched word are used. A word that no
-dictionary knew has no line here, and can still be asked for with
-`POST /api/v1/lookup`.
+all `late`. A word that no dictionary knew has no line here, and can still
+be asked for with `POST /api/v1/lookup`.
+
+**Danish articles come last.** The words of a Danish edition (`da`) are first
+looked up in everything else, and their articles in Den Danske Ordbog and
+Ordbog over det danske Sprog wait in the dictionary server's queue: behind
+every touched word and every `X-Prefetch`, on average at most one article a
+second, and each only once. A long book takes many hours. That queue is on
+disk and goes on after a restart. If the source answers with anything but an
+article, it rests for 15 minutes.
+
+So `left` can be 0 while `waiting` is not. A word may have only Norwegian
+meanings until then, or no line at all, and its line comes again when the
+article is there. Fetch with `since` now and then until `waiting` is 0 too,
+and send the `POST` as long as it isn't. Books taken along before this get
+their articles in the same way, after the next `POST`. In other editions no
+Danish articles are fetched ahead; those already fetched are used.
 
 ## The log
 
@@ -605,7 +621,8 @@ the log instead.
     GET /offline/{id}          the pages of a book, and its rev
     GET /offline/{id}/lookups  the words looked up in it
     POST                       the book is taken along: look up the rest
-                               of its words, slowly; {left, ready}
+                               of its words, slowly; {left, ready,
+                               waiting}
     DELETE                     it is put back: stop
     GET /cards/deck            the cards due within two days, and whose
                                they are: `lesar` stays the same when

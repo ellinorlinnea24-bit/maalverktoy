@@ -28,6 +28,7 @@ func (m *uppslagsminne) stampNew() {
 // gjeng attende. Eit svar som er det same som fyrr, held merket sitt.
 func (m *uppslagsminne) stamp(old, s Ordside) Ordside {
 	s.Stamp = old.Stamp
+	old.Articles = s.Articles // det ser ikkje telefonen
 	if old.Stamp > 0 && reflect.DeepEqual(old, s) {
 		return s
 	}

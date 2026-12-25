@@ -16,6 +16,7 @@ import (
 //	GET /tyding?ord=bok&kjelder=aasen,ordbank
 //	GET /tyding?ord=bok&frist=4000   (ms; det som er klart daa)
 //	GET /tyding?ord=bok&articles=0   (hent ingen dansk artikkel)
+//	GET /tyding?ord=bok&articles=later   (dei kjem sist i køen)
 //
 // Same soknaden som /sok, men berre fyrste og andre umgangen: kvar
 // kjelda svarar, og dei som kom tome att, spyr me um att under
