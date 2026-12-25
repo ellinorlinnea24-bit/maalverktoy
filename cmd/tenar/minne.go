@@ -254,6 +254,12 @@ func readStore(path string, every time.Duration) *uppslagsminne {
 		// dømi vert henta attum naar nokon trykkjer paa ordet.
 		s.Late = s.Late || chainMayHaveFailed(nykel, s) ||
 			s.withoutExamples() || norwegianFirst(nykel, s)
+		if s.savedSplit() { // «min» paa tvo faner
+			s.Late = true
+			if s.History != nil {
+				s.History.Edition = 0
+			}
+		}
 		// Rekkja paa ordbøkene kann me retta med det same.
 		if slag, _, _ := strings.Cut(nykel, "|"); s.Utg < 10 ||
 			norwegianFirst(nykel, s) {
