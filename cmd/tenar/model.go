@@ -104,11 +104,30 @@ func stykkemodell(s *tei.Stykke) *bok.Bok {
 	}
 	for i, a := range s.Akter {
 		d := bok.Del{Id: delId(i), Tittel: a.Tittel}
+		notes := map[*tei.Note]*bok.Blokk{}
+		for _, n := range a.Notes {
+			notes[n] = noteBlock(n)
+		}
 		for j := range a.Blokker {
-			d.Blokker = append(d.Blokker, stykkeblokk(&a.Blokker[j]))
+			d.Blokker = append(d.Blokker,
+				stykkeblokk(&a.Blokker[j], notes))
+		}
+		for _, n := range a.Notes {
+			d.Blokker = append(d.Blokker, notes[n])
 		}
 		b.Delar = append(b.Delar, d)
 	}
+	return b
+}
+
+// noteBlock er ei ordforklaring, som er paa bokmaal i alle stykki.
+func noteBlock(n *tei.Note) *bok.Blokk {
+	b := &bok.Blokk{Slag: bok.Note, Nr: n.Mark, Maal: "nb"}
+	for _, r := range n.Runs {
+		b.Bitar = append(b.Bitar,
+			bok.Bit{T: r.Text, Kursiv: r.Italic, Feit: r.Bold})
+	}
+	b.Bitar = bok.Reins(b.Bitar)
 	return b
 }
 
@@ -135,10 +154,14 @@ func (m modellar) leggStykke(s *tei.Stykke, mappe string) {
 				a.Blokker[j].Tittel = bl.Tekst()
 			}
 		}
+		for j, n := range a.Notes {
+			n.Id = b.Delar[i].Blokker[len(a.Blokker)+j].Id
+		}
 	}
 }
 
-func stykkeblokk(b *tei.Blokk) *bok.Blokk {
+func stykkeblokk(b *tei.Blokk,
+	notes map[*tei.Note]*bok.Blokk) *bok.Blokk {
 	ut := &bok.Blokk{Slag: bok.Replikk, Kven: b.Kven, Talar: b.Talar}
 	switch b.Slag {
 	case tei.Scene:
@@ -147,6 +170,8 @@ func stykkeblokk(b *tei.Blokk) *bok.Blokk {
 		return ut
 	case tei.Anvisning:
 		ut.Slag = bok.Anvisning
+	case tei.Vers:
+		ut.Slag, ut.Fyrst = bok.Vers, b.Fyrst
 	default:
 		ut.Nr = strconv.Itoa(b.Nr)
 	}
@@ -156,6 +181,11 @@ func stykkeblokk(b *tei.Blokk) *bok.Blokk {
 			bitar = append(bitar, bok.Bit{T: "\n"})
 		}
 		for _, x := range a.Bitar {
+			if x.Note != nil {
+				bitar = append(bitar, bok.Bit{Note: &bok.NoteRef{
+					Mark: x.Note.Mark, Til: notes[x.Note]}})
+				continue
+			}
 			bitar = append(bitar, bok.Bit{
 				T:   strings.ReplaceAll(x.Tekst, "\n", " "),
 				Anv: x.Anvisning, Kursiv: x.Uthevd})

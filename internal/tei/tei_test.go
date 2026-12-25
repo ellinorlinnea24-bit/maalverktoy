@@ -18,7 +18,8 @@ const lite = `<TEI xmlns="http://www.tei-c.org/ns/1.0">
 </listPerson></particDesc></profileDesc></teiHeader>
 <standOff><listEvent><event type="print" when="1879"/></listEvent>
 </standOff>
-<text><front><castList>
+<text><front><div><head>PROLOG</head><lg><lg><l>Ein.</l>
+<l>Tvo.</l></lg><lg><l>Tri.</l></lg></lg></div><castList>
 <castItem sameAs="NORA"><role>NORA</role>, <roleDesc>hans
 hustru</roleDesc></castItem></castList></front>
 <body><div type="act"><head><pb n="2"/>FØRSTE AKT</head>
@@ -41,8 +42,22 @@ func TestLes(t *testing.T) {
 		s.Lisens != "CC BY-NC 4.0" || s.Kjelde != "HISe" {
 		t.Errorf("hovud: %+v", s)
 	}
-	if len(s.Akter) != 1 || s.Akter[0].Tittel != "FØRSTE AKT" {
+	if len(s.Akter) != 2 || s.Akter[0].Tittel != "PROLOG" ||
+		s.Akter[1].Tittel != "FØRSTE AKT" {
 		t.Fatalf("akter: %+v", s.Akter)
+	}
+	prolog := ""
+	for _, b := range s.Akter[0].Blokker {
+		if b.Slag != Vers {
+			t.Errorf("prologen: %+v", b)
+		}
+		if b.Fyrst {
+			prolog += "| "
+		}
+		prolog += b.Avsnitt[0].tekst() + " "
+	}
+	if prolog != "| Ein. Tvo. | Tri. " {
+		t.Errorf("prologen: %q", prolog)
 	}
 	nora := s.Rolle["NORA"]
 	if nora == nil || nora.Skildring != "hans hustru" {
@@ -61,9 +76,32 @@ func TestLes(t *testing.T) {
 	if !ok || b.Tekst() != "Ja, ja / nej." {
 		t.Errorf("vers: %+v", b)
 	}
-	bitar := s.Akter[0].Blokker[1].Avsnitt[0].Bitar
+	bitar := s.Akter[1].Blokker[1].Avsnitt[0].Bitar
 	if len(bitar) != 3 || !bitar[1].Anvisning {
 		t.Errorf("bitar: %+v", bitar)
+	}
+}
+
+// Anvisningar og nummer i ei strofa er med, òg naar strofone stend i
+// kvarandre.
+func TestStrofe(t *testing.T) {
+	s, err := Les("prove", strings.NewReader(`<TEI><teiHeader/><text>
+<body><div><sp who="#A"><speaker>A</speaker><lg><head>1</head>
+<lg><l>Ein,</l><stage>(ler)</stage><l>tvo.</l></lg><lg><l>Tri.</l>
+</lg></lg></sp></div></body></text></TEI>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := s.Akter[0].Blokker[0]
+	got := ""
+	for _, a := range b.Avsnitt {
+		got += a.Bitar[0].Tekst + "|"
+	}
+	if got != "1|Ein,|(ler)|tvo.|Tri.|" {
+		t.Errorf("strofa: %q", got)
+	}
+	if b.Tekst() != "Ein, / tvo. / Tri." || s.Rolle["A"].Ord != 3 {
+		t.Errorf("replikken: %q", b.Tekst())
 	}
 }
 

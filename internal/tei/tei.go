@@ -59,6 +59,7 @@ type Rolle struct {
 type Akt struct {
 	Tittel  string
 	Blokker []Blokk
+	Notes   []*Note // ordforklaringane, i rekkjefylgja merki stend i
 }
 
 // Slag paa blokker.
@@ -66,10 +67,11 @@ const (
 	Scene     = "scene"
 	Replikk   = "replikk"
 	Anvisning = "anvisning"
+	Vers      = "vers"
 )
 
-// Blokk er ein scenetittel, ein replikk, eller ei anvisning som stend
-// for seg.
+// Blokk er ein scenetittel, ein replikk, ei anvisning som stend for seg,
+// eller ei verslina i ein prolog.
 type Blokk struct {
 	Id      string // den varige id-en til blokki (internal/bok)
 	Slag    string
@@ -77,6 +79,7 @@ type Blokk struct {
 	Nr      int      // replikknummeret i stykket, fraa 1
 	Kven    []string // rolle-id-ar fraa <sp who>
 	Talar   string   // <speaker> slik teksten skriv det
+	Fyrst   bool     // verslina opnar strofa
 	Avsnitt []Avsnitt
 }
 
@@ -91,8 +94,9 @@ type Avsnitt struct {
 // Bit er eit stykke tekst med same merking.
 type Bit struct {
 	Tekst     string
-	Anvisning bool // (til budet; tar portemonæen frem)
-	Uthevd    bool // <emph>
+	Anvisning bool  // (til budet; tar portemonæen frem)
+	Uthevd    bool  // <emph>
+	Note      *Note // eit merke; daa er Tekst tom
 }
 
 // Tekst er replikken som rein tekst, utan anvisningane. Verslinor
@@ -153,7 +157,11 @@ func LesFil(sti string) (*Stykke, error) {
 	}
 	defer f.Close()
 	id := strings.TrimSuffix(filepath.Base(sti), ".xml")
-	return Les(id, f)
+	s, err := Les(id, f)
+	if err == nil {
+		err = s.readNotes(sti)
+	}
+	return s, err
 }
 
 // LesMappe les alle .xml i mappa, eldste stykket fyrst.
@@ -265,6 +273,11 @@ func (s *Stykke) front(f *node) {
 	if set := f.finn("set"); set != nil {
 		s.Stad = set.tekstav()
 	}
+	for _, d := range f.born {
+		if d.namn == "div" {
+			s.prolog(d)
+		}
+	}
 	cl := f.finn("castList")
 	if cl == nil {
 		return
@@ -281,6 +294,31 @@ func (s *Stykke) front(f *node) {
 			r.Namn = ci.tekstav()
 		}
 		s.leggTil(r)
+	}
+}
+
+// prolog les eit dikt som stend fyre rollelista. Ingen i stykket segjer
+// det fram, so kvar lina er si eigi blokk.
+func (s *Stykke) prolog(d *node) {
+	a := Akt{Tittel: d.fyrst("head").tekstav()}
+	var strofor func(*node)
+	strofor = func(n *node) {
+		fyrst := true
+		for _, c := range n.born {
+			switch c.namn {
+			case "lg":
+				strofor(c)
+				fyrst = true
+			case "l":
+				a.Blokker = append(a.Blokker, Blokk{Slag: Vers,
+					Fyrst: fyrst, Avsnitt: []Avsnitt{avsnitt(c, true)}})
+				fyrst = false
+			}
+		}
+	}
+	strofor(d)
+	if len(a.Blokker) > 0 {
+		s.Akter = append(s.Akter, a)
 	}
 }
 
@@ -417,14 +455,27 @@ func (s *Stykke) replikk(sp *node) Blokk {
 		case "l":
 			leggTil(avsnitt(c, true))
 		case "lg":
-			for _, l := range c.alle("l", nil) {
-				leggTil(avsnitt(l, true))
-			}
+			strofe(c, leggTil)
 		case "stage":
 			leggTil(anvisning(c.tekstav()))
 		}
 	}
 	return bl
+}
+
+// strofe les linone i ei <lg>, og anvisningane og tali millom deim. Ei
+// <lg> kann hava fleire i seg.
+func strofe(lg *node, leggTil func(Avsnitt)) {
+	for _, c := range lg.born {
+		switch c.namn {
+		case "lg":
+			strofe(c, leggTil)
+		case "l":
+			leggTil(avsnitt(c, true))
+		case "stage", "head":
+			leggTil(anvisning(c.tekstav()))
+		}
+	}
 }
 
 // tel fyller ut rollekorta: replikkar, ord, og fyrste replikken.
@@ -440,7 +491,12 @@ func (s *Stykke) tel() {
 
 func (s *Stykke) telReplikk(ai int, b Blokk) {
 	tekst := b.Tekst()
-	ord := len(strings.Fields(tekst))
+	ord := 0
+	for _, a := range b.Avsnitt {
+		if !a.Anvisning {
+			ord += len(strings.Fields(a.tekst()))
+		}
+	}
 	for _, id := range b.Kven {
 		if _, ok := s.Rolle[id]; !ok {
 			s.leggTil(&Rolle{Id: id, Namn: b.Talar})

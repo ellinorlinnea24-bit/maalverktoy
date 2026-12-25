@@ -20,6 +20,7 @@ import (
 	"aasen/internal/article"
 	"aasen/internal/bok"
 	"aasen/internal/drill"
+	"aasen/internal/epub"
 	"aasen/internal/grunn"
 	"aasen/internal/tei"
 )
@@ -240,6 +241,7 @@ type aktside struct {
 	Topp  toppdata
 	S     *tei.Stykke
 	Akt   tei.Akt
+	Notar template.HTML
 	Nr    int // fraa 1
 	Førre int // 0: ingen
 	Neste int
@@ -288,6 +290,11 @@ func (b *Bibliotek) ruter(mux *http.ServeMux, mal *template.Template,
 		}
 		side := aktside{Topp: b.topp(s.Id, n-1), S: s,
 			Akt: s.Akter[n-1], Nr: n}
+		if m := b.modell[s.Id]; m != nil {
+			bb := m.Delar[n-1].Blokker
+			side.Notar = epub.Sats(bb[len(side.Akt.Blokker):],
+				m.Maal)
+		}
 		if n > 1 {
 			side.Førre = n - 1
 		}

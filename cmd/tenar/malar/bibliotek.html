@@ -38,7 +38,10 @@
 
 {{define "bitar"}}
 {{- range .}}
-  {{- if .Anvisning}}<span class="anv">{{.Tekst}}</span>
+  {{- if .Note}}<a class="notemerke" role="doc-noteref"
+      href="#{{.Note.Id}}" data-note="{{.Note.Id}}" data-n="{{.Note.Mark}}"
+      aria-label="Note {{.Note.Mark}}"></a>
+  {{- else if .Anvisning}}<span class="anv">{{.Tekst}}</span>
   {{- else if .Uthevd}}<em>{{.Tekst}}</em>
   {{- else}}{{.Tekst}}{{end}}
 {{- end}}
@@ -104,6 +107,8 @@
   <h3 class="scenetittel" id="{{.Id}}">{{.Tittel}}</h3>
   {{- else if eq .Slag "anvisning"}}
   <p class="anvisning tekst" id="{{.Id}}">{{range .Avsnitt}}{{template "bitar" .Bitar}}{{end}}</p>
+  {{- else if eq .Slag "vers"}}
+  <p class="tekst vers{{if .Fyrst}} strofe{{end}}" id="{{.Id}}">{{range .Avsnitt}}{{template "bitar" .Bitar}}{{end}}</p>
   {{- else}}
   <div class="replikk" id="r{{.Nr}}" data-b="{{.Id}}"
        data-nr="{{.Nr}}">
@@ -134,6 +139,10 @@
   {{- end}}
 </nav>
 </div>
+{{- /* Ordforklaringane, til rifta. */}}
+{{- with .Notar}}
+<template class="notar">{{.}}</template>
+{{- end}}
 <script src="{{veg "/statisk/rift.js"}}" defer></script>
 <script src="{{veg "/statisk/plass.js"}}" defer></script>
 <script src="{{veg "/statisk/sound.js"}}" defer></script>
