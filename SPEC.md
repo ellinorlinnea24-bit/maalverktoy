@@ -113,7 +113,7 @@ has one part; those in the archive are left out of the library.
 | `kind` | block | one of the kinds below |
 | `level` | heading | 1 is the highest; 4 in a poem is the stanza number |
 | `label` | heading | what to show in place of the runs; see below |
-| `opening` | heading | `{over, title, section}`; see below |
+| `opening` | heading | `{part, over, title}`; see below |
 | `n` | block | the number as printed: `§ 112`, `a)`, `•`; a speech's place |
 | `who`, `speaker` | speech | ids from `cast`; the name, in ordinary letters |
 | `pair` | block | the stanza this belongs to in a bilingual poem |
@@ -170,7 +170,7 @@ name of a part of the book, and stood on a leaf of its own in the print.
 A heading with a `label` is shown as the label, in place of its runs:
 «Del 1: Siss og Unn», «Kapittel 4». Runs, levels and offsets are as in the
 book. The part and its first chapter are two headings, each shown by
-itself.
+itself. No chapter names its part, in any field.
 
 A heading that opens a part or a chapter has an `opening`, the same words
 in up to two lines. It goes before the `label`. All other headings are
