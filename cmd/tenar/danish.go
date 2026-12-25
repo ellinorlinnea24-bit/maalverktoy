@@ -332,13 +332,21 @@ func onlyLemma(k []Ordkjelda, lemma, class string,
 		if len(u) == 0 && len(x.Uppslag) > 0 {
 			continue
 		}
+		// Ordbog over det danske Sprog er fraa 1918–56, og kjem etter
+		// Den Danske Ordbog.
+		old := func(u Uppslag) int {
+			if u.Ordbok == historicalDanish {
+				return 1
+			}
+			return 0
+		}
 		slices.SortStableFunc(u, func(a, b Uppslag) int {
 			// Eit anna upphav vert ikkje rekna mot ordet: kjeda
 			// kann vera um eit anna ord med same forma.
 			same := func(u Uppslag) int {
 				return max(entryOrigin(kjede, u), unknownOrigin)
 			}
-			return cmp.Or(same(b)-same(a),
+			return cmp.Or(old(a)-old(b), same(b)-same(a),
 				len(b.Tydingar)-len(a.Tydingar))
 		})
 		x.Uppslag = u
@@ -346,6 +354,8 @@ func onlyLemma(k []Ordkjelda, lemma, class string,
 	}
 	return ut
 }
+
+const historicalDanish = "Ordbog over det danske Sprog"
 
 // Kva det norrøne upphavet segjer um tvo ord.
 const (

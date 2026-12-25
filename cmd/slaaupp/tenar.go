@@ -161,6 +161,7 @@ func vegar(tid time.Duration) (*http.ServeMux, error) {
 
 		ctx, stogg := context.WithTimeout(r.Context(), tid)
 		defer stogg()
+		ctx = articlesParam(ctx, r.URL.Query())
 
 		knippen, _ := finnKnippe(ord, jamfor)
 		svar := spyrAlle(ctx, valde, ord)
@@ -281,6 +282,7 @@ func vegar(tid time.Duration) (*http.ServeMux, error) {
 
 		ctx, stogg := context.WithTimeout(r.Context(), tid)
 		defer stogg()
+		ctx = articlesParam(ctx, r.URL.Query())
 
 		naar := func(s Svar) {
 			kjoen, klassa := fyrsteMerke(s)
@@ -384,6 +386,7 @@ func køyrTenar(adresse, grunnSti string, tid time.Duration) error {
 	go warmDanish()
 	if folder, err := bufferMappa(); err == nil {
 		later.open(filepath.Join(folder, "wiktionary-later.json"))
+		laterArticles.open(filepath.Join(folder, "ordnet-later.json"))
 	}
 	return tenar.ListenAndServe()
 }

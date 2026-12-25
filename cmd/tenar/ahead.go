@@ -67,6 +67,7 @@ func newAhead(dir string) *aheadWords {
 	a := &aheadWords{rest: aheadRest, pause: aheadPause,
 		old:   map[string]bool{},
 		store: readStore(filepath.Join(dir, "ahead.json"), storeWrite)}
+	a.store.stampNew()
 	for key, s := range a.store.ord {
 		if s.withoutExamples() {
 			a.old[key] = true
@@ -162,20 +163,28 @@ func (b *Bibliotek) aheadState(m *bok.Bok) (*aheadState, []ordform) {
 
 // aheadLines er svari som ikkje er med i bokpakka, som lookup.jsonl. Dei
 // kjem for seg, so boki ikkje fær ny rev kvar natt. Eit tomt svar er ikkje
-// med: Wiktionary er ikkje spurd endaa.
-func (b *Bibliotek) aheadLines(m *bok.Bok) []byte {
+// med: Wiktionary er ikkje spurd endaa. since er merket fraa eit svar fyrr,
+// og daa er berre det med som er nytt sidan; next er merket til neste gong.
+func (b *Bibliotek) aheadLines(m *bok.Bok, since string) (lines []byte,
+	next string) {
+	if b.ahead == nil {
+		return nil, ""
+	}
+	forms := b.former(m)
+	after, next := b.ahead.store.cursor(forms, since)
 	var out bytes.Buffer
 	to := json.NewEncoder(&out)
 	to.SetEscapeHTML(false)
-	for _, f := range b.former(m) {
+	for _, f := range forms {
 		if s, ok := b.minne.hent(f.nykel()); ok && s.Utg == ordutgaave {
 			continue
 		}
-		if s, ok := b.ahead.has(f.nykel()); ok && s.answers() {
+		if s, ok := b.ahead.has(f.nykel()); ok && s.answers() &&
+			(after < 0 || s.Stamp > after) {
 			to.Encode(f.line(s))
 		}
 	}
-	return out.Bytes()
+	return out.Bytes(), next
 }
 
 // aheadRoutes er «Ta med» for telefonen (SPEC.md, Taking a book along).
@@ -209,14 +218,20 @@ func (b *Bibliotek) aheadRoutes(mux *http.ServeMux) {
 			http.NotFound(w, r)
 			return
 		}
-		body := b.aheadLines(m)
+		since := r.URL.Query().Get("since")
+		body, next := b.aheadLines(m, since)
+		if next != "" {
+			w.Header().Set("X-Since", next)
+		}
 		// Merket er veikt: det er det same um svaret er pakka eller ei.
 		sum := sha256.Sum256(body)
 		tag := `"` + hex.EncodeToString(sum[:12]) + `"`
 		h := w.Header()
-		h.Set("ETag", "W/"+tag)
 		h.Set("Vary", "Accept-Encoding")
-		if strings.TrimPrefix(r.Header.Get("If-None-Match"),
+		if since == "" { // elles er svaret berre eit stykke av lista
+			h.Set("ETag", "W/"+tag)
+		}
+		if since == "" && strings.TrimPrefix(r.Header.Get("If-None-Match"),
 			"W/") == tag {
 			w.WriteHeader(http.StatusNotModified)
 			return
@@ -327,7 +342,8 @@ func (b *Bibliotek) lookUpAhead(f ordform, again bool) Ordside {
 		b.ahead.renewed(key)
 		return s
 	}
-	ctx, stop := context.WithTimeout(context.Background(), lookupLimit)
+	ctx, stop := context.WithTimeout(
+		forWholeBook(context.Background()), lookupLimit)
 	defer stop()
 	var s Ordside
 	if f.slag == "non" {

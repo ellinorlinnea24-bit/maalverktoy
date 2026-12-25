@@ -15,6 +15,7 @@ import (
 //	GET /tyding?ord=juletræet
 //	GET /tyding?ord=bok&kjelder=aasen,ordbank
 //	GET /tyding?ord=bok&frist=4000   (ms; det som er klart daa)
+//	GET /tyding?ord=bok&articles=0   (hent ingen dansk artikkel)
 //
 // Same soknaden som /sok, men berre fyrste og andre umgangen: kvar
 // kjelda svarar, og dei som kom tome att, spyr me um att under
@@ -77,6 +78,7 @@ func tydingVeg(tid time.Duration) http.HandlerFunc {
 		ctx, stogg := context.WithTimeout(r.Context(),
 			fristAv(q.Get("frist"), tid))
 		defer stogg()
+		ctx = articlesParam(ctx, q)
 		svar := spyrAlle(ctx, valde, ord)
 		andreSvar(ctx, valde, svar, ord)
 

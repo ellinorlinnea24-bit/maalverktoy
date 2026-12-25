@@ -88,9 +88,12 @@ func chainMayHaveFailed(nykel string, s Ordside) bool {
 }
 
 // norwegianFirst segjer um svaret er fraa fyrr danske bøker fekk det
-// danske ordet fyrst.
+// danske ordet fyrst. Utgaava segjer det ikkje aaleine: heim hadde alt svar
+// av utgaava 10 daa, men utan Heads.
 func norwegianFirst(nykel string, s Ordside) bool {
-	return s.Utg < 10 && strings.HasPrefix(nykel, "ibsen|")
+	slag, ord, _ := strings.Cut(nykel, "|")
+	return slag == "ibsen" && (s.Utg < 10 || len(s.Heads) == 0 &&
+		(len(s.Lemmas) > 0 || nyForm[ord] != ""))
 }
 
 // withoutExamples segjer um svaret er fraa fyrr dømi kom med: daa hadde
@@ -105,12 +108,46 @@ func (s Ordside) withoutExamples() bool {
 	})
 }
 
+// withoutCut tek burt dei danske tydingane i uppslag der DanNet hadde
+// korta av nokor, og segjer um det var noko slikt. Dei heile kjem naar nokon
+// trykkjer paa ordet.
+func (s Ordside) withoutCut() (Ordside, bool) {
+	cut := func(t string) bool { return strings.HasSuffix(t, "…") }
+	found := false
+	s.Kjelder = slices.Clone(s.Kjelder)
+	for i, k := range s.Kjelder {
+		if k.Kjelde != "dansk" {
+			continue
+		}
+		k.Uppslag = slices.Clone(k.Uppslag)
+		for j, u := range k.Uppslag {
+			if !slices.ContainsFunc(u.Tydingar, cut) {
+				continue
+			}
+			found = true
+			// Dei heile er helst bitydningar, og skal ikkje standa
+			// aaleine.
+			u.Tydingar, u.Doeme, u.Tal = nil, nil, 0
+			k.Uppslag[j] = u
+		}
+		if slices.ContainsFunc(k.Linor, cut) {
+			found = true
+			k.Linor = slices.DeleteFunc(slices.Clone(k.Linor), cut)
+		}
+		s.Kjelder[i] = k
+	}
+	return s, found
+}
+
 type uppslagsminne struct {
 	sync.Mutex
 	sti   string
 	ord   map[string]Ordside
 	skitt bool
 	merke []ordmerke // etter forma; nil naar noko er nytt
+
+	stamps bool  // set Stamp paa nye svar
+	last   int64 // den siste
 
 	writing sync.Mutex
 }
@@ -204,6 +241,10 @@ func readStore(path string, every time.Duration) *uppslagsminne {
 			log.Printf("uppslag: %v", err)
 		}
 	}
+	stamp := int64(0)
+	for _, s := range m.ord {
+		stamp = max(stamp, s.Stamp)
+	}
 	for nykel, s := range m.ord {
 		if vantarSmaaord(nykel, s) || misstBokstav(nykel, s) {
 			delete(m.ord, nykel)
@@ -214,10 +255,21 @@ func readStore(path string, every time.Duration) *uppslagsminne {
 		s.Late = s.Late || chainMayHaveFailed(nykel, s) ||
 			s.withoutExamples() || norwegianFirst(nykel, s)
 		// Rekkja paa ordbøkene kann me retta med det same.
-		if slag, _, _ := strings.Cut(nykel, "|"); s.Utg < 10 {
+		if slag, _, _ := strings.Cut(nykel, "|"); s.Utg < 10 ||
+			norwegianFirst(nykel, s) {
 			sortSources(s.Kjelder, kjeldeRekkje[slag])
 		}
+		if whole, found := s.withoutCut(); found {
+			s = whole
+			s.Late = true
+			if s.Stamp > 0 { // telefonen skal faa det rette svaret
+				stamp = max(stamp+1, time.Now().UnixMilli())
+				s.Stamp = stamp
+			}
+			m.skitt = true
+		}
 		if s.History != nil { // reglane for endingane kann vera nye
+			s.History.withoutOthers(s.Heads)
 			for i, e := range s.History.Endings {
 				s.History.Endings[i].Text = shortForms(e.Class, e.Forms)
 			}
@@ -258,6 +310,9 @@ func (m *uppslagsminne) legg(nykel string, s Ordside) Ordside {
 	}
 	if s.History == nil && old.grunnform() == s.grunnform() {
 		s.History = old.History
+	}
+	if m.stamps {
+		s = m.stamp(old, s)
 	}
 	m.ord[nykel] = s
 	m.skitt = true

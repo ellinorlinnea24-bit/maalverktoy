@@ -58,6 +58,20 @@ type lineEnding struct {
 	Forms  []string `json:"forms"` // «dag, dagen, dagar, dagane»
 }
 
+// withoutOthers tek burt danske endingar av eit anna ord fraa eit gøymt
+// svar. Soga vert daa henta att naar nokon trykkjer paa ordet.
+func (h *wordHistory) withoutOthers(heads map[string]danishHead) {
+	n := len(h.Endings)
+	h.Endings = slices.DeleteFunc(h.Endings, func(e lineEnding) bool {
+		head := heads[e.Class].Danish
+		return e.Lang == "dansk" && head != "" && len(e.Forms) > 0 &&
+			!sameDanish(e.Forms[0], head)
+	})
+	if len(h.Endings) < n {
+		h.Edition = 0
+	}
+}
+
 // historyWait er berre nok til at eit upphav me alt hev, kjem med. Eit nytt
 // vert henta medan telefonen syner tydingi, og hugsa til han spyr att.
 var historyWait = 20 * time.Millisecond
@@ -236,7 +250,8 @@ func (b *Bibliotek) danishStories(ctx context.Context, side Ordside,
 }
 
 // withDanish set den danske bøygningi fremst i kvar ordklassa, og det
-// danske ordet øvst i upphavet.
+// danske ordet øvst i upphavet. Danske former av eit anna ord vert ikkje
+// med: «ås» er ikkje ei form av «å». Daa stend dei norske fremst.
 func (s Soga) withDanish(stories map[string]classStory) Soga {
 	if len(stories) == 0 {
 		return s
@@ -258,8 +273,20 @@ func (s Soga) withDanish(stories map[string]classStory) Soga {
 		var danish SogaTabell
 		for _, t := range d.soga.Boygning {
 			if is(t) && len(danish.Radar) == 0 {
-				danish = t.only("dansk")
+				danish = t.only("dansk").about(d.class)
 			}
+		}
+		if d.ok {
+			for i, t := range s.Boygning {
+				if is(t) && len(t.only("dansk").about(d.class).
+					Radar) == 0 {
+					s.Boygning[i] = t.without("dansk", d.class)
+				}
+			}
+			s.Boygning = slices.DeleteFunc(s.Boygning,
+				func(t SogaTabell) bool {
+					return is(t) && len(t.Radar) == 0
+				})
 		}
 		if len(danish.Radar) == 0 {
 			continue

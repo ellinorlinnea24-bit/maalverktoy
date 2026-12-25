@@ -96,12 +96,20 @@ type uppslagsline struct {
 	Form    string         `json:"form"`
 	Hit     string         `json:"hit,omitempty"`
 	Miss    bool           `json:"miss,omitempty"`
+	Heads   []lineHead     `json:"heads,omitempty"`
 	Entries []uppslagspost `json:"entries,omitempty"`
 	Chain   []uppslagsledd `json:"chain,omitempty"`
 	Origins []lineOrigin   `json:"origins,omitempty"`
 	Endings []lineEnding   `json:"endings,omitempty"`
 	// Late: noko vantar, og eit nytt spursmaal kann gjeva meir.
 	Late bool `json:"late,omitempty"`
+}
+
+// lineHead er grunnordet i ei ordklassa paa maalet i utgaava, det same som
+// stend øvst paa plata paa vevsida.
+type lineHead struct {
+	Class string `json:"class,omitempty"`
+	Word  string `json:"word"`
 }
 
 type uppslagspost struct {
@@ -124,9 +132,24 @@ type uppslagsledd struct {
 	Sense string `json:"sense,omitempty"`
 }
 
+// heads er grunnordi i ei dansk bok, i den rekkja klassone kjem i svaret.
+// I dei andre bøkene er lemma i uppslagi paa rett maal fraa fyrr.
+func (s Ordside) heads() (ut []lineHead) {
+	for _, k := range s.Kjelder {
+		for _, u := range k.Uppslag {
+			h := lineHead{u.Klassa, s.Heads[u.Klassa].Danish}
+			if h.Word != "" && !slices.Contains(ut, h) {
+				ut = append(ut, h)
+			}
+		}
+	}
+	return ut
+}
+
 func (f ordform) line(s Ordside) uppslagsline {
 	l := uppslagsline{Dict: f.slag, Form: f.form, Hit: s.Form,
-		Miss: len(s.Kjelder) == 0 && len(s.Kjede) == 0}
+		Miss:  len(s.Kjelder) == 0 && len(s.Kjede) == 0,
+		Heads: s.heads()}
 	for _, k := range s.Kjelder {
 		if len(k.Linor) > 0 {
 			l.Entries = append(l.Entries,
@@ -248,6 +271,10 @@ func (b *Bibliotek) bokpost(id string) (*bokpost, error) {
 	}
 	if bk := b.anyBook(id); bk != nil {
 		p.Collection, p.Genre = bk.Samling, bk.Slag
+		p.Work = bk.work
+		if len(bk.Utgaavor) > 0 { // elles er det berre aaret i fili
+			p.Edition = bk.Utgaava
+		}
 	}
 	summen, n := b.minne.summen(h.Former)
 	p.Bytes = h.Byte + n

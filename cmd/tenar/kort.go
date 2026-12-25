@@ -394,10 +394,20 @@ func (b *Bibliotek) neste() Spursmaal {
 }
 
 func svarJSON(w http.ResponseWriter, v any) {
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	if err := json.NewEncoder(w).Encode(v); err != nil {
+	body, err := json.Marshal(v)
+	if err != nil {
 		log.Printf("json: %v", err)
+		http.Error(w, "no answer", http.StatusInternalServerError)
+		return
 	}
+	writeJSON(w, append(body, '\n'))
+}
+
+// writeJSON set lengdi, so compress ser um svaret er verdt aa pakka.
+func writeJSON(w http.ResponseWriter, body []byte) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Content-Length", strconv.Itoa(len(body)))
+	w.Write(body)
 }
 
 // nyttKort les eit kort fraa skjemaet lesaren sender. Teksten til ein

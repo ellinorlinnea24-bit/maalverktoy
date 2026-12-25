@@ -57,6 +57,8 @@ type Ordside struct {
 	Chains map[string][]Kjedeledd `json:",omitempty"`
 	// History er upphavet og endingane etter ordklassa (history.go).
 	History *wordHistory `json:",omitempty"`
+	// Stamp er naar svaret kom, i minnet til «Ta med» (since.go).
+	Stamp int64 `json:",omitempty"`
 }
 
 // 3: berre uppslag som er ordet sjølv eller ei form av det.
@@ -120,13 +122,14 @@ func (u Uppslag) Meanings() []Meaning {
 
 // distinct er eitt uppslag per ordklassa, grunnform og kjøn, og høgst
 // fleireUppslag av deim, men alltid eitt av kvar ordklassa. perBook gjeld
-// det for kvar bok, og elles for heile kjelda: lappen hev lite rom.
+// det for kvar bok, og elles for heile kjelda: lappen hev lite rom. Den
+// gamle danske ordboki er alltid for seg: ho forklaarar ordet for si tid.
 func distinct(u []Uppslag, perBook bool) []Uppslag {
 	var ut []Uppslag
 	sett, tal := map[string]bool{}, map[string]int{}
 	for _, x := range u {
 		book := ""
-		if perBook {
+		if perBook || x.Ordbok == historicalDanish {
 			book = x.Ordbok
 		}
 		class := book + "|" + x.Klassa
@@ -153,21 +156,6 @@ func (k Ordkjelda) Several() bool {
 // Kjedeledd er eitt steg i upphavet: maal og ord.
 type Kjedeledd struct {
 	Maal, Ord, Tyding string
-}
-
-// stuttTyding kortar ei tyding ved eit semikolon, so ho fær plass paa
-// ei line: «bølgjerørsle som verkar på høyreorgana; høyrselsinntrykk».
-func stuttTyding(t string) string {
-	delar := strings.Split(t, ";")
-	ut := strings.TrimSpace(delar[0])
-	for _, d := range delar[1:] {
-		d = strings.TrimSpace(d)
-		if len([]rune(ut))+len([]rune(d)) > 64 {
-			break
-		}
-		ut += "; " + d
-	}
-	return ut
 }
 
 // Rekkjefylgja paa kjeldone: maalet boki er skrivi paa, fyrst. «ibsen» er
@@ -531,6 +519,9 @@ func (b *Bibliotek) tydingar(ctx context.Context, ord, kjelder string,
 	}
 	adr := b.ordbok + "/tyding?ord=" + url.QueryEscape(ord) +
 		"&kjelder=" + kjelder + "&frist=" + fmt.Sprint(max(frist, 100))
+	if isWholeBook(ctx) {
+		adr += "&articles=0"
+	}
 	if err := b.hentJSON(ctx, adr, &svar); err != nil {
 		return nil, err
 	}

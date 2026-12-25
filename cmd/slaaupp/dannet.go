@@ -18,14 +18,10 @@ var dannetKlient = nettklient()
 // DanNet er det danske wordnettet — bygt paa Den Danske Ordbog av DSL og
 // Københavns Universitet, gjeve ut under CC-BY-SA-4.0.
 //
-// Det er DanNet som gjev oss den danske tydingsteksti. Artikkelen paa
-// ordnet.dk sjølv ligg bak ei botsperra, men definisjonarne i DanNet er
-// dei same, med bruksdømi attaat — og dei ligg her paa harddisken.
-//
-// Merk: dette maa vera CSV-pakka frå dei nye utgjevingarne. Den gamle
-// DanNet 2.2 paa clarin.dk hev definisjonarne avkorta etter kring femti
-// teikn («den del af et bogbind der dækker bladenes sammenhæ ...»), og
-// duger difor ikkje til aa lesa.
+// Tydingane i DanNet er dei same som i Den Danske Ordbog, men meir enn
+// helvti er avkorta etter kring femti teikn og endar paa «…». Dei vert
+// aldri synte. Dei heile kjem or artikkelen (ordnet.go), og dei DanNet hev
+// heile, stend der til han er henta.
 const dannetURL = "https://github.com/kuhumcst/DanNet/releases/latest/download/dannet-csv.zip"
 
 // dannetFiler er dei fire filerne me treng. `relations.csv` og
@@ -53,8 +49,11 @@ type dannetTyding struct {
 	synonym   []string
 }
 
-// sokDanNet finn alle tydingarne eit dansk ord hev.
-func sokDanNet(ctx context.Context, ord string) ([]dannetTyding, error) {
+// sokDanNet finn tydingarne eit dansk ord hev, dei som er heile. pending
+// segjer at artikkelen kann koma: er noko avkorta daa, gjev han ingen ting.
+// Elles stod ei bitydning aaleine, og «orm» var berre agn paa ein krok.
+func sokDanNet(ctx context.Context, ord string,
+	pending bool) ([]dannetTyding, error) {
 	stigar, err := dannetKlar(ctx)
 	if err != nil {
 		return nil, err
@@ -116,11 +115,15 @@ func sokDanNet(ctx context.Context, ord string) ([]dannetTyding, error) {
 		}
 	}
 
+	cut := false
 	var ut []dannetTyding
 	for _, id := range orden {
 		g := ""
 		for _, i := range synsets.find(0, id) {
 			g = strings.TrimSpace(synsets.row(i)[1])
+		}
+		if strings.HasSuffix(g, "…") {
+			g, cut = "", true // den heile stend i artikkelen
 		}
 		d := døme[id]
 		if g == "" && len(d) == 0 {
@@ -146,6 +149,9 @@ func sokDanNet(ctx context.Context, ord string) ([]dannetTyding, error) {
 			døme:      d,
 			synonym:   syn,
 		})
+	}
+	if cut && pending {
+		return nil, nil
 	}
 	return ut, nil
 }

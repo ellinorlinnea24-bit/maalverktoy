@@ -40,6 +40,8 @@ type hyllebok struct {
 	// kom; tom naar det berre finst éin. Utgaava er namnet paa denne.
 	Utgaavor []*hyllebok
 	Utgaava  string
+	// work er merket paa verket, likt for alle utgaavone av det.
+	work string
 }
 
 // bokdel er ei akt, eit kapittel eller ein del.

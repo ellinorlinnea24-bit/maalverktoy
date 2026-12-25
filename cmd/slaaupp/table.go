@@ -119,7 +119,7 @@ func warmDanish() {
 			return
 		}
 	}
-	_, _ = sokDansk(context.Background(), "hus")
+	_, _ = sokDansk(cachedOnly(context.Background()), "hus")
 	aasenKeyNow()
 }
 

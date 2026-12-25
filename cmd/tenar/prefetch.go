@@ -32,3 +32,16 @@ func passPrefetch(r *http.Request) {
 		r.Header.Set(prefetchHeader, "1")
 	}
 }
+
+type wholeBookKey struct{}
+
+// forWholeBook merkjer uppslag for ei heil bok («Ta med»). Daa brukar
+// slaaupp berre dei danske artiklane han alt hev henta.
+func forWholeBook(ctx context.Context) context.Context {
+	return context.WithValue(ctx, wholeBookKey{}, true)
+}
+
+func isWholeBook(ctx context.Context) bool {
+	yes, _ := ctx.Value(wholeBookKey{}).(bool)
+	return yes
+}

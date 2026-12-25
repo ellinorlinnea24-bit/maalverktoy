@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"html/template"
 	"strings"
 	"testing"
 )
@@ -62,6 +63,37 @@ func TestEndingar(t *testing.T) {
 	}
 }
 
+// Kortet lyt vita kva ord endingane høyrer til, og hava formene heile naar
+// det hev eit anna ord øvst.
+func TestEndingsKnowTheirWord(t *testing.T) {
+	var b strings.Builder
+	s := Soga{Boygning: []SogaTabell{
+		{Klassa: "namnord", Former: []string{"gvik", "gviken", "gvikar"}},
+		{Klassa: "gjerningord",
+			Former: []string{"å gvika", "gvikar", "gvika"}},
+		{Klassa: "biord", Former: []string{"gvo"}}}}
+	mal := template.Must(template.New("").Funcs(template.FuncMap{
+		"veg": veg, "rom": func(s string) string { return s },
+		"skil":    func(any) string { return "" },
+		"punktum": func(s string) string { return s },
+	}).Funcs(bibliotekFunc).ParseFS(malar, "malar/*.html"))
+	if err := mal.ExecuteTemplate(&b, "soga.html", s); err != nil {
+		t.Fatal(err)
+	}
+	got := strings.Join(strings.Fields(b.String()), " ")
+	for _, want := range []string{
+		`data-endingar="namnord" data-base="gvik" ` +
+			`data-whole="gvik, gviken, gvikar">-en, -ar<`,
+		`data-endingar="gjerningord" data-base="gvika" ` +
+			`data-whole="gvika, gvikar, gvika">-r, –<`,
+		`data-endingar="biord" data-base="gvo" data-whole=""><`,
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("vantar %s i\n%s", want, got)
+		}
+	}
+}
+
 // Flisa Bøygning og kasustabellen fylgjer same regelen som framsida, og
 // formene kjem fraa den spalta som hev ordet i yverskrifti.
 func TestShortFormsInTables(t *testing.T) {
@@ -110,6 +142,18 @@ func platone(t *testing.T, kjelder string) []Ordplate {
 		t.Fatal(err)
 	}
 	return s.Plator()
+}
+
+// Tydingi stend heil paa framsida, òg etter eit semikolon.
+func TestWholeMeaningOnTheCard(t *testing.T) {
+	const whole = "bølgjerørsle som verkar på høyreorgana, og som breier " +
+		"seg i luft og vatn; høyrselsinntrykk; tone eller klang"
+	p := platone(t, `[{"kjelde":"ordbokapi","uppslag":[
+		{"lemma":"ljod","klassa":"namnord",
+		 "tydingar":["`+whole+`"],"tal":1}]}]`)
+	if len(p) != 1 || p[0].Tyding != whole {
+		t.Errorf("%+v", p)
+	}
 }
 
 // Ei plata per ordklassa, og den som hev tyding, fyrst.

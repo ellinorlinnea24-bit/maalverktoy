@@ -74,7 +74,8 @@ goes away once Nøklar has taken over.
 ## Books
 
     GET /api/v1/library        [{id, kind, title, author, lang, year,
-                                 collection, genre, rev, bytes}]
+                                 collection, genre, work, edition,
+                                 rev, bytes}]
     GET /api/v1/books/{id}.zip ETag = rev
         book.json              the book, with parts:[{id, title, kind}]
         parts/a1.json          {id, title, kind, blocks:[…]}
@@ -86,6 +87,15 @@ read, and `genre` is what the book calls itself: `Roman`. The genre is often
 missing, and an article has neither. The books come in the order of the
 shelves, so show the collections in the order they first turn up, and don't
 keep a list of them. Two editions of the same work have the same collection.
+
+`work` is the same for every edition of a work, and is there for every book
+but an article. It is only for comparing: don't read anything out of it, and
+don't show it. `edition` is what to call this edition beside the others, as
+the web does: `1. versjon, 1850`, or `Bokmål, 2013`. It is left out when the
+work has only one edition here. The list is not in the order of the versions;
+the web shows the numbered ones first, by number, and then the others. Each
+edition is still a book of its own, with its own `id`, place, marks and cards.
+From a server that sends no `work`, every book is a work of its own.
 
 `bytes` is about how big the package is. The zip has no pictures.
 
@@ -298,6 +308,7 @@ the whole copyright page.
 ### Lookups
 
     {"dict":"ibsen", "form":"iaften", "hit":"aften",
+     "heads":[{class, word}],
      "entries":[{src, dictionary, lemma, class, gender, senses[],
                  examples[][], count, origin[], lines[]}],
      "chain":[{lang, word, sense}],
@@ -317,11 +328,21 @@ first. For `da` (`dict` is `ibsen`) that is the Danish dictionaries, then
 the Norwegian ones as help, then the rest. There `hit` is the Danish base
 word, and the Norwegian entries may have another `lemma`: `kvinde`, and
 `kvinne` from NAOB. In the first of the `endings` for a class, the forms
-are Danish when they are known.
+are Danish when they are known. A Danish row whose base form is another word
+than the one in `heads` is not sent: `å` is no form of `ås`. Then the first
+row is Norwegian, or the class has none, and step 2 below applies.
+
+`heads` is the word to put at the top for each word class, in the edition's
+own language, as the web does. It is there for `da`, also when no Danish
+dictionary has the word and every `lemma` is Norwegian: `snig`, where NAOB
+has `snik`. For a class that is not in it, and when the field is missing,
+use `lemma` as before. In other editions the `lemma` is already right.
 
 `dictionary` is the dictionary's own name. `src` says who answered, and
 `ordbokapi` answers for three: Nynorskordboka, Bokmålsordboka and Norsk
-Ordbok. It is left out for `wiktionary` in languages other than Norwegian.
+Ordbok, and `dansk` for two: Den Danske Ordbog first, and then Ordbog over
+det danske Sprog (1918–56), which explains older Danish in its own spelling.
+It is left out for `wiktionary` in languages other than Norwegian.
 
 `senses` has every meaning in the entry, and `count` is how many there
 are, for «NAOB · 1 av 4». `examples` shows the word in use: `examples[i]`
@@ -329,6 +350,12 @@ is a list for `senses[i]`, `[]` when that meaning has none. The field is
 left out when no meaning in the entry has any. A word looked up before the
 examples came has at most three `senses` and no `dictionary`. It is `late`,
 so asking for it again when someone touches it brings the rest.
+
+No meaning is ever cut. The Danish ones come from the whole article, fetched
+the first time someone touches the word and kept for good. Until then the
+Danish entry may have no `senses`, and the line is `late`. An article in
+Ordbog over det danske Sprog can have hundreds of meanings; `senses` has at
+most the 30 first, without its quotations.
 
 When no entry from a source has `senses`, the meaning is in the `lines` of
 another entry with the same `src`, if it is known: Wiktionary has the origin
@@ -346,7 +373,16 @@ language `lang`. A final `-e` gives way to the ending: `kvinne` has `-a, -er,
 -ene`. A form is whole in `text` only when the stem changes, as in `-a,
 bøker, bøkene`, and `–` is a form like the base. Pronouns and
 determiners are always whole: `min` has `mi, mitt, mine`.
-Show `text`, not `forms`, beside the word.
+
+`text` only makes sense beside its own `forms[0]`: `-en` of `snik` is wrong
+beside `snig`, and a Danish book may have `snig` on the card and only the
+Norwegian row. So, for the class on the card:
+
+1. Take the row whose `forms[0]` is the word on the card, and show its
+   `text`. Capital and small letters are the same, and a leading `å`, `at` or
+   `att` in `forms[0]` doesn't count.
+2. If no row has it, take the row that fits the class and gender best, and show
+   its first four `forms` whole, `forms[0]` too: `snik, sniken, sniker`.
 
 `late` is there when a dictionary did not answer, or was not asked. What the
 line says is good, but there may be more: ask for the word again when
@@ -380,7 +416,8 @@ touches it.
 
 Each 200 has an `ETag` made from that one answer. Send it back as
 `If-None-Match` with the same body, and an unchanged answer is a 304 with
-nothing in it. A 304 carries `X-Late` too.
+nothing in it. A 304 carries `X-Late` too. JSON answers of 1 kB or more under
+`/api/v1/` are sent with gzip to those who accept it.
 
 `X-Prefetch: 1` on the request says that nobody has touched the word yet:
 the reader is only fetching it in case. Wiktionary answers about ten
@@ -400,6 +437,7 @@ book takes many hours.
     POST   /api/v1/books/{id}/lookups   look them up   {left, ready}
     DELETE /api/v1/books/{id}/lookups   stop           {left, ready}
     GET    /api/v1/books/{id}/lookups   what has come so far
+    GET    …/lookups?since={cursor}     only what is new since then
 
 `left` is how many words have not been asked about, and `ready` how many
 answers are waiting to be fetched or have been. 404: the reader does not
@@ -418,8 +456,19 @@ in the package. They are kept out of it so that the book does not get a new
 it. When someone touches one of the words, its line moves to the package,
 so keep the lines from both, and let the package win.
 
+**Only the new lines.** Every `GET`, a 304 too, has a cursor in the header
+`X-Since`. Keep it with the lines, and send it as it is in `since` the next
+time: the answer is then only the lines that are new or changed, and a new
+cursor. Put each line in place of the one with the same `dict` and `form`,
+and store the cursor once the lines are stored. Nothing new is a 200 with an
+empty body. The server may send the whole list anyway, when it doesn't know
+the cursor or the book has changed; it is read in the same way. There is no
+`ETag` with `since`. A cursor is for one book, and holds when the server is
+started again. A server that sends no `X-Since` only has the whole list.
+
 The lines have no origin, and Wiktionary has not been asked, so they are
-all `late`. A word that no
+all `late`. Danish articles are not fetched for a whole book either: only
+those already fetched for a touched word are used. A word that no
 dictionary knew has no line here, and can still be asked for with
 `POST /api/v1/lookup`.
 

@@ -65,7 +65,11 @@ func markPrefetch(next http.Handler) http.Handler {
 type laterQueue struct {
 	pause time.Duration
 	rest  time.Duration // etter mostRefused
-	wake  chan struct{} // nokon trykte paa eit ord: ikkje kvil lenger
+	// tappedPause er pausa fyre eit ord nokon hev trykt paa; 0 er pause.
+	tappedPause time.Duration
+	wake        chan struct{} // nokon trykte paa eit ord: ikkje kvil lenger
+	// get hentar eit ord; nil er Wiktionary (laterWord.fetch).
+	get func(context.Context, laterWord) error
 
 	sync.Mutex
 	file    string // tom: køen er berre i minnet
@@ -189,7 +193,7 @@ func (q *laterQueue) tapped() int {
 
 func (q *laterQueue) run() {
 	for refused := 0; ; {
-		time.Sleep(q.pause)
+		q.breathe()
 		if refused >= mostRefused {
 			q.takeRest()
 			refused = 0
@@ -210,7 +214,7 @@ func (q *laterQueue) run() {
 		if len(titles) > 1 {
 			err = q.sort(ctx, titles)
 		} else {
-			err = first.fetch(ctx)
+			err = q.fetch(ctx, first)
 		}
 		again := merketI(ctx).mellombels() || ctx.Err() != nil
 		stop()
@@ -224,6 +228,25 @@ func (q *laterQueue) run() {
 		}
 		q.drop(first.same)
 	}
+}
+
+// breathe er pausa millom ordi. Eit trykk kortar henne.
+func (q *laterQueue) breathe() {
+	if q.tappedPause == 0 {
+		time.Sleep(q.pause)
+		return
+	}
+	q.Lock()
+	tapped := q.tapped() > 0
+	q.Unlock()
+	if !tapped {
+		select {
+		case <-q.wake:
+		case <-time.After(q.pause):
+			return
+		}
+	}
+	time.Sleep(q.tappedPause)
 }
 
 // takeRest ventar naar Wiktionary ikkje vil svara, til nokon trykkjer paa
@@ -251,6 +274,13 @@ func (q *laterQueue) takeRest() {
 	case <-q.wake:
 	case <-t.C:
 	}
+}
+
+func (q *laterQueue) fetch(ctx context.Context, w laterWord) error {
+	if q.get != nil {
+		return q.get(ctx, w)
+	}
+	return w.fetch(ctx)
 }
 
 // fetch legg svaret paa disken.

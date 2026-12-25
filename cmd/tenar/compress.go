@@ -4,16 +4,20 @@ import (
 	"compress/gzip"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 )
 
-// compress pakkar sidone paa vegen ut. Telefonen og /api/ fær svari som
-// fyrr, og filone under statisk/ er pakka fyrr (assets.go).
+// smallest er det minste svaret det løner seg aa pakka. Under det sparar
+// ein ingi pakka paa nettet.
+var smallest = 1000
+
+// compress pakkar sidone og JSON-svari paa vegen ut, til deim som bed um
+// det. Filone under statisk/ er pakka fyrr (assets.go).
 func compress(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !acceptsGzip(r) || r.Method == http.MethodHead ||
-			strings.HasPrefix(r.URL.Path, "/api/") {
+		if !acceptsGzip(r) || r.Method == http.MethodHead {
 			h.ServeHTTP(w, r)
 			return
 		}
@@ -47,7 +51,7 @@ func (w *zipWriter) WriteHeader(code int) {
 		if code != http.StatusNoContent &&
 			code != http.StatusNotModified &&
 			code != http.StatusPartialContent &&
-			h.Get("Content-Encoding") == "" {
+			h.Get("Content-Encoding") == "" && !small(h) {
 			h.Del("Content-Length")
 			h.Set("Content-Encoding", "gzip")
 			w.z = zippers.Get().(*gzip.Writer)
@@ -55,6 +59,13 @@ func (w *zipWriter) WriteHeader(code int) {
 		}
 	}
 	w.ResponseWriter.WriteHeader(code)
+}
+
+// small segjer um svaret er stutt. Er lengdi ikkje sett, kann det vera
+// langt.
+func small(h http.Header) bool {
+	n, err := strconv.Atoi(h.Get("Content-Length"))
+	return err == nil && n < smallest
 }
 
 func (w *zipWriter) Write(b []byte) (int, error) {

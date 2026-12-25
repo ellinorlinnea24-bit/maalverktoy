@@ -550,6 +550,101 @@ func (t SogaTabell) only(lang string) SogaTabell {
 	return ut
 }
 
+// about er tabellen (or only) naar han bøygjer word, og elles ein tom. Tvo
+// ord kann liggja i same tabellen: «å, ås», «åen, åsen». Daa er kvart av
+// deim paa sin faste plass i rutone, og me tek det som er word. Er rutone
+// ulike lange, tek me formene som byrjar med word: «køre, kører», «køreren».
+// Lèt dei seg ikkje skilja, veit me ikkje kva former som er hennar.
+func (t SogaTabell) about(word string) SogaTabell {
+	if len(t.Radar) == 0 || !t.Radar[0].hasBase() {
+		return t // utan grunnform kann me ikkje sjaa det
+	}
+	cell := t.Radar[0].Ruter[0]
+	at := slices.IndexFunc(cell, func(f string) bool {
+		return sameDanish(f, word)
+	})
+	if at == 0 {
+		return t
+	}
+	none := SogaTabell{Klassa: t.Klassa}
+	if at < 0 {
+		return none
+	}
+	paired := !slices.ContainsFunc(t.Radar, func(r SogaRad) bool {
+		return len(r.Ruter[0]) != len(cell)
+	})
+	ut := SogaTabell{Klassa: t.Klassa, Spaltor: t.Spaltor, Lang: t.Lang}
+	for _, r := range t.Radar {
+		own := r.Ruter[0]
+		if paired {
+			own = own[at : at+1]
+		} else {
+			own = slices.DeleteFunc(slices.Clone(own), func(f string) bool {
+				return baseOf(f, cell) != at
+			})
+		}
+		if len(own) == 0 {
+			return none
+		}
+		r.Ruter = [][]string{own}
+		ut.Radar = append(ut.Radar, r)
+	}
+	ut.Former = fyrsteFormer(ut.Radar, 0)
+	return ut
+}
+
+// baseOf er plassen til den lengste grunnforma som f byrjar med, elles -1:
+// «køreren» er av «kører», um «køre» høver òg.
+func baseOf(f string, bases []string) int {
+	at := -1
+	for i, b := range bases {
+		if strings.HasPrefix(foldDanish(f), foldDanish(b)) &&
+			(at < 0 || len(foldDanish(b)) > len(foldDanish(bases[at]))) {
+			at = i
+		}
+	}
+	return at
+}
+
+// sameDanish segjer um f er det danske ordet word, i gamal staving òg.
+func sameDanish(f, word string) bool {
+	return foldDanish(f) == foldDanish(word)
+}
+
+func foldDanish(s string) string {
+	return strings.ReplaceAll(strings.ToLower(bareForm(s)), "aa", "å")
+}
+
+// without er tabellen utan spalta lang. word er ordet i yverskrifti.
+func (t SogaTabell) without(lang, word string) SogaTabell {
+	at := slices.Index(t.Spaltor, lang)
+	if at < 0 {
+		return t
+	}
+	ut := t
+	ut.Spaltor = slices.Delete(slices.Clone(t.Spaltor), at, at+1)
+	ut.Radar, ut.Sideformer = nil, nil
+	for _, r := range t.Radar {
+		if at < len(r.Ruter) {
+			r.Ruter = slices.Delete(slices.Clone(r.Ruter), at, at+1)
+		}
+		if slices.ContainsFunc(r.Ruter, func(c []string) bool {
+			return len(c) > 0
+		}) {
+			ut.Radar = append(ut.Radar, r)
+		}
+	}
+	for _, l := range t.Sideformer {
+		if l.Kjelda != lang {
+			ut.Sideformer = append(ut.Sideformer, l)
+		}
+	}
+	if len(ut.Radar) > 0 && t.Lang == lang {
+		ut.Former, ut.Lang = ut.lead(word)
+	}
+	return ut
+}
+
 // with legg spaltone i b attum dei i t, rad for rad etter namnet. t er
 // fremst, so formene er hennar.
 func (t SogaTabell) with(b SogaTabell) SogaTabell {
