@@ -108,6 +108,41 @@ func (s Ordside) withoutExamples() bool {
 	})
 }
 
+// withoutOwn segjer um svaret er fraa fyrr spraaket fekk si eigi ordbok
+// (ownDictionary): daa var det berre Wiktionary.
+func withoutOwn(nykel string, s Ordside) bool {
+	slag, _, _ := strings.Cut(nykel, "|")
+	source := ownDictionary[slag]
+	return source != "" && !slices.ContainsFunc(s.Kjelder,
+		func(k Ordkjelda) bool { return k.Kjelde == source })
+}
+
+// oldGermanic er dei skrivne maali som kjem etter dei attskapte.
+var oldGermanic = []string{"norrønt", "gamalsvensk", "gamaldansk",
+	"gamalengelsk", "gamalsaksisk", "gamalhøgtysk", "lågtysk"}
+
+// turnsBack segjer um eit upphav gjeng fram i tidi att: eit norrønt ord
+// attum det urgermanske. Fyrr tok /kjede med ord som sida berre jamførte
+// med.
+func (s Ordside) turnsBack() bool {
+	wrong := func(chain []Kjedeledd) bool {
+		i := slices.IndexFunc(chain, func(l Kjedeledd) bool {
+			return strings.HasPrefix(l.Ord, "*") &&
+				strings.HasPrefix(l.Maal, "ur")
+		})
+		return i >= 0 && slices.ContainsFunc(chain[i:],
+			func(l Kjedeledd) bool {
+				return slices.Contains(oldGermanic, l.Maal)
+			})
+	}
+	for _, chain := range s.Chains {
+		if wrong(chain) {
+			return true
+		}
+	}
+	return wrong(s.Kjede)
+}
+
 // withoutCut tek burt dei danske tydingane i uppslag der DanNet hadde
 // korta av nokor, og segjer um det var noko slikt. Dei heile kjem naar nokon
 // trykkjer paa ordet.
@@ -253,7 +288,8 @@ func readStore(path string, every time.Duration) *uppslagsminne {
 		// Lesaren ser det gamle svaret med ein gong, og upphavet og
 		// dømi vert henta attum naar nokon trykkjer paa ordet.
 		s.Late = s.Late || chainMayHaveFailed(nykel, s) ||
-			s.withoutExamples() || norwegianFirst(nykel, s)
+			s.withoutExamples() || norwegianFirst(nykel, s) ||
+			withoutOwn(nykel, s) || s.turnsBack()
 		// Rekkja paa ordbøkene kann me retta med det same.
 		if slag, _, _ := strings.Cut(nykel, "|"); s.Utg < 10 ||
 			norwegianFirst(nykel, s) {

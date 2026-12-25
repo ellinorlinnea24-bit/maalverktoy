@@ -3,8 +3,9 @@ package main
 // Lookup in languages the Norwegian dictionaries do not know: an article
 // in English must not be read as Bokmål. The word goes to the English
 // Wiktionary, which explains words of any language in English, and to
-// /kjede for the origin. Nothing Norwegian is asked. Wiktionary is asked
-// by slaaupp, which keeps every answer and waits when it is told to.
+// /kjede for the origin. A language with a dictionary of its own in
+// slaaupp gets that one first. Nothing Norwegian is asked. Wiktionary is
+// asked by slaaupp, which keeps every answer and waits when it is told to.
 
 import (
 	"context"
@@ -32,6 +33,14 @@ var foreignChains = map[string][]string{
 	"de": {"tysk", "German"},
 	"fr": {"fransk", "French"},
 }
+
+// ownDictionary is the source in slaaupp that explains the language in the
+// language itself: Svensk ordbok and SAOL.
+var ownDictionary = map[string]string{"sv": "svenska"}
+
+// fullDictionary explains every word. SAOL is a spelling list, and has a
+// meaning only where the word is rare.
+const fullDictionary = "Svensk ordbok"
 
 // wordClasses are the names slaaupp uses.
 var wordClasses = map[string]string{
@@ -83,14 +92,15 @@ func (b *Bibliotek) lookUpForeign(ctx context.Context, word,
 		return old
 	}
 	page := Ordside{Ord: word, Utg: ordutgaave}
+	var failed error
 	for _, form := range foreignForms(word) {
 		found, lemma, err := b.foreignEntry(ctx, form, lang)
 		if err != nil {
-			if there {
-				return old
+			failed = err
+			if lemma != word {
+				page.Form = lemma
 			}
-			page.Feil = noAnswer
-			return page
+			break
 		}
 		if len(found.Uppslag) == 0 {
 			continue
@@ -104,10 +114,64 @@ func (b *Bibliotek) lookUpForeign(ctx context.Context, word,
 		page.Late, page.Missing = late.Load(), late.Load()
 		break
 	}
+	b.askOwn(ctx, &page, lang)
+	if failed != nil {
+		if len(page.Kjelder) == 0 {
+			if there {
+				return old
+			}
+			return Ordside{Ord: word, Utg: ordutgaave, Feil: noAnswer}
+		}
+		page.Late, page.Missing = true, true
+	}
 	return b.minne.legg(key, page)
 }
 
-// foreignEntry looks one form up, and the word it is a form of.
+// askOwn puts the language's own dictionary first on the page. It knows
+// base forms only, so Wiktionary's lemma is asked for before the word.
+func (b *Bibliotek) askOwn(ctx context.Context, page *Ordside,
+	lang string) {
+	source := ownDictionary[lang]
+	if source == "" {
+		return
+	}
+	forms := foreignForms(page.Ord)
+	if page.Form != "" {
+		forms = append([]string{page.Form}, forms...)
+	}
+	var late atomic.Bool
+	for _, form := range forms {
+		found, err := b.tydingar(ctx, form, source, &late)
+		if err != nil {
+			late.Store(true)
+			break
+		}
+		if len(found) == 0 {
+			continue
+		}
+		for _, k := range found {
+			slices.SortStableFunc(k.Uppslag, func(a, b Uppslag) int {
+				return bookRank(a) - bookRank(b)
+			})
+		}
+		page.Kjelder = ordna(append(found, page.Kjelder...),
+			[]string{source, "wiktionary"})
+		break
+	}
+	if late.Load() {
+		page.Late, page.Missing = true, true
+	}
+}
+
+func bookRank(u Uppslag) int {
+	if u.Ordbok == fullDictionary {
+		return 0
+	}
+	return 1
+}
+
+// foreignEntry looks one form up, and the word it is a form of. That word
+// is given with an error too, when it is known.
 func (b *Bibliotek) foreignEntry(ctx context.Context, form,
 	lang string) (Ordkjelda, string, error) {
 	entries, err := b.wiktionary(ctx, form, lang)
@@ -120,7 +184,7 @@ func (b *Bibliotek) foreignEntry(ctx context.Context, form,
 	} else {
 		entries, err = b.wiktionary(ctx, lemma, lang)
 		if err != nil {
-			return Ordkjelda{}, "", err
+			return Ordkjelda{}, lemma, err
 		}
 		of, _ := foreignSource(entries, lemma)
 		found.Uppslag = append(of.Uppslag, found.Uppslag...)

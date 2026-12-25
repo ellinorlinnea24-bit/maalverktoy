@@ -69,9 +69,23 @@ type svenskaArtikkel struct {
 type svenskaTyding struct {
 	Definition     string          `json:"definition"`
 	DefinitionFull string          `json:"definition_full"`
+	Addition       string          `json:"definitionstillägg"`
 	Syntex         []string        `json:"syntex"`
 	Idiom          []svenskaIdiom  `json:"idiom"`
 	Underbetydelse []svenskaTyding `json:"underbetydelser"`
+}
+
+// text er heile definisjonen. DefinitionFull set tillegget rett etter
+// definisjonen utan teikn imillom, so me set deim i hop sjølve.
+func (t svenskaTyding) text() string {
+	def, more := reinsHTML(t.Definition), reinsHTML(t.Addition)
+	switch {
+	case def != "" && more != "":
+		return def + "; " + more
+	case t.DefinitionFull != "":
+		return reinsHTML(t.DefinitionFull)
+	}
+	return def
 }
 
 type svenskaIdiom struct {
@@ -231,10 +245,7 @@ func svenskaBolk(bok string, a svenskaArtikkel) Bolk {
 // svenskaTydingLinor skriv ei tyding med dømi og fraserne sine, og gjeng
 // so eit steg ned i undertydingarne.
 func svenskaTydingLinor(nr int, t svenskaTyding, innrykk string) []string {
-	def := reinsHTML(t.DefinitionFull)
-	if def == "" {
-		def = reinsHTML(t.Definition)
-	}
+	def := t.text()
 	if def == "" && len(t.Syntex) == 0 && len(t.Idiom) == 0 {
 		return nil
 	}
@@ -305,10 +316,7 @@ func svenskaUppslag(a svenskaArtikkel, bok string) *Uppslag {
 		}
 	}
 	for _, t := range a.Huvudbetydelser {
-		def := reinsHTML(t.DefinitionFull)
-		if def == "" {
-			def = reinsHTML(t.Definition)
-		}
+		def := t.text()
 		var doeme []string
 		for _, d := range t.Syntex {
 			doeme = append(doeme, reinsHTML(d))
