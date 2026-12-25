@@ -12,6 +12,8 @@ import (
 	"sync"
 )
 
+var svenskaKlient = nettklient()
+
 // svenskaEndepunkt er søkje-APIet bak svenska.se — Svenska Akademien sine
 // ordbøker. Det er ope og nykellaust, og gjev JSON beint frå OpenSearch.
 const svenskaEndepunkt = "https://svenska.se/api/search/"
@@ -134,7 +136,39 @@ func sokSvenska(ctx context.Context, ord string) (Svar, error) {
 	return svar, nil
 }
 
-func svenskaHent(ctx context.Context, kode, ord string) ([]svenskaArtikkel, error) {
+func svenskaHent(ctx context.Context, kode, ord string) ([]svenskaArtikkel,
+	error) {
+	stig := vaneFil("svenska-"+kode, ord)
+	raatt, err := osLes(stig)
+	if err != nil || len(raatt) == 0 {
+		raatt, err = svenskaNett(ctx, kode, ord)
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		stig = "" // alt gøymt
+	}
+	var treff svenskaTreff
+	if err := json.Unmarshal(raatt, &treff); err != nil {
+		return nil, fmt.Errorf("tolka svaret: %w", err)
+	}
+	if stig != "" {
+		osSkriv(stig, raatt)
+	}
+
+	var ut []svenskaArtikkel
+	for _, h := range treff.Hits.Hits {
+		// APIet gjev ogso nære treff jamvel med exact_match; me vil berre
+		// hava artiklar som verkeleg stend under dette uppslagsordet.
+		if !jamnt(h.Source.Ortografi, ord) {
+			continue
+		}
+		ut = append(ut, h.Source)
+	}
+	return ut, nil
+}
+
+func svenskaNett(ctx context.Context, kode, ord string) ([]byte, error) {
 	adresse := svenskaEndepunkt + kode + "?" + url.Values{
 		"q":           {ord},
 		"exact_match": {"true"},
@@ -148,7 +182,7 @@ func svenskaHent(ctx context.Context, kode, ord string) ([]svenskaArtikkel, erro
 	req.Header.Set("User-Agent", nettNamn)
 	req.Header.Set("Accept", "application/json")
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := svenskaKlient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("nettfeil: %w", err)
 	}
@@ -157,25 +191,7 @@ func svenskaHent(ctx context.Context, kode, ord string) ([]svenskaArtikkel, erro
 		return nil, fmt.Errorf("svenska.se svara %s", resp.Status)
 	}
 
-	raatt, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
-	if err != nil {
-		return nil, err
-	}
-	var treff svenskaTreff
-	if err := json.Unmarshal(raatt, &treff); err != nil {
-		return nil, fmt.Errorf("tolka svaret: %w", err)
-	}
-
-	var ut []svenskaArtikkel
-	for _, h := range treff.Hits.Hits {
-		// APIet gjev ogso nære treff jamvel med exact_match; me vil berre
-		// hava artiklar som verkeleg stend under dette uppslagsordet.
-		if h.Source.Ortografi != "" && !jamnt(h.Source.Ortografi, ord) {
-			continue
-		}
-		ut = append(ut, h.Source)
-	}
-	return ut, nil
+	return io.ReadAll(io.LimitReader(resp.Body, 8<<20))
 }
 
 func svenskaBolk(bok string, a svenskaArtikkel) Bolk {
@@ -258,28 +274,12 @@ func svenskaTydingLinor(nr int, t svenskaTyding, innrykk string) []string {
 
 // ---- samanlikningsformer ----
 
-// svenskaKlassa omset SAOL si ordklasse-nemning.
-func svenskaKlassa(s string) ordklassa {
-	switch strings.ToLower(s) {
-	case "substantiv":
-		return klasseNamnord
-	case "verb":
-		return klasseGjerningord
-	case "adjektiv":
-		return klasseKjenneord
-	case "adverb":
-		return klasseBiord
-	default:
-		return klasseUkjend
-	}
-}
-
 // svenskaParadigme les böjningstabellen. Svenskarne setja tal og art i
 // kvar sin bolk: rubrikken segjer «Singular» eller «Plural», og
 // postskriptet «obestämd form» eller «bestämd form». Genitiven lata me
 // liggja — han er reglerett og ville berre gjera tabellen dubbelt so høg.
 func svenskaUppslag(a svenskaArtikkel, bok string) *Uppslag {
-	klassa := svenskaKlassa(a.Ordklass)
+	klassa := lesKlassa(a.Ordklass)
 	if klassa == klasseUkjend {
 		return nil
 	}
@@ -328,7 +328,14 @@ func svenskaUppslag(a svenskaArtikkel, bok string) *Uppslag {
 			}
 			s := svenskaSlot(klassa, rubrik, post)
 			for _, v := range r.Varianter {
-				p.legg(s, reinsHTML(v.Boejningform))
+				form := reinsHTML(v.Boejningform)
+				if s == positiv {
+					for _, s := range svenskSamsvar(v.Ledtext) {
+						p.legg(s, form)
+					}
+					continue
+				}
+				p.legg(s, form)
 			}
 		}
 	}
@@ -336,6 +343,25 @@ func svenskaUppslag(a svenskaArtikkel, bok string) *Uppslag {
 		return nil
 	}
 	return p
+}
+
+// svenskSamsvar les kva ruter ei positivform fyller av ordi framfor henne:
+// «ett stort», «den/det/de stora».
+func svenskSamsvar(ledtext string) []slot {
+	var ut []slot
+	for _, l := range strings.Split(strings.ToLower(ledtext), "/") {
+		switch strings.TrimSpace(l) {
+		case "ett":
+			ut = append(ut, samInkjekjoen)
+		case "den", "det":
+			ut = append(ut, samBunde)
+		case "de":
+			ut = append(ut, samFleirtal)
+		default:
+			ut = append(ut, positiv)
+		}
+	}
+	return ut
 }
 
 func svenskaSlot(klassa ordklassa, rubrik, post string) slot {

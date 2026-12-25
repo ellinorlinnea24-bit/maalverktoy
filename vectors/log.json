@@ -1,0 +1,3576 @@
+[
+ {
+  "name": "always right",
+  "steps": [
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 1,
+     "t": "2026-03-01T08:00:00+01:00",
+     "type": "card.add",
+     "card": "word:x:ku",
+     "kind": "word",
+     "form": "ku",
+     "text": "ei ku stend her",
+     "answer": "ku"
+    },
+    "state": {
+     "due": "2026-03-01T07:00:00Z",
+     "stability": 0,
+     "difficulty": 0,
+     "reps": 0,
+     "lapses": 0,
+     "state": 0
+    },
+    "stars": 0,
+    "xp": 0,
+    "streakDays": 0,
+    "streakLast": "",
+    "goalDay": "",
+    "goalDone": 0
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 2,
+     "t": "2026-03-01T08:01:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-03-01T07:11:00Z",
+     "stability": 2.3065,
+     "difficulty": 2.118103970459015,
+     "reps": 1,
+     "lapses": 0,
+     "state": 1
+    },
+    "stars": 1,
+    "xp": 10,
+    "streakDays": 1,
+    "streakLast": "2026-03-01",
+    "goalDay": "2026-03-01",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 3,
+     "t": "2026-03-01T08:11:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-03-03T07:11:00Z",
+     "stability": 2.3065,
+     "difficulty": 2.1112142357853942,
+     "reps": 2,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 2,
+    "xp": 20,
+    "streakDays": 1,
+    "streakLast": "2026-03-01",
+    "goalDay": "2026-03-01",
+    "goalDone": 5
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 4,
+     "t": "2026-03-04T08:11:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-03-18T07:11:00Z",
+     "stability": 13.835840133660223,
+     "difficulty": 2.104331390846447,
+     "reps": 3,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 3,
+    "xp": 30,
+    "streakDays": 1,
+    "streakLast": "2026-03-04",
+    "brokenDays": 1,
+    "brokenLast": "2026-03-01",
+    "goalDay": "2026-03-04",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 5,
+     "t": "2026-03-15T08:11:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-05-04T07:11:00Z",
+     "stability": 50.01332362973555,
+     "difficulty": 2.097455428752439,
+     "reps": 4,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 4,
+    "xp": 40,
+    "streakDays": 1,
+    "streakLast": "2026-03-15",
+    "brokenDays": 1,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-15",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 6,
+     "t": "2026-04-24T08:11:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-09-27T07:11:00Z",
+     "stability": 156.13922910910586,
+     "difficulty": 2.090586342620525,
+     "reps": 5,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 5,
+    "xp": 50,
+    "streakDays": 1,
+    "streakLast": "2026-04-24",
+    "brokenDays": 1,
+    "brokenLast": "2026-03-15",
+    "goalDay": "2026-04-24",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 7,
+     "t": "2026-08-22T08:11:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2027-10-18T07:11:00Z",
+     "stability": 422.3133477675174,
+     "difficulty": 2.0837241255747427,
+     "reps": 6,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 6,
+    "xp": 60,
+    "streakDays": 1,
+    "streakLast": "2026-08-22",
+    "brokenDays": 1,
+    "brokenLast": "2026-04-24",
+    "goalDay": "2026-08-22",
+    "goalDone": 4
+   }
+  ]
+ },
+ {
+  "name": "mixed",
+  "steps": [
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 1,
+     "t": "2026-03-01T08:00:00+01:00",
+     "type": "card.add",
+     "card": "word:x:ku",
+     "kind": "word",
+     "form": "ku",
+     "text": "ei ku stend her",
+     "answer": "ku"
+    },
+    "state": {
+     "due": "2026-03-01T07:00:00Z",
+     "stability": 0,
+     "difficulty": 0,
+     "reps": 0,
+     "lapses": 0,
+     "state": 0
+    },
+    "stars": 0,
+    "xp": 0,
+    "streakDays": 0,
+    "streakLast": "",
+    "goalDay": "",
+    "goalDone": 0
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 2,
+     "t": "2026-03-06T02:41:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 25000
+    },
+    "state": {
+     "due": "2026-03-06T01:47:00Z",
+     "stability": 1.2931,
+     "difficulty": 5.112170705601055,
+     "reps": 1,
+     "lapses": 0,
+     "state": 1
+    },
+    "stars": 1,
+    "xp": 10,
+    "streakDays": 1,
+    "streakLast": "2026-03-06",
+    "goalDay": "2026-03-06",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 3,
+     "t": "2026-03-07T19:40:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": " ku ",
+     "ms": 10001
+    },
+    "state": {
+     "due": "2026-03-07T18:46:00Z",
+     "stability": 3.249411765857168,
+     "difficulty": 6.7404595108297,
+     "reps": 2,
+     "lapses": 0,
+     "state": 1
+    },
+    "stars": 2,
+    "xp": 20,
+    "streakDays": 2,
+    "streakLast": "2026-03-07",
+    "goalDay": "2026-03-07",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 4,
+     "t": "2026-03-07T20:05:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "hest",
+     "ms": 800
+    },
+    "state": {
+     "due": "2026-03-07T19:06:00Z",
+     "stability": 1.0675928023595789,
+     "difficulty": 8.913839575381886,
+     "reps": 3,
+     "lapses": 0,
+     "state": 1
+    },
+    "stars": 2,
+    "xp": 20,
+    "streakDays": 2,
+    "streakLast": "2026-03-07",
+    "goalDay": "2026-03-07",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 5,
+     "t": "2026-03-10T03:05:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "hest",
+     "ms": 25000
+    },
+    "state": {
+     "due": "2026-03-10T02:06:00Z",
+     "stability": 0.36995358456361976,
+     "difficulty": 9.628214823615751,
+     "reps": 4,
+     "lapses": 0,
+     "state": 1
+    },
+    "stars": 2,
+    "xp": 20,
+    "streakDays": 2,
+    "streakLast": "2026-03-07",
+    "goalDay": "2026-03-07",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 6,
+     "t": "2026-03-13T13:47:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "hest",
+     "ms": 800
+    },
+    "state": {
+     "due": "2026-03-13T12:48:00Z",
+     "stability": 0.1786764871023205,
+     "difficulty": 9.863025109958535,
+     "reps": 5,
+     "lapses": 0,
+     "state": 1
+    },
+    "stars": 2,
+    "xp": 20,
+    "streakDays": 2,
+    "streakLast": "2026-03-07",
+    "goalDay": "2026-03-07",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 7,
+     "t": "2026-03-17T19:01:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 10000
+    },
+    "state": {
+     "due": "2026-03-17T18:11:00Z",
+     "stability": 0.8063107978174261,
+     "difficulty": 9.848390454145415,
+     "reps": 6,
+     "lapses": 0,
+     "state": 1
+    },
+    "stars": 3,
+    "xp": 30,
+    "streakDays": 1,
+    "streakLast": "2026-03-17",
+    "brokenDays": 2,
+    "brokenLast": "2026-03-07",
+    "goalDay": "2026-03-17",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 8,
+     "t": "2026-03-22T06:18:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "hest",
+     "ms": 25000
+    },
+    "state": {
+     "due": "2026-03-22T05:19:00Z",
+     "stability": 0.33308989462123995,
+     "difficulty": 9.935395342519348,
+     "reps": 7,
+     "lapses": 0,
+     "state": 1
+    },
+    "stars": 3,
+    "xp": 30,
+    "streakDays": 1,
+    "streakLast": "2026-03-17",
+    "brokenDays": 2,
+    "brokenLast": "2026-03-07",
+    "goalDay": "2026-03-17",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 9,
+     "t": "2026-03-22T17:24:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "hest",
+     "ms": 10001
+    },
+    "state": {
+     "due": "2026-03-22T16:25:00Z",
+     "stability": 0.12713190484847772,
+     "difficulty": 9.963993257694618,
+     "reps": 8,
+     "lapses": 0,
+     "state": 1
+    },
+    "stars": 3,
+    "xp": 30,
+    "streakDays": 1,
+    "streakLast": "2026-03-17",
+    "brokenDays": 2,
+    "brokenLast": "2026-03-07",
+    "goalDay": "2026-03-17",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 10,
+     "t": "2026-03-26T08:51:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": " ku ",
+     "ms": 25000
+    },
+    "state": {
+     "due": "2026-03-26T07:57:00Z",
+     "stability": 0.41025798602460684,
+     "difficulty": 9.961325415840333,
+     "reps": 9,
+     "lapses": 0,
+     "state": 1
+    },
+    "stars": 4,
+    "xp": 40,
+    "streakDays": 1,
+    "streakLast": "2026-03-26",
+    "brokenDays": 1,
+    "brokenLast": "2026-03-17",
+    "goalDay": "2026-03-26",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 11,
+     "t": "2026-03-29T18:19:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 25000
+    },
+    "state": {
+     "due": "2026-03-29T17:25:00Z",
+     "stability": 0.8864685038823577,
+     "difficulty": 9.95955437809603,
+     "reps": 10,
+     "lapses": 0,
+     "state": 1
+    },
+    "stars": 5,
+    "xp": 50,
+    "streakDays": 1,
+    "streakLast": "2026-03-29",
+    "brokenDays": 1,
+    "brokenLast": "2026-03-26",
+    "goalDay": "2026-03-29",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 12,
+     "t": "2026-04-01T05:20:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 25000
+    },
+    "state": {
+     "due": "2026-04-01T04:26:00Z",
+     "stability": 1.5281556470233344,
+     "difficulty": 9.958378680711002,
+     "reps": 11,
+     "lapses": 0,
+     "state": 1
+    },
+    "stars": 6,
+    "xp": 60,
+    "streakDays": 1,
+    "streakLast": "2026-04-01",
+    "brokenDays": 1,
+    "brokenLast": "2026-03-29",
+    "goalDay": "2026-04-01",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 13,
+     "t": "2026-04-03T04:31:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 800
+    },
+    "state": {
+     "due": "2026-04-03T03:41:00Z",
+     "stability": 2.4908234442866277,
+     "difficulty": 9.943648671327129,
+     "reps": 12,
+     "lapses": 0,
+     "state": 1
+    },
+    "stars": 7,
+    "xp": 70,
+    "streakDays": 1,
+    "streakLast": "2026-04-03",
+    "brokenDays": 1,
+    "brokenLast": "2026-04-01",
+    "goalDay": "2026-04-03",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 14,
+     "t": "2026-04-06T01:28:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": " ku ",
+     "ms": 10000
+    },
+    "state": {
+     "due": "2026-04-10T00:28:00Z",
+     "stability": 3.8775685442162295,
+     "difficulty": 9.92893339195264,
+     "reps": 13,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 8,
+    "xp": 80,
+    "streakDays": 1,
+    "streakLast": "2026-04-06",
+    "brokenDays": 1,
+    "brokenLast": "2026-04-03",
+    "goalDay": "2026-04-06",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 15,
+     "t": "2026-04-09T06:34:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": " ku ",
+     "ms": 10001
+    },
+    "state": {
+     "due": "2026-04-14T05:34:00Z",
+     "stability": 4.7666000957102055,
+     "difficulty": 9.938051043171066,
+     "reps": 14,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 9,
+    "xp": 90,
+    "streakDays": 1,
+    "streakLast": "2026-04-09",
+    "brokenDays": 1,
+    "brokenLast": "2026-04-06",
+    "goalDay": "2026-04-09",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 16,
+     "t": "2026-04-12T21:08:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 10000
+    },
+    "state": {
+     "due": "2026-04-19T20:08:00Z",
+     "stability": 6.251109420110112,
+     "difficulty": 9.923341361424734,
+     "reps": 15,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 10,
+    "xp": 100,
+    "streakDays": 1,
+    "streakLast": "2026-04-12",
+    "brokenDays": 1,
+    "brokenLast": "2026-04-09",
+    "goalDay": "2026-04-12",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 17,
+     "t": "2026-04-14T15:35:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": " ku ",
+     "ms": 800
+    },
+    "state": {
+     "due": "2026-04-22T14:35:00Z",
+     "stability": 7.326126122082968,
+     "difficulty": 9.908646389360149,
+     "reps": 16,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 11,
+    "xp": 110,
+    "streakDays": 1,
+    "streakLast": "2026-04-14",
+    "brokenDays": 1,
+    "brokenLast": "2026-04-12",
+    "goalDay": "2026-04-14",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 18,
+     "t": "2026-04-17T12:54:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 10000
+    },
+    "state": {
+     "due": "2026-04-26T11:54:00Z",
+     "stability": 8.86306809211029,
+     "difficulty": 9.893966112267627,
+     "reps": 17,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 12,
+    "xp": 120,
+    "streakDays": 1,
+    "streakLast": "2026-04-17",
+    "brokenDays": 1,
+    "brokenLast": "2026-04-14",
+    "goalDay": "2026-04-17",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 19,
+     "t": "2026-04-18T10:55:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 25000
+    },
+    "state": {
+     "due": "2026-04-27T09:55:00Z",
+     "stability": 9.20569077444948,
+     "difficulty": 9.914838133440922,
+     "reps": 18,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 13,
+    "xp": 130,
+    "streakDays": 2,
+    "streakLast": "2026-04-18",
+    "brokenDays": 1,
+    "brokenLast": "2026-04-14",
+    "goalDay": "2026-04-18",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 20,
+     "t": "2026-04-22T11:35:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": " ku ",
+     "ms": 800
+    },
+    "state": {
+     "due": "2026-05-03T10:35:00Z",
+     "stability": 11.148734026873003,
+     "difficulty": 9.90015166460432,
+     "reps": 19,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 14,
+    "xp": 140,
+    "streakDays": 1,
+    "streakLast": "2026-04-22",
+    "brokenDays": 2,
+    "brokenLast": "2026-04-18",
+    "goalDay": "2026-04-22",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 21,
+     "t": "2026-04-25T01:53:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": " ku ",
+     "ms": 25000
+    },
+    "state": {
+     "due": "2026-05-07T00:53:00Z",
+     "stability": 12.067298561001989,
+     "difficulty": 9.918944391328756,
+     "reps": 20,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 15,
+    "xp": 150,
+    "streakDays": 1,
+    "streakLast": "2026-04-25",
+    "brokenDays": 1,
+    "brokenLast": "2026-04-22",
+    "goalDay": "2026-04-25",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 22,
+     "t": "2026-04-26T12:04:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 10000
+    },
+    "state": {
+     "due": "2026-05-09T11:04:00Z",
+     "stability": 12.603714628933329,
+     "difficulty": 9.904253816234265,
+     "reps": 21,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 16,
+    "xp": 160,
+    "streakDays": 2,
+    "streakLast": "2026-04-26",
+    "brokenDays": 1,
+    "brokenLast": "2026-04-22",
+    "goalDay": "2026-04-26",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 23,
+     "t": "2026-04-26T14:40:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": " ku ",
+     "ms": 800
+    },
+    "state": {
+     "due": "2026-05-10T13:40:00Z",
+     "stability": 12.603714628933329,
+     "difficulty": 9.889577931714868,
+     "reps": 22,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 17,
+    "xp": 170,
+    "streakDays": 2,
+    "streakLast": "2026-04-26",
+    "brokenDays": 1,
+    "brokenLast": "2026-04-22",
+    "goalDay": "2026-04-26",
+    "goalDone": 5
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 24,
+     "t": "2026-04-27T23:21:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "hest",
+     "ms": 25000
+    },
+    "state": {
+     "due": "2026-04-27T22:31:00Z",
+     "stability": 1.2953907763264358,
+     "difficulty": 9.94893338632158,
+     "reps": 23,
+     "lapses": 1,
+     "state": 3
+    },
+    "stars": 17,
+    "xp": 170,
+    "streakDays": 2,
+    "streakLast": "2026-04-26",
+    "brokenDays": 1,
+    "brokenLast": "2026-04-22",
+    "goalDay": "2026-04-26",
+    "goalDone": 5
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 25,
+     "t": "2026-04-30T13:47:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": " ku ",
+     "ms": 800
+    },
+    "state": {
+     "due": "2026-05-03T12:47:00Z",
+     "stability": 2.5009431127832866,
+     "difficulty": 9.934212822232096,
+     "reps": 24,
+     "lapses": 1,
+     "state": 2
+    },
+    "stars": 18,
+    "xp": 180,
+    "streakDays": 1,
+    "streakLast": "2026-04-30",
+    "brokenDays": 2,
+    "brokenLast": "2026-04-26",
+    "goalDay": "2026-04-30",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 26,
+     "t": "2026-05-03T11:49:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "hest",
+     "ms": 25000
+    },
+    "state": {
+     "due": "2026-05-03T10:59:00Z",
+     "stability": 0.6056020306404257,
+     "difficulty": 9.963604571317337,
+     "reps": 25,
+     "lapses": 2,
+     "state": 3
+    },
+    "stars": 18,
+    "xp": 180,
+    "streakDays": 1,
+    "streakLast": "2026-04-30",
+    "brokenDays": 2,
+    "brokenLast": "2026-04-26",
+    "goalDay": "2026-04-30",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 27,
+     "t": "2026-05-07T00:43:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": " ku ",
+     "ms": 25000
+    },
+    "state": {
+     "due": "2026-05-06T23:58:00Z",
+     "stability": 1.1636386523767417,
+     "difficulty": 9.96106738771031,
+     "reps": 26,
+     "lapses": 2,
+     "state": 3
+    },
+    "stars": 19,
+    "xp": 190,
+    "streakDays": 1,
+    "streakLast": "2026-05-07",
+    "brokenDays": 1,
+    "brokenLast": "2026-04-30",
+    "goalDay": "2026-05-07",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 28,
+     "t": "2026-05-10T21:59:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "hest",
+     "ms": 25000
+    },
+    "state": {
+     "due": "2026-05-10T21:09:00Z",
+     "stability": 0.4052212963217364,
+     "difficulty": 9.972431484378982,
+     "reps": 27,
+     "lapses": 2,
+     "state": 3
+    },
+    "stars": 19,
+    "xp": 190,
+    "streakDays": 1,
+    "streakLast": "2026-05-07",
+    "brokenDays": 1,
+    "brokenLast": "2026-04-30",
+    "goalDay": "2026-05-07",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 29,
+     "t": "2026-05-11T00:32:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": " ku ",
+     "ms": 10000
+    },
+    "state": {
+     "due": "2026-05-11T23:32:00Z",
+     "stability": 0.45184893659036846,
+     "difficulty": 9.95768742219144,
+     "reps": 28,
+     "lapses": 2,
+     "state": 2
+    },
+    "stars": 20,
+    "xp": 200,
+    "streakDays": 1,
+    "streakLast": "2026-05-11",
+    "brokenDays": 1,
+    "brokenLast": "2026-05-07",
+    "goalDay": "2026-05-11",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 30,
+     "t": "2026-05-12T17:13:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": " ku ",
+     "ms": 10000
+    },
+    "state": {
+     "due": "2026-05-14T16:13:00Z",
+     "stability": 1.146311778041372,
+     "difficulty": 9.942958104066088,
+     "reps": 29,
+     "lapses": 2,
+     "state": 2
+    },
+    "stars": 21,
+    "xp": 210,
+    "streakDays": 2,
+    "streakLast": "2026-05-12",
+    "brokenDays": 1,
+    "brokenLast": "2026-05-07",
+    "goalDay": "2026-05-12",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 31,
+     "t": "2026-05-15T02:36:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "hest",
+     "ms": 10001
+    },
+    "state": {
+     "due": "2026-05-15T01:46:00Z",
+     "stability": 0.38419300519500427,
+     "difficulty": 9.966479085988253,
+     "reps": 30,
+     "lapses": 3,
+     "state": 3
+    },
+    "stars": 21,
+    "xp": 210,
+    "streakDays": 2,
+    "streakLast": "2026-05-12",
+    "brokenDays": 1,
+    "brokenLast": "2026-05-07",
+    "goalDay": "2026-05-12",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 32,
+     "t": "2026-05-19T21:14:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": " ku ",
+     "ms": 10001
+    },
+    "state": {
+     "due": "2026-05-19T20:29:00Z",
+     "stability": 0.8958674583939795,
+     "difficulty": 9.962975624501247,
+     "reps": 31,
+     "lapses": 3,
+     "state": 3
+    },
+    "stars": 22,
+    "xp": 220,
+    "streakDays": 1,
+    "streakLast": "2026-05-19",
+    "brokenDays": 2,
+    "brokenLast": "2026-05-12",
+    "goalDay": "2026-05-19",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 33,
+     "t": "2026-05-20T02:21:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 25000
+    },
+    "state": {
+     "due": "2026-05-20T01:36:00Z",
+     "stability": 1.2271862986893314,
+     "difficulty": 9.960649863504868,
+     "reps": 32,
+     "lapses": 3,
+     "state": 3
+    },
+    "stars": 23,
+    "xp": 230,
+    "streakDays": 2,
+    "streakLast": "2026-05-20",
+    "brokenDays": 2,
+    "brokenLast": "2026-05-12",
+    "goalDay": "2026-05-20",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 34,
+     "t": "2026-05-22T23:33:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 10000
+    },
+    "state": {
+     "due": "2026-05-24T22:33:00Z",
+     "stability": 2.1499303671884693,
+     "difficulty": 9.9459175829382,
+     "reps": 33,
+     "lapses": 3,
+     "state": 2
+    },
+    "stars": 24,
+    "xp": 240,
+    "streakDays": 1,
+    "streakLast": "2026-05-22",
+    "brokenDays": 2,
+    "brokenLast": "2026-05-20",
+    "goalDay": "2026-05-22",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 35,
+     "t": "2026-05-25T18:11:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 25000
+    },
+    "state": {
+     "due": "2026-05-28T17:11:00Z",
+     "stability": 2.9624526547475627,
+     "difficulty": 9.949325940610581,
+     "reps": 34,
+     "lapses": 3,
+     "state": 2
+    },
+    "stars": 25,
+    "xp": 250,
+    "streakDays": 1,
+    "streakLast": "2026-05-25",
+    "brokenDays": 1,
+    "brokenLast": "2026-05-22",
+    "goalDay": "2026-05-25",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 36,
+     "t": "2026-05-29T07:26:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "hest",
+     "ms": 25000
+    },
+    "state": {
+     "due": "2026-05-29T06:36:00Z",
+     "stability": 0.6869890286694291,
+     "difficulty": 9.96857215055914,
+     "reps": 35,
+     "lapses": 4,
+     "state": 3
+    },
+    "stars": 25,
+    "xp": 250,
+    "streakDays": 1,
+    "streakLast": "2026-05-25",
+    "brokenDays": 1,
+    "brokenLast": "2026-05-22",
+    "goalDay": "2026-05-25",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 37,
+     "t": "2026-05-31T06:16:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": " ku ",
+     "ms": 10000
+    },
+    "state": {
+     "due": "2026-06-01T05:16:00Z",
+     "stability": 1.4779686633929152,
+     "difficulty": 9.95383194770542,
+     "reps": 36,
+     "lapses": 4,
+     "state": 2
+    },
+    "stars": 26,
+    "xp": 260,
+    "streakDays": 1,
+    "streakLast": "2026-05-31",
+    "brokenDays": 1,
+    "brokenLast": "2026-05-25",
+    "goalDay": "2026-05-31",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 38,
+     "t": "2026-06-04T06:46:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": " ku ",
+     "ms": 10001
+    },
+    "state": {
+     "due": "2026-06-06T05:46:00Z",
+     "stability": 2.35646339368735,
+     "difficulty": 9.954579864752459,
+     "reps": 37,
+     "lapses": 4,
+     "state": 2
+    },
+    "stars": 27,
+    "xp": 270,
+    "streakDays": 1,
+    "streakLast": "2026-06-04",
+    "brokenDays": 1,
+    "brokenLast": "2026-05-31",
+    "goalDay": "2026-06-04",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 39,
+     "t": "2026-06-06T07:59:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": " ku ",
+     "ms": 10001
+    },
+    "state": {
+     "due": "2026-06-09T06:59:00Z",
+     "stability": 2.970550970738375,
+     "difficulty": 9.955076366941217,
+     "reps": 38,
+     "lapses": 4,
+     "state": 2
+    },
+    "stars": 28,
+    "xp": 280,
+    "streakDays": 1,
+    "streakLast": "2026-06-06",
+    "brokenDays": 1,
+    "brokenLast": "2026-06-04",
+    "goalDay": "2026-06-06",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 40,
+     "t": "2026-06-11T04:23:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": " ku ",
+     "ms": 25000
+    },
+    "state": {
+     "due": "2026-06-15T03:23:00Z",
+     "stability": 4.159977198509859,
+     "difficulty": 9.955405968231117,
+     "reps": 39,
+     "lapses": 4,
+     "state": 2
+    },
+    "stars": 29,
+    "xp": 290,
+    "streakDays": 1,
+    "streakLast": "2026-06-11",
+    "brokenDays": 1,
+    "brokenLast": "2026-06-06",
+    "goalDay": "2026-06-11",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 41,
+     "t": "2026-06-12T16:00:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 10001
+    },
+    "state": {
+     "due": "2026-06-17T15:00:00Z",
+     "stability": 4.506848588292997,
+     "difficulty": 9.955624772926774,
+     "reps": 40,
+     "lapses": 4,
+     "state": 2
+    },
+    "stars": 30,
+    "xp": 300,
+    "streakDays": 2,
+    "streakLast": "2026-06-12",
+    "brokenDays": 1,
+    "brokenLast": "2026-06-06",
+    "goalDay": "2026-06-12",
+    "goalDone": 4
+   }
+  ]
+ },
+ {
+  "name": "streak repaired",
+  "steps": [
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 1,
+     "t": "2026-03-01T08:00:00+01:00",
+     "type": "card.add",
+     "card": "word:x:ku",
+     "kind": "word",
+     "form": "ku",
+     "text": "ei ku stend her",
+     "answer": "ku"
+    },
+    "state": {
+     "due": "2026-03-01T07:00:00Z",
+     "stability": 0,
+     "difficulty": 0,
+     "reps": 0,
+     "lapses": 0,
+     "state": 0
+    },
+    "stars": 0,
+    "xp": 0,
+    "streakDays": 0,
+    "streakLast": "",
+    "goalDay": "",
+    "goalDone": 0
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 2,
+     "t": "2026-03-02T08:00:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-03-02T07:10:00Z",
+     "stability": 2.3065,
+     "difficulty": 2.118103970459015,
+     "reps": 1,
+     "lapses": 0,
+     "state": 1
+    },
+    "stars": 1,
+    "xp": 10,
+    "streakDays": 1,
+    "streakLast": "2026-03-02",
+    "goalDay": "2026-03-02",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 3,
+     "t": "2026-03-03T08:00:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-03-10T07:00:00Z",
+     "stability": 7.315300744077282,
+     "difficulty": 2.1112142357853942,
+     "reps": 2,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 2,
+    "xp": 20,
+    "streakDays": 2,
+    "streakLast": "2026-03-03",
+    "goalDay": "2026-03-03",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 4,
+     "t": "2026-03-04T08:00:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-03-16T07:00:00Z",
+     "stability": 11.991026183326198,
+     "difficulty": 2.104331390846447,
+     "reps": 3,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 3,
+    "xp": 30,
+    "streakDays": 3,
+    "streakLast": "2026-03-04",
+    "goalDay": "2026-03-04",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 5,
+     "t": "2026-03-07T08:00:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-03-31T07:00:00Z",
+     "stability": 24.292601348004283,
+     "difficulty": 2.097455428752439,
+     "reps": 4,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 4,
+    "xp": 40,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 6,
+     "t": "2026-03-07T08:00:01+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:01Z",
+     "stability": 24.292601348004283,
+     "difficulty": 2.090586342620525,
+     "reps": 5,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 5,
+    "xp": 50,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 5
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 7,
+     "t": "2026-03-07T08:00:02+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:02Z",
+     "stability": 24.292601348004283,
+     "difficulty": 2.0837241255747427,
+     "reps": 6,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 6,
+    "xp": 60,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 6
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 8,
+     "t": "2026-03-07T08:00:03+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:03Z",
+     "stability": 24.292601348004283,
+     "difficulty": 2.0768687707460063,
+     "reps": 7,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 7,
+    "xp": 70,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 7
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 9,
+     "t": "2026-03-07T08:00:04+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:04Z",
+     "stability": 24.292601348004283,
+     "difficulty": 2.0700202712720985,
+     "reps": 8,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 8,
+    "xp": 80,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 8
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 10,
+     "t": "2026-03-07T08:00:05+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:05Z",
+     "stability": 24.292601348004283,
+     "difficulty": 2.0631786202976645,
+     "reps": 9,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 9,
+    "xp": 90,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 9
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 11,
+     "t": "2026-03-07T08:00:06+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:06Z",
+     "stability": 24.292601348004283,
+     "difficulty": 2.056343810974205,
+     "reps": 10,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 10,
+    "xp": 100,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 10
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 12,
+     "t": "2026-03-07T08:00:07+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:07Z",
+     "stability": 24.292601348004283,
+     "difficulty": 2.049515836460069,
+     "reps": 11,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 11,
+    "xp": 110,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 11
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 13,
+     "t": "2026-03-07T08:00:08+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:08Z",
+     "stability": 24.292601348004283,
+     "difficulty": 2.0426946899204474,
+     "reps": 12,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 12,
+    "xp": 120,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 12
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 14,
+     "t": "2026-03-07T08:00:09+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:09Z",
+     "stability": 24.292601348004283,
+     "difficulty": 2.0358803645273653,
+     "reps": 13,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 13,
+    "xp": 130,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 13
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 15,
+     "t": "2026-03-07T08:00:10+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:10Z",
+     "stability": 24.292601348004283,
+     "difficulty": 2.029072853459676,
+     "reps": 14,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 14,
+    "xp": 140,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 14
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 16,
+     "t": "2026-03-07T08:00:11+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:11Z",
+     "stability": 24.292601348004283,
+     "difficulty": 2.0222721499030545,
+     "reps": 15,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 15,
+    "xp": 150,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 15
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 17,
+     "t": "2026-03-07T08:00:12+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:12Z",
+     "stability": 24.292601348004283,
+     "difficulty": 2.0154782470499897,
+     "reps": 16,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 16,
+    "xp": 160,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 16
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 18,
+     "t": "2026-03-07T08:00:13+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:13Z",
+     "stability": 24.292601348004283,
+     "difficulty": 2.008691138099778,
+     "reps": 17,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 17,
+    "xp": 170,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 17
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 19,
+     "t": "2026-03-07T08:00:14+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:14Z",
+     "stability": 24.292601348004283,
+     "difficulty": 2.0019108162585164,
+     "reps": 18,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 18,
+    "xp": 180,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 18
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 20,
+     "t": "2026-03-07T08:00:15+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:15Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.995137274739096,
+     "reps": 19,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 19,
+    "xp": 190,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 19
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 21,
+     "t": "2026-03-07T08:00:16+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:16Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.9883705067611952,
+     "reps": 20,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 20,
+    "xp": 200,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 20
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 22,
+     "t": "2026-03-07T08:00:17+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:17Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.9816105055512723,
+     "reps": 21,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 21,
+    "xp": 210,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 21
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 23,
+     "t": "2026-03-07T08:00:18+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:18Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.9748572643425593,
+     "reps": 22,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 22,
+    "xp": 220,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 22
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 24,
+     "t": "2026-03-07T08:00:19+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:19Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.968110776375055,
+     "reps": 23,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 23,
+    "xp": 230,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 23
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 25,
+     "t": "2026-03-07T08:00:20+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:20Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.9613710348955182,
+     "reps": 24,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 24,
+    "xp": 240,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 24
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 26,
+     "t": "2026-03-07T08:00:21+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:21Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.9546380331574609,
+     "reps": 25,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 25,
+    "xp": 250,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 25
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 27,
+     "t": "2026-03-07T08:00:22+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:22Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.9479117644211417,
+     "reps": 26,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 26,
+    "xp": 260,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 26
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 28,
+     "t": "2026-03-07T08:00:23+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:23Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.941192221953559,
+     "reps": 27,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 27,
+    "xp": 270,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 27
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 29,
+     "t": "2026-03-07T08:00:24+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:24Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.9344793990284437,
+     "reps": 28,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 28,
+    "xp": 280,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 28
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 30,
+     "t": "2026-03-07T08:00:25+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:25Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.9277732889262535,
+     "reps": 29,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 29,
+    "xp": 290,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 29
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 31,
+     "t": "2026-03-07T08:00:26+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:26Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.9210738849341655,
+     "reps": 30,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 30,
+    "xp": 300,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 30
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 32,
+     "t": "2026-03-07T08:00:27+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:27Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.9143811803460695,
+     "reps": 31,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 31,
+    "xp": 310,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 31
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 33,
+     "t": "2026-03-07T08:00:28+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:28Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.9076951684625618,
+     "reps": 32,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 32,
+    "xp": 320,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 32
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 34,
+     "t": "2026-03-07T08:00:29+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:29Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.9010158425909376,
+     "reps": 33,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 33,
+    "xp": 330,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 33
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 35,
+     "t": "2026-03-07T08:00:30+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:30Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.8943431960451849,
+     "reps": 34,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 34,
+    "xp": 340,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 34
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 36,
+     "t": "2026-03-07T08:00:31+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:31Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.8876772221459779,
+     "reps": 35,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 35,
+    "xp": 350,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 35
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 37,
+     "t": "2026-03-07T08:00:32+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:32Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.8810179142206702,
+     "reps": 36,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 36,
+    "xp": 360,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 36
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 38,
+     "t": "2026-03-07T08:00:33+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:33Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.8743652656032879,
+     "reps": 37,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 37,
+    "xp": 370,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 37
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 39,
+     "t": "2026-03-07T08:00:34+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:34Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.8677192696345228,
+     "reps": 38,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 38,
+    "xp": 380,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 38
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 40,
+     "t": "2026-03-07T08:00:35+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:35Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.8610799196617265,
+     "reps": 39,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 39,
+    "xp": 390,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 39
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 41,
+     "t": "2026-03-07T08:00:36+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:36Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.854447209038903,
+     "reps": 40,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 40,
+    "xp": 400,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 40
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 42,
+     "t": "2026-03-07T08:00:37+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:37Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.8478211311267023,
+     "reps": 41,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 41,
+    "xp": 410,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 41
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 43,
+     "t": "2026-03-07T08:00:38+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:38Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.841201679292414,
+     "reps": 42,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 42,
+    "xp": 420,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 42
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 44,
+     "t": "2026-03-07T08:00:39+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:39Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.8345888469099598,
+     "reps": 43,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 43,
+    "xp": 430,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 43
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 45,
+     "t": "2026-03-07T08:00:40+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:40Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.827982627359888,
+     "reps": 44,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 44,
+    "xp": 440,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 44
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 46,
+     "t": "2026-03-07T08:00:41+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:41Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.8213830140293663,
+     "reps": 45,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 45,
+    "xp": 450,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 45
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 47,
+     "t": "2026-03-07T08:00:42+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:42Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.8147900003121753,
+     "reps": 46,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 46,
+    "xp": 460,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 46
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 48,
+     "t": "2026-03-07T08:00:43+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:43Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.8082035796087015,
+     "reps": 47,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 47,
+    "xp": 470,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 47
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 49,
+     "t": "2026-03-07T08:00:44+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:44Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.801623745325931,
+     "reps": 48,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 48,
+    "xp": 480,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 48
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 50,
+     "t": "2026-03-07T08:00:45+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:45Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.7950504908774432,
+     "reps": 49,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 49,
+    "xp": 490,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 49
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 51,
+     "t": "2026-03-07T08:00:46+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:46Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.788483809683404,
+     "reps": 50,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 50,
+    "xp": 500,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 50
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 52,
+     "t": "2026-03-07T08:00:47+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:47Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.7819236951705588,
+     "reps": 51,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 51,
+    "xp": 510,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 51
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 53,
+     "t": "2026-03-07T08:00:48+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:48Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.7753701407722264,
+     "reps": 52,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 52,
+    "xp": 520,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 52
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 54,
+     "t": "2026-03-07T08:00:49+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:49Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.7688231399282925,
+     "reps": 53,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 53,
+    "xp": 530,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 53
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 55,
+     "t": "2026-03-07T08:00:50+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:50Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.7622826860852026,
+     "reps": 54,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 54,
+    "xp": 540,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 54
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 56,
+     "t": "2026-03-07T08:00:51+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:51Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.7557487726959555,
+     "reps": 55,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 55,
+    "xp": 550,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 55
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 57,
+     "t": "2026-03-07T08:00:52+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:52Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.7492213932200977,
+     "reps": 56,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 56,
+    "xp": 560,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 56
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 58,
+     "t": "2026-03-07T08:00:53+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:53Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.742700541123716,
+     "reps": 57,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 57,
+    "xp": 570,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 57
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 59,
+     "t": "2026-03-07T08:00:54+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:54Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.7361862098794305,
+     "reps": 58,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 58,
+    "xp": 580,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 58
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 60,
+     "t": "2026-03-07T08:00:55+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:55Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.7296783929663893,
+     "reps": 59,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 59,
+    "xp": 590,
+    "streakDays": 1,
+    "streakLast": "2026-03-07",
+    "brokenDays": 3,
+    "brokenLast": "2026-03-04",
+    "goalDay": "2026-03-07",
+    "goalDone": 59
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 61,
+     "t": "2026-03-07T08:00:56+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:56Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.7231770838702611,
+     "reps": 60,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 60,
+    "xp": 600,
+    "streakDays": 6,
+    "streakLast": "2026-03-07",
+    "goalDay": "2026-03-07",
+    "goalDone": 60
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 62,
+     "t": "2026-03-07T08:00:57+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:57Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.7166822760832292,
+     "reps": 61,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 61,
+    "xp": 610,
+    "streakDays": 6,
+    "streakLast": "2026-03-07",
+    "goalDay": "2026-03-07",
+    "goalDone": 61
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 63,
+     "t": "2026-03-07T08:00:58+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:58Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.7101939631039842,
+     "reps": 62,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 62,
+    "xp": 620,
+    "streakDays": 6,
+    "streakLast": "2026-03-07",
+    "goalDay": "2026-03-07",
+    "goalDone": 62
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 64,
+     "t": "2026-03-07T08:00:59+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-04-01T07:00:59Z",
+     "stability": 24.292601348004283,
+     "difficulty": 1.7037121384377185,
+     "reps": 63,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 63,
+    "xp": 630,
+    "streakDays": 6,
+    "streakLast": "2026-03-07",
+    "goalDay": "2026-03-07",
+    "goalDone": 63
+   }
+  ]
+ },
+ {
+  "name": "flying west; a card that is gone",
+  "steps": [
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 1,
+     "t": "2026-03-01T08:00:00+01:00",
+     "type": "card.add",
+     "card": "word:x:ku",
+     "kind": "word",
+     "form": "ku",
+     "text": "ei ku stend her",
+     "answer": "ku"
+    },
+    "state": {
+     "due": "2026-03-01T07:00:00Z",
+     "stability": 0,
+     "difficulty": 0,
+     "reps": 0,
+     "lapses": 0,
+     "state": 0
+    },
+    "stars": 0,
+    "xp": 0,
+    "streakDays": 0,
+    "streakLast": "",
+    "goalDay": "",
+    "goalDone": 0
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 2,
+     "t": "2026-03-02T01:00:00+01:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-03-02T00:10:00Z",
+     "stability": 2.3065,
+     "difficulty": 2.118103970459015,
+     "reps": 1,
+     "lapses": 0,
+     "state": 1
+    },
+    "stars": 1,
+    "xp": 10,
+    "streakDays": 1,
+    "streakLast": "2026-03-02",
+    "goalDay": "2026-03-02",
+    "goalDone": 4
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 3,
+     "t": "2026-03-01T20:00:00-05:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "ku",
+     "ms": 2000
+    },
+    "state": {
+     "due": "2026-03-04T01:00:00Z",
+     "stability": 2.3065,
+     "difficulty": 2.1112142357853942,
+     "reps": 2,
+     "lapses": 0,
+     "state": 2
+    },
+    "stars": 2,
+    "xp": 20,
+    "streakDays": 1,
+    "streakLast": "2026-03-02",
+    "goalDay": "2026-03-02",
+    "goalDone": 5
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 4,
+     "t": "2026-03-01T20:00:00-05:00",
+     "type": "card.remove",
+     "card": "word:x:ku"
+    },
+    "stars": 2,
+    "xp": 20,
+    "streakDays": 1,
+    "streakLast": "2026-03-02",
+    "goalDay": "2026-03-02",
+    "goalDone": 5
+   },
+   {
+    "event": {
+     "dev": "phone",
+     "seq": 5,
+     "t": "2026-03-01T21:00:00-05:00",
+     "type": "answer",
+     "card": "word:x:ku",
+     "choices": [
+      "ku",
+      "hest"
+     ],
+     "chose": "hest",
+     "right": true,
+     "ms": 2000
+    },
+    "stars": 3,
+    "xp": 30,
+    "streakDays": 1,
+    "streakLast": "2026-03-02",
+    "goalDay": "2026-03-02",
+    "goalDone": 6
+   }
+  ]
+ }
+]

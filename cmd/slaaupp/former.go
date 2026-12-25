@@ -27,6 +27,13 @@ const (
 	// er ikkje kjenneord, og stod dei som det, sa tabellen at «ofte»
 	// boeygjer seg etter kjoen og tal. Det gjer han ikkje.
 	klasseBiord
+	// Av smaaordi er det pronomen og determinativ som bøygjer seg;
+	// dei hine hev tydingar som alle andre. Namni er arbeidsnamn; dei norske kjem sidan.
+	klassePronomen
+	klassePreposisjon
+	klasseBindeord
+	klasseDeterminativ
+	klasseInterjeksjon
 )
 
 func (k ordklassa) namn() string {
@@ -39,6 +46,16 @@ func (k ordklassa) namn() string {
 		return "kjenneord"
 	case klasseBiord:
 		return "biord"
+	case klassePronomen:
+		return "pronomen"
+	case klassePreposisjon:
+		return "preposisjon"
+	case klasseBindeord:
+		return "bindeord"
+	case klasseDeterminativ:
+		return "determinativ"
+	case klasseInterjeksjon:
+		return "interjeksjon"
 	default:
 		return ""
 	}
@@ -126,6 +143,19 @@ const (
 	positiv
 	komparativ
 	superlativ
+
+	// Samsvarsbøygjingi, som kjenneord og determinativ deler: «god,
+	// godt, gode» og «min, mi, mitt, mine». Hjaa kjenneordi er hankjønet
+	// sjølve grunnformi, og stend i «positiv».
+	samHankjoen
+	samHokjoen
+	samInkjekjoen
+	samFleirtal
+	samBunde
+
+	// pronomen
+	nominativ
+	akkusativ
 )
 
 // slotNamn er radoverskrifterne i tabellen.
@@ -187,6 +217,15 @@ var slotNamn = map[slot]string{
 	positiv:    "positiv",
 	komparativ: "komparativ",
 	superlativ: "superlativ",
+
+	samHankjoen:   "hankjøn",
+	samHokjoen:    "hokjøn",
+	samInkjekjoen: "inkjekjøn",
+	samFleirtal:   "fleirtal",
+	samBunde:      "bunde form",
+
+	nominativ: "nominativ",
+	akkusativ: "akkusativ",
 }
 
 // slotRekkja er kva radar tabellen hev, og i kva rekkjefylgd, for kvar
@@ -208,10 +247,35 @@ var slotRekkja = map[ordklassa][]slot{
 		konjPret1Eint, konjPret2Eint, konjPret3Eint,
 		konjPret1Fleir, konjPret2Fleir, konjPret3Fleir,
 	},
-	klasseKjenneord:   {positiv, komparativ, superlativ},
-	// Same radene, av di gradboeygjingi *er* den same. Skilnaden ligg i
-	// kva klassa heiter og i at biordet ikkje hev noko meir.
+	klasseKjenneord: {
+		positiv, samHokjoen, samInkjekjoen, samBunde, samFleirtal,
+		komparativ, superlativ,
+	},
+	klassePronomen: {nominativ, akkusativ},
+	klasseDeterminativ: {
+		samHankjoen, samHokjoen, samInkjekjoen, samBunde, samFleirtal,
+		komparativ, superlativ, // «mange, fleire, flest»
+	},
+	// Berre gradboeygjingi: biordet hev ikkje kjoen og tal.
 	klasseBiord: {positiv, komparativ, superlativ},
+}
+
+// samsvar gjev rutene til eit ord som rettar seg etter namnordet. Alle
+// kjeldone hev dei same fire merki, berre med kvar sine namn.
+func samsvar(k ordklassa, hokjoen, inkjekjoen, bunde, fleir bool) slot {
+	switch {
+	case fleir:
+		return samFleirtal
+	case bunde:
+		return samBunde
+	case inkjekjoen:
+		return samInkjekjoen
+	case hokjoen:
+		return samHokjoen
+	case k == klasseKjenneord:
+		return positiv
+	}
+	return samHankjoen
 }
 
 // ---- teikning i terminalen ----

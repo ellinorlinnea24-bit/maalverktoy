@@ -12,15 +12,17 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"sort"
+	"slices"
+	"strconv"
 	"strings"
 )
 
+var danskKlient = nettklient()
+
 // Dei danske listorne kjem frå Det Danske Sprog- og Litteraturselskab, som
-// gjev deim ut under «DSL Åben Licens». Sjølve artikkelteksti i Den Danske
-// Ordbog ligg bak ei botsperra paa ordnet.dk og er ikkje med her — det me
-// hava er uppslagsordi, alle bøygde former, ordklassa og artikkel-nummeret,
-// og med det siste kann ein ganga beint til artikkelen i nettlesaren.
+// gjev deim ut under «DSL Åben Licens». Dei hev uppslagsordi, alle
+// bøygde former, ordklassa og artikkel-nummeret. Med det siste hentar me
+// sjølve artikkelen (ordnet.go).
 const (
 	ddoURL = "https://korpus.dsl.dk/download/ddo-fullform.zip"
 	odsURL = "https://korpus.dsl.dk/download/ods-lemma.zip"
@@ -128,17 +130,35 @@ func sokDansk(ctx context.Context, ord string) (Svar, error) {
 	if err != nil {
 		return Svar{}, err
 	}
-	ods, err := odsSok(odsStig, ord)
+	ods, err := odsArticles(odsStig, ord, ddo)
 	if err != nil {
 		return Svar{}, err
 	}
 
-	// Tydingarne kjem or DanNet. Dei er dei same definisjonarne som stend i
-	// Den Danske Ordbog, med bruksdømi attaat — difor stend dei rett under
-	// DDO-uppslagi og ikkje for seg sjølve.
-	tydingar, dannetFeil := sokDanNet(ctx, ord)
-
 	var svar Svar
+	var refs []article
+	for _, a := range ddo[:min(len(ddo), danskMaksBolkar)] {
+		refs = append(refs, article{bookDDO, a.id})
+	}
+	for _, a := range ods[:min(len(ods), danskMaksBolkar)] {
+		refs = append(refs, article{bookODS, a.id})
+	}
+	senses, late := readArticles(ctx, refs)
+	svar.Sein = late
+
+	// DanNet hev tydingar for dei ordi artikkelen ikkje er komen til.
+	var tydingar []dannetTyding
+	var dannetFeil error
+	if !slices.ContainsFunc(ddo, func(a danskArtikkel) bool {
+		return len(senses[article{bookDDO, a.id}]) > 0
+	}) {
+		pending := slices.ContainsFunc(refs, func(a article) bool {
+			_, known := senses[a]
+			return a.book == bookDDO && !known
+		})
+		tydingar, dannetFeil = sokDanNet(ctx, ord, pending)
+	}
+
 	for i, a := range ddo {
 		if i >= danskMaksBolkar {
 			svar.Bolkar = append(svar.Bolkar, Bolk{
@@ -146,7 +166,8 @@ func sokDansk(ctx context.Context, ord string) (Svar, error) {
 			})
 			break
 		}
-		svar.Bolkar = append(svar.Bolkar, danskBolk("Den Danske Ordbog", a, ddoLenkje))
+		svar.Bolkar = append(svar.Bolkar, danskBolk(nameDDO, a,
+			ddoLenkje, senses[article{bookDDO, a.id}]))
 		svar.Grunnformer = append(svar.Grunnformer, a.lemma)
 	}
 	for i, t := range tydingar {
@@ -168,8 +189,11 @@ func sokDansk(ctx context.Context, ord string) (Svar, error) {
 		if i >= danskMaksBolkar {
 			break
 		}
-		svar.Bolkar = append(svar.Bolkar, danskBolk("Ordbog over det danske Sprog", a, odsLenkje))
-		svar.Grunnformer = append(svar.Grunnformer, a.lemma)
+		svar.Bolkar = append(svar.Bolkar, danskBolk(nameODS, a,
+			odsLenkje, senses[article{bookODS, a.id}]))
+		if l := newDanish(a.lemma); !finst(svar.Grunnformer, l) {
+			svar.Grunnformer = append(svar.Grunnformer, l)
+		}
 	}
 
 	// Til tabellen treng me bøygningsmerke, og dei hev DDO-fullformlista
@@ -213,12 +237,15 @@ func sokDansk(ctx context.Context, ord string) (Svar, error) {
 			}
 		}
 		svar.Uppslag = append(svar.Uppslag, para...)
-	} else {
+	} else if len(ddo)+len(ods) > 0 {
 		svar.Bolkar = append(svar.Bolkar, Bolk{
 			Yverskrift: dim("flexikon svara ikkje"),
 			Linor:      []string{err.Error()},
 		})
 	}
+
+	svar.Uppslag = withArticles(svar.Uppslag, nameDDO, bookDDO, ddo, senses)
+	svar.Uppslag = withArticles(svar.Uppslag, nameODS, bookODS, ods, senses)
 
 	// Upphavet hjaa DDO stend berre paa ordnet.dk, og ordnet.dk svarar
 	// 401 til alt som ikkje er ein nettlesar. Me les difor sidor som er
@@ -243,7 +270,76 @@ func sokDansk(ctx context.Context, ord string) (Svar, error) {
 	return svar, nil
 }
 
-func danskBolk(bok string, a danskArtikkel, lenkje string) Bolk {
+// withArticles legg tydingane i artiklane inn i uppslagi. Tvo homografar i
+// same ordklassa er eitt uppslag, og kvar tyding veit kva for ein ho er or.
+func withArticles(all []Uppslag, name, book string, list []danskArtikkel,
+	senses map[article][]sense) []Uppslag {
+	for _, a := range list {
+		found := senses[article{book, a.id}]
+		if len(found) == 0 {
+			continue
+		}
+		lemma, link := a.lemma, ddoLenkje
+		if book == bookODS {
+			lemma, link = newDanish(a.lemma), odsLenkje
+		}
+		class := danishClass(a.ordklasse)
+		i := slices.IndexFunc(all, func(u Uppslag) bool {
+			return u.Kjelde == name && jamnt(u.Lemma, lemma) &&
+				u.Klassa == class
+		})
+		if i < 0 {
+			i = len(all)
+			all = append(all, *nyttUppslag("dansk", name, lemma, class,
+				rangDansk))
+		}
+		if all[i].Lenkja == "" {
+			all[i].Lenkja = link + a.id
+		}
+		n, _ := strconv.Atoi(a.homograf)
+		for _, s := range found {
+			all[i].leggHeilTyding(Tyding{Nr: s.nr, Tekst: s.text,
+				Doeme: s.examples, Homograf: n, Kjelde: name})
+		}
+	}
+	return all
+}
+
+// newDanish skriv eit uppslagsord fraa ODS som me skriv dansk no: smaa
+// bokstavar, og «å» for «aa».
+func newDanish(s string) string {
+	return strings.ReplaceAll(strings.ToLower(s), "aa", "å")
+}
+
+// odsArticles finn ordet i ODS, beint fram eller gjenom grunnordi DDO hev
+// for det. ODS skriv «gaa» og «Aar».
+func odsArticles(path, word string, ddo []danskArtikkel) (
+	ut []danskArtikkel, err error) {
+	words := []string{word}
+	for _, a := range ddo {
+		words = append(words, a.lemma)
+	}
+	for _, w := range words {
+		for _, w := range []string{w, strings.ReplaceAll(
+			strings.ToLower(w), "å", "aa")} {
+			found, err := odsSok(path, w)
+			if err != nil {
+				return nil, err
+			}
+			for _, a := range found {
+				if !slices.ContainsFunc(ut, func(b danskArtikkel) bool {
+					return a.id == b.id
+				}) {
+					ut = append(ut, a)
+				}
+			}
+		}
+	}
+	return ut, nil
+}
+
+func danskBolk(bok string, a danskArtikkel, lenkje string,
+	senses []sense) Bolk {
 	yver := bok + "  " + a.lemma
 	if a.homograf != "" {
 		yver += homografMerkeStreng(a.homograf)
@@ -257,6 +353,9 @@ func danskBolk(bok string, a danskArtikkel, lenkje string) Bolk {
 	}
 	if a.id != "" {
 		b.Linor = append(b.Linor, dim("artikkel: ")+lenkje+a.id)
+	}
+	for i, s := range senses {
+		b.Linor = append(b.Linor, fmt.Sprintf("%d. %s", i+1, s.text))
 	}
 	return b
 }
@@ -273,68 +372,62 @@ func homografMerkeStreng(s string) string {
 	return string(ut)
 }
 
-// ddoSok leitar i fullformlista. Ei rad er
+// ddoTable er fullformlista. Ei rad er
 //
 //	fullform \t lemma \t homograf \t ordklasse \t artikkel-id
+func ddoTable(stig string) (*table, error) {
+	return tableOf(stig, tsvRows(5), 0, 1, 4)
+}
+
+// odsTable er lemmalista. Ei rad er
 //
-// Treffer ordet ei bøygd form, samlar me heile paradigmet til den artikkelen.
+//	lemma \t homograf \t ordklasse \t id
+func odsTable(stig string) (*table, error) {
+	return tableOf(stig, tsvRows(4), 0)
+}
+
+// ddoSok leitar i fullformlista. Treffer ordet ei bøygd form, samlar me
+// heile paradigmet til den artikkelen.
 func ddoSok(stig, ord string) ([]danskArtikkel, error) {
-	// Fyrste gjenomgangen: kva artiklar rører ordet ved?
-	ynskte := map[string]bool{}
-	err := lesRadar(stig, 5, func(f []string) {
-		if jamnt(f[0], ord) || jamnt(f[1], ord) {
-			ynskte[f[4]] = true
-		}
-	})
+	t, err := ddoTable(stig)
 	if err != nil {
 		return nil, err
 	}
-	if len(ynskte) == 0 {
-		return nil, nil
+	var idar []string
+	for _, i := range append(t.find(0, ord), t.find(1, ord)...) {
+		idar = append(idar, t.row(i)[4])
 	}
-
-	// Andre: hent alle formerne deira.
-	etter := map[string]*danskArtikkel{}
-	var orden []string
-	sett := map[string]bool{}
-	err = lesRadar(stig, 5, func(f []string) {
-		if !ynskte[f[4]] {
-			return
-		}
-		a := etter[f[4]]
-		if a == nil {
-			a = &danskArtikkel{lemma: f[1], homograf: f[2], ordklasse: f[3], id: f[4]}
-			etter[f[4]] = a
-			orden = append(orden, f[4])
-		}
-		if n := f[4] + "\x00" + f[0]; !sett[n] {
-			sett[n] = true
-			a.former = append(a.former, f[0])
-		}
-	})
-	if err != nil {
-		return nil, err
-	}
-
-	sort.Strings(orden)
+	slices.Sort(idar)
 	var ut []danskArtikkel
-	for _, id := range orden {
-		ut = append(ut, *etter[id])
+	for _, id := range slices.Compact(idar) {
+		var a danskArtikkel
+		for _, i := range t.find(4, id) {
+			f := t.row(i)
+			if a.id == "" {
+				a = danskArtikkel{lemma: f[1], homograf: f[2],
+					ordklasse: f[3], id: f[4]}
+			}
+			if !slices.Contains(a.former, f[0]) {
+				a.former = append(a.former, f[0])
+			}
+		}
+		ut = append(ut, a)
 	}
 	return ut, nil
 }
 
-// odsSok leitar i lemmalista. Ei rad er
-//
-//	lemma \t homograf \t ordklasse \t id
 func odsSok(stig, ord string) ([]danskArtikkel, error) {
+	t, err := odsTable(stig)
+	if err != nil {
+		return nil, err
+	}
 	var ut []danskArtikkel
-	err := lesRadar(stig, 4, func(f []string) {
-		if jamnt(f[0], ord) {
-			ut = append(ut, danskArtikkel{lemma: f[0], homograf: f[1], ordklasse: f[2], id: f[3]})
-		}
-	})
-	return ut, err
+	for _, i := range t.find(0, ord) {
+		f := t.row(i)
+		ut = append(ut, danskArtikkel{lemma: f[0], homograf: f[1],
+			ordklasse: f[2], id: f[3]})
+	}
+	return ut, nil
 }
 
 // lesRadar gjeng gjenom ei tab-skild fil og kallar `paa` for kvar rad som
@@ -380,7 +473,7 @@ func danskKlar(ctx context.Context, adresse, namn string) (string, error) {
 	}
 	req.Header.Set("User-Agent", nettNamn)
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := danskKlient.Do(req)
 	if err != nil {
 		return "", fmt.Errorf("henta %s: %w", namn, err)
 	}
@@ -442,7 +535,7 @@ func dannetBolk(nr int, t dannetTyding) Bolk {
 	}
 	b := Bolk{Yverskrift: yver}
 	if t.gloss != "" {
-		b.Linor = append(b.Linor, avkort(t.gloss, 320))
+		b.Linor = append(b.Linor, t.gloss)
 	}
 	if len(t.synonym) > 0 {
 		b.Linor = append(b.Linor, dim("jamgodt: ")+listaAv(t.synonym))

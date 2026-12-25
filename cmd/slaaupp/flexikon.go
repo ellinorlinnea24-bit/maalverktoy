@@ -10,9 +10,12 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 )
+
+var flexikonKlient = nettklient()
 
 // Flexikon er DSL si fullformliste med bøygningsupplysningar — 80 000
 // danske lemma, laga av Jørg Asmussen kring aar 2000. Ho er den einaste
@@ -45,8 +48,10 @@ var flexikonSlott = map[byte]map[int]slot{
 	// Verber: 1 inf, 2 pres, 5 pret, 9 perf.part., 15 imperativ.
 	// 3/4/6 er passiv og 7/8 presens partisipp — dei lata me liggja.
 	'V': {1: infinitiv, 2: presens, 5: preteritum, 9: perfPart, 15: imperativ},
-	// Adjektiver: 1 sg-fellekjøn, 7 komparativ, 9 superlativ.
-	'A': {1: positiv, 7: komparativ, 9: superlativ},
+	// Adjektiver: 1 sg-fellekjøn, 3 sg-inkjekjøn, 5 fleirtal,
+	// 7 komparativ, 9 superlativ.
+	'A': {1: positiv, 3: samInkjekjoen, 5: samFleirtal,
+		7: komparativ, 9: superlativ},
 }
 
 var flexikonKlassa = map[byte]ordklassa{
@@ -56,9 +61,38 @@ var flexikonKlassa = map[byte]ordklassa{
 	'D': klasseBiord,
 }
 
-// flexikonParadigme leitar upp eit dansk lemma og byggjer paradigmet.
-// Han tek ei liste med lemma, av di me alt hava løyst grunnformi gjenom
-// DDO-fullformlista og ikkje vil lesa fila ein gong per ord.
+// flexikonBlocks gjev ei rad for kvart lemma: lemmaet, ordklassa, og so
+// «maske\tform» for kvar form.
+func flexikonBlocks(path string, row func([]string)) error {
+	file, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+	var block []string
+	done := func() {
+		if len(block) > 2 && block[1] != "" {
+			row(block)
+		}
+		block = block[:0]
+	}
+	started := false
+	les := bufio.NewScanner(bufio.NewReaderSize(file, 1<<20))
+	les.Buffer(make([]byte, 0, 64*1024), 1<<20)
+	for les.Scan() {
+		if les.Text() == "*" {
+			done()
+			started = true
+		} else if started {
+			block = append(block, les.Text())
+		}
+	}
+	done()
+	return les.Err()
+}
+
+// flexikonUppslag byggjer paradigmet til kvart lemma. Han tek ei liste,
+// av di me alt hava løyst grunnformi gjenom DDO-fullformlista.
 func flexikonUppslag(ctx context.Context, lemma []string) ([]Uppslag, error) {
 	if len(lemma) == 0 {
 		return nil, nil
@@ -67,89 +101,42 @@ func flexikonUppslag(ctx context.Context, lemma []string) ([]Uppslag, error) {
 	if err != nil {
 		return nil, err
 	}
-
-	vil := map[string]bool{}
-	for _, l := range lemma {
-		vil[strings.ToLower(l)] = true
-	}
-
-	fil, err := os.Open(stig)
+	t, err := tableOf(stig, flexikonBlocks, 0)
 	if err != nil {
 		return nil, err
 	}
-	defer fil.Close()
-
+	var rows []int32
+	for _, l := range lemma {
+		rows = append(rows, t.find(0, l)...)
+	}
+	slices.Sort(rows)
 	var ut []Uppslag
-	var no *Uppslag
-	var slott map[int]slot
-
-	// Ein liten tilstandsmaskin: tri linor hovud, so formerne.
-	const (
-		utanfor = iota
-		ventarLemma
-		ventarKlassa
-		iBolken
-	)
-	stoda := utanfor
-
-	les := bufio.NewScanner(bufio.NewReaderSize(fil, 1<<20))
-	les.Buffer(make([]byte, 0, 64*1024), 1<<20)
-	for les.Scan() {
-		lina := les.Text()
-		if lina == "*" {
-			if no != nil && len(no.Former) > 0 {
-				ut = append(ut, *no)
-			}
-			no, slott, stoda = nil, nil, ventarLemma
+	for _, i := range slices.Compact(rows) {
+		f := t.row(i)
+		klassa, kjend := flexikonKlassa[f[1][0]]
+		if !kjend {
 			continue
 		}
-		switch stoda {
-		case ventarLemma:
-			if vil[strings.ToLower(lina)] {
-				no = nyttUppslag("dansk", "Den Danske Ordbog", lina, klasseUkjend, rangDansk)
-				// Upphavet stend berre paa ordnet.dk. Hev nokon lagra
-				// sida der, tek me han med; elles ikkje.
-				no.leggUpphav(ddoUpphav(lina))
-			}
-			stoda = ventarKlassa
-		case ventarKlassa:
-			stoda = iBolken
-			if no == nil || lina == "" {
-				no = nil
-				continue
-			}
-			k := lina[0]
-			klassa, kjend := flexikonKlassa[k]
-			if !kjend {
-				no = nil
-				continue
-			}
-			no.Klassa, slott = klassa, flexikonSlott[k]
-		case iBolken:
-			if no == nil {
-				continue
-			}
-			tab := strings.IndexByte(lina, '\t')
-			if tab < 0 {
-				continue
-			}
-			maske, err := strconv.ParseUint(lina[:tab], 10, 64)
+		u := nyttUppslag("dansk", nameDDO, f[0], klassa,
+			rangDansk)
+		// Upphavet stend berre paa ordnet.dk. Hev nokon lagra
+		// sida der, tek me han med; elles ikkje.
+		u.leggUpphav(ddoUpphav(f[0]))
+		for _, l := range f[2:] {
+			tal, form, _ := strings.Cut(l, "\t")
+			maske, err := strconv.ParseUint(tal, 10, 64)
 			if err != nil {
 				continue
 			}
-			form := lina[tab+1:]
-			for pos, s := range slott {
+			for pos, s := range flexikonSlott[f[1][0]] {
 				if maske&(1<<uint(pos)) != 0 {
-					no.legg(s, form)
+					u.legg(s, form)
 				}
 			}
 		}
-	}
-	if err := les.Err(); err != nil {
-		return nil, err
-	}
-	if no != nil && len(no.Former) > 0 {
-		ut = append(ut, *no)
+		if len(u.Former) > 0 {
+			ut = append(ut, *u)
+		}
 	}
 	return ut, nil
 }
@@ -171,7 +158,7 @@ func flexikonKlar(ctx context.Context) (string, error) {
 	}
 	req.Header.Set("User-Agent", nettNamn)
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := flexikonKlient.Do(req)
 	if err != nil {
 		return "", fmt.Errorf("henta flexikon: %w", err)
 	}
