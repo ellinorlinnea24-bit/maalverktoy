@@ -167,7 +167,7 @@ func (b *Bibliotek) aheadState(m *bok.Bok) (*aheadState, []ordform) {
 		return b.bokslag(id, lang)
 	}) {
 		if isForeign(f.slag) {
-			continue // berre Wiktionary kjenner det
+			continue // ordbøkene paa nettet vert ikkje spurde i mengd
 		}
 		x, ok := b.minne.hent(f.nykel())
 		touched := ok && x.Utg == ordutgaave
