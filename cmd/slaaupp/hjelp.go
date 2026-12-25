@@ -282,6 +282,11 @@ func bufferFil(bolk, ord string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	return filI(mappa, bolk, ord)
+}
+
+// filI er det same i ei onnor mappa.
+func filI(mappa, bolk, ord string) (string, error) {
 	under := filepath.Join(mappa, bolk)
 	if err := os.MkdirAll(under, 0o755); err != nil {
 		return "", err

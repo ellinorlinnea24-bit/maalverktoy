@@ -368,6 +368,7 @@ func (b *Bibliotek) pakka(m *bok.Bok, rev string) ([]byte, error) {
 // spursmaal til ordbøkene, so det hender berre naar nokon bed um det
 // (-fyll).
 func (b *Bibliotek) fyll(ctx context.Context, id string) {
+	ctx = context.WithValue(ctx, prefetchKey{}, true) // ingen hev trykt
 	m := b.model(id)
 	if m == nil {
 		log.Printf("fyll: inga bok heiter %q", id)

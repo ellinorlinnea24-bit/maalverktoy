@@ -382,6 +382,7 @@ func køyrTenar(adresse, grunnSti string, tid time.Duration) error {
 	log.Println("ordbank:", ordbankMelding())
 	log.Println("aasen:", aasenMelding())
 	fmt.Printf("slaaupp lyder paa http://%s\n", adresse)
+	openArticles()
 	go varmZoega()
 	go warmDanish()
 	if folder, err := bufferMappa(); err == nil {

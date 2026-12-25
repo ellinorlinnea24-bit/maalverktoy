@@ -7,7 +7,9 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -87,6 +89,8 @@ func TestWholeBookArticles(t *testing.T) {
 // Ei dansk bok som er med, fær dei danske tydingane naar artiklane kjem, og
 // telefonen fær lina paa nytt daa. Eit svar fraa fyrr fær deim òg.
 func TestTakenDanishBookGetsArticles(t *testing.T) {
+	articlesAhead = true
+	t.Cleanup(func() { articlesAhead = false })
 	x, _, _ := aheadRig(t)
 	x.b.egne.syn("eiga").Maal = "da"
 	var here atomic.Bool
@@ -156,6 +160,49 @@ func TestTakenDanishBookGetsArticles(t *testing.T) {
 	}
 	if s := x.take(owner); s != (aheadState{Ready: 1}) {
 		t.Errorf("sidan: %+v", s)
+	}
+}
+
+// Til vanleg hentar «Ta med» ingen danske artiklar, og ventar ikkje paa
+// nokon. Eit trykk hentar deim som fyrr.
+func TestTakenDanishBookFetchesNoArticles(t *testing.T) {
+	x, _, _ := aheadRig(t)
+	x.b.egne.syn("eiga").Maal = "da"
+	var lock sync.Mutex
+	var queries []string
+	s := httptest.NewServer(http.HandlerFunc(
+		func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path != "/tyding" {
+				http.NotFound(w, r)
+				return
+			}
+			lock.Lock()
+			queries = append(queries, r.URL.Query().Get("articles"))
+			lock.Unlock()
+			io.WriteString(w, `{"kjelder":[]}`)
+		}))
+	t.Cleanup(s.Close)
+	x.b.ordbok, x.b.upphav = s.URL, s.URL
+	owner := x.in(ownerID, "Eigar", true)
+	if s := x.take(owner); s.Left != 2 || s.Waiting != 0 {
+		t.Errorf("fyrst: %+v", s)
+	}
+	x.settled()
+	if s := x.take(owner); s.Left != 0 || s.Waiting != 0 {
+		t.Errorf("sidan: %+v", s)
+	}
+	lock.Lock()
+	if len(queries) == 0 || slices.ContainsFunc(queries,
+		func(q string) bool { return q != "0" }) {
+		t.Errorf("articles=%q", queries)
+	}
+	queries = nil
+	lock.Unlock()
+	x.b.slaaUpp(context.Background(), "katten", "", "ibsen")
+	lock.Lock()
+	defer lock.Unlock()
+	if len(queries) == 0 || slices.Contains(queries, "0") {
+		t.Errorf("eit trykk: articles=%q", queries)
 	}
 }
 
