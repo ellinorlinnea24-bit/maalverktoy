@@ -109,11 +109,13 @@ gong og lagde i buffermappa. Ingi av deim krev nettlesar:
 **Sjølve artiklane** i DDO og ODS kjem fraa `ws.dsl.dk`, tenesta attum
 ordboksappen til DSL. Sidone paa ordnet.dk ligg attum ei botsperra.
 Artikkelen vert henta fyrste gongen nokon slær upp ordet, og ligg sidan i
-`ordnet-ddo/` og `ordnet-ods/` i buffermappa. Ein som ikkje finst, vert
-hugsa han òg. Det gjeng høgst ein i sekundet i snitt. Dei som ikkje rakk
-fram, og ordi lesaren spyr um paa fyrehand (`X-Prefetch`), stend i ein kø,
-med dei trykte fyrst. `articles=0` til `/tyding` hentar ingen ting; det er
-for heile bøker (`ordnet.go`).
+`ordnet-ddo/` og `ordnet-ods/` hjaa dei andre faste dataa, i mappa til
+`SLAAUPP_ORDBANK` (`ordnet_folder.go`). Er ho ikkje sett, ligg dei i
+buffermappa. Dei som laag der fyrr, vert kopierte naar tenaren startar, og
+dei gamle stend att. Ein artikkel som ikkje finst, vert hugsa han òg. Det
+gjeng høgst ein i sekundet i snitt, og dei som ikkje rakk fram, stend i ein
+kø. Ordi lesaren spyr um paa fyrehand (`X-Prefetch`), og `articles=0` til
+`/tyding`, som er for heile bøker, hentar ingen ting (`ordnet.go`).
 
 DanNet hev dei same tydingane som DDO, men 37 297 av 60 578 er avkorta med
 `…`. Dei vert aldri synte. Er artikkelen ikkje komen, stend DanNet der berre

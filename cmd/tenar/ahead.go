@@ -49,6 +49,11 @@ const (
 	articleWait = time.Minute
 )
 
+// articlesAhead: ordi i ei dansk bok set dei danske artiklane sine i køen
+// hjaa slaaupp. Det er av no: ein artikkel vert berre henta naar nokon slær
+// upp ordet, og ligg paa disken sidan.
+var articlesAhead = false
+
 type aheadWords struct {
 	store *uppslagsminne
 	rest  time.Duration
@@ -120,10 +125,15 @@ type aheadState struct {
 	Waiting int `json:"waiting"`
 }
 
+// fetchesArticle segjer um «Ta med» skal henta artikkelen til ordet.
+func (f ordform) fetchesArticle() bool {
+	return articlesAhead && f.slag == "ibsen"
+}
+
 // needsArticle segjer um svaret paa eit ord i ei dansk bok kann vera utan
 // tydingane or dei danske artiklane.
 func (f ordform) needsArticle(s Ordside) bool {
-	return f.slag == "ibsen" && !s.Articles
+	return f.fetchesArticle() && !s.Articles
 }
 
 // takeAhead set boki i køen, um noko vantar. nil: ho finst ikkje.
@@ -407,7 +417,7 @@ func (b *Bibliotek) lookUpAhead(f ordform, again bool) (s Ordside,
 		b.ahead.renewed(key)
 		return s, false
 	}
-	whole := &wholeBook{danish: f.slag == "ibsen"}
+	whole := &wholeBook{danish: f.fetchesArticle()}
 	ctx, stop := context.WithTimeout(
 		forWholeBook(context.Background(), whole), lookupLimit)
 	defer stop()

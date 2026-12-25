@@ -144,6 +144,11 @@ func (s *articleServer) take() []string {
 
 func articleFixture(t *testing.T) *articleServer {
 	eigenBuffer(t)
+	t.Setenv("SLAAUPP_ORDBANK", "")
+	t.Setenv("SLAAUPP_AASEN", "")
+	root := articleRoot
+	articleRoot = ""
+	t.Cleanup(func() { articleRoot = root })
 	folder, err := bufferMappa()
 	if err != nil {
 		t.Fatal(err)
@@ -258,16 +263,11 @@ func TestWhoMayFetch(t *testing.T) {
 		len(laterArticles.waiting) > 0 {
 		t.Error(meaningsIn(s), s.Sein, laterArticles.waiting)
 	}
-	// Paa fyrehand stend dei i køen.
-	s, _ = sokDansk(withPrefetch(context.Background(), true), "gvelv")
-	if !s.Sein || len(laterArticles.waiting) != 2 {
-		t.Error(s.Sein, laterArticles.waiting)
-	}
 	if asked := server.take(); asked != nil {
 		t.Error(asked)
 	}
 	if err := laterArticles.fetch(context.Background(),
-		laterArticles.waiting[0]); err != nil {
+		laterWord{word: "ddo/11", page: true}); err != nil {
 		t.Error(err)
 	}
 	if asked := server.take(); !slices.Equal(asked, []string{"ddo/11"}) {
@@ -398,8 +398,8 @@ func TestArticleQueuePace(t *testing.T) {
 	}
 }
 
-// Ei botsperra er ikkje eit svar. Me tegjer daa, og ordet ventar i køen,
-// fyre dei paa fyrehand.
+// Ei botsperra er ikkje eit svar. Me tegjer daa, og ordet nokon trykte paa,
+// ventar i køen.
 func TestChallengeIsNoAnswer(t *testing.T) {
 	server := articleFixture(t)
 	server.code = http.StatusAccepted
@@ -416,8 +416,8 @@ func TestChallengeIsNoAnswer(t *testing.T) {
 	if _, ok := (article{bookDDO, "11"}).cached(); ok {
 		t.Error("utfordringi ligg paa disken")
 	}
-	if w := laterArticles.waiting; len(w) != 4 || w[0].word != "ddo/11" ||
-		w[1].word != "ods/21" || !w[2].prefetch {
+	if w := laterArticles.waiting; len(w) != 2 || w[0].word != "ddo/11" ||
+		w[1].word != "ods/21" {
 		t.Errorf("%+v", w)
 	}
 }

@@ -430,7 +430,9 @@ the reader is only fetching it in case. Wiktionary answers about ten
 questions a minute, so words it refused wait in a queue, two or three a
 minute. Touched words come before the prefetched ones there. A request
 without the header is a touch, so ask again without it when someone touches
-a word that is `late`, and it moves to the front. A prefetched word waits
+a word that is `late`, and it moves to the front. Danish articles are never
+fetched for a prefetched word: a word whose article the server doesn't have,
+stays `late` until someone touches it. A prefetched word waits
 for every dictionary but not for the origin, so its answer is slower and
 more often whole.
 
@@ -479,20 +481,15 @@ The lines have no origin, and Wiktionary has not been asked, so they are
 all `late`. A word that no dictionary knew has no line here, and can still
 be asked for with `POST /api/v1/lookup`.
 
-**Danish articles come last.** The words of a Danish edition (`da`) are first
-looked up in everything else, and their articles in Den Danske Ordbog and
-Ordbog over det danske Sprog wait in the dictionary server's queue: behind
-every touched word and every `X-Prefetch`, on average at most one article a
-second, and each only once. A long book takes many hours. That queue is on
-disk and goes on after a restart. If the source answers with anything but an
-article, it rests for 15 minutes.
+**Danish articles need a touch, and the internet.** Den Danske Ordbog and
+Ordbog over det danske Sprog are not asked ahead for a whole book. An article
+is fetched the first time someone looks the word up, and the server keeps it
+for good. Articles it already has are used here. So a word in a Danish edition
+(`da`) may have only Norwegian meanings in these lines, or no line at all.
 
-So `left` can be 0 while `waiting` is not. A word may have only Norwegian
-meanings until then, or no line at all, and its line comes again when the
-article is there. Fetch with `since` now and then until `waiting` is 0 too,
-and send the `POST` as long as it isn't. Books taken along before this get
-their articles in the same way, after the next `POST`. In other editions no
-Danish articles are fetched ahead; those already fetched are used.
+`waiting` is 0 for now. It counts words whose article is on its way, for a
+server that fetches them ahead. Then `left` can be 0 while `waiting` is not:
+fetch with `since` now and then, and send the `POST`, until both are 0.
 
 ## The log
 

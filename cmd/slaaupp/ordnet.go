@@ -8,11 +8,11 @@ package main
 // botsperra; ws.dsl.dk hev den same teksti utan.
 //
 // Berre artiklar um ord nokon slær upp, vert henta, og kvar av deim éin
-// gong: sida ligg paa disken sidan, òg den som segjer at ordet ikkje
-// finst. Eit trykk hentar med ein gong. Det som ikkje rakk fram, og ordi
-// telefonen spyr um paa fyrehand, stend i ein kø som hjaa Wiktionary, med
-// dei trykte fyrst. Ordi i ei dansk bok lesaren tek med («Ta med»), stend
-// sist i den same køen (articles=later).
+// gong: sida ligg paa disken sidan (ordnet_folder.go), òg den som segjer at
+// ordet ikkje finst. Eit trykk hentar med ein gong, og det som ikkje rakk
+// fram, stend i ein kø som hjaa Wiktionary. Ordi telefonen spyr um paa
+// fyrehand, hentar ingen ting. articles=later set ordi i ei heil bok sist i
+// køen; lesaren brukar det ikkje no.
 
 import (
 	"context"
@@ -58,14 +58,6 @@ func (a article) String() string { return a.book + "/" + a.id }
 func parseArticle(s string) article {
 	book, id, _ := strings.Cut(s, "/")
 	return article{book, id}
-}
-
-func (a article) file() string {
-	path, err := bufferFil("ordnet-"+a.book, a.id)
-	if err != nil {
-		return ""
-	}
-	return path
 }
 
 // cached gjev tydingane, um artikkelen er henta. Hev boki ingen slik
@@ -219,9 +211,13 @@ var laterArticles = &laterQueue{pause: articlePause, rest: articleRest,
 	get: func(ctx context.Context, w laterWord) error {
 		return parseArticle(w.word).fetch(ctx)
 	},
-	have: func(w laterWord) bool {
-		return finstFil(parseArticle(w.word).file())
-	}}
+	have: articleHave}
+
+// articleHave segjer um eit ord i køen fraa sist ikkje skal hentast: det er
+// gjort alt, eller ingen hev trykt paa det.
+func articleHave(w laterWord) bool {
+	return w.prefetch || finstFil(parseArticle(w.word).file())
+}
 
 // readArticles gjev tydingane i dei artiklane som ligg paa disken, og
 // hentar fyrst dei som vantar. late er sann naar ein framleis vantar og
@@ -261,6 +257,9 @@ func readArticles(ctx context.Context, all []article) (
 				return struct{}{}, fetchAll(ctx, left)
 			})
 		left = missing()
+	}
+	if ahead && !book {
+		return senses, len(left) > 0 // eit trykk hentar deim
 	}
 	for _, a := range left {
 		laterArticles.add(ctx, laterWord{word: a.String(), page: true,
