@@ -268,8 +268,9 @@ window.Fraakopla = (function () {
   }
 
   // wordsAhead bed tenaren slaa upp alle ordi i ei bok som er med. Det
-  // tek timar, so me spyr att sidan, og hentar uppslagi éin gong naar
-  // han er ferdig. just: uppslagi er nett henta.
+  // tek timar, so me spyr att sidan, og hentar uppslagi naar han hev
+  // spurt um alle, og sidan etter kvart som dei danske artiklane kjem
+  // (waiting). just: uppslagi er nett henta.
   async function wordsAhead(id, just) {
     const old = (les().ahead || {})[id] || { ready: 0, asked: 0 };
     if (!just && Date.now() - old.asked < FRISK) return;
@@ -277,8 +278,8 @@ window.Fraakopla = (function () {
     if (!r.ok || r.redirected) return;
     const now = await r.json();
     if (putBack.has(id)) return;
-    let ready = just ? 0 : old.ready;
-    if (!now.left && now.ready !== ready) {
+    let ready = just ? 0 : old.ready, waiting = old.waiting || 0;
+    if (!now.left && (now.ready !== ready || now.waiting !== waiting)) {
       if (!just) {
         const c = await caches.open(MED + id), s = stod(id) + "/lookups";
         await c.put(full(s), await hent(s));
@@ -286,9 +287,10 @@ window.Fraakopla = (function () {
       }
       ready = now.ready;
     }
+    if (!now.left || now.waiting > waiting) waiting = now.waiting;
     endra((t) => {
       t.ahead = t.ahead || {};
-      t.ahead[id] = { ready, asked: Date.now() };
+      t.ahead[id] = { ready, waiting, asked: Date.now() };
     });
   }
 

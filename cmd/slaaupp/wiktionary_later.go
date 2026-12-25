@@ -26,10 +26,14 @@ import (
 const (
 	// Tri ord i minuttet er høgst seks spursmaal; lesaren fær resten.
 	laterPause  = 20 * time.Second
-	mostLater   = 500 // ord i køen
-	mostTitles  = 50  // det meste Wiktionary tek i eitt
-	mostRefused = 30  // paa rad, og so kviler me
+	mostLater   = 500   // ord i køen
+	mostBook    = 50000 // attaat dei, for bøker lesaren tek med
+	mostTitles  = 50    // det meste Wiktionary tek i eitt
+	mostRefused = 30    // paa rad, og so kviler me
 	laterRest   = time.Hour
+	// Køen til ei heil bok er lang, og fili vert skrivi heil. Dett slaaupp
+	// imillom, spyr lesaren um dei siste ordi att.
+	bookSave = 30 * time.Second
 )
 
 type laterWord struct {
@@ -37,6 +41,18 @@ type laterWord struct {
 	page bool // sida vantar, og ikkje tydingane
 
 	prefetch bool // ingen hev trykt paa ordet endaa
+	book     bool // det kom med ei heil bok («Ta med»), og stend sist
+}
+
+// rank er kvar i køen ordet høyrer heime: 0 er trykt paa.
+func (w laterWord) rank() int {
+	switch {
+	case w.book:
+		return 2
+	case w.prefetch:
+		return 1
+	}
+	return 0
 }
 
 func (w laterWord) same(x laterWord) bool {
@@ -70,9 +86,12 @@ type laterQueue struct {
 	wake        chan struct{} // nokon trykte paa eit ord: ikkje kvil lenger
 	// get hentar eit ord; nil er Wiktionary (laterWord.fetch).
 	get func(context.Context, laterWord) error
+	// have segjer um ordet alt er henta; nil er nei.
+	have func(laterWord) bool
 
 	sync.Mutex
-	file    string // tom: køen er berre i minnet
+	saving  *time.Timer // køen vert skriven naar han gjeng
+	file    string      // tom: køen er berre i minnet
 	waiting []laterWord
 	exists  map[string]bool // Wiktionary hev sagt at ordet finst
 	running bool
@@ -86,6 +105,7 @@ type savedWord struct {
 	Word     string `json:"word"`
 	Page     bool   `json:"page,omitempty"`
 	Prefetch bool   `json:"prefetch,omitempty"`
+	Book     bool   `json:"book,omitempty"`
 }
 
 // open tek att køen fraa sist, og held han i file etterpaa. Berre tenaren
@@ -103,8 +123,9 @@ func (q *laterQueue) open(file string) {
 	defer q.Unlock()
 	q.file = file
 	for _, w := range words {
-		if w.Word != "" {
-			q.place(laterWord{w.Word, w.Page, w.Prefetch})
+		x := laterWord{w.Word, w.Page, w.Prefetch, w.Book}
+		if w.Word != "" && (q.have == nil || !q.have(x)) {
+			q.place(x)
 		}
 	}
 	q.start()
@@ -117,11 +138,24 @@ func (q *laterQueue) save() {
 	}
 	words := make([]savedWord, len(q.waiting))
 	for i, w := range q.waiting {
-		words[i] = savedWord{w.word, w.page, w.prefetch}
+		words[i] = savedWord{w.word, w.page, w.prefetch, w.book}
 	}
 	if raw, err := json.Marshal(words); err == nil {
 		osSkriv(q.file, raw)
 	}
+}
+
+// saveSoon skriv køen um eit bil. Laasen er teken.
+func (q *laterQueue) saveSoon() {
+	if q.file == "" || q.saving != nil {
+		return
+	}
+	q.saving = time.AfterFunc(bookSave, func() {
+		q.Lock()
+		defer q.Unlock()
+		q.saving = nil
+		q.save()
+	})
 }
 
 // start hentar ordi, um ingen gjer det. Laasen er teken.
@@ -141,9 +175,13 @@ func (q *laterQueue) refused(ctx context.Context, w laterWord) {
 
 func (q *laterQueue) add(ctx context.Context, w laterWord) {
 	w.prefetch, _ = ctx.Value(prefetchKey{}).(bool)
+	w.prefetch = w.prefetch || w.book
 	q.Lock()
 	defer q.Unlock()
-	if q.place(w) {
+	switch placed := q.place(w); {
+	case placed && w.book:
+		q.saveSoon()
+	case placed:
 		q.save()
 	}
 	q.start()
@@ -155,41 +193,45 @@ func (q *laterQueue) add(ctx context.Context, w laterWord) {
 	}
 }
 
-// place set w i køen: sist, eller etter dei andre nokon hev trykt paa. Eit
-// ord som alt stend der, flyt fram naar nokon trykkjer paa det. Er køen
-// full, gjev det siste ordet paa fyrehand plassen sin.
+// place set w i køen, sist av dei med same rank. Eit ord som alt stend
+// der, flyt fram naar nokon trykkjer paa det. Er køen full, gjev det siste
+// ordet paa fyrehand plassen sin. Ordi til heile bøker hev plass for seg.
 func (q *laterQueue) place(w laterWord) bool {
 	i := slices.IndexFunc(q.waiting, w.same)
-	last := len(q.waiting) - 1
+	single := q.upTo(1)
+	last := single - 1
 	switch {
-	case i >= 0 && (w.prefetch || !q.waiting[i].prefetch):
+	case i >= 0 && w.rank() >= q.waiting[i].rank():
 		return false
 	case i >= 0:
 		q.waiting = slices.Delete(q.waiting, i, i+1)
-	case len(q.waiting) < mostLater:
+	case w.book:
+		if len(q.waiting)-single >= mostBook {
+			return false
+		}
+	case single < mostLater:
 	case w.prefetch || !q.waiting[last].prefetch:
 		return false
 	default:
-		q.waiting = q.waiting[:last]
+		q.waiting = slices.Delete(q.waiting, last, last+1)
 	}
-	at := len(q.waiting)
-	if n := q.tapped(); !w.prefetch {
-		at = n
-	}
-	q.waiting = slices.Insert(q.waiting, at, w)
+	q.waiting = slices.Insert(q.waiting, q.upTo(w.rank()), w)
 	return true
 }
 
-// tapped er kor mange ord fremst i køen nokon hev trykt paa.
-func (q *laterQueue) tapped() int {
+// upTo er kor mange ord fremst i køen som hev rank eller lægre.
+func (q *laterQueue) upTo(rank int) int {
 	n := slices.IndexFunc(q.waiting, func(w laterWord) bool {
-		return w.prefetch
+		return w.rank() > rank
 	})
 	if n < 0 {
 		return len(q.waiting)
 	}
 	return n
 }
+
+// tapped er kor mange ord fremst i køen nokon hev trykt paa.
+func (q *laterQueue) tapped() int { return q.upTo(0) }
 
 func (q *laterQueue) run() {
 	for refused := 0; ; {
@@ -254,11 +296,9 @@ func (q *laterQueue) breathe() {
 // same slaget, um det er det han ikkje toler.
 func (q *laterQueue) takeRest() {
 	q.Lock()
-	if n := q.tapped(); len(q.waiting) > 1 {
+	if len(q.waiting) > 1 {
 		first := q.waiting[0]
-		if n == 0 {
-			n = len(q.waiting)
-		}
+		n := q.upTo(first.rank())
 		copy(q.waiting, q.waiting[1:n])
 		q.waiting[n-1] = first
 		q.save()
@@ -316,13 +356,20 @@ func (q *laterQueue) drop(gone func(laterWord) bool) {
 	q.Lock()
 	defer q.Unlock()
 	var left []laterWord
+	soon := true // berre ord til heile bøker
 	for _, w := range q.waiting {
 		if !gone(w) {
 			left = append(left, w)
+		} else if !w.book {
+			soon = false
 		}
 	}
 	q.waiting = left
-	q.save()
+	if soon && len(left) > 0 {
+		q.saveSoon()
+	} else {
+		q.save()
+	}
 }
 
 // sort spyr um mange ord i eitt, og hugsar dei som ikkje finst.

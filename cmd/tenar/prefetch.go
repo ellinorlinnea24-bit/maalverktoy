@@ -8,6 +8,7 @@ package main
 import (
 	"context"
 	"net/http"
+	"sync/atomic"
 )
 
 // prefetchHeader stend i SPEC.md, Lookups.
@@ -35,13 +36,20 @@ func passPrefetch(r *http.Request) {
 
 type wholeBookKey struct{}
 
-// forWholeBook merkjer uppslag for ei heil bok («Ta med»). Daa brukar
-// slaaupp berre dei danske artiklane han alt hev henta.
-func forWholeBook(ctx context.Context) context.Context {
-	return context.WithValue(ctx, wholeBookKey{}, true)
+// wholeBook fylgjer uppslag for ei heil bok («Ta med»). Er boki dansk, set
+// slaaupp dei danske artiklane som vantar, sist i køen sin, og pending
+// segjer at det var nokon. Elles brukar han berre deim han alt hev.
+type wholeBook struct {
+	danish  bool
+	pending atomic.Bool
 }
 
-func isWholeBook(ctx context.Context) bool {
-	yes, _ := ctx.Value(wholeBookKey{}).(bool)
-	return yes
+func forWholeBook(ctx context.Context, w *wholeBook) context.Context {
+	return context.WithValue(ctx, wholeBookKey{}, w)
+}
+
+// wholeBookOf er nil for eitt ord.
+func wholeBookOf(ctx context.Context) *wholeBook {
+	w, _ := ctx.Value(wholeBookKey{}).(*wholeBook)
+	return w
 }

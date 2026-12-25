@@ -9,6 +9,10 @@ package main
 // Wiktionary er ikkje med, og ikkje upphavet: han segjer 429 etter eit
 // titals ord. Trykkjer lesaren paa ordet, kjem resten daa.
 //
+// Dei danske artiklane kjem seint: slaaupp hentar deim i ro og mak, ein um
+// gongen. Svaret er der so lenge utan deim, og naar alle ordi er spurde
+// um, gjeng me attende til dei som vantar artikkelen sin.
+//
 // Svari ligg for seg sjølve (ahead.json). I uppslagsminnet hadde kvart av
 // deim gjeve alle dei norske bøkene ny rev, og telefonen hadde henta deim
 // paa nytt heile natti.
@@ -41,12 +45,16 @@ const (
 	aheadPause = time.Minute           // naar slaaupp ikkje svarar
 	aheadFails = 10                    // paa rad; daa gjev me upp
 
+	// articleWait er kvilen naar artikkelen ikkje var komen.
+	articleWait = time.Minute
 )
 
 type aheadWords struct {
 	store *uppslagsminne
 	rest  time.Duration
 	pause time.Duration
+	wait  time.Duration // articleWait
+	added chan struct{} // ei bok til: ikkje vent lenger
 
 	sync.Mutex
 	books   []*aheadBook
@@ -55,16 +63,19 @@ type aheadWords struct {
 }
 
 // aheadBook er ei bok i køen. again er ordi der ei ordbok vanta; dei fær
-// éin sjanse til naar resten er gjort.
+// éin sjanse til naar resten er gjort. articles er dei som vantar den
+// danske artikkelen sin; dei stend der til han kjem.
 type aheadBook struct {
 	b            *Bibliotek // lesaren sitt
 	id           string
 	words, again []ordform
+	articles     []ordform
 	second       bool
 }
 
 func newAhead(dir string) *aheadWords {
 	a := &aheadWords{rest: aheadRest, pause: aheadPause,
+		wait: articleWait, added: make(chan struct{}, 1),
 		old:   map[string]bool{},
 		store: readStore(filepath.Join(dir, "ahead.json"), storeWrite)}
 	a.store.stampNew()
@@ -101,10 +112,18 @@ func (a *aheadWords) has(key string) (Ordside, bool) {
 }
 
 // aheadState er kor langt ei bok er komi. Ready er ordi som er slegne upp
-// paa fyrehand; skifter det, hev nettlesaren gamle uppslag.
+// paa fyrehand; skifter det, hev nettlesaren gamle uppslag. Waiting er dei
+// av deim som endaa vantar ein dansk artikkel.
 type aheadState struct {
-	Left  int `json:"left"`
-	Ready int `json:"ready"`
+	Left    int `json:"left"`
+	Ready   int `json:"ready"`
+	Waiting int `json:"waiting"`
+}
+
+// needsArticle segjer um svaret paa eit ord i ei dansk bok kann vera utan
+// tydingane or dei danske artiklane.
+func (f ordform) needsArticle(s Ordside) bool {
+	return f.slag == "ibsen" && !s.Articles
 }
 
 // takeAhead set boki i køen, um noko vantar. nil: ho finst ikkje.
@@ -120,13 +139,20 @@ func (b *Bibliotek) takeAhead(id string) *aheadState {
 	i := a.index(b, id)
 	switch {
 	case i >= 0:
-		s.Left = max(1, len(a.books[i].words)+len(a.books[i].again))
+		s.Left += len(a.books[i].again)
+		if s.Waiting == 0 {
+			s.Left = max(1, s.Left)
+		}
 	case len(words) > 0:
 		a.books = append(a.books, &aheadBook{b: b, id: id, words: words})
 		log.Printf("%d ord aa slaa upp paa fyrehand", len(words))
 		if !a.running {
 			a.running = true
 			go a.walk()
+		}
+		select {
+		case a.added <- struct{}{}:
+		default:
 		}
 	}
 	return s
@@ -143,21 +169,26 @@ func (b *Bibliotek) aheadState(m *bok.Bok) (*aheadState, []ordform) {
 		if isForeign(f.slag) {
 			continue // berre Wiktionary kjenner det
 		}
-		if x, ok := b.ahead.has(f.nykel()); ok {
-			if x.answers() {
-				s.Ready++
-			}
-			if b.ahead.isOld(f.nykel()) {
-				words = append(words, f)
-			}
-			continue
+		x, ok := b.minne.hent(f.nykel())
+		touched := ok && x.Utg == ordutgaave
+		x, ok = b.ahead.has(f.nykel())
+		if ok && x.answers() {
+			s.Ready++
 		}
-		if x, ok := b.minne.hent(f.nykel()); ok && x.Utg == ordutgaave {
+		switch {
+		case ok && b.ahead.isOld(f.nykel()):
+			s.Left++
+		case touched:
+			continue
+		case !ok:
+			s.Left++
+		case f.needsArticle(x):
+			s.Waiting++
+		default:
 			continue
 		}
 		words = append(words, f)
 	}
-	s.Left = len(words)
 	return s, words
 }
 
@@ -269,32 +300,56 @@ func (a *aheadWords) index(b *Bibliotek, id string) int {
 	})
 }
 
-// next er det neste ordet. Det stend i køen til done tek det burt.
+// next er det neste ordet. Det stend i køen til done tek det burt. Fyrst
+// naar ingi bok hev fleire ord aa spyrja um, kjem dei som vantar ein
+// artikkel.
 func (a *aheadWords) next() (*aheadBook, ordform, bool) {
 	a.Lock()
 	defer a.Unlock()
-	for len(a.books) > 0 {
-		k := a.books[0]
+	for _, k := range a.books {
 		if len(k.words) == 0 && !k.second {
 			k.words, k.again, k.second = k.again, nil, true
 		}
 		if len(k.words) > 0 {
 			return k, k.words[0], true
 		}
-		a.books = a.books[1:]
-		log.Printf("ei bok hev alle ordi sine")
+	}
+	a.books = slices.DeleteFunc(a.books, func(k *aheadBook) bool {
+		if len(k.articles) == 0 {
+			log.Printf("ei bok hev alle ordi sine")
+		}
+		return len(k.articles) == 0
+	})
+	if len(a.books) > 0 {
+		k := a.books[0]
+		return k, k.articles[0], true
 	}
 	a.running = false
 	return nil, ordform{}, false
 }
 
-func (a *aheadWords) done(k *aheadBook, missing bool) {
+// done tek ordet ut or køen, og set det i den det no høyrer til. early er
+// sann naar me kom att til ordet, og artikkelen framleis ikkje var der. Daa
+// er det ei onnor bok sin tur, so éin sein artikkel ikkje stoggar alle.
+func (a *aheadWords) done(k *aheadBook, missing, pending bool) (early bool) {
 	a.Lock()
 	defer a.Unlock()
-	if missing && !k.second {
-		k.again = append(k.again, k.words[0])
+	from := &k.words
+	if len(k.words) == 0 {
+		from, early = &k.articles, pending
 	}
-	k.words = k.words[1:]
+	f := (*from)[0]
+	*from = (*from)[1:]
+	switch {
+	case missing && !k.second:
+		k.again = append(k.again, f)
+	case pending:
+		k.articles = append(k.articles, f)
+	}
+	if i := slices.Index(a.books, k); early && i >= 0 {
+		a.books = append(slices.Delete(a.books, i, i+1), k)
+	}
+	return early
 }
 
 func (a *aheadWords) walk() {
@@ -305,8 +360,8 @@ func (a *aheadWords) walk() {
 			return
 		}
 		start := time.Now()
-		s := k.b.lookUpAhead(f, k.second)
-		a.done(k, s.Missing || s.Feil != "")
+		s, pending := k.b.lookUpAhead(f, k.second)
+		early := a.done(k, s.Missing || s.Feil != "", pending)
 		if s.Feil != "" {
 			if fails++; fails == aheadFails {
 				a.giveUp()
@@ -316,6 +371,13 @@ func (a *aheadWords) walk() {
 			continue
 		}
 		fails = 0
+		if early {
+			select {
+			case <-a.added:
+			case <-time.After(a.wait):
+			}
+			continue
+		}
 		if time.Since(start) > aheadLocal {
 			time.Sleep(a.rest)
 		}
@@ -332,20 +394,23 @@ func (a *aheadWords) giveUp() {
 }
 
 // lookUpAhead slær upp eitt ord og hugsar svaret, um det so er tomt.
-// Tvo bøker kann ha same ordet, og lesaren kann ha trykt paa det.
-func (b *Bibliotek) lookUpAhead(f ordform, again bool) Ordside {
+// Tvo bøker kann ha same ordet, og lesaren kann ha trykt paa det. pending
+// segjer at ein dansk artikkel vantar.
+func (b *Bibliotek) lookUpAhead(f ordform, again bool) (s Ordside,
+	pending bool) {
 	key := f.nykel()
-	if s, ok := b.ahead.has(key); ok && !again && !b.ahead.isOld(key) {
-		return s
+	if s, ok := b.ahead.has(key); ok && !again && !b.ahead.isOld(key) &&
+		!f.needsArticle(s) {
+		return s, false
 	}
 	if s, ok := b.minne.hent(key); ok && s.Utg == ordutgaave {
 		b.ahead.renewed(key)
-		return s
+		return s, false
 	}
+	whole := &wholeBook{danish: f.slag == "ibsen"}
 	ctx, stop := context.WithTimeout(
-		forWholeBook(context.Background()), lookupLimit)
+		forWholeBook(context.Background(), whole), lookupLimit)
 	defer stop()
-	var s Ordside
 	if f.slag == "non" {
 		s = b.slaaUppNorrønt(ctx, f.form, aheadStage)
 	} else {
@@ -354,10 +419,15 @@ func (b *Bibliotek) lookUpAhead(f ordform, again bool) Ordside {
 	if s.Utg != ordutgaave { // eit gamalt svar, for di ingen svara no
 		s.Feil = noAnswer
 	}
-	if s.Feil == "" {
-		s.Late = true // Wiktionary og upphavet vantar
-		b.ahead.store.legg(key, s)
-		b.ahead.renewed(key)
+	if s.Feil != "" {
+		// Spurde me berre um artikkelen, stend ordet der endaa.
+		old, ok := b.ahead.has(key)
+		return s, ok && f.needsArticle(old)
 	}
-	return s
+	pending = whole.pending.Load()
+	s.Late = true // Wiktionary og upphavet vantar
+	s.Articles = whole.danish && !pending
+	b.ahead.store.legg(key, s)
+	b.ahead.renewed(key)
+	return s, pending
 }

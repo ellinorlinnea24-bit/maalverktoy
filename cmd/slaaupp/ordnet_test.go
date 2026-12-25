@@ -2,9 +2,11 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -247,7 +249,7 @@ func TestNoArticleNoCutMeaning(t *testing.T) {
 
 func TestWhoMayFetch(t *testing.T) {
 	server := articleFixture(t)
-	// «Ta med» gjeld heile bøker: ingen ting vert henta eller sett i kø.
+	// Ei norsk bok som er med: ingen ting vert henta eller sett i kø.
 	s, _ := sokDansk(cachedOnly(context.Background()), "gvelv")
 	if len(meaningsIn(s)) > 0 || s.Sein || slices.ContainsFunc(s.Bolkar,
 		func(b Bolk) bool {
@@ -270,6 +272,129 @@ func TestWhoMayFetch(t *testing.T) {
 	}
 	if asked := server.take(); !slices.Equal(asked, []string{"ddo/11"}) {
 		t.Error(asked)
+	}
+}
+
+// Ordi i ei dansk bok som er med, vert ikkje henta med ein gong. Dei stend
+// attum alle andre, i den rekkja dei kom, og flyt fram ved eit trykk.
+func TestWholeBookComesLast(t *testing.T) {
+	server := articleFixture(t)
+	ask := func(query string) context.Context {
+		q, _ := url.ParseQuery(query)
+		return articlesParam(context.Background(), q)
+	}
+	if s, _ := sokDansk(ask("articles=later"), "gvåse"); !s.Sein {
+		t.Error("svaret segjer ikkje at det vantar noko")
+	}
+	touch := context.Background()
+	laterArticles.add(withPrefetch(touch, true),
+		laterWord{word: "ddo/1", page: true})
+	laterArticles.add(touch, laterWord{word: "ddo/2", page: true})
+	order := func(want ...string) {
+		t.Helper()
+		var got []string
+		for _, w := range laterArticles.waiting {
+			got = append(got, w.word)
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("%q, venta %q", got, want)
+		}
+	}
+	order("ddo/2", "ddo/1", "ddo/12", "ods/22")
+	sokDansk(ask("articles=later"), "gvåse") // ikkje tvo gonger
+	laterArticles.add(touch, laterWord{word: "ods/22", page: true})
+	order("ddo/2", "ods/22", "ddo/1", "ddo/12")
+	if asked := server.take(); asked != nil {
+		t.Error(asked)
+	}
+	if err := (article{bookDDO, "12"}).fetch(touch); err != nil {
+		t.Fatal(err)
+	}
+	sokDansk(ask("articles=later"), "gvåse")
+	server.take()
+	(article{bookDDO, "12"}).fetch(touch)
+	if asked := server.take(); asked != nil {
+		t.Error("henta att:", asked)
+	}
+}
+
+// Køen toler at slaaupp vert sett i gang att. Det som alt er henta, stend
+// ikkje der lenger, um fili er eldre.
+func TestBookQueueSurvivesRestart(t *testing.T) {
+	articleFixture(t)
+	file := filepath.Join(t.TempDir(), "later.json")
+	have := func(w laterWord) bool { return w.word == "ddo/1" }
+	q := &laterQueue{pause: time.Hour}
+	q.open(file)
+	for _, w := range []string{"ddo/1", "ddo/2", "ods/3"} {
+		q.add(context.Background(), laterWord{word: w, page: true,
+			book: true})
+	}
+	q.Lock()
+	if q.saving == nil {
+		t.Error("køen vert aldri skriven")
+	}
+	q.save()
+	q.Unlock()
+	after := &laterQueue{pause: time.Hour, have: have}
+	after.open(file)
+	want := []laterWord{{"ddo/2", true, true, true},
+		{"ods/3", true, true, true}}
+	if !slices.Equal(after.waiting, want) || !after.running {
+		t.Errorf("%+v", after.waiting)
+	}
+}
+
+// Ei lang bok tek ikkje plassen fraa eit trykk, og eit ord slaaupp ikkje
+// fær, gjeng bak dei andre i boki.
+func TestLongBookLeavesRoom(t *testing.T) {
+	q := &laterQueue{running: true, rest: time.Millisecond}
+	for i := range 3 * mostLater {
+		q.add(context.Background(), laterWord{word: fmt.Sprint(i),
+			book: true})
+	}
+	if n := len(q.waiting); n != 3*mostLater {
+		t.Error(n)
+	}
+	q.takeRest()
+	if q.waiting[0].word != "1" || q.waiting[3*mostLater-1].word != "0" {
+		t.Error(q.waiting[0], q.waiting[3*mostLater-1])
+	}
+	q.add(context.Background(), laterWord{word: "trykt"})
+	q.add(withPrefetch(context.Background(), true),
+		laterWord{word: "fyrehand"})
+	if q.waiting[0].word != "trykt" || q.waiting[1].word != "fyrehand" {
+		t.Error(q.waiting[:3])
+	}
+	q.takeRest() // berre éin av kvart slag
+	if q.waiting[0].word != "trykt" {
+		t.Error(q.waiting[:3])
+	}
+}
+
+// Køen held seg under éin artikkel i sekundet, og tegjer i 15 minutt.
+func TestArticleQueuePace(t *testing.T) {
+	if articleGap < time.Second || laterArticles.pause < articleGap ||
+		laterArticles.tappedPause < articleGap ||
+		laterArticles.rest != 15*time.Minute {
+		t.Errorf("%+v", laterArticles.pause)
+	}
+	server := articleFixture(t)
+	server.code = http.StatusAccepted // ei botsperra
+	q := &laterQueue{pause: time.Microsecond, rest: time.Hour,
+		wake: make(chan struct{}, 1), get: laterArticles.get}
+	q.add(context.Background(), laterWord{word: "ddo/11", page: true,
+		book: true})
+	q.add(context.Background(), laterWord{word: "ods/21", page: true,
+		book: true})
+	time.Sleep(200 * time.Millisecond)
+	if asked := server.take(); len(asked) != 1 {
+		t.Error("spurde att:", asked)
+	}
+	q.Lock()
+	defer q.Unlock()
+	if len(q.waiting) != 2 {
+		t.Errorf("%+v", q.waiting)
 	}
 }
 

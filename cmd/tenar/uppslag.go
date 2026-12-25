@@ -57,6 +57,9 @@ type Ordside struct {
 	Chains map[string][]Kjedeledd `json:",omitempty"`
 	// History er upphavet og endingane etter ordklassa (history.go).
 	History *wordHistory `json:",omitempty"`
+	// Articles: dei danske artiklane er med. Berre for ordi i danske
+	// bøker lesaren tek med (ahead.go).
+	Articles bool `json:",omitempty"`
 	// Stamp er naar svaret kom, i minnet til «Ta med» (since.go).
 	Stamp int64 `json:",omitempty"`
 }
@@ -519,11 +522,25 @@ func (b *Bibliotek) tydingar(ctx context.Context, ord, kjelder string,
 	}
 	adr := b.ordbok + "/tyding?ord=" + url.QueryEscape(ord) +
 		"&kjelder=" + kjelder + "&frist=" + fmt.Sprint(max(frist, 100))
-	if isWholeBook(ctx) {
+	whole := wholeBookOf(ctx)
+	switch {
+	case whole == nil:
+	case whole.danish:
+		adr += "&articles=later"
+	default:
 		adr += "&articles=0"
 	}
 	if err := b.hentJSON(ctx, adr, &svar); err != nil {
 		return nil, err
+	}
+	if whole != nil && whole.danish {
+		// Artiklane kjem, men ikkje no: det er ikkje ein feil.
+		n := len(svar.Late)
+		svar.Late = slices.DeleteFunc(svar.Late,
+			func(k string) bool { return k == "dansk" })
+		if len(svar.Late) < n {
+			whole.pending.Store(true)
+		}
 	}
 	if len(svar.Late) > 0 {
 		late.Store(true)

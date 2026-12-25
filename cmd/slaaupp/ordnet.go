@@ -11,8 +11,8 @@ package main
 // gong: sida ligg paa disken sidan, òg den som segjer at ordet ikkje
 // finst. Eit trykk hentar med ein gong. Det som ikkje rakk fram, og ordi
 // telefonen spyr um paa fyrehand, stend i ein kø som hjaa Wiktionary, med
-// dei trykte fyrst. «Ta med» gjeld heile bøker, og brukar berre det som
-// alt ligg her (cachedOnly).
+// dei trykte fyrst. Ordi i ei dansk bok lesaren tek med («Ta med»), stend
+// sist i den same køen (articles=later).
 
 import (
 	"context"
@@ -37,8 +37,10 @@ const (
 		"AppleWebKit/605.1.15 (KHTML, like Gecko) " +
 		"Version/27.2 Safari/605.1.15"
 
-	articleGap  = time.Second // millom artiklane, i snitt
-	articleRest = 15 * time.Minute
+	articleGap = time.Second // millom artiklane, i snitt
+	// Køen tek annankvar tur, so eit trykk ikkje lyt venta paa han.
+	articlePause = 2 * articleGap
+	articleRest  = 15 * time.Minute
 )
 
 var (
@@ -181,29 +183,44 @@ func (p *pace) rest(d time.Duration) {
 
 // ---- kven som fær henta ----
 
-type cachedOnlyKey struct{}
+type (
+	cachedOnlyKey struct{}
+	wholeBookKey  struct{}
+)
 
-// cachedOnly er for uppslag som ikkje skal henta artiklar: heile bøker
-// («Ta med»), og -utan-nett.
+// cachedOnly er for uppslag som ikkje skal henta artiklar: norske bøker
+// lesaren tek med, og -utan-nett.
 func cachedOnly(ctx context.Context) context.Context {
 	return context.WithValue(ctx, cachedOnlyKey{}, true)
 }
 
-// articlesParam er articles=0 i spursmaalet fraa lesaren.
+// forWholeBook er for ordi i ei dansk bok lesaren tek med. Ingen ventar
+// paa deim, so artiklane stend sist i køen.
+func forWholeBook(ctx context.Context) context.Context {
+	return context.WithValue(ctx, wholeBookKey{}, true)
+}
+
+// articlesParam er articles=0 eller =later i spursmaalet fraa lesaren.
 func articlesParam(ctx context.Context, q url.Values) context.Context {
 	if q.Get("articles") == "0" || q.Get("utan-nett") != "" {
 		return cachedOnly(ctx)
+	}
+	if q.Get("articles") == "later" {
+		return forWholeBook(ctx)
 	}
 	return ctx
 }
 
 // laterArticles er køen. page er sann paa kvart ord: han skal ikkje
 // sorterast, slik titlane hjaa Wiktionary vert.
-var laterArticles = &laterQueue{pause: laterPause, rest: laterRest,
-	tappedPause: 2 * articleGap,
+var laterArticles = &laterQueue{pause: articlePause, rest: articleRest,
+	tappedPause: articleGap,
 	wake:        make(chan struct{}, 1),
 	get: func(ctx context.Context, w laterWord) error {
 		return parseArticle(w.word).fetch(ctx)
+	},
+	have: func(w laterWord) bool {
+		return finstFil(parseArticle(w.word).file())
 	}}
 
 // readArticles gjev tydingane i dei artiklane som ligg paa disken, og
@@ -229,8 +246,9 @@ func readArticles(ctx context.Context, all []article) (
 	if only, _ := ctx.Value(cachedOnlyKey{}).(bool); only {
 		return senses, false
 	}
-	if ahead, _ := ctx.Value(prefetchKey{}).(bool); !ahead &&
-		len(left) > 0 {
+	ahead, _ := ctx.Value(prefetchKey{}).(bool)
+	book, _ := ctx.Value(wholeBookKey{}).(bool)
+	if !ahead && !book && len(left) > 0 {
 		limit := nettfrist
 		if end, ok := ctx.Deadline(); ok {
 			// Grunnformene skal hava tid etterpaa.
@@ -245,7 +263,8 @@ func readArticles(ctx context.Context, all []article) (
 		left = missing()
 	}
 	for _, a := range left {
-		laterArticles.add(ctx, laterWord{word: a.String(), page: true})
+		laterArticles.add(ctx, laterWord{word: a.String(), page: true,
+			book: book})
 	}
 	return senses, len(left) > 0
 }
