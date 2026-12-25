@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>slaaupp</title>
+<link rel="icon" sizes="32x32" href="{{veg "/favicon.ico"}}">
+<link rel="icon" type="image/svg+xml" sizes="any"
+      href="{{veg "/favicon.svg"}}">
+<link rel="apple-touch-icon" href="{{veg "/apple-touch-icon.png"}}">
 <style>
   /* EB Garamond, same fila som resten av skrivc nyttar. Ho ligg her og
      ikkje paa maskini: verktøyet skal sjaa likt ut same kvar det gjeng,
@@ -313,7 +317,10 @@
   @media (prefers-reduced-motion: reduce) {
     .glas, .tverr, .odd, .merket { transition: none; }
   }
-  form.leit { display: flex; gap: .8rem; align-items: baseline; flex: 1 1 20rem; flex-wrap: wrap; }
+  form.leit {
+    display: flex; gap: .8rem; align-items: baseline;
+    flex: 1 1 20rem; min-width: 0; flex-wrap: wrap;
+  }
   /* Ordet er yverskrifti paa sida, ikkje eit felt ein fyller ut.
      Den Danske Ordbog set uppslagsordet størst av alt paa sida og i
      ein annan farge; det er det som gjer at ein veit kvar ein er utan
@@ -322,7 +329,10 @@
     flex: 0 0 auto; width: 6ch; min-width: 2ch; max-width: 100%;
     padding: 0 .1rem .1rem;
     font: inherit; font-size: clamp(2.3rem, 5.4vw, 3.6rem);
-    font-weight: 700; letter-spacing: -.018em; line-height: 1.05;
+    font-weight: 700; letter-spacing: -.018em;
+    /* Feltet klipper det som stend utanfor lina, og Garamond treng 1.3
+       til halen paa g-en. Margen tek att høgdi, so hovudet ikkje veks. */
+    line-height: 1.3; margin-block: -.1em -.15em;
     /* Fargen paa ordet er kjønet hans, ikkje ein pynt: raudt hokjøn,
        blaatt hankjøn, graatt inkjekjøn, grønt gjerningord — og ljosare
        naar bøygningi er linn. Ser ein ordet, veit ein mynsteret. */
@@ -335,6 +345,20 @@
        feltet ikkje hadde fokus, voks feltet tvo punkt naar ein klikka i
        det, og heile sida skuva seg nedyver. */
     border-bottom: 2px solid transparent;
+  }
+  /* Krossen som tømer feltet. Nettlesaren teiknar honom so stor som
+     skrifti, og daa stod han yver enden av ordet. Her er han liten, og
+     maalFeltet held av rom til honom attum ordet. */
+  :root { --kryss: 1rem; --kryssluft: .3rem; }
+  input[type=search]::-webkit-search-cancel-button {
+    -webkit-appearance: none; appearance: none;
+    align-self: center; width: var(--kryss); height: var(--kryss);
+    margin: 0 0 0 var(--kryssluft); cursor: pointer;
+    background:
+      linear-gradient(45deg, transparent 46%, var(--blekk-lys) 46% 54%,
+        transparent 54%),
+      linear-gradient(-45deg, transparent 46%, var(--blekk-lys) 46% 54%,
+        transparent 54%);
   }
   input[type=search]::placeholder { color: var(--blekk-svakt); font-style: italic; }
   /* Maalaren ber same skrifti som feltet og er utanfyre biletet. Han er
@@ -443,6 +467,7 @@
   .framdrift li.ferdig .prikk { color: var(--kl-kjenneord); }
   .framdrift li.tom .prikk { color: var(--blekk-svakt); }
   .framdrift li.feil .prikk, .framdrift li.feil { color: var(--raud); }
+  .klassebolk ~ .framdriftrom .ventemerkerom { display: none; }
   .framdrift .prikk { width: 1em; text-align: center; }
   .framdrift .kms {
     margin-left: auto; font-size: .68rem; color: var(--blekk-svakt);
@@ -646,12 +671,16 @@
     padding: .45rem 0 .55rem; min-width: 0;
   }
   .framheva blockquote {
-    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+    /* Eit sitat ein hev bladt seg fram til, skal kunna lesast heilt. */
+    display: -webkit-box; -webkit-line-clamp: 9; -webkit-box-orient: vertical;
   }
 
   /* Hermeteikni er ikkje skiljeteikn her, dei er merket paa eit sitat.
      Difor stend dei store og bleike og ikkje i teksti. */
-  .framheva { margin: 0; padding: 0; border: 0; max-width: none; }
+  .framheva {
+    margin: 0; padding: 0; border: 0; max-width: none;
+    touch-action: pan-y pinch-zoom;
+  }
 
   /* ---- tidslinja i sitatet ----
      Sitati stod fyrr i ei lang lista nedst paa sida, og aartalet var
@@ -660,19 +689,27 @@
      her, med aaret stort, og lina under syner kvar i tidi ein er.
      Rullar ein nedyver i nettet, gjeng ein frametter i tidi. */
   .tidsband { display: flex; flex-direction: column; gap: .3rem; }
-  .tidstopp { display: flex; align-items: baseline; gap: .5rem; }
+  .tidstopp { display: flex; align-items: center; gap: .5rem; }
   .tidsbla {
     display: flex; align-items: center; gap: .18rem; margin-left: auto;
     font-variant-numeric: tabular-nums;
   }
   .tidssteg {
-    padding: 0 .3rem; border: 1px solid var(--strek); border-radius: .2rem;
-    background: var(--ark); color: var(--blekk-lys);
-    font: inherit; font-size: .8rem; line-height: 1.1; cursor: pointer;
+    width: 2rem; height: 2rem; padding: 0 0 .15em;
+    border: 1px solid var(--strek); border-radius: .3rem;
+    background: var(--ark); color: var(--blekk);
+    font: inherit; font-size: 1.2rem; line-height: 1; cursor: pointer;
+    touch-action: manipulation;
   }
-  .tidssteg:hover:not(:disabled) { color: var(--stempel); border-color: var(--stempel); }
-  .tidssteg:disabled { opacity: .3; cursor: default; }
-  .tidstal { font-size: .56rem; color: var(--blekk-svakt); }
+  @media (pointer: coarse) {
+    .tidssteg { width: 2.75rem; height: 2.75rem; }
+  }
+  .tidssteg:hover:not([aria-disabled="true"]) { color: var(--stempel); border-color: var(--stempel); }
+  .tidssteg[aria-disabled="true"] { opacity: .3; cursor: default; }
+  .tidstal {
+    min-width: 2.8rem; text-align: center;
+    font-size: .8rem; color: var(--blekk-lys);
+  }
   .tidsaar {
     font-size: 1.5rem; font-weight: 700; line-height: 1;
     letter-spacing: -.01em; font-variant-numeric: tabular-nums;
@@ -2006,6 +2043,8 @@
 
     up.hidden = false;
     samlaTidslinja(kort);
+    hevBladt = false;
+    visTid(0);
     fyllDoeme(kort);
     fyllDokk(kort);
     maalUppslag();
@@ -2048,8 +2087,23 @@
     maalar.textContent = t;
     // Slingringsmunet er for skrivemerket og for polstringi: er breiddi
     // knapp, rullar feltet teksti sidevegs og fyrste bokstaven kverv.
+    // Krossen fær sitt rom attaat.
+    felt.style.fontSize = maalar.style.fontSize = "";
     var b = maalar.getBoundingClientRect().width;
-    felt.style.width = Math.max(b + 18, 32) + "px";
+    var rot = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    var attaat = 18 + 1.3 * rot;
+    // Er ordet lengre enn lina, vert skrifti mindre til heile ordet
+    // stend der. Under 16 px gjeng ho ikkje: daa zoomar telefonen inn.
+    var rom = felt.form.clientWidth;
+    if (b + attaat > rom) {
+      var fyrr = parseFloat(getComputedStyle(felt).fontSize);
+      var skrift = Math.max(16, Math.floor(fyrr * (rom - attaat) / b));
+      felt.style.fontSize = maalar.style.fontSize = skrift + "px";
+      b = maalar.getBoundingClientRect().width;
+    }
+    // Maalaren er usynleg, men eit langt ord i honom gjer sida breidare.
+    maalar.textContent = "";
+    felt.style.width = Math.max(b + attaat, 32) + "px";
 
     // Ljoset i lina skal standa der ordet stend. Breiddi er ordet si,
     // med litt slingring, so glødi rekk ei grand ut yver bokstavarne.
@@ -2504,7 +2558,7 @@
     return 0;
   }
 
-  function visSida(i) {
+  function visSida(i, vald) {
     var alle = alleKnippe();
     if (!alle.length) return;
     i = Math.max(0, Math.min(alle.length - 1, i));
@@ -2517,7 +2571,7 @@
       });
       b.hidden = !synleg;
     });
-    var kort = fyrsteKortet(alle[i]);
+    var kort = vald || fyrsteKortet(alle[i]);
     if (!kort) return;
     vis(kort);
     // Feltet speglar kva ord ein ser paa. Slær ein upp «bok» og gjeng
@@ -2906,7 +2960,8 @@
     fylgTavlor();
     bandaTavlor(true);
     if (kort) { visSida(vilGjerningord ? fyrsteGjerningord() : 0); return; }
-    tidslinja = [];
+    samlaTidslinja(null);
+    visTid(0);
     if (up) up.hidden = true;
     if (dokk) dokk.hidden = true;
     // Fanone bu i hovudet og ikkje i svaret, so dei livde svaret sitt
@@ -2928,12 +2983,17 @@
 
   document.addEventListener("click", function (e) {
     var sida = e.target.closest(".fane[data-sida]");
-    if (sida) { visSida(+sida.getAttribute("data-sida")); return; }
+    if (sida) {
+      hevValt = true;
+      visSida(+sida.getAttribute("data-sida"));
+      return;
+    }
 
     // Steget vert valt i kjeda. Eit steg utan data-fane hev me ingi
     // kjelda til, og daa hender det ingen ting.
     var b = e.target.closest("[data-fane]");
     if (b) {
+      hevValt = true;
       valdFane = b.getAttribute("data-fane");
       merkValt();
       var valt = document.querySelector(".kort.vald");
@@ -3003,8 +3063,10 @@
   var tidslinja = [];
   // Udaterte sitat. Dei fleste kjeldor gjeva ikkje aartal, og eit sitat
   // utan aartal er framleis eit sitat — det er berre ikkje eit punkt i
-  // tidi. Er det ingi daterte sitat aa syna, er det desse som stend.
+  // tidi. Dei stend attum linja, so ein kann blada seg fram til deim.
   var udaterte = [];
+  // sitatlista er det ein kann blada i: linja, og so dei udaterte.
+  var sitatlista = [];
 
   // Tidslinja høyrer til kortet, ikkje til sida.
   //
@@ -3013,16 +3075,173 @@
   // sitat i det heile, og lesaren laut tru at dei hadde noko med
   // kvarandre aa gjera. Dei hadde ikkje det. Hev kortet ingi daterte
   // sitat, skal linja standa tom — det er eit ærlegt svar.
+  //
+  // Sitat or ei samling, som Wikiquote, høyrer til ordet og ikkje til
+  // eit kort. Dei gjeld alle korti, og kjelda deira segjer kvar dei er
+  // ifraa. Dei daterte av deim gjeng inn i linja til kvart kort.
+  var samlingi = [];
   function samlaUdaterte() {
     udaterte = [];
+    samlingi = [];
     [].forEach.call(document.querySelectorAll(".tidslinja li"), function (li) {
-      var aar = li.querySelector(".aar"), tekst = li.querySelector(".sitattekst");
-      if (!tekst || (aar && !isNaN(parseInt(aar.textContent, 10)))) return;
-      udaterte.push({
-        aar: "", tal: NaN, tekst: tekst.textContent.trim(),
+      var tekst = li.querySelector(".sitattekst");
+      if (!tekst) return;
+      var aar = (li.querySelector(".aar") || {}).textContent || "";
+      var s = {
+        aar: aar.trim(), tal: parseInt(aar, 10),
+        tekst: tekst.textContent.trim(),
         kjelde: ((li.querySelector(".sitatkjelde") || {}).textContent || "").trim()
-      });
+      };
+      if (isNaN(s.tal)) { s.aar = ""; udaterte.push(s); }
+      else if (li.hasAttribute("data-collection")) samlingi.push(s);
     });
+  }
+
+  // Wikiquote er treg, so sida kjem fyrr han. Merket stend i svaret til
+  // sitati er komne.
+  function sitatVentar() {
+    return !!document.querySelector('[data-pending="quotes"]');
+  }
+
+  // fyllSitat set inn det som kom etter sida: sitati, og svaret i skuffa.
+  // Kortet ein les, vert standande. Det gjer sitatet òg, um ein hev bladt
+  // seg fram til det eller det hev aartal. Elles kjem linja fram.
+  function fyllSitat(maal, html) {
+    var ny = document.createElement("div");
+    ny.innerHTML = html;
+    if (!maal.querySelector(".kort")) {
+      maal.innerHTML = html;
+      veljFyrste();
+      return;
+    }
+    var merke = maal.querySelector("[data-pending]");
+    if (merke) merke.remove();
+    [].forEach.call(maal.querySelectorAll(".tidslinjelager"), function (l) {
+      l.remove();
+    });
+    [].forEach.call(ny.querySelectorAll(".tidslinjelager"), function (l) {
+      maal.appendChild(l);
+    });
+    var alt = maal.querySelector(".alt"), nyalt = ny.querySelector(".alt");
+    if (alt && nyalt) alt.innerHTML = nyalt.innerHTML;
+    var skuff = maal.querySelector(".altskuff");
+    if (skuff && !skuff.hidden && alt) {
+      skuff.querySelector(".altskuffrom").innerHTML = alt.innerHTML;
+    }
+    var saag = sitatlista[tidsnr];
+    samlaUdaterte();
+    samlaTidslinja(maal.querySelector(".kort.vald"));
+    visSitatAtt(saag);
+  }
+
+  function visSitatAtt(saag) {
+    var i = sitatlista.findIndex(function (s) {
+      return saag && (hevBladt || saag.aar) &&
+        s.tekst === saag.tekst && s.kjelde === saag.kjelde;
+    });
+    visTid(Math.max(0, i));
+  }
+
+  // Dei lokale ordbøkerne kjem fyrst, og sida kjem um att naar dei hine
+  // hev svara. Lesaren hev daa alt teki til aa lesa. Kortet hans vert
+  // standande, og det gjer rullingi, sitatet og avkryssingi òg.
+  //
+  // Berre den fyrste augneblinken kann eit betre kort taka plassen, so
+  // lenge han ikkje hev valt sjølv. Lesaren (cmd/tenar) gjer det same.
+  var KANN_BYTA_KORT = 1200;
+  var hevValt = false, fyrsteSida = 0;
+
+  // kortnykel er det same for same kortet paa tvo sidor.
+  function kortnykel(kort) {
+    var h = spalthovud(kort), art = kort.closest(".artikkel");
+    var rom = art ? art.querySelector(".romartal") : null;
+    var lapp = kort.querySelector(".lapptekst");
+    return [h ? h.getAttribute("title") : "", spaltelemma(kort),
+      rom ? rom.textContent.trim() : "",
+      lapp ? lapp.textContent.trim() : ""].join("\n");
+  }
+
+  function finnKort(rot, nykel) {
+    return [].find.call(rot.querySelectorAll(".kort"), function (k) {
+      return kortnykel(k) === nykel;
+    }) || null;
+  }
+
+  // fyllSida set inn ei nyare sida. Uppslaget, dokka og skuffa er dei
+  // same rammone paa kvar sida, og stend; det er nettet som vert bytt.
+  function fyllSida(maal, html) {
+    var vald = maal.querySelector(".kort.vald");
+    var ny = document.createElement("div");
+    ny.innerHTML = html;
+    if (!vald || !ny.querySelector(".kort")) {
+      maal.innerHTML = html;
+      fyrsteSida = Date.now();
+      veljFyrste();
+      return;
+    }
+    var rammor = ".topp, .dokk, .altskuff";
+    var nykel = kortnykel(vald), saag = sitatlista[tidsnr];
+    var bladt = hevBladt, av = maalAv, fane = valdFane;
+    var rot = fane === "" ? null : roterIKjeda()[+fane];
+    var fokus = document.activeElement.closest(".kort");
+    fokus = fokus && kortnykel(fokus);
+    // Kortet som stend øvst i glaset, skal standa der etterpaa òg.
+    var merke = window.scrollY > 0 &&
+      [].find.call(maal.querySelectorAll(".kort"), function (k) {
+        return k.getClientRects().length &&
+          k.getBoundingClientRect().top >= 0;
+      });
+    var hogd = merke && merke.getBoundingClientRect().top;
+    merke = merke && kortnykel(merke);
+
+    [].slice.call(maal.childNodes).forEach(function (n) {
+      if (!(n.matches && n.matches(rammor))) n.remove();
+    });
+    [].slice.call(ny.childNodes).forEach(function (n) {
+      if (!(n.matches && n.matches(rammor))) maal.appendChild(n);
+    });
+    var skuff = maal.querySelector(".altskuff");
+    var alt = maal.querySelector(".alt");
+    if (skuff && !skuff.hidden && alt) {
+      skuff.querySelector(".altskuffrom").innerHTML = alt.innerHTML;
+    }
+
+    var same = finnKort(maal, nykel);
+    if (same && !hevValt && !bladt && window.scrollY === 0 &&
+        (vilGjerningord || Date.now() - fyrsteSida < KANN_BYTA_KORT)) {
+      same = null;
+    }
+    [].forEach.call(maal.querySelectorAll(".nvel input"), function (r) {
+      if (av[r.getAttribute("data-maal")]) r.checked = false;
+    });
+    if (same) {
+      samlaUdaterte();
+      fylgTavlor();
+      bandaTavlor(true);
+      visSida(alleKnippe().indexOf(same.closest(".knippe")), same);
+      hevBladt = bladt;
+      visSitatAtt(saag);
+      var att = rot ? roterIKjeda().findIndex(function (r) {
+        return r.steg.textContent === rot.steg.textContent;
+      }) : -1;
+      if (att >= 0) {
+        valdFane = String(att);
+        merkValt();
+        fyllDokk(same);
+      }
+    } else {
+      // Feltet kann syna grunnformi; valet gjeng etter det ein skreiv.
+      var felt = document.querySelector("input[type=search]");
+      if (felt) { felt.value = sokjeord; maalFeltet(); }
+      veljFyrste();
+    }
+
+    var f = fokus && finnKort(maal, fokus);
+    if (f) f.querySelector(".lapp").focus({ preventScroll: true });
+    var m = merke && finnKort(maal, merke);
+    if (m && m.getClientRects().length) {
+      window.scrollBy(0, m.getBoundingClientRect().top - hogd);
+    }
   }
 
   function samlaTidslinja(kort) {
@@ -3040,8 +3259,9 @@
         });
       });
     }
+    tidslinja = tidslinja.concat(samlingi);
     tidslinja.sort(function (a, b) { return a.tal - b.tal; });
-    visTid(0);
+    sitatlista = tidslinja.concat(udaterte);
   }
 
   // Hermeteikni stend som merke framfyre sitatet, ikkje i teksti.
@@ -3053,45 +3273,53 @@
   // Sitati skal kunna bladast i. Rullingi tek deg gjenom tidi av seg
   // sjølv, men vil ein sjaa det neste utan aa flytta seg, skal ein
   // kunna det — og eit sitat ein likad skal ein finna att.
-  var tidsnr = 0;
+  var tidsnr = 0, hevBladt = false;
 
   function blaknappar(i, n) {
     if (n < 2) return "";
     return '<span class="tidsbla">' +
       '<button class="tidssteg" type="button" data-steg="-1"' +
-        (i <= 0 ? " disabled" : "") + ' title="fyrre sitatet">‹</button>' +
-      '<span class="tidstal">' + (i + 1) + "/" + n + "</span>" +
+        (i <= 0 ? ' aria-disabled="true"' : "") + ' title="fyrre sitatet">‹</button>' +
+      '<span class="tidstal">' + (i + 1) + " / " + n + "</span>" +
       '<button class="tidssteg" type="button" data-steg="1"' +
-        (i >= n - 1 ? " disabled" : "") + ' title="neste sitatet">›</button>' +
+        (i >= n - 1 ? ' aria-disabled="true"' : "") + ' title="neste sitatet">›</button>' +
       "</span>";
   }
 
   function visTid(i) {
-    tidsnr = i;
+    tidsnr = i = Math.max(0, Math.min(sitatlista.length - 1, i));
     var fig = document.querySelector(".framheva");
-    if (!fig) return;
-    if (!tidslinja.length) {
-      // Utan aartal er det ingi linja aa gaa langs, men sitatet stend.
-      if (!udaterte.length) {
-        fig.innerHTML = '<p class="tidstom">ingi sitat til denne tydingi.</p>';
-        return;
-      }
-      var j = Math.max(0, Math.min(udaterte.length - 1, i));
-      var u = udaterte[j];
-      fig.innerHTML = '<div class="tidstopp"><span class="tidsutan">Utan aartal.</span>' +
-        blaknappar(j, udaterte.length) + "</div>" +
-        "<blockquote></blockquote><figcaption></figcaption>";
-      fig.querySelector("blockquote").textContent = reinsHermeteikn(u.tekst);
-      fig.querySelector("figcaption").textContent = u.kjelde;
+    if (!fig) {
+      // Tenaren set berre upp ramma naar han hev funne eit fint sitat.
+      var spalta = document.querySelector(".sidespalte");
+      if (!spalta || !sitatlista.length) return;
+      fig = document.createElement("figure");
+      fig.className = "framheva";
+      spalta.appendChild(fig);
+    }
+    if (!sitatlista.length) {
+      fig.innerHTML = '<p class="tidstom">' + (sitatVentar()
+        ? "ventar paa sitat …"
+        : "ingi sitat til denne tydingi.") + "</p>";
       return;
     }
-    var t = tidslinja[Math.max(0, Math.min(tidslinja.length - 1, i))];
+    var t = sitatlista[i];
+    if (i >= tidslinja.length) {
+      // Utan aartal er det ingi linja aa gaa langs, men sitatet stend.
+      fig.innerHTML = '<div class="tidstopp"><span class="tidsutan">Utan aartal.</span>' +
+        blaknappar(i, sitatlista.length) + "</div>" +
+        "<blockquote></blockquote><figcaption></figcaption>";
+      fig.querySelector("blockquote").textContent = reinsHermeteikn(t.tekst);
+      fig.querySelector("figcaption").textContent = t.kjelde;
+      return;
+    }
     var fyrst = tidslinja[0].aar, sist = tidslinja[tidslinja.length - 1].aar;
     var del = tidslinja.length > 1 ? (i / (tidslinja.length - 1)) * 100 : 50;
     fig.innerHTML =
       '<div class="tidsband">' +
         '<div class="tidstopp">' +
-          '<span class="tidsaar">' + t.aar + "</span>" + blaknappar(i, tidslinja.length) +
+          '<span class="tidsaar">' + t.aar + "</span>" +
+            blaknappar(i, sitatlista.length) +
         "</div>" +
         '<div class="tidsrail"><span class="tidsprikk" style="left:' + del + '%"></span></div>' +
         '<div class="tidsende"><span>' + fyrst + "</span><span>" + sist + "</span></div>" +
@@ -3107,23 +3335,59 @@
   // paa det fyrste naar ein kjem attende.
   var tidssist = 0;
   function fylgTidi() {
-    if (!tidslinja.length) return;
+    // Hev lesaren bladt sjølv, stend sitatet han valde.
+    if (hevBladt || !tidslinja.length || tidsnr >= tidslinja.length) return;
     var no = Date.now();
     if (no - tidssist < 60) return;
     tidssist = no;
     var h = document.documentElement.scrollHeight - window.innerHeight;
     if (h <= 0) return;
     var del = Math.min(1, Math.max(0, window.scrollY / h));
-    var n = tidslinja.length ? tidslinja.length : udaterte.length;
-    visTid(Math.round(del * Math.max(0, n - 1)));
+    visTid(Math.round(del * (tidslinja.length - 1)));
   }
   window.addEventListener("scroll", fylgTidi, { passive: true });
 
   document.addEventListener("click", function (e) {
     var b = e.target.closest(".tidssteg");
     if (!b) return;
-    var n = tidslinja.length ? tidslinja.length : udaterte.length;
-    visTid(Math.max(0, Math.min(n - 1, tidsnr + (+b.getAttribute("data-steg")))));
+    var steg = b.getAttribute("data-steg");
+    var tastar = b.matches(":focus-visible");
+    bla(+steg);
+    if (!tastar) return;
+    // visTid skreiv figuren um att; fokus fylgjer knappen.
+    var ny = document.querySelector('.tidssteg[data-steg="' + steg + '"]');
+    if (ny) ny.focus({ preventScroll: true });
+  });
+
+  function bla(d) {
+    if (!sitatlista[tidsnr + d]) return;
+    hevBladt = true;
+    visTid(tidsnr + d);
+  }
+
+  // Pilene blar naar ingen skriv, og fingeren dreg sitatet til sides.
+  document.addEventListener("keydown", function (e) {
+    var d = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (!d || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+    if (e.target.closest("input, select, textarea")) return;
+    if (!document.querySelector(".tidssteg")) return;
+    e.preventDefault();
+    bla(d);
+  });
+  var dregFraa = null;
+  document.addEventListener("touchstart", function (e) {
+    var t = e.touches[0];
+    dregFraa = e.touches.length === 1 && t.target.closest(".framheva")
+      ? [t.clientX, t.clientY] : null;
+  }, { passive: true });
+  document.addEventListener("touchend", function (e) {
+    if (!dregFraa || !getSelection().isCollapsed) return;
+    var t = e.changedTouches[0];
+    var x = t.clientX - dregFraa[0], y = t.clientY - dregFraa[1];
+    dregFraa = null;
+    if (Math.abs(x) > 40 && Math.abs(x) > 2 * Math.abs(y)) {
+      bla(x < 0 ? 1 : -1);
+    }
   });
 
   // Bokheiti i nettet er festa under hovudet  // Bokheiti i nettet er festa under hovudet, og hovudet er ikkje
@@ -3202,7 +3466,7 @@
     // skal lesast i uppslaget yver, ikkje pressast inn i ei spalta som
     // er ein tiandepart av glaset breid.
     var l = e.target.closest(".lapp");
-    if (l) vis(l.parentNode);
+    if (l) { hevValt = true; vis(l.parentNode); }
   });
 
   // Uppslaget kjem som ein straum, ikkje som eitt svar.
@@ -3234,7 +3498,7 @@
       '</svg>';
 
     function lista(kjeldor) {
-      var h = '<ul class="framdrift">';
+      var h = '<div class="framdriftrom"><ul class="framdrift">';
       for (var i = 0; i < kjeldor.length; i++) {
         h += '<li data-namn="' + kjeldor[i].namn + '"><span class="prikk">○</span>' +
              '<span class="knamn">' + kjeldor[i].tittel + '</span>' +
@@ -3245,7 +3509,7 @@
       // meldingi. Rommet um merket er der berre for aa faa det midt paa
       // sida, kva enn foreldret gjer.
       return h + '</ul><p class="steg"></p>' +
-             '<div class="ventemerkerom">' + merket + '</div>';
+             '<div class="ventemerkerom">' + merket + '</div></div>';
     }
 
     function slaaUpp() {
@@ -3263,13 +3527,28 @@
       if (straum) { straum.close(); straum = null; }
       if (!ord) { maal.innerHTML = ''; veljFyrste(); return; }
 
-      var adr = '/strom?ord=' + encodeURIComponent(ord) +
+      // Grunnstigen bak framdøra (-grunn), t.d. /ordbok, kjem fraa
+      // tenaren; tom naar ordboki stend aaleine.
+      var adr = {{veg "/strom"}} + '?ord=' + encodeURIComponent(ord) +
                 (brytar && brytar.checked ? '&utan-nett=1' : '') +
                 (anker ? '&jamfor=' + encodeURIComponent(anker.value) : '');
       straum = new EventSource(adr);
 
       straum.addEventListener('byrja', function (e) {
+        hevValt = false;
         maal.innerHTML = lista(JSON.parse(e.data));
+      });
+      // Lista stend under sida til alle hev svara.
+      straum.addEventListener('early', function (e) {
+        var rom = maal.querySelector('.framdriftrom');
+        fyllSida(maal, JSON.parse(e.data));
+        if (rom) maal.appendChild(rom);
+        // Fargen kjem or kortet no.
+        fargeSett = true;
+        if (ventandeFarge) {
+          clearTimeout(ventandeFarge);
+          ventandeFarge = null;
+        }
       });
       straum.addEventListener('kjelda', function (e) {
         var k = JSON.parse(e.data);
@@ -3287,11 +3566,21 @@
         if (p) p.textContent = JSON.parse(e.data);
       });
       straum.addEventListener('ferdig', function (e) {
-        maal.innerHTML = JSON.parse(e.data);
-        veljFyrste();
+        fyllSida(maal, JSON.parse(e.data));
+        if (!sitatVentar()) { straum.close(); straum = null; }
+      });
+      straum.addEventListener('quotes', function (e) {
         straum.close(); straum = null;
+        fyllSitat(maal, JSON.parse(e.data));
       });
       straum.onerror = function () {
+        // Sida er her alt; det er berre sitati som ikkje kjem.
+        var merke = maal.querySelector('[data-pending]');
+        if (merke) {
+          merke.remove();
+          if (maal.querySelector('.kort')) visTid(tidsnr);
+          else maal.innerHTML = '<p class="tomt">sambandet brast</p>';
+        }
         var p = maal.querySelector('.steg');
         if (p) p.textContent = 'sambandet brast';
         if (straum) { straum.close(); straum = null; }
@@ -3301,9 +3590,11 @@
     // Ei krysstilvising i teksti peikar paa /?ord=X. Sida les det og
     // slær ordet upp med ein gong, so ein kann fylgja lenkjone.
     var fraaAdressa = new URLSearchParams(location.search).get('ord');
-    if (fraaAdressa) { felt.value = fraaAdressa; slaaUpp(); }
+    if (fraaAdressa) { felt.value = fraaAdressa; maalFeltet(); slaaUpp(); }
 
     felt.addEventListener('input', function () {
+      // Ei sida som kjem no, vilde skriva yver det ein held paa aa skriva.
+      if (straum) { straum.close(); straum = null; }
       clearTimeout(klokka);
       klokka = setTimeout(slaaUpp, 450);
     });

@@ -1,0 +1,408 @@
+{{/* Biblioteket: framsida, Ibsen-stykka, rollekort, uppslag og kort.
+     Alle adresser gjeng gjenom veg, so grunnstigen kjem med. */}}
+
+{{define "hovud"}}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="grunn" content="{{veg ""}}">
+<script src="{{veg "/statisk/drakt.js"}}"></script>
+<link rel="stylesheet" href="{{veg "/statisk/stil.css"}}">
+<link rel="stylesheet" href="{{veg "/statisk/bibliotek.css"}}">
+<link rel="stylesheet" href="{{veg "/statisk/pronounce.css"}}">
+<link rel="stylesheet" href="{{veg "/statisk/highlights.css"}}">
+{{template "fraakopla"}}
+{{end}}
+
+{{/* Lesing utan nett, og eit ikon paa telefonen. */}}
+{{define "fraakopla"}}
+<link rel="manifest" href="{{veg "/statisk/manifest.webmanifest"}}">
+<link rel="icon" sizes="32x32" href="{{veg "/statisk/favicon.ico"}}">
+<link rel="icon" type="image/svg+xml" sizes="any"
+      href="{{veg "/statisk/favicon.svg"}}">
+<link rel="apple-touch-icon"
+      href="{{veg "/statisk/apple-touch-icon.png"}}">
+<script src="{{veg "/statisk/offline.js"}}" defer></script>
+{{end}}
+
+{{define "kortlenkje"}}
+<a class="kortlenkje knapp" href="{{veg "/kort"}}">Kort
+  {{- if .}} <span class="forfalne">{{.}}</span>{{end}}</a>
+{{end}}
+
+{{define "kjeldenote"}}
+<p class="kjeldenote">
+  Tekst: <a href="{{.KjeldeURL}}" rel="noreferrer">{{.Kjelde}}</a>
+  {{- with .Grunnlag}}, {{.}}{{end}}.
+  {{- with .Utgjevar}} {{.}}.{{end}}
+  {{- if .Lisens}} <a href="{{.LisensURL}}" rel="noreferrer">{{.Lisens}}</a>.{{end}}
+  Henta via <a href="https://dracor.org/ibs/{{.Id}}" rel="noreferrer">DraCor</a>.
+</p>
+{{end}}
+
+{{define "bitar"}}
+{{- range .}}
+  {{- if .Note}}<a class="notemerke" role="doc-noteref"
+      href="#{{.Note.Id}}" data-note="{{.Note.Id}}" data-n="{{.Note.Mark}}"
+      aria-label="Note {{.Note.Mark}}"></a>
+  {{- else if .Anvisning}}<span class="anv">{{.Tekst}}</span>
+  {{- else if .Uthevd}}<em>{{.Tekst}}</em>
+  {{- else}}{{.Tekst}}{{end}}
+{{- end}}
+{{- end}}
+
+{{define "stykke.html"}}<!doctype html>
+<html lang="nn">
+<head>
+{{template "hovud"}}
+<title>{{.S.Tittel}} — Henrik Ibsen</title>
+</head>
+<body class="stykke-sida">
+{{template "topp" .Topp}}
+{{template "volume" .Topp}}
+<main class="ark-flate papir stykkeark" lang="da" data-bok="{{.S.Id}}">
+  <header class="tittelblad">
+    <p class="forfattar-namn">Henrik Ibsen</p>
+    <h1>{{.S.Tittel}}</h1>
+    {{- with .S.Undertittel}}<p class="undertittel">{{.}}</p>{{end}}
+    <p class="aar">{{.S.Aar}}</p>
+    {{template "utgaavor" .Topp}}
+    {{template "haldfram" .Topp}}
+  </header>
+  <section class="personar" id="personar">
+    <h2>{{or .S.Personar "Personerne"}}</h2>
+    <ul>
+      {{- range .S.Roller}}
+      <li><button class="rollenamn i-tekst" type="button"
+            data-rolle="{{.Id}}">{{.Namn}}</button>
+        {{- with .Skildring}}, <span class="skildring">{{.}}</span>{{end}}</li>
+      {{- end}}
+    </ul>
+    {{- with .S.Stad}}<p class="stad">{{.}}</p>{{end}}
+  </section>
+  <nav class="innhaldsnav apparat" lang="nn" aria-label="Akter">
+    {{template "innhaldsrader" .Topp}}
+  </nav>
+  {{template "kjeldenote" .S}}
+</main>
+</div>
+<script src="{{veg "/statisk/rift.js"}}" defer></script>
+<script src="{{veg "/statisk/plass.js"}}" defer></script>
+<script src="{{veg "/statisk/bibliotek.js"}}" defer></script>
+</body>
+</html>
+{{end}}
+
+{{define "akt.html"}}<!doctype html>
+<html lang="nn">
+<head>
+{{template "hovud"}}
+<title>{{.Akt.Tittel}} — {{.S.Tittel}}</title>
+</head>
+<body class="stykke-sida">
+{{template "topp" .Topp}}
+{{template "volume" .Topp}}
+{{template "running" .Topp}}
+<main class="ark-flate papir stykkeark" lang="da" data-bok="{{.S.Id}}"
+      data-del="{{pluss .Nr -1}}">
+  {{- with .Akt.Tittel}}<h2 class="akttittel">{{.}}</h2>{{end}}
+  {{- range .Akt.Blokker}}
+  {{- if eq .Slag "scene"}}
+  <h3 class="scenetittel" id="{{.Id}}">{{.Tittel}}</h3>
+  {{- else if eq .Slag "anvisning"}}
+  <p class="anvisning tekst" id="{{.Id}}">{{range .Avsnitt}}{{template "bitar" .Bitar}}{{end}}</p>
+  {{- else if eq .Slag "vers"}}
+  <p class="tekst vers{{if .Fyrst}} strofe{{end}}" id="{{.Id}}">{{range .Avsnitt}}{{template "bitar" .Bitar}}{{end}}</p>
+  {{- else}}
+  <div class="replikk" id="r{{.Nr}}" data-b="{{.Id}}"
+       data-nr="{{.Nr}}">
+    <button class="talar i-tekst" type="button"
+            data-rolle="{{fyrst .Kven}}">{{.Talar}}</button>
+    <div class="tale tekst">
+      {{- range .Avsnitt}}
+      <p class="{{if .Vers}}vers{{end}}{{if .Anvisning}} anvisning{{end}}">
+        {{- template "bitar" .Bitar}}</p>
+      {{- end}}
+    </div>
+  </div>
+  {{- end}}
+  {{- end}}
+  {{template "kjeldenote" .S}}
+</main>
+<nav class="folio apparat" aria-label="Akter">
+  {{- if .Førre}}
+  <a class="knapp turn" rel="prev"
+     href="{{veg "/ibsen/%s/%d" .S.Id .Førre}}">
+    {{- template "before"}}{{akttittel .S .Førre}}</a>
+  {{- end}}
+  {{template "share" .Topp}}
+  {{- if .Neste}}
+  <a class="knapp turn" rel="next"
+     href="{{veg "/ibsen/%s/%d" .S.Id .Neste}}">
+    {{- template "after"}}{{akttittel .S .Neste}}</a>
+  {{- end}}
+</nav>
+</div>
+{{- /* Ordforklaringane, til rifta. */}}
+{{- with .Notar}}
+<template class="notar">{{.}}</template>
+{{- end}}
+<script src="{{veg "/statisk/rift.js"}}" defer></script>
+<script src="{{veg "/statisk/plass.js"}}" defer></script>
+<script src="{{veg "/statisk/sound.js"}}" defer></script>
+<script src="{{veg "/statisk/bibliotek.js"}}" defer></script>
+<script src="{{veg "/statisk/marks.js"}}" defer></script>
+<script src="{{veg "/statisk/notes.js"}}" defer></script>
+<script src="{{veg "/statisk/pictures.js"}}" defer></script>
+<script src="{{veg "/statisk/highlights.js"}}" defer></script>
+</body>
+</html>
+{{end}}
+
+{{define "rolle.html"}}
+<div class="rollekort">
+  <h3 class="flak-ord">{{.R.Namn}}</h3>
+  {{- with .R.Skildring}}<p class="skildring">{{.}}</p>{{end}}
+  <dl class="rolletal">
+    <div><dt>Replikkar</dt><dd>{{.R.Replikkar}}</dd></div>
+    <div><dt>Ord</dt><dd>{{.R.Ord}}</dd></div>
+  </dl>
+  {{- if .FyrstAktN}}
+  <p class="fyrst">
+    <span class="fyrst-merke">Fyrst</span>
+    <a class="knapp stille"
+       href="{{veg "/ibsen/%s/%d#r%d" .S.Id .FyrstAktN .R.FyrstReplikk}}">
+      <span class="fyrst-stad">{{.FyrstAkt}}</span>
+      <span class="fyrst-tekst" lang="da">{{stutt .R.FyrstTekst 140}}</span>
+    </a>
+  </p>
+  {{- end}}
+</div>
+{{end}}
+
+{{define "kort.html"}}<!doctype html>
+<html lang="nn">
+<head>
+{{template "hovud"}}
+<title>Kort</title>
+</head>
+<body class="kort-sida">
+<nav class="hylletopp apparat">
+  <span class="vinstre">{{template "home" .Home}}</span>
+  <p class="her"><b class="namn aaleine">Kort</b></p>
+  <div class="hogre framgang" id="framgang">
+    <span class="stjerner">★ <b data-f="stjerner">{{.Stjerner}}</b></span>
+    <span><b data-f="dagar">{{.Dagar}}</b> <span class="dageining">
+      {{- if eq .Dagar 1}}dag{{else}}dagar{{end}}</span></span>
+    <span><b data-f="gjort">{{.Gjort}}</b>/{{.Maal}}</span>
+  </div>
+</nav>
+<main class="oving">
+  <div id="sporsmaal" class="sporsmaal-rom"></div>
+  <div class="stjerneblink" aria-hidden="true">★</div>
+</main>
+<script src="{{veg "/statisk/kort.js"}}" defer></script>
+<script src="{{veg "/statisk/pronounce.js"}}" defer></script>
+</body>
+</html>
+{{end}}
+
+{{define "spursmaal.html"}}
+{{- if or .Answers .Aloud}}{{template "soundcard" .}}
+{{- else if .Passage}}{{template "passagecard" .}}
+{{- else if .Val}}
+<div class="sporsmaal papir" data-id="{{.Kort.Id}}">
+  <p class="spurnad apparat">{{.Spurnad}}</p>
+  <blockquote class="sitat" lang="da">
+    {{- .Fyre}}{{if eq .Kort.Slag "ord"}}<span class="hol"
+      data-ord="{{.Kort.Ord}}"></span>{{end}}{{.Etter -}}
+  </blockquote>
+  <p class="sitatstad apparat">{{.Stad}}</p>
+  <div class="val apparat">
+    {{- range $i, $v := .Val}}
+    <button type="button" class="svarval" data-tast="{{pluss $i 1}}"
+            data-val="{{$v.Tekst}}"
+            data-rett="{{if $v.Rett}}1{{else}}0{{end}}">
+      <span class="tast">{{pluss $i 1}}</span>{{or $v.Namn $v.Tekst}}</button>
+    {{- end}}
+  </div>
+</div>
+{{- else}}
+<div class="sporsmaal papir tomt apparat">
+  {{- if .Neste}}<p>Neste kort {{.Neste}}</p>{{end}}
+  {{- if .Tomt}}<p>Ingen kort enno</p>{{end}}
+  <a class="knapp" href="{{veg "/"}}">Bibliotek</a>
+</div>
+{{- end}}
+{{end}}
+
+{{/* Orda i eit merke er gøymde: sei dei, snu, og døm sjølv. */}}
+{{define "passagecard"}}
+<div class="sporsmaal papir passagecard" data-id="{{.Kort.Id}}"
+     data-untimed>
+  <p class="spurnad apparat">{{.Spurnad}}</p>
+  <blockquote class="sitat" lang="{{.Maal}}">
+    {{- .Fyre}}<span class="hol" data-ord="{{.Kort.Ord}}"></span>
+    {{- .Etter -}}
+  </blockquote>
+  <p class="sitatstad apparat">{{.Stad}}</p>
+  <div class="val apparat">
+    <button type="button" class="knapp" data-reveal>Snu</button>
+  </div>
+  <template>
+    {{- with .Kort.Note}}<p class="card-note">{{.}}</p>{{end}}
+    <div class="val apparat">
+      <button type="button" class="svarval" data-tast="1" data-val="yes"
+              data-rett="1">
+        <span class="tast">1</span>Eg sa det slik</button>
+      <button type="button" class="svarval" data-tast="2" data-val="no"
+              data-rett="0">
+        <span class="tast">2</span>Ikkje enno</button>
+    </div>
+  </template>
+</div>
+{{end}}
+
+{{define "bok.html"}}<!doctype html>
+<html lang="nn">
+<head>
+{{template "hovud"}}
+<title>{{.B.Tittel}}{{with .Forfattar}} — {{.}}{{end}}</title>
+</head>
+<body class="stykke-sida">
+{{template "topp" .Topp}}
+{{template "volume" .Topp}}
+<main class="ark-flate papir" lang="{{.Maal}}">
+  <header class="tittelblad">
+    {{- with .Forfattar}}
+    <p class="forfattar-namn">{{.}}</p>{{end}}
+    <h1>{{.B.Tittel}}</h1>
+    {{- with .B.Undertittel}}<p class="undertittel">{{.}}</p>{{end}}
+    {{- with .B.Aar}}<p class="aar">{{.}}</p>{{end}}
+    {{template "utgaavor" .Topp}}
+    {{template "haldfram" .Topp}}
+  </header>
+  <nav class="innhaldsnav apparat" lang="nn" aria-label="Kapittel">
+    {{template "innhaldsrader" .Topp}}
+  </nav>
+  {{- if .B.Utgjeving}}
+  <p class="kjeldenote" lang="nn">{{.B.Utgjeving}}
+    {{- with .B.Kjelde}} · <a href="{{.}}" rel="noreferrer"
+      target="_blank">Skanningi</a>{{end}}</p>
+  {{- end}}
+</main>
+</div>
+</body>
+</html>
+{{end}}
+
+{{/* Eit strofepar er eitt barn av arket, so rifta skjer tvers yver
+     baae sidene. */}}
+{{define "strofepar"}}
+<div class="strofepar" id="s{{.Nr}}" data-b="{{.Id}}">
+  <span class="nr">{{.Nr}}</span>
+  {{- range .Side}}
+  <div class="side" lang="{{.Maal}}">
+    {{.Liner}}
+  </div>
+  {{- end}}
+</div>
+{{end}}
+
+{{define "visval"}}
+<form class="visval" method="post" role="group" aria-label="Vising"
+      action="{{veg "/bok/%s/vising" .B.Id}}">
+  <input type="hidden" name="nr" value="{{.Nr}}">
+  {{- range .Val}}
+  <button class="knapp" name="vising" value="{{.Verdi}}"
+          aria-pressed="{{.Vald}}">{{.Namn}}</button>
+  {{- end}}
+</form>
+{{end}}
+
+{{/* Umslaget fyller heile arket, og arket hev formi av det. Er det eit
+     kapittel i boki, tek plass.js vare paa staden som elles. */}}
+{{define "cover.html"}}<!doctype html>
+<html lang="nn">
+<head>
+{{template "hovud"}}
+<title>{{.B.Tittel}}{{with .Forfattar}} — {{.}}{{end}}</title>
+</head>
+<body class="stykke-sida cover-page" style="--ratio:{{.Ratio}}">
+{{template "topp" .Topp}}
+<main class="cover papir{{if .Blokk}} stykkeark{{end}}"
+      {{- if .Blokk}} data-bok="{{.B.Id}}" data-del="0"{{end}}>
+  <img {{- with .Blokk}} id="{{.}}"{{end}} alt="Omslag: {{.B.Tittel}}"
+       src="{{.Src}}"
+       width="{{.B.Cover.Width}}" height="{{.B.Cover.Height}}">
+</main>
+<nav class="folio apparat" aria-label="Kapittel">
+  {{template "share" .Topp}}
+  {{- with .Neste}}
+  <a class="knapp turn" rel="next" href="{{.Lenkja}}">
+    {{- template "after"}}{{stutt .Namn 60}}</a>
+  {{- end}}
+</nav>
+<script src="{{veg "/statisk/plass.js"}}" defer></script>
+<script src="{{veg "/statisk/sound.js"}}" defer></script>
+<script src="{{veg "/statisk/marks.js"}}" defer></script>
+<script src="{{veg "/statisk/notes.js"}}" defer></script>
+<script src="{{veg "/statisk/pictures.js"}}" defer></script>
+<script src="{{veg "/statisk/highlights.js"}}" defer></script>
+</body>
+</html>
+{{end}}
+
+{{define "kapittel.html"}}<!doctype html>
+<html lang="nn">
+<head>
+{{template "hovud"}}
+<title>{{.K.Namn}} — {{.B.Tittel}}</title>
+</head>
+<body class="stykke-sida">
+{{template "topp" .Topp}}
+{{template "volume" .Topp}}
+{{template "running" .Topp}}
+<main class="ark-flate papir stykkeark bokark{{if .Val}} tvimaalt{{end}}"
+      lang="{{.Maal}}" data-bok="{{.B.Id}}" data-del="{{pluss .Nr -1}}"
+      {{- if ne .Maal .B.Modell.Maal}} data-lang="{{.Maal}}"{{end}}
+      {{- if .Val}} data-vising="{{.Vising}}"{{end}}>
+{{- if .Val}}
+{{- range $i, $b := .K.Bitar}}
+{{- if eq $i $.FyrstePar}}{{template "visval" $}}{{end}}
+{{- with .Par}}{{template "strofepar" .}}{{else}}{{.Sats}}{{end}}
+{{- end}}
+{{- else}}
+{{.K.Sats}}
+{{- end}}
+</main>
+<nav class="folio apparat" aria-label="Kapittel">
+  {{- if .Førre}}
+  <a class="knapp turn" rel="prev" href="{{veg "/bok/%s/%d" .B.Id .Førre}}">
+    {{- template "before"}}{{stutt (kapitteltittel .B .Førre) 60}}</a>
+  {{- else if .Topp.Bok.Cover}}
+  <a class="knapp turn" rel="prev" href="{{.Topp.Bok.Cover}}">
+    {{- template "before"}}Omslag</a>
+  {{- end}}
+  {{template "share" .Topp}}
+  {{- if .Neste}}
+  <a class="knapp turn" rel="next" href="{{veg "/bok/%s/%d" .B.Id .Neste}}">
+    {{- template "after"}}{{stutt (kapitteltittel .B .Neste) 60}}</a>
+  {{- end}}
+</nav>
+</div>
+{{- /* Notone som stend i eit anna kapittel, til rifta. */}}
+{{- with .Notar}}
+<template class="notar">{{.}}</template>
+{{- end}}
+<script src="{{veg "/statisk/rift.js"}}" defer></script>
+<script src="{{veg "/statisk/plass.js"}}" defer></script>
+<script src="{{veg "/statisk/sound.js"}}" defer></script>
+<script src="{{veg "/statisk/pronounce.js"}}" defer></script>
+<script src="{{veg "/statisk/bibliotek.js"}}" defer></script>
+<script src="{{veg "/statisk/marks.js"}}" defer></script>
+<script src="{{veg "/statisk/notes.js"}}" defer></script>
+<script src="{{veg "/statisk/pictures.js"}}" defer></script>
+<script src="{{veg "/statisk/highlights.js"}}" defer></script>
+</body>
+</html>
+{{end}}
