@@ -20,11 +20,14 @@ var (
 	reNumbered = regexp.MustCompile(
 		`^([IVXLC]+|\d+)(?:\.?$|\.\s+|[^\S\n]*\n\s*)(.*)$`)
 	reOrdinalPart = regexp.MustCompile(`(?i)^(\pL+) del\.?$`)
+	reCountedPart = regexp.MustCompile(`(?i)^del (\pL+)\.?$`)
 	rePartWord    = regexp.MustCompile(`(?i)^(?:del|part) \w+\.?$`)
 	reChapterWord = regexp.MustCompile(`(?i)^(?:chapter|kapit\w+) \S+$`)
 	ordinals      = map[string]int{"første": 1, "fyrste": 1, "andre": 2,
 		"anden": 2, "annen": 2, "annan": 2, "tredje": 3, "fjerde": 4,
 		"femte": 5, "sjette": 6, "sjuande": 7}
+	counts = map[string]int{"ein": 1, "en": 1, "to": 2, "tre": 3,
+		"fire": 4, "fem": 5, "seks": 6, "sju": 7, "syv": 7}
 )
 
 // numbered er talet fremst i s, og namnet etter det.
@@ -63,11 +66,23 @@ func romanNumber(s string) (n int) {
 	return n
 }
 
+// partNumber les «Fyrste del» og «— Del ein —», og er 0 for alt anna.
+func partNumber(s string) int {
+	s = strings.ToLower(strings.Trim(s, " —–-"))
+	if m := reOrdinalPart.FindStringSubmatch(s); m != nil {
+		return ordinals[m[1]]
+	}
+	if m := reCountedPart.FindStringSubmatch(s); m != nil {
+		return counts[m[1]]
+	}
+	return 0
+}
+
 // partLabel er bolken og namnet hans: «Del 1» og «Siss og Unn».
 func partLabel(s string) (label, name string) {
 	n, name := numbered(s)
-	if m := reOrdinalPart.FindStringSubmatch(s); m != nil {
-		n = ordinals[strings.ToLower(m[1])]
+	if p := partNumber(s); p > 0 {
+		n, name = p, ""
 	}
 	if n == 0 {
 		return s, ""
@@ -120,9 +135,7 @@ func chapterHeading(part, chapter string, first bool) (string, *Opening) {
 
 // isPartHeading segjer um s er namnet paa ein bolk og next eit kapittel.
 func isPartHeading(s, next string) bool {
-	m := reOrdinalPart.FindStringSubmatch(s)
-	if !rePartWord.MatchString(s) &&
-		(m == nil || ordinals[strings.ToLower(m[1])] == 0) {
+	if !rePartWord.MatchString(s) && partNumber(s) == 0 {
 		return false
 	}
 	n, name := numbered(next)
@@ -157,7 +170,8 @@ func (d *Del) labelHeadings(section string) {
 			h.Label, h.Opening = partHeading(text)
 			h, text, bb = bb[1], next, bb[1:]
 		}
-	} else if h.Nivaa == 1 {
+	} else if h.Nivaa == 1 || partNumber(text) > 0 {
+		h.Nivaa = 1
 		h.Label, h.Opening = partHeading(text)
 		return
 	}
