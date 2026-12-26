@@ -494,3 +494,26 @@ func TestPartTitlesHaveNoFile(t *testing.T) {
 		t.Errorf("%d chapters in the spine", n)
 	}
 }
+
+// A tilted page: the margin drifts further than an indent, and the text
+// is still two paragraphs.
+func TestStraighten(t *testing.T) {
+	rows := page(0.1, prose(30)...)
+	rows[12].x += 0.035
+	for i := range rows {
+		rows[i].x += 0.08 * rows[i].top
+	}
+	rows = straighten(rows)
+	margin, _ := measure(rows)
+	for i, r := range rows {
+		if in := r.x-margin > 0.02; in != (i == 12) {
+			t.Errorf("line %d: indented is %v", i, in)
+		}
+	}
+	flat := page(0.1, prose(30)...)
+	for i, r := range straighten(flat) {
+		if r != flat[i] {
+			t.Fatalf("line %d of a straight page moved", i)
+		}
+	}
+}

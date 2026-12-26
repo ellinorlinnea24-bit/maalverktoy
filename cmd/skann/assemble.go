@@ -15,6 +15,7 @@ package main
 import (
 	"bufio"
 	"fmt"
+	"math"
 	"os"
 	"regexp"
 	"sort"
@@ -93,7 +94,7 @@ func assembleBook(o nbOptions, pages []nbPage, md nbMeta) error {
 	}
 	top := usualTop(byName)
 	for name, rows := range byName {
-		byName[name] = clean(rows, top)
+		byName[name] = straighten(clean(rows, top))
 	}
 	j := newJoiner(byName)
 	body := assemble(byName, order, labels, j, layout{top, o.blank})
@@ -312,6 +313,43 @@ func clean(rows []row, top float64) []row {
 		}
 	}
 	return keep
+}
+
+// straighten takes the tilt out of a page. On a page scanned askew the
+// margin drifts sideways from top to bottom, by more than an indent, and
+// lines far down pass for new paragraphs. The right tilt is the one that
+// puts most lines straight under each other, at the margin or the indent.
+func straighten(rows []row) []row {
+	if len(rows) < 12 {
+		return rows // too little to measure
+	}
+	const step, reach = 0.002, 50 // up to a tenth of the page width
+	const near = 0.004            // Vision's own wobble
+	best, bestHits := 0, 0
+	for i := 0; i <= 2*reach; i++ {
+		n := (i + 1) / 2 // 0, 1, -1, 2, -2, …: the least tilt wins
+		if i%2 == 0 {
+			n = -n
+		}
+		hits := 0
+		for a, r := range rows {
+			for _, q := range rows[:a] {
+				d := r.x - q.x - float64(n)*step*(r.top-q.top)
+				if math.Abs(d) < near {
+					hits++
+				}
+			}
+		}
+		if hits > bestHits {
+			best, bestHits = n, hits
+		}
+	}
+	out := make([]row, len(rows))
+	for i, r := range rows {
+		r.x -= float64(best) * step * (r.top - 0.5)
+		out[i] = r
+	}
+	return out
 }
 
 // countNumerals counts lone numbers followed straight by text, the
